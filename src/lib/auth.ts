@@ -35,16 +35,20 @@ export async function login(identifier: string, password: string): Promise<Me> {
   return user
 }
 
+// Only a 401 means the session is already gone; any other failure may leave a live session behind.
+export function logoutErrorIsSafe(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401
+}
+
 export async function logout(): Promise<void> {
   try {
     unwrap(await api.POST('/api/auth/logout'))
-  } catch {
-    // An expired session can't log out; leaving is still right.
-  } finally {
-    // Drop every cached answer so the next person on this computer sees nothing of the last.
-    queryClient.clear()
-    queryClient.setQueryData(meQueryOptions.queryKey, null)
+  } catch (e) {
+    if (!logoutErrorIsSafe(e)) throw e
   }
+  // Drop every cached answer so the next person on this computer sees nothing of the last.
+  queryClient.clear()
+  queryClient.setQueryData(meQueryOptions.queryKey, null)
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {

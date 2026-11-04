@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ApiError } from '@/lib/api/client'
-import { isSessionExpired } from './auth'
+import { isSessionExpired, logoutErrorIsSafe } from './auth'
 
 test('only a 401 from an ordinary call counts as an expired session', () => {
   const e = (s: number) => new ApiError(s, 'X', 'x')
@@ -10,4 +10,11 @@ test('only a 401 from an ordinary call counts as an expired session', () => {
   expect(isSessionExpired(new Error('x'), ['users'])).toBe(false)
   expect(isSessionExpired(e(401), ['me'])).toBe(false)
   expect(isSessionExpired(e(401), ['login'])).toBe(false)
+})
+
+test('logout failures are safe to ignore only when the session is already gone', () => {
+  expect(logoutErrorIsSafe(new ApiError(401, 'X', 'x'))).toBe(true)
+  expect(logoutErrorIsSafe(new ApiError(500, 'X', 'x'))).toBe(false)
+  expect(logoutErrorIsSafe(new Error('x'))).toBe(false)
+  expect(logoutErrorIsSafe(new TypeError('Failed to fetch'))).toBe(false)
 })

@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useRouteContext, useRouter } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -84,8 +85,12 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={async () => {
-                await logout()
-                router.history.push('/login')
+                try {
+                  await logout()
+                  router.history.push('/login')
+                } catch {
+                  toast.error('Gagal keluar. Coba lagi.')
+                }
               }}
             >
               Keluar

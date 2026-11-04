@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { logout, meQueryOptions } from '@/lib/auth'
 import { resolveAccess } from '@/lib/guards'
@@ -18,8 +19,12 @@ function NoAccessPage() {
       <p>Akun Anda belum memiliki peran. Hubungi Admin Sistem.</p>
       <Button
         onClick={async () => {
-          await logout()
-          router.history.push('/login')
+          try {
+            await logout()
+            router.history.push('/login')
+          } catch {
+            toast.error('Gagal keluar. Coba lagi.')
+          }
         }}
       >
         Keluar
