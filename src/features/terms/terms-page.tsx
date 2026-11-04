@@ -15,13 +15,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { currentYearWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 
 type Term = components['schemas']['Term']
 type Dialog = { kind: 'create' } | { kind: 'activate' | 'delete'; term: Term }
 
 const PAGE_SIZE = 20
-const THIS_YEAR = new Date().getFullYear()
 const schema = z.object({
   academicYear: z.number({ error: 'Tahun akademik wajib diisi' }).int().min(2000, 'Tahun tidak valid').max(2100, 'Tahun tidak valid'),
   kind: z.enum(['ganjil', 'genap']),
@@ -39,7 +39,7 @@ function TermFormDialog({ onClose }: { onClose: () => void }) {
   })
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { academicYear: THIS_YEAR, kind: 'ganjil' as const },
+    defaultValues: { academicYear: currentYearWita(), kind: 'ganjil' as const },
   })
   const year = useWatch({ control: form.control, name: 'academicYear' })
 

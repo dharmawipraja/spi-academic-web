@@ -28,6 +28,8 @@ const client = api as unknown as LooseClient
 
 export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, onImported, onClose }: Props) {
   const [file, setFile] = useState<File | null>(null)
+  // A fresh input after a failure: Chrome refuses to resend a file edited on disk, and re-picking the same path fires no change
+  const [inputKey, setInputKey] = useState(0)
   const [accounts, setAccounts] = useState<Blob | null>(null)
 
   const template = useMutation({
@@ -63,6 +65,8 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
     // IMPORT_INVALID is shown in the table below instead.
     onError: (e) => {
       if (!importErrors(e)) toast.error(e.message)
+      setFile(null)
+      setInputKey((k) => k + 1)
     },
   })
 
@@ -105,6 +109,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
             Unduh Template
           </Button>
           <Input
+            key={inputKey}
             type="file"
             accept=".xlsx,.csv"
             aria-label="File impor"
