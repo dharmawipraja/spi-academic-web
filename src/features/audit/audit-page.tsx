@@ -77,11 +77,16 @@ export function AuditPage() {
           </TableHeader>
           <TableBody>
             {data?.items.map((e) => (
-              <TableRow key={e.id} className="cursor-pointer" tabIndex={0} onClick={() => setSelected(e)} onKeyDown={(k) => k.key === 'Enter' && setSelected(e)}>
+              <TableRow key={e.id} className="cursor-pointer" onClick={() => setSelected(e)}>
                 <TableCell className="whitespace-nowrap">{formatWita(e.createdAt)}</TableCell>
                 <TableCell>{e.actor?.name ?? 'Sistem'}</TableCell>
-                <TableCell>{label(e.action)}</TableCell>
-                <TableCell>{e.entityType ? `${e.entityType}/${e.entityId ?? ''}` : ''}</TableCell>
+                <TableCell>
+                  {/* The row click is a mouse shortcut; this button is what keyboard and screen reader users get */}
+                  <button type="button" className="text-left underline-offset-4 hover:underline" onClick={() => setSelected(e)}>
+                    {label(e.action)}
+                  </button>
+                </TableCell>
+                <TableCell>{[e.entityType, e.entityId].filter(Boolean).join('/')}</TableCell>
                 <TableCell>{e.ip}</TableCell>
               </TableRow>
             ))}

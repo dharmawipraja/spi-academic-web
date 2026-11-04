@@ -2,7 +2,8 @@ import { homePathForRoles, navItems, PORTALS, portalsForRoles, type PortalKey } 
 import { ROLE_LABELS, type Me, type Role } from '@/lib/roles'
 
 export function safeRedirect(value: unknown): string | null {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null
+  // Browsers read '/\host' like '//host', so a backslash second character is as foreign as a double slash
+  return typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : null
 }
 
 const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[]

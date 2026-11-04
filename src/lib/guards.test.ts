@@ -24,5 +24,7 @@ test('users are kept inside their portals and pages', () => {
 test('safeRedirect only allows local paths', () => {
   expect(safeRedirect('/dosen')).toBe('/dosen')
   expect(safeRedirect('//evil.test')).toBeNull()
+  expect(safeRedirect('/\\evil.test')).toBeNull()
+  expect(safeRedirect('/')).toBe('/')
   expect(safeRedirect('https://evil.test')).toBeNull()
 })
