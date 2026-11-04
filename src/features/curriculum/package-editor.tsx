@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
 import type { Level } from '@/lib/labels'
 
-export type PackageCourse = { id: string; code: string; name: string; sks: number }
+export type PackageCourse = components['schemas']['CurriculumPackage']['courses'][number]
 
 type Props = { jurusanId: string; level: Level; semester: number; courses: PackageCourse[]; onClose: () => void }
 

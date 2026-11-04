@@ -23,7 +23,7 @@ const weight = z.coerce.number().int('Harus bilangan bulat').min(0, 'Minimal 0')
 const schema = z.object({
   code: z.string().trim().min(1, 'Kode wajib diisi'),
   name: z.string().trim().min(1, 'Nama wajib diisi'),
-  sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS minimal 1'),
+  sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS harus angka 1 sampai 20').max(20, 'SKS harus angka 1 sampai 20'),
   kehadiran: weight,
   tugas: weight,
   praktik: weight,
@@ -44,6 +44,7 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['courses'] })
+      qc.invalidateQueries({ queryKey: ['curriculum-packages'] })
       onClose()
     },
     onError: (e) => toast.error(e.message),

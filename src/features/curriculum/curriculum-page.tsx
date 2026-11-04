@@ -18,7 +18,7 @@ export function CurriculumPage() {
   const [importing, setImporting] = useState(false)
   const selected = jurusanId ?? jurusan?.items[0]?.id
 
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ['curriculum-packages', selected, level],
     queryFn: async () =>
       unwrap(await api.GET('/api/curriculum-packages', { params: { query: { jurusanId: selected, level, pageSize: 100 } } })),
@@ -63,7 +63,11 @@ export function CurriculumPage() {
         </Select>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
+        {selected && !data && (
+          <p className="text-sm text-muted-foreground md:col-span-2">{error ? error.message : 'Memuat...'}</p>
+        )}
         {selected &&
+          data &&
           semesters.map((s) => {
             const pkg = forSemester(s)
             return (
@@ -89,7 +93,7 @@ export function CurriculumPage() {
           })}
       </div>
 
-      {editing && selected && (
+      {editing && selected && data && (
         <PackageEditor
           // remount per semester so the draft starts from the saved courses
           key={`${selected}-${level}-${editing}`}

@@ -37,7 +37,10 @@ export function CoursesPage() {
   })
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await api.DELETE('/api/courses/{id}', { params: { path: { id } } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['courses'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['courses'] })
+      qc.invalidateQueries({ queryKey: ['curriculum-packages'] })
+    },
     onError: (e) => toast.error(e.message),
     onSettled: () => setDialog(null),
   })
