@@ -135,15 +135,17 @@ export function RoleChecklist({
   value,
   onChange,
   error,
+  options = Object.keys(ROLE_LABELS) as Role[],
 }: {
   value: string[]
   onChange: (v: string[]) => void
   error?: { message?: string }
+  options?: Role[]
 }) {
   return (
     <Field data-invalid={!!error}>
       <FieldLabel>Peran</FieldLabel>
-      {(Object.keys(ROLE_LABELS) as Role[]).map((role) => (
+      {options.map((role) => (
         <Field key={role} orientation="horizontal">
           <Checkbox
             id={`role-${role}`}

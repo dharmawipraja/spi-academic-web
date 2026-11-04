@@ -12,3 +12,5 @@ export const ROLE_LABELS: Record<Role, string> = {
   mahasiswa: 'Mahasiswa',
   calon_mahasiswa: 'Calon Mahasiswa',
 }
+
+export const EMPLOYEE_ROLES: Role[] = ['admin_sistem', 'staf_akademik', 'staf_keuangan', 'pimpinan', 'dosen']
