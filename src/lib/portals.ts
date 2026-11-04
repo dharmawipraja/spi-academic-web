@@ -1,0 +1,40 @@
+import type { Role } from '@/lib/roles'
+
+export type PortalKey = 'manajemen' | 'dosen' | 'mahasiswa' | 'pendaftaran'
+
+export const PORTALS: Record<PortalKey, { label: string; path: string; roles: Role[] }> = {
+  manajemen: {
+    label: 'Portal Manajemen',
+    path: '/manajemen',
+    roles: ['admin_sistem', 'staf_akademik', 'staf_keuangan', 'pimpinan'],
+  },
+  dosen: { label: 'Portal Dosen', path: '/dosen', roles: ['dosen'] },
+  mahasiswa: { label: 'Portal Mahasiswa', path: '/mahasiswa', roles: ['mahasiswa'] },
+  pendaftaran: { label: 'Pendaftaran', path: '/pendaftaran', roles: ['calon_mahasiswa'] },
+}
+
+// Object key order is the portal order.
+const PORTAL_KEYS = Object.keys(PORTALS) as PortalKey[]
+
+export function portalsForRoles(roles: Role[]): PortalKey[] {
+  return PORTAL_KEYS.filter((k) => PORTALS[k].roles.some((r) => roles.includes(r)))
+}
+
+export function homePathForRoles(roles: Role[]): string {
+  const first = portalsForRoles(roles)[0]
+  return first ? PORTALS[first].path : '/tidak-ada-akses'
+}
+
+export type NavItem = { label: string; to: string; roles?: Role[] }
+
+export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
+  const base = PORTALS[portal].path
+  const items: NavItem[] = [{ label: 'Dashboard', to: base }]
+  if (portal === 'manajemen') {
+    items.push(
+      { label: 'Pengguna', to: `${base}/pengguna`, roles: ['admin_sistem'] },
+      { label: 'Log Audit', to: `${base}/audit`, roles: ['admin_sistem'] },
+    )
+  }
+  return items.filter((i) => !i.roles || i.roles.some((r) => roles.includes(r)))
+}
