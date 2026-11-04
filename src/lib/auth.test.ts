@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ApiError } from '@/lib/api/client'
-import { isSessionExpired, logoutErrorIsSafe } from './auth'
+import { isSessionExpired, logoutErrorIsSafe, queryErrorToast } from './auth'
 
 test('only a 401 from an ordinary call counts as an expired session', () => {
   const e = (s: number) => new ApiError(s, 'X', 'x')
@@ -17,4 +17,11 @@ test('logout failures are safe to ignore only when the session is already gone',
   expect(logoutErrorIsSafe(new ApiError(500, 'X', 'x'))).toBe(false)
   expect(logoutErrorIsSafe(new Error('x'))).toBe(false)
   expect(logoutErrorIsSafe(new TypeError('Failed to fetch'))).toBe(false)
+})
+
+test('list query errors become a toast message, except session expiry and me', () => {
+  expect(queryErrorToast(new ApiError(400, 'X', 'Pesan'), ['users', {}])).toBe('Pesan')
+  expect(queryErrorToast(new ApiError(401, 'X', 'Pesan'), ['users', {}])).toBeNull()
+  expect(queryErrorToast(new ApiError(500, 'X', 'Pesan'), ['me'])).toBeNull()
+  expect(queryErrorToast(new Error('boom'), ['users'])).toBe('Terjadi kesalahan. Coba lagi.')
 })

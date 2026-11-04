@@ -1,10 +1,17 @@
 import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { Me } from '@/lib/roles'
 
 // A 401 from any call except `me` (maps 401 to null) and login (wrong credentials) means the session is gone.
 export function isSessionExpired(error: unknown, key?: readonly unknown[]): boolean {
   return error instanceof ApiError && error.status === 401 && key?.[0] !== 'me' && key?.[0] !== 'login'
+}
+
+// Toast text for a failed query, or null when something else handles it (expired session, `me`).
+export function queryErrorToast(error: unknown, key?: readonly unknown[]): string | null {
+  if (key?.[0] === 'me' || isSessionExpired(error, key)) return null
+  return error instanceof ApiError ? error.message : 'Terjadi kesalahan. Coba lagi.'
 }
 
 function onSessionExpired() {
@@ -14,7 +21,13 @@ function onSessionExpired() {
 }
 
 export const queryClient: QueryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: (e, q) => isSessionExpired(e, q.queryKey) && onSessionExpired() }),
+  queryCache: new QueryCache({
+    onError: (e, q) => {
+      if (isSessionExpired(e, q.queryKey)) onSessionExpired()
+      const message = queryErrorToast(e, q.queryKey)
+      if (message) toast.error(message)
+    },
+  }),
   // Login mutations must set mutationKey: ['login'].
   mutationCache: new MutationCache({ onError: (e, _v, _c, m) => isSessionExpired(e, m.options.mutationKey) && onSessionExpired() }),
 })

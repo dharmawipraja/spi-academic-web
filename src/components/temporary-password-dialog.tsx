@@ -13,7 +13,7 @@ export function TemporaryPasswordDialog({ password, onClose }: { password: strin
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent showCloseButton={false} onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Kata Sandi Sementara</DialogTitle>
           <DialogDescription>
