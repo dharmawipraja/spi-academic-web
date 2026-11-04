@@ -61,7 +61,9 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
       }
     },
     // IMPORT_INVALID is shown in the table below instead.
-    onError: (e) => importErrors(e) || toast.error(e.message),
+    onError: (e) => {
+      if (!importErrors(e)) toast.error(e.message)
+    },
   })
 
   const rows = importErrors(upload.error)
@@ -89,8 +91,12 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+    <Dialog open onOpenChange={(open) => !open && !upload.isPending && onClose()}>
+      <DialogContent
+        showCloseButton={!upload.isPending}
+        onInteractOutside={(e) => upload.isPending && e.preventDefault()}
+        onEscapeKeyDown={(e) => upload.isPending && e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -134,7 +140,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={upload.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button disabled={!file || upload.isPending} onClick={() => file && upload.mutate(file)}>

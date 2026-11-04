@@ -4,5 +4,6 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.href = url
   a.download = filename
   a.click()
-  URL.revokeObjectURL(url)
+  // Revoking right away can cancel the download in Safari.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
