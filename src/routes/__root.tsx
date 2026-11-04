@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react'
 import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
+import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 
@@ -19,4 +19,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     </>
   ),
   errorComponent: RootError,
+  notFoundComponent: () => (
+    <p className="p-6">
+      Halaman tidak ditemukan. <Link to="/" className="underline">Kembali ke beranda</Link>
+    </p>
+  ),
 })

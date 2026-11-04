@@ -1,8 +1,23 @@
-import { QueryClient, queryOptions } from '@tanstack/react-query'
-import { api, unwrap } from '@/lib/api/client'
+import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { Me } from '@/lib/roles'
 
-export const queryClient = new QueryClient()
+// A 401 from any call except `me` (maps 401 to null) and login (wrong credentials) means the session is gone.
+export function isSessionExpired(error: unknown, key?: readonly unknown[]): boolean {
+  return error instanceof ApiError && error.status === 401 && key?.[0] !== 'me' && key?.[0] !== 'login'
+}
+
+function onSessionExpired() {
+  queryClient.clear()
+  queryClient.setQueryData(['me'], null)
+  if (location.pathname !== '/login') location.assign(`/login?redirect=${encodeURIComponent(location.pathname)}`)
+}
+
+export const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: (e, q) => isSessionExpired(e, q.queryKey) && onSessionExpired() }),
+  // Login mutations must set mutationKey: ['login'].
+  mutationCache: new MutationCache({ onError: (e, _v, _c, m) => isSessionExpired(e, m.options.mutationKey) && onSessionExpired() }),
+})
 
 export const meQueryOptions = queryOptions({
   queryKey: ['me'],
@@ -21,8 +36,15 @@ export async function login(identifier: string, password: string): Promise<Me> {
 }
 
 export async function logout(): Promise<void> {
-  unwrap(await api.POST('/api/auth/logout'))
-  queryClient.setQueryData(meQueryOptions.queryKey, null)
+  try {
+    unwrap(await api.POST('/api/auth/logout'))
+  } catch {
+    // An expired session can't log out; leaving is still right.
+  } finally {
+    // Drop every cached answer so the next person on this computer sees nothing of the last.
+    queryClient.clear()
+    queryClient.setQueryData(meQueryOptions.queryKey, null)
+  }
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
