@@ -31,7 +31,15 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
   const base = PORTALS[portal].path
   const items: NavItem[] = [{ label: 'Dashboard', to: base }]
   if (portal === 'manajemen') {
+    const staf: Role[] = ['staf_akademik']
     items.push(
+      { label: 'Mahasiswa', to: `${base}/mahasiswa`, roles: staf },
+      { label: 'Kelas', to: `${base}/kelas`, roles: staf },
+      { label: 'Mata Kuliah', to: `${base}/mata-kuliah`, roles: staf },
+      { label: 'Kurikulum', to: `${base}/kurikulum`, roles: staf },
+      { label: 'Semester', to: `${base}/semester`, roles: staf },
+      { label: 'Jurusan', to: `${base}/jurusan`, roles: staf },
+      { label: 'Pegawai', to: `${base}/pegawai`, roles: ['admin_sistem'] },
       { label: 'Pengguna', to: `${base}/pengguna`, roles: ['admin_sistem'] },
       { label: 'Log Audit', to: `${base}/audit`, roles: ['admin_sistem'] },
     )
