@@ -1,0 +1,161 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Controller, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { ROLE_LABELS, type Role } from '@/lib/roles'
+
+export type UserSummary = components['schemas']['UserSummary']
+
+const base = { name: z.string().trim().min(1, 'Nama wajib diisi'), email: z.email('Email tidak valid') }
+const createSchema = z.object({ ...base, roles: z.array(z.string()).min(1, 'Pilih minimal satu peran') })
+const editSchema = z.object({ ...base, isActive: z.boolean() })
+
+const useInvalidateUsers = () => {
+  const qc = useQueryClient()
+  return () => qc.invalidateQueries({ queryKey: ['users'] })
+}
+const onError = (e: Error) => toast.error(e.message)
+
+// Creates a user when `user` is absent, otherwise edits it.
+export function UserFormDialog({
+  user,
+  onClose,
+  onCreated,
+}: {
+  user?: UserSummary
+  onClose: () => void
+  onCreated?: (temporaryPassword: string) => void
+}) {
+  const invalidate = useInvalidateUsers()
+  const create = useMutation({
+    mutationFn: async (body: { name: string; email: string; roles: Role[] }) => unwrap(await api.POST('/api/users', { body })),
+    onSuccess: (r) => {
+      invalidate()
+      onCreated?.(r.temporaryPassword)
+    },
+    onError,
+  })
+  const edit = useMutation({
+    mutationFn: async (body: { name: string; email: string; isActive: boolean }) =>
+      unwrap(await api.PATCH('/api/users/{id}', { params: { path: { id: user!.id } }, body })),
+    onSuccess: () => {
+      invalidate()
+      onClose()
+    },
+    onError,
+  })
+
+  const form = useForm({
+    resolver: zodResolver(user ? editSchema : createSchema),
+    defaultValues: user
+      ? { name: user.name, email: user.email ?? '', isActive: user.isActive }
+      : { name: '', email: '', roles: [] as string[] },
+  })
+  const pending = create.isPending || edit.isPending
+  const onSubmit = form.handleSubmit((v) => {
+    if (user) edit.mutate(v as { name: string; email: string; isActive: boolean })
+    else create.mutate(v as { name: string; email: string; roles: Role[] })
+  })
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{user ? 'Ubah Pengguna' : 'Tambah Pengguna'}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate>
+          <FieldGroup>
+            <Controller
+              name="name"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="name">Nama</FieldLabel>
+                  <Input {...field} id="name" aria-invalid={fieldState.invalid} />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            <Controller
+              name="email"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="email">Email</FieldLabel>
+                  <Input {...field} id="email" type="email" aria-invalid={fieldState.invalid} />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            {user ? (
+              <Controller
+                name="isActive"
+                control={form.control}
+                render={({ field }) => (
+                  <Field orientation="horizontal">
+                    <Switch id="isActive" checked={field.value} onCheckedChange={field.onChange} />
+                    <FieldLabel htmlFor="isActive">Aktif</FieldLabel>
+                  </Field>
+                )}
+              />
+            ) : (
+              <Controller
+                name="roles"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <RoleChecklist value={field.value ?? []} onChange={field.onChange} error={fieldState.error} />
+                )}
+              />
+            )}
+          </FieldGroup>
+          <DialogFooter className="mt-4">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={pending}>
+              Simpan
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function RoleChecklist({
+  value,
+  onChange,
+  error,
+}: {
+  value: string[]
+  onChange: (v: string[]) => void
+  error?: { message?: string }
+}) {
+  return (
+    <Field data-invalid={!!error}>
+      <FieldLabel>Peran</FieldLabel>
+      {(Object.keys(ROLE_LABELS) as Role[]).map((role) => (
+        <Field key={role} orientation="horizontal">
+          <Checkbox
+            id={`role-${role}`}
+            checked={value.includes(role)}
+            onCheckedChange={(c) => onChange(c ? [...value, role] : value.filter((r) => r !== role))}
+          />
+          <FieldLabel htmlFor={`role-${role}`} className="font-normal">
+            {ROLE_LABELS[role]}
+          </FieldLabel>
+        </Field>
+      ))}
+      <FieldError errors={[error]} />
+    </Field>
+  )
+}

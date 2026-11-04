@@ -1,3 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { AuditPage } from '@/features/audit/audit-page'
 
-export const Route = createFileRoute('/_auth/manajemen/audit')({ component: () => <h1 className="text-xl font-semibold">Log Audit</h1> })
+export const Route = createFileRoute('/_auth/manajemen/audit')({ component: AuditPage })

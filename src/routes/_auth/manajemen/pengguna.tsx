@@ -1,3 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { UsersPage } from '@/features/users/users-page'
 
-export const Route = createFileRoute('/_auth/manajemen/pengguna')({ component: () => <h1 className="text-xl font-semibold">Pengguna</h1> })
+export const Route = createFileRoute('/_auth/manajemen/pengguna')({ component: UsersPage })
