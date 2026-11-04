@@ -10,33 +10,196 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as GantiPasswordRouteImport } from './routes/ganti-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as TidakAdaAksesRouteImport } from './routes/tidak-ada-akses'
+import { Route as AuthDosenRouteImport } from './routes/_auth/dosen'
+import { Route as AuthMahasiswaRouteImport } from './routes/_auth/mahasiswa'
+import { Route as AuthManajemenRouteImport } from './routes/_auth/manajemen'
+import { Route as AuthPendaftaranRouteImport } from './routes/_auth/pendaftaran'
+import { Route as AuthDosenIndexRouteImport } from './routes/_auth/dosen/index'
+import { Route as AuthMahasiswaIndexRouteImport } from './routes/_auth/mahasiswa/index'
+import { Route as AuthManajemenIndexRouteImport } from './routes/_auth/manajemen/index'
+import { Route as AuthManajemenAuditRouteImport } from './routes/_auth/manajemen/audit'
+import { Route as AuthManajemenPenggunaRouteImport } from './routes/_auth/manajemen/pengguna'
+import { Route as AuthPendaftaranIndexRouteImport } from './routes/_auth/pendaftaran/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GantiPasswordRoute = GantiPasswordRouteImport.update({
+  id: '/ganti-password',
+  path: '/ganti-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TidakAdaAksesRoute = TidakAdaAksesRouteImport.update({
+  id: '/tidak-ada-akses',
+  path: '/tidak-ada-akses',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthDosenRoute = AuthDosenRouteImport.update({
+  id: '/dosen',
+  path: '/dosen',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthMahasiswaRoute = AuthMahasiswaRouteImport.update({
+  id: '/mahasiswa',
+  path: '/mahasiswa',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthManajemenRoute = AuthManajemenRouteImport.update({
+  id: '/manajemen',
+  path: '/manajemen',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthPendaftaranRoute = AuthPendaftaranRouteImport.update({
+  id: '/pendaftaran',
+  path: '/pendaftaran',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDosenIndexRoute = AuthDosenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthDosenRoute,
+} as any)
+const AuthMahasiswaIndexRoute = AuthMahasiswaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthMahasiswaRoute,
+} as any)
+const AuthManajemenIndexRoute = AuthManajemenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthManajemenRoute,
+} as any)
+const AuthManajemenAuditRoute = AuthManajemenAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AuthManajemenRoute,
+} as any)
+const AuthManajemenPenggunaRoute = AuthManajemenPenggunaRouteImport.update({
+  id: '/pengguna',
+  path: '/pengguna',
+  getParentRoute: () => AuthManajemenRoute,
+} as any)
+const AuthPendaftaranIndexRoute = AuthPendaftaranIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthPendaftaranRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ganti-password': typeof GantiPasswordRoute
+  '/login': typeof LoginRoute
+  '/tidak-ada-akses': typeof TidakAdaAksesRoute
+  '/dosen': typeof AuthDosenRouteWithChildren
+  '/mahasiswa': typeof AuthMahasiswaRouteWithChildren
+  '/manajemen': typeof AuthManajemenRouteWithChildren
+  '/pendaftaran': typeof AuthPendaftaranRouteWithChildren
+  '/manajemen/audit': typeof AuthManajemenAuditRoute
+  '/manajemen/pengguna': typeof AuthManajemenPenggunaRoute
+  '/dosen/': typeof AuthDosenIndexRoute
+  '/mahasiswa/': typeof AuthMahasiswaIndexRoute
+  '/manajemen/': typeof AuthManajemenIndexRoute
+  '/pendaftaran/': typeof AuthPendaftaranIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ganti-password': typeof GantiPasswordRoute
+  '/login': typeof LoginRoute
+  '/tidak-ada-akses': typeof TidakAdaAksesRoute
+  '/manajemen/audit': typeof AuthManajemenAuditRoute
+  '/manajemen/pengguna': typeof AuthManajemenPenggunaRoute
+  '/dosen': typeof AuthDosenIndexRoute
+  '/mahasiswa': typeof AuthMahasiswaIndexRoute
+  '/manajemen': typeof AuthManajemenIndexRoute
+  '/pendaftaran': typeof AuthPendaftaranIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_auth': typeof AuthRouteWithChildren
+  '/ganti-password': typeof GantiPasswordRoute
+  '/login': typeof LoginRoute
+  '/tidak-ada-akses': typeof TidakAdaAksesRoute
+  '/_auth/dosen': typeof AuthDosenRouteWithChildren
+  '/_auth/mahasiswa': typeof AuthMahasiswaRouteWithChildren
+  '/_auth/manajemen': typeof AuthManajemenRouteWithChildren
+  '/_auth/pendaftaran': typeof AuthPendaftaranRouteWithChildren
+  '/_auth/manajemen/audit': typeof AuthManajemenAuditRoute
+  '/_auth/manajemen/pengguna': typeof AuthManajemenPenggunaRoute
+  '/_auth/dosen/': typeof AuthDosenIndexRoute
+  '/_auth/mahasiswa/': typeof AuthMahasiswaIndexRoute
+  '/_auth/manajemen/': typeof AuthManajemenIndexRoute
+  '/_auth/pendaftaran/': typeof AuthPendaftaranIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ganti-password'
+    | '/login'
+    | '/tidak-ada-akses'
+    | '/dosen'
+    | '/mahasiswa'
+    | '/manajemen'
+    | '/pendaftaran'
+    | '/manajemen/audit'
+    | '/manajemen/pengguna'
+    | '/dosen/'
+    | '/mahasiswa/'
+    | '/manajemen/'
+    | '/pendaftaran/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ganti-password'
+    | '/login'
+    | '/tidak-ada-akses'
+    | '/manajemen/audit'
+    | '/manajemen/pengguna'
+    | '/dosen'
+    | '/mahasiswa'
+    | '/manajemen'
+    | '/pendaftaran'
+  id:
+    | '__root__'
+    | '/'
+    | '/_auth'
+    | '/ganti-password'
+    | '/login'
+    | '/tidak-ada-akses'
+    | '/_auth/dosen'
+    | '/_auth/mahasiswa'
+    | '/_auth/manajemen'
+    | '/_auth/pendaftaran'
+    | '/_auth/manajemen/audit'
+    | '/_auth/manajemen/pengguna'
+    | '/_auth/dosen/'
+    | '/_auth/mahasiswa/'
+    | '/_auth/manajemen/'
+    | '/_auth/pendaftaran/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRouteWithChildren
+  GantiPasswordRoute: typeof GantiPasswordRoute
+  LoginRoute: typeof LoginRoute
+  TidakAdaAksesRoute: typeof TidakAdaAksesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +211,181 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ganti-password': {
+      id: '/ganti-password'
+      path: '/ganti-password'
+      fullPath: '/ganti-password'
+      preLoaderRoute: typeof GantiPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tidak-ada-akses': {
+      id: '/tidak-ada-akses'
+      path: '/tidak-ada-akses'
+      fullPath: '/tidak-ada-akses'
+      preLoaderRoute: typeof TidakAdaAksesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/dosen': {
+      id: '/_auth/dosen'
+      path: '/dosen'
+      fullPath: '/dosen'
+      preLoaderRoute: typeof AuthDosenRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/mahasiswa': {
+      id: '/_auth/mahasiswa'
+      path: '/mahasiswa'
+      fullPath: '/mahasiswa'
+      preLoaderRoute: typeof AuthMahasiswaRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/manajemen': {
+      id: '/_auth/manajemen'
+      path: '/manajemen'
+      fullPath: '/manajemen'
+      preLoaderRoute: typeof AuthManajemenRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/pendaftaran': {
+      id: '/_auth/pendaftaran'
+      path: '/pendaftaran'
+      fullPath: '/pendaftaran'
+      preLoaderRoute: typeof AuthPendaftaranRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/dosen/': {
+      id: '/_auth/dosen/'
+      path: '/'
+      fullPath: '/dosen/'
+      preLoaderRoute: typeof AuthDosenIndexRouteImport
+      parentRoute: typeof AuthDosenRoute
+    }
+    '/_auth/mahasiswa/': {
+      id: '/_auth/mahasiswa/'
+      path: '/'
+      fullPath: '/mahasiswa/'
+      preLoaderRoute: typeof AuthMahasiswaIndexRouteImport
+      parentRoute: typeof AuthMahasiswaRoute
+    }
+    '/_auth/manajemen/': {
+      id: '/_auth/manajemen/'
+      path: '/'
+      fullPath: '/manajemen/'
+      preLoaderRoute: typeof AuthManajemenIndexRouteImport
+      parentRoute: typeof AuthManajemenRoute
+    }
+    '/_auth/manajemen/audit': {
+      id: '/_auth/manajemen/audit'
+      path: '/audit'
+      fullPath: '/manajemen/audit'
+      preLoaderRoute: typeof AuthManajemenAuditRouteImport
+      parentRoute: typeof AuthManajemenRoute
+    }
+    '/_auth/manajemen/pengguna': {
+      id: '/_auth/manajemen/pengguna'
+      path: '/pengguna'
+      fullPath: '/manajemen/pengguna'
+      preLoaderRoute: typeof AuthManajemenPenggunaRouteImport
+      parentRoute: typeof AuthManajemenRoute
+    }
+    '/_auth/pendaftaran/': {
+      id: '/_auth/pendaftaran/'
+      path: '/'
+      fullPath: '/pendaftaran/'
+      preLoaderRoute: typeof AuthPendaftaranIndexRouteImport
+      parentRoute: typeof AuthPendaftaranRoute
+    }
   }
 }
 
+interface AuthDosenRouteChildren {
+  AuthDosenIndexRoute: typeof AuthDosenIndexRoute
+}
+
+const AuthDosenRouteChildren: AuthDosenRouteChildren = {
+  AuthDosenIndexRoute: AuthDosenIndexRoute,
+}
+
+const AuthDosenRouteWithChildren = AuthDosenRoute._addFileChildren(
+  AuthDosenRouteChildren,
+)
+
+interface AuthMahasiswaRouteChildren {
+  AuthMahasiswaIndexRoute: typeof AuthMahasiswaIndexRoute
+}
+
+const AuthMahasiswaRouteChildren: AuthMahasiswaRouteChildren = {
+  AuthMahasiswaIndexRoute: AuthMahasiswaIndexRoute,
+}
+
+const AuthMahasiswaRouteWithChildren = AuthMahasiswaRoute._addFileChildren(
+  AuthMahasiswaRouteChildren,
+)
+
+interface AuthManajemenRouteChildren {
+  AuthManajemenAuditRoute: typeof AuthManajemenAuditRoute
+  AuthManajemenPenggunaRoute: typeof AuthManajemenPenggunaRoute
+  AuthManajemenIndexRoute: typeof AuthManajemenIndexRoute
+}
+
+const AuthManajemenRouteChildren: AuthManajemenRouteChildren = {
+  AuthManajemenAuditRoute: AuthManajemenAuditRoute,
+  AuthManajemenPenggunaRoute: AuthManajemenPenggunaRoute,
+  AuthManajemenIndexRoute: AuthManajemenIndexRoute,
+}
+
+const AuthManajemenRouteWithChildren = AuthManajemenRoute._addFileChildren(
+  AuthManajemenRouteChildren,
+)
+
+interface AuthPendaftaranRouteChildren {
+  AuthPendaftaranIndexRoute: typeof AuthPendaftaranIndexRoute
+}
+
+const AuthPendaftaranRouteChildren: AuthPendaftaranRouteChildren = {
+  AuthPendaftaranIndexRoute: AuthPendaftaranIndexRoute,
+}
+
+const AuthPendaftaranRouteWithChildren = AuthPendaftaranRoute._addFileChildren(
+  AuthPendaftaranRouteChildren,
+)
+
+interface AuthRouteChildren {
+  AuthDosenRoute: typeof AuthDosenRouteWithChildren
+  AuthMahasiswaRoute: typeof AuthMahasiswaRouteWithChildren
+  AuthManajemenRoute: typeof AuthManajemenRouteWithChildren
+  AuthPendaftaranRoute: typeof AuthPendaftaranRouteWithChildren
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthDosenRoute: AuthDosenRouteWithChildren,
+  AuthMahasiswaRoute: AuthMahasiswaRouteWithChildren,
+  AuthManajemenRoute: AuthManajemenRouteWithChildren,
+  AuthPendaftaranRoute: AuthPendaftaranRouteWithChildren,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRouteWithChildren,
+  GantiPasswordRoute: GantiPasswordRoute,
+  LoginRoute: LoginRoute,
+  TidakAdaAksesRoute: TidakAdaAksesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

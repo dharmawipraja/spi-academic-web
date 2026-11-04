@@ -1,0 +1,23 @@
+import { homePathForRoles, navItems, PORTALS, portalsForRoles, type PortalKey } from '@/lib/portals'
+import { ROLE_LABELS, type Me, type Role } from '@/lib/roles'
+
+export function safeRedirect(value: unknown): string | null {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null
+}
+
+const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[]
+const inPath = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`)
+
+export function resolveAccess(me: Me | null, pathname: string): { redirect: string } | null {
+  if (!me) return pathname === '/login' ? null : { redirect: `/login?redirect=${encodeURIComponent(pathname)}` }
+  if (me.mustChangePassword) return pathname === '/ganti-password' ? null : { redirect: '/ganti-password' }
+  const home = homePathForRoles(me.roles)
+  if (pathname === '/login') return { redirect: home }
+  const mine = portalsForRoles(me.roles)
+  const portal = (Object.keys(PORTALS) as PortalKey[]).find((k) => inPath(pathname, PORTALS[k].path))
+  if (!portal) return null
+  if (!mine.includes(portal)) return { redirect: home }
+  const allowed = navItems(portal, me.roles).map((i) => i.to)
+  const denied = navItems(portal, ALL_ROLES).some((i) => inPath(pathname, i.to) && !allowed.includes(i.to))
+  return denied ? { redirect: PORTALS[portal].path } : null
+}
