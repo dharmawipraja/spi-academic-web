@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ApiError } from '@/lib/api/client'
-import { isSessionExpired, logoutErrorIsSafe, queryErrorToast } from './auth'
+import { isSessionExpired, shouldRetry, logoutErrorIsSafe, queryErrorToast } from './auth'
 
 test('only a 401 from an ordinary call counts as an expired session', () => {
   const e = (s: number) => new ApiError(s, 'X', 'x')
@@ -24,4 +24,14 @@ test('list query errors become a toast message, except session expiry and me', (
   expect(queryErrorToast(new ApiError(401, 'X', 'Pesan'), ['users', {}])).toBeNull()
   expect(queryErrorToast(new ApiError(500, 'X', 'Pesan'), ['me'])).toBeNull()
   expect(queryErrorToast(new Error('boom'), ['users'])).toBe('Terjadi kesalahan. Coba lagi.')
+})
+
+test('queries retry only transient failures, at most twice', () => {
+  const e = (s: number) => new ApiError(s, 'X', 'x')
+  expect(shouldRetry(0, e(401))).toBe(false)
+  expect(shouldRetry(0, e(422))).toBe(false)
+  expect(shouldRetry(0, e(500))).toBe(true)
+  expect(shouldRetry(0, new TypeError('network'))).toBe(true)
+  expect(shouldRetry(1, e(500))).toBe(true)
+  expect(shouldRetry(2, e(500))).toBe(false)
 })

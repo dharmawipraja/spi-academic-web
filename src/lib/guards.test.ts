@@ -12,6 +12,9 @@ test('a pending password change wins over everything else', () => {
   expect(resolveAccess(me(['mahasiswa'], true), '/mahasiswa')).toEqual({ redirect: '/ganti-password' })
   expect(resolveAccess(me(['mahasiswa'], true), '/ganti-password')).toBeNull()
 })
+test('a normal user can open the change-password page', () => {
+  expect(resolveAccess(me(['dosen']), '/ganti-password')).toBeNull()
+})
 test('users are kept inside their portals and pages', () => {
   expect(resolveAccess(me(['mahasiswa']), '/manajemen')).toEqual({ redirect: '/mahasiswa' })
   expect(resolveAccess(me(['pimpinan']), '/manajemen/pengguna')).toEqual({ redirect: '/manajemen' })

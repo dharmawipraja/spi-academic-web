@@ -83,6 +83,9 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
           <DropdownMenuContent align="start">
             <DropdownMenuLabel>{me.name}</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/ganti-password">Ganti Kata Sandi</Link>
+            </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={async () => {
                 try {

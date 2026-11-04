@@ -20,7 +20,13 @@ function onSessionExpired() {
   if (location.pathname !== '/login') location.assign(`/login?redirect=${encodeURIComponent(location.pathname)}`)
 }
 
+// Client errors (401, 403, 422) won't change on retry; only transient failures are worth another try
+export function shouldRetry(failureCount: number, error: unknown): boolean {
+  return failureCount < 2 && (!(error instanceof ApiError) || error.status >= 500)
+}
+
 export const queryClient: QueryClient = new QueryClient({
+  defaultOptions: { queries: { retry: shouldRetry } },
   queryCache: new QueryCache({
     onError: (e, q) => {
       if (isSessionExpired(e, q.queryKey)) onSessionExpired()

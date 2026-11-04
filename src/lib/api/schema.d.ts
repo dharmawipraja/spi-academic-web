@@ -724,6 +724,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Tidak dapat mereset akun sendiri */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
