@@ -1,0 +1,115 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { ImportDialog } from '@/components/import-dialog'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { api, unwrap } from '@/lib/api/client'
+import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
+import { useJurusan } from '../master/lookups'
+import { PackageEditor, type PackageCourse } from './package-editor'
+
+export function CurriculumPage() {
+  const qc = useQueryClient()
+  const { data: jurusan } = useJurusan()
+  const [jurusanId, setJurusanId] = useState<string>()
+  const [level, setLevel] = useState<Level>('d1')
+  const [editing, setEditing] = useState<number | null>(null)
+  const [importing, setImporting] = useState(false)
+  const selected = jurusanId ?? jurusan?.items[0]?.id
+
+  const { data } = useQuery({
+    queryKey: ['curriculum-packages', selected, level],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/curriculum-packages', { params: { query: { jurusanId: selected, level, pageSize: 100 } } })),
+    enabled: !!selected,
+  })
+  const semesters = Array.from({ length: LEVEL_SEMESTERS[level] }, (_, i) => i + 1)
+  const forSemester = (s: number) => data?.items.find((p) => p.semester === s)
+  const editingCourses: PackageCourse[] = editing ? (forSemester(editing)?.courses ?? []) : []
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Kurikulum</h1>
+        <Button variant="outline" onClick={() => setImporting(true)}>
+          Impor
+        </Button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Select value={selected ?? ''} onValueChange={setJurusanId}>
+          <SelectTrigger className="w-64" aria-label="Jurusan">
+            <SelectValue placeholder="Pilih jurusan" />
+          </SelectTrigger>
+          <SelectContent>
+            {jurusan?.items.map((j) => (
+              <SelectItem key={j.id} value={j.id}>
+                {j.code} - {j.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={level} onValueChange={(v) => setLevel(v as Level)}>
+          <SelectTrigger className="w-32" aria-label="Jenjang">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LEVELS.map((l) => (
+              <SelectItem key={l} value={l}>
+                {LEVEL_LABELS[l]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {selected &&
+          semesters.map((s) => {
+            const pkg = forSemester(s)
+            return (
+              <Card key={s}>
+                <CardHeader className="flex-row items-center justify-between">
+                  <CardTitle>Semester {s}</CardTitle>
+                  <Button variant="outline" size="sm" onClick={() => setEditing(s)}>
+                    Ubah
+                  </Button>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-2 text-sm">
+                  <ul className="flex flex-col gap-1">
+                    {pkg?.courses.map((c) => (
+                      <li key={c.id}>
+                        {c.code} - {c.name} ({c.sks} SKS)
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="font-medium">Total {pkg?.totalSks ?? 0} SKS</p>
+                </CardContent>
+              </Card>
+            )
+          })}
+      </div>
+
+      {editing && selected && (
+        <PackageEditor
+          // remount per semester so the draft starts from the saved courses
+          key={`${selected}-${level}-${editing}`}
+          jurusanId={selected}
+          level={level}
+          semester={editing}
+          courses={editingCourses}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {importing && (
+        <ImportDialog
+          title="Impor Kurikulum"
+          templatePath="/api/curriculum-packages/import-template"
+          importPath="/api/curriculum-packages/import"
+          templateFilename="template-kurikulum.xlsx"
+          onImported={() => qc.invalidateQueries({ queryKey: ['curriculum-packages'] })}
+          onClose={() => setImporting(false)}
+        />
+      )}
+    </div>
+  )
+}

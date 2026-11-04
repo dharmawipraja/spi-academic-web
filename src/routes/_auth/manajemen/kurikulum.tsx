@@ -1,6 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { CurriculumPage } from '@/features/curriculum/curriculum-page'
 
-// Placeholder until the screen lands.
-export const Route = createFileRoute('/_auth/manajemen/kurikulum')({
-  component: () => <h1 className="text-xl font-semibold">Kurikulum</h1>,
-})
+export const Route = createFileRoute('/_auth/manajemen/kurikulum')({ component: CurriculumPage })

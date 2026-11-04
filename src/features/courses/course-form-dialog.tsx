@@ -1,0 +1,107 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+
+export type Course = components['schemas']['Course']
+
+const WEIGHTS = [
+  ['kehadiran', 'Kehadiran'],
+  ['tugas', 'Tugas'],
+  ['praktik', 'Praktik'],
+  ['ujian', 'Ujian'],
+] as const
+
+const weight = z.coerce.number().int('Harus bilangan bulat').min(0, 'Minimal 0').max(100, 'Maksimal 100')
+const schema = z.object({
+  code: z.string().trim().min(1, 'Kode wajib diisi'),
+  name: z.string().trim().min(1, 'Nama wajib diisi'),
+  sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS minimal 1'),
+  kehadiran: weight,
+  tugas: weight,
+  praktik: weight,
+  ujian: weight,
+})
+type Values = z.input<typeof schema>
+
+// Creates a course when `course` is absent, otherwise edits it.
+export function CourseFormDialog({ course, onClose }: { course?: Course; onClose: () => void }) {
+  const qc = useQueryClient()
+  const save = useMutation({
+    mutationFn: async (v: z.output<typeof schema>) => {
+      const { kehadiran, tugas, praktik, ujian, ...rest } = v
+      const body = { ...rest, weights: { kehadiran, tugas, praktik, ujian } }
+      return course
+        ? unwrap(await api.PATCH('/api/courses/{id}', { params: { path: { id: course.id } }, body }))
+        : unwrap(await api.POST('/api/courses', { body }))
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['courses'] })
+      onClose()
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const form = useForm<Values, unknown, z.output<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      code: course?.code ?? '',
+      name: course?.name ?? '',
+      sks: course?.sks ?? 2,
+      kehadiran: course?.weights.kehadiran ?? 10,
+      tugas: course?.weights.tugas ?? 20,
+      praktik: course?.weights.praktik ?? 40,
+      ujian: course?.weights.ujian ?? 30,
+    },
+  })
+  const watched = useWatch({ control: form.control, name: ['kehadiran', 'tugas', 'praktik', 'ujian'] })
+  const total = watched.reduce<number>((sum, w) => sum + (Number(w) || 0), 0)
+
+  const text = (name: 'code' | 'name' | 'sks' | (typeof WEIGHTS)[number][0], label: string, type = 'text') => (
+    <Controller
+      key={name}
+      name={name}
+      control={form.control}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <Input {...field} value={field.value as string | number} id={name} type={type} aria-invalid={fieldState.invalid} />
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
+  )
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{course ? 'Ubah Mata Kuliah' : 'Tambah Mata Kuliah'}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
+          <FieldGroup>
+            {text('code', 'Kode')}
+            {text('name', 'Nama')}
+            {text('sks', 'SKS', 'number')}
+            <div className="grid grid-cols-2 gap-3">{WEIGHTS.map(([n, label]) => text(n, `Bobot ${label} (%)`, 'number'))}</div>
+            <p className={total === 100 ? 'text-sm' : 'text-sm text-destructive'}>Jumlah: {total}</p>
+          </FieldGroup>
+          <DialogFooter className="mt-4">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={save.isPending || total !== 100}>
+              Simpan
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
