@@ -31,6 +31,7 @@ import { Route as AuthManajemenPegawaiRouteImport } from './routes/_auth/manajem
 import { Route as AuthManajemenPenggunaRouteImport } from './routes/_auth/manajemen/pengguna'
 import { Route as AuthManajemenSemesterRouteImport } from './routes/_auth/manajemen/semester'
 import { Route as AuthPendaftaranIndexRouteImport } from './routes/_auth/pendaftaran/index'
+import { Route as AuthManajemenKelasKuliahIndexRouteImport } from './routes/_auth/manajemen/kelas-kuliah/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -141,6 +142,12 @@ const AuthPendaftaranIndexRoute = AuthPendaftaranIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthPendaftaranRoute,
 } as any)
+const AuthManajemenKelasKuliahIndexRoute =
+  AuthManajemenKelasKuliahIndexRouteImport.update({
+    id: '/kelas-kuliah/',
+    path: '/kelas-kuliah/',
+    getParentRoute: () => AuthManajemenRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/mahasiswa/': typeof AuthMahasiswaIndexRoute
   '/manajemen/': typeof AuthManajemenIndexRoute
   '/pendaftaran/': typeof AuthPendaftaranIndexRoute
+  '/manajemen/kelas-kuliah/': typeof AuthManajemenKelasKuliahIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -183,6 +191,7 @@ export interface FileRoutesByTo {
   '/mahasiswa': typeof AuthMahasiswaIndexRoute
   '/manajemen': typeof AuthManajemenIndexRoute
   '/pendaftaran': typeof AuthPendaftaranIndexRoute
+  '/manajemen/kelas-kuliah': typeof AuthManajemenKelasKuliahIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -208,6 +217,7 @@ export interface FileRoutesById {
   '/_auth/mahasiswa/': typeof AuthMahasiswaIndexRoute
   '/_auth/manajemen/': typeof AuthManajemenIndexRoute
   '/_auth/pendaftaran/': typeof AuthPendaftaranIndexRoute
+  '/_auth/manajemen/kelas-kuliah/': typeof AuthManajemenKelasKuliahIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/mahasiswa/'
     | '/manajemen/'
     | '/pendaftaran/'
+    | '/manajemen/kelas-kuliah/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -252,6 +263,7 @@ export interface FileRouteTypes {
     | '/mahasiswa'
     | '/manajemen'
     | '/pendaftaran'
+    | '/manajemen/kelas-kuliah'
   id:
     | '__root__'
     | '/'
@@ -276,6 +288,7 @@ export interface FileRouteTypes {
     | '/_auth/mahasiswa/'
     | '/_auth/manajemen/'
     | '/_auth/pendaftaran/'
+    | '/_auth/manajemen/kelas-kuliah/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -442,6 +455,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthPendaftaranIndexRouteImport
       parentRoute: typeof AuthPendaftaranRoute
     }
+    '/_auth/manajemen/kelas-kuliah/': {
+      id: '/_auth/manajemen/kelas-kuliah/'
+      path: '/kelas-kuliah'
+      fullPath: '/manajemen/kelas-kuliah/'
+      preLoaderRoute: typeof AuthManajemenKelasKuliahIndexRouteImport
+      parentRoute: typeof AuthManajemenRoute
+    }
   }
 }
 
@@ -480,6 +500,7 @@ interface AuthManajemenRouteChildren {
   AuthManajemenPenggunaRoute: typeof AuthManajemenPenggunaRoute
   AuthManajemenSemesterRoute: typeof AuthManajemenSemesterRoute
   AuthManajemenIndexRoute: typeof AuthManajemenIndexRoute
+  AuthManajemenKelasKuliahIndexRoute: typeof AuthManajemenKelasKuliahIndexRoute
 }
 
 const AuthManajemenRouteChildren: AuthManajemenRouteChildren = {
@@ -493,6 +514,7 @@ const AuthManajemenRouteChildren: AuthManajemenRouteChildren = {
   AuthManajemenPenggunaRoute: AuthManajemenPenggunaRoute,
   AuthManajemenSemesterRoute: AuthManajemenSemesterRoute,
   AuthManajemenIndexRoute: AuthManajemenIndexRoute,
+  AuthManajemenKelasKuliahIndexRoute: AuthManajemenKelasKuliahIndexRoute,
 }
 
 const AuthManajemenRouteWithChildren = AuthManajemenRoute._addFileChildren(
