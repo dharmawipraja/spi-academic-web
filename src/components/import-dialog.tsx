@@ -15,6 +15,7 @@ type Props = {
   importPath: string
   templateFilename: string
   accountsFilename?: string
+  successNoun?: string
   onImported: () => void
   onClose: () => void
 }
@@ -26,7 +27,7 @@ type LooseClient = {
 }
 const client = api as unknown as LooseClient
 
-export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, onImported, onClose }: Props) {
+export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, successNoun = 'data', onImported, onClose }: Props) {
   const [file, setFile] = useState<File | null>(null)
   // A fresh input after a failure: Chrome refuses to resend a file edited on disk, and re-picking the same path fires no change
   const [inputKey, setInputKey] = useState(0)
@@ -57,7 +58,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
         setAccounts(data as Blob)
         onImported()
       } else {
-        toast.success(`${(data as { imported: number }).imported} data diimpor`)
+        toast.success(`${(data as { imported: number }).imported} ${successNoun} diimpor`)
         onImported()
         onClose()
       }

@@ -197,13 +197,14 @@ export function StudentsPage() {
       )}
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
 
-      {dialog?.kind === 'form' && <StudentFormDialog student={dialog.student} onClose={() => setDialog(null)} onCreated={() => setDialog(null)} />}
+      {dialog?.kind === 'form' && <StudentFormDialog student={dialog.student} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'import' && (
         <ImportDialog
           title="Impor Excel"
           templatePath="/api/students/import-template"
           importPath="/api/students/import"
           templateFilename="template-database-mahasiswa.xlsx"
+          successNoun="mahasiswa"
           onImported={() => qc.invalidateQueries({ queryKey: ['students'] })}
           onClose={() => setDialog(null)}
         />
