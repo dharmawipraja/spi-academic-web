@@ -12,7 +12,13 @@ export function StudentSchedulePage() {
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold">Jadwal</h1>
       <p className="text-sm text-muted-foreground">{data.term.name}</p>
-      {entries.length === 0 ? <p className="text-muted-foreground">KRS untuk semester ini belum tersedia</p> : <WeekView entries={entries} />}
+      {data.items.length === 0 ? (
+        <p className="text-muted-foreground">KRS untuk semester ini belum tersedia</p>
+      ) : entries.length === 0 ? (
+        <p className="text-muted-foreground">Belum ada jadwal kuliah</p>
+      ) : (
+        <WeekView entries={entries} />
+      )}
     </div>
   )
 }
