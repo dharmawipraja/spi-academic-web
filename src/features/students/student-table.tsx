@@ -1,0 +1,113 @@
+import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import type { components } from '@/lib/api/schema'
+import { formatAngkatan, formatRupiah, formatWita } from '@/lib/format'
+import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
+
+export type Student = components['schemas']['StudentSummary']
+export type SortKey = 'nim' | 'name' | 'gender' | 'angkatan' | 'level' | 'jurusan' | 'status' | 'balance' | 'balanceUpdatedAt'
+export type Dir = 'asc' | 'desc'
+
+const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
+  { key: 'nim', label: 'NIM' },
+  { key: 'name', label: 'Nama' },
+  { key: 'gender', label: 'Gender' },
+  { key: 'angkatan', label: 'Angkatan' },
+  { key: 'level', label: 'Program' },
+  { key: 'jurusan', label: 'Jurusan' },
+  { key: 'status', label: 'Status pendidikan' },
+  { key: 'balance', label: 'Pembayaran', className: 'text-right' },
+  { key: 'balanceUpdatedAt', label: 'Diperbarui' },
+]
+
+export function StudentTable({
+  items,
+  sort,
+  dir,
+  onSort,
+  selected,
+  locked,
+  onToggle,
+  onTogglePage,
+  onOpen,
+}: {
+  items: Student[]
+  sort: SortKey
+  dir: Dir
+  onSort: (key: SortKey) => void
+  selected: Set<string>
+  // Filter-mode selection covers every match, so single rows can't be unticked.
+  locked: boolean
+  onToggle: (id: string) => void
+  onTogglePage: (checked: boolean) => void
+  onOpen: (s: Student) => void
+}) {
+  const picked = items.filter((s) => selected.has(s.id)).length
+  const allPicked = items.length > 0 && picked === items.length
+  return (
+    <div className="max-h-[70vh] overflow-auto rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-10">
+              <Checkbox
+                aria-label="Pilih semua di halaman ini"
+                checked={allPicked ? true : picked > 0 ? 'indeterminate' : false}
+                disabled={locked}
+                onCheckedChange={(c) => onTogglePage(c === true)}
+              />
+            </TableHead>
+            {COLUMNS.map((c) => (
+              <TableHead key={c.key} className={c.className} aria-sort={sort === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                <button type="button" className="inline-flex items-center gap-1 font-medium" onClick={() => onSort(c.key)}>
+                  {c.label}
+                  {sort === c.key && (dir === 'asc' ? <ArrowUpIcon className="size-3.5" /> : <ArrowDownIcon className="size-3.5" />)}
+                </button>
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((s) => (
+            <TableRow key={s.id} className="cursor-pointer" data-state={selected.has(s.id) ? 'selected' : undefined} onClick={() => onOpen(s)}>
+              <TableCell onClick={(e) => e.stopPropagation()}>
+                <Checkbox aria-label={`Pilih ${s.name}`} checked={selected.has(s.id)} disabled={locked} onCheckedChange={() => onToggle(s.id)} />
+              </TableCell>
+              <TableCell className="font-mono">{s.nim}</TableCell>
+              <TableCell>
+                {/* The row click is for the mouse; this button gives keyboard users the same way in. */}
+                <button
+                  type="button"
+                  className="text-left hover:underline"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onOpen(s)
+                  }}
+                >
+                  {s.name}
+                </button>
+              </TableCell>
+              <TableCell>{s.gender === 'l' ? 'L' : 'P'}</TableCell>
+              <TableCell>{formatAngkatan(s.intakeYear, s.intakeTerm)}</TableCell>
+              <TableCell>{LEVEL_LABELS[s.level]}</TableCell>
+              <TableCell>{s.jurusan.name}</TableCell>
+              <TableCell>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {s.outstandingBalance > 0 ? (
+                  <span className="text-destructive">{formatRupiah(s.outstandingBalance)}</span>
+                ) : (
+                  <span className="text-green-700 dark:text-green-400">Lunas</span>
+                )}
+              </TableCell>
+              <TableCell>{s.balanceUpdatedAt ? formatWita(s.balanceUpdatedAt) : '-'}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+

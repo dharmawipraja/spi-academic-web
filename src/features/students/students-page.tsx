@@ -1,137 +1,217 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
-import { LEVEL_LABELS, LEVELS, type Level, STUDENT_STATUS_LABELS, type StudentStatus } from '@/lib/labels'
-import { type Student, StudentFormDialog } from './student-form-dialog'
+import { downloadBlob } from '@/lib/download'
+import { type FacetKey, FACETS, activeChips, clearFilters, emptyFilter, removeValue, toQuery, toggleValue } from '@/lib/student-filter'
+import { useDebounced } from '@/lib/use-debounced'
+import { BulkStatusDialog } from './bulk-status-dialog'
+import { FilterButton } from './filter-button'
+import { type Dir, type SortKey, type Student, StudentTable } from './student-table'
+import { type Student as FormStudent, StudentFormDialog } from './student-form-dialog'
+import { TotalsBar } from './totals-bar'
 
-const PAGE_SIZE = 20
-type Status = StudentStatus
-type Dialog = { kind: 'form'; student?: Student } | { kind: 'import' }
+const PAGE_SIZE = 50
+type Dialog = { kind: 'form'; student?: FormStudent } | { kind: 'import' } | { kind: 'bulk' }
 
 export function StudentsPage() {
   const qc = useQueryClient()
   const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [level, setLevel] = useState<Level | undefined>()
-  const [status, setStatus] = useState<Status | undefined>()
+  const search = useDebounced(searchInput.trim(), 300)
+  const [facets, setFacets] = useState(emptyFilter)
+  const [sort, setSort] = useState<SortKey>('nim')
+  const [dir, setDir] = useState<Dir>('asc')
   const [page, setPage] = useState(1)
+  const [ids, setIds] = useState<Set<string>>(new Set())
+  const [allMatching, setAllMatching] = useState(false)
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setSearch(searchInput.trim())
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(t)
-  }, [searchInput])
+  const state = { ...facets, search }
+  const filterQuery = toQuery(state)
+  const query = { ...filterQuery, sort, dir, page, pageSize: PAGE_SIZE }
 
-  const params = { page, pageSize: PAGE_SIZE, search: search || undefined, level: level && [level], status: status && [status] }
-  const { data, isLoading } = useQuery({
-    queryKey: ['students', params],
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: params } })),
+  const clearSelection = () => {
+    setIds(new Set())
+    setAllMatching(false)
+  }
+  const changeFilter = (f: typeof facets) => {
+    setFacets(f)
+    setPage(1)
+    clearSelection()
+  }
+  // A new search resets the page and selection, like any filter change.
+  useEffect(() => {
+    setPage(1)
+    clearSelection()
+  }, [search])
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['students', query, sort, dir, page],
+    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query } })),
     placeholderData: keepPreviousData,
   })
 
-  // Builds a "Semua ..." filter select; picking "all" clears the filter.
-  const filter = <T extends string>(label: string, all: string, value: T | undefined, set: (v: T | undefined) => void, options: [T, string][], width = 'w-40') => (
-    <Select
-      value={value ?? 'all'}
-      onValueChange={(v) => {
-        set(v === 'all' ? undefined : (v as T))
-        setPage(1)
-      }}
-    >
-      <SelectTrigger className={width} aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">{all}</SelectItem>
-        {options.map(([v, text]) => (
-          <SelectItem key={v} value={v}>
-            {text}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
+  const download = useMutation({
+    mutationFn: async () =>
+      unwrap<Blob>((await api.GET('/api/students/export', { params: { query: { ...filterQuery, sort, dir } }, parseAs: 'blob' })) as never),
+    onSuccess: (blob) => downloadBlob(blob, 'database-mahasiswa.xlsx'),
+    onError: (e) => toast.error(e.message),
+  })
+
+  const items = data?.items ?? []
+  const chips = activeChips(state)
+  const filtering = chips.length > 0 || search !== ''
+  const clearAll = () => {
+    setSearchInput('')
+    changeFilter(clearFilters(emptyFilter))
+  }
+  const selectedCount = allMatching ? (data?.total ?? 0) : ids.size
+  const pageSelected = items.length > 0 && items.every((s) => ids.has(s.id))
+  const canSelectAll = !allMatching && pageSelected && !!data && data.total > items.length
+
+  const onSort = (key: SortKey) => {
+    if (key === sort) setDir(dir === 'asc' ? 'desc' : 'asc')
+    else {
+      setSort(key)
+      setDir('asc')
+    }
+    setPage(1)
+  }
+  const toggleId = (id: string) =>
+    setIds((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const togglePage = (checked: boolean) =>
+    setIds((prev) => {
+      const next = new Set(prev)
+      for (const s of items) checked ? next.add(s.id) : next.delete(s.id)
+      return next
+    })
+  const facetName = (key: FacetKey, value: string) => FACETS.find((f) => f.key === key)!.name(value)
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Mahasiswa</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
-            Impor
+        <h1 className="text-xl font-semibold">Database Mahasiswa</h1>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+            Unduh Excel
           </Button>
-          <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Mahasiswa</Button>
+          <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
+            Impor Excel
+          </Button>
+          <Button onClick={() => setDialog({ kind: 'form' })}>+ Tambah mahasiswa</Button>
         </div>
       </div>
+      <Input
+        className="max-w-xs"
+        aria-label="Cari nama atau NIM"
+        placeholder="Cari nama atau NIM"
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+      />
       <div className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" placeholder="Cari nama, NIM, atau email" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-        {filter('Filter jenjang', 'Semua jenjang', level, setLevel, LEVELS.map((l) => [l, LEVEL_LABELS[l]]))}
-        {filter('Filter status', 'Semua status', status, setStatus, Object.entries(STUDENT_STATUS_LABELS) as [Status, string][])}
+        {FACETS.map((facet) => (
+          <FilterButton
+            key={facet.key}
+            facet={facet}
+            counts={data?.facets[facet.key] ?? []}
+            selected={facets[facet.key]}
+            onToggle={(value) => changeFilter(toggleValue(facets, facet.key, value))}
+          />
+        ))}
       </div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>NIM</TableHead>
-              <TableHead>Nama</TableHead>
-              <TableHead>Kelas</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell>{s.nim}</TableCell>
-                <TableCell>{s.name}</TableCell>
-                <TableCell>{s.cohort?.name ?? '-'}</TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{STUDENT_STATUS_LABELS[s.status]}</Badge>
-                </TableCell>
-                <TableCell>
-                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', student: s })}>
-                    Ubah
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-            {(isLoading || data?.items.length === 0) && (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : 'Tidak ada mahasiswa.'}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
-
-      {dialog?.kind === 'form' && (
-        <StudentFormDialog
-          student={dialog.student}
-          onClose={() => setDialog(null)}
-          onCreated={() => setDialog(null)}
+      {chips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {chips.map(({ key, value }) => (
+            <button
+              key={`${key}:${value}`}
+              type="button"
+              aria-label={`Hapus filter ${facetName(key, value)}`}
+              className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-xs"
+              onClick={() => changeFilter(removeValue(facets, key, value))}
+            >
+              {facetName(key, value)}
+              <XIcon className="size-3" />
+            </button>
+          ))}
+          <Button variant="ghost" size="sm" onClick={() => changeFilter(clearFilters(facets))}>
+            Hapus semua filter
+          </Button>
+        </div>
+      )}
+      {data && <TotalsBar total={data.total} totals={data.totals} />}
+      {selectedCount > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted px-4 py-2 text-sm">
+          <span>{selectedCount} dipilih</span>
+          {canSelectAll && (
+            <Button variant="link" size="sm" onClick={() => setAllMatching(true)}>
+              Pilih semua {data.total} hasil filter
+            </Button>
+          )}
+          <div className="ml-auto flex gap-2">
+            <Button size="sm" onClick={() => setDialog({ kind: 'bulk' })}>
+              Ubah status
+            </Button>
+            <Button size="sm" variant="outline" onClick={clearSelection}>
+              Batal
+            </Button>
+          </div>
+        </div>
+      )}
+      {isError && !data ? (
+        <p className="text-sm text-destructive">Gagal memuat mahasiswa.</p>
+      ) : isLoading ? (
+        <p className="text-sm text-muted-foreground">Memuat...</p>
+      ) : items.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-md border py-10 text-sm text-muted-foreground">
+          <p>Tidak ada mahasiswa yang cocok</p>
+          {filtering && (
+            <Button variant="outline" onClick={clearAll}>
+              Hapus semua filter dan pencarian
+            </Button>
+          )}
+        </div>
+      ) : (
+        <StudentTable
+          items={items}
+          sort={sort}
+          dir={dir}
+          onSort={onSort}
+          selected={allMatching ? new Set(items.map((s) => s.id)) : ids}
+          locked={allMatching}
+          onToggle={toggleId}
+          onTogglePage={togglePage}
+          onOpen={(s: Student) => setDialog({ kind: 'form', student: s })}
         />
       )}
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+
+      {dialog?.kind === 'form' && <StudentFormDialog student={dialog.student} onClose={() => setDialog(null)} onCreated={() => setDialog(null)} />}
       {dialog?.kind === 'import' && (
         <ImportDialog
-          title="Impor Mahasiswa"
+          title="Impor Excel"
           templatePath="/api/students/import-template"
           importPath="/api/students/import"
-          templateFilename="template-mahasiswa.xlsx"
-          accountsFilename="akun-mahasiswa.xlsx"
+          templateFilename="template-database-mahasiswa.xlsx"
           onImported={() => qc.invalidateQueries({ queryKey: ['students'] })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'bulk' && (
+        <BulkStatusDialog
+          target={allMatching ? { filter: filterQuery } : { ids: [...ids] }}
+          onDone={() => {
+            clearSelection()
+            setDialog(null)
+          }}
           onClose={() => setDialog(null)}
         />
       )}
