@@ -15,7 +15,7 @@ After login, each role lands in its own portal:
 | Mahasiswa | `/mahasiswa` | Students: KRS and schedule |
 | Pendaftaran | `/pendaftaran` | Applicants (PMB is on hold) |
 
-Inside Manajemen, the Akademik menu (Database Mahasiswa, Kelas, Kelas Kuliah, Mata Kuliah, Kurikulum, Semester, Jurusan) is for Staf Akademik. Pegawai, Pengguna and Log Audit are for Admin Sistem.
+Inside Manajemen, the Akademik menu (Mahasiswa, Kelas, Kelas Kuliah, Mata Kuliah, Kurikulum, Semester, Jurusan) is for Staf Akademik. Pegawai, Pengguna and Log Audit are for Admin Sistem.
 
 ## Getting started
 

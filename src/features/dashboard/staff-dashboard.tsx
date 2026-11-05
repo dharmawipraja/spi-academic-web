@@ -1,0 +1,112 @@
+import { api, unwrap } from '@/lib/api/client'
+import { formatRupiah } from '@/lib/format'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useRouteContext } from '@tanstack/react-router'
+import { CheckCircle2Icon, ChevronRightIcon } from 'lucide-react'
+
+const total = (q: { data?: { total: number } }) => q.data?.total ?? 0
+
+function Stat({ label, value, danger, extra }: { label: string; value: number; danger?: boolean; extra?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col rounded-md border px-4 py-3">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className={`text-lg font-semibold tabular-nums ${danger ? 'text-destructive' : ''}`}>{value}</span>
+      {extra}
+    </div>
+  )
+}
+
+// Staf Akademik's home: the student numbers, then the setup steps class generation depends on, in the order they're needed.
+export function StaffDashboard() {
+  const { me } = useRouteContext({ from: '/_auth' })
+  const staf = me.roles.includes('staf_akademik')
+  const one = { params: { query: { pageSize: 1 } } }
+
+  const students = useQuery({ queryKey: ['students', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/students', one)) })
+  const courses = useQuery({ queryKey: ['courses', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/courses', one)) })
+  const packages = useQuery({ queryKey: ['curriculum-packages', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/curriculum-packages', one)) })
+  const cohorts = useQuery({ queryKey: ['cohorts', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/cohorts', one)) })
+  const terms = useQuery({
+    queryKey: ['terms', 'all'],
+    enabled: staf,
+    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
+  })
+  const term = terms.data?.items.find((t) => t.isActive) ?? terms.data?.items[0]
+  const offerings = useQuery({
+    queryKey: ['class-offerings', 'dashboard', term?.id],
+    enabled: staf && !!term,
+    queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: term!.id, pageSize: 1 } } })),
+  })
+
+  const greeting = (
+    <div>
+      <h1 className="text-xl font-semibold">Dashboard</h1>
+      <p className="mt-2">Selamat datang, {me.name}</p>
+    </div>
+  )
+  if (!staf) return greeting
+
+  const counts = Object.fromEntries((students.data?.facets.status ?? []).map((f) => [f.value, f.count]))
+  const totals = students.data?.totals
+  const steps = [
+    { label: 'Mata Kuliah', to: '/manajemen/mata-kuliah', done: total(courses) > 0, note: 'Daftar mata kuliah dengan SKS dan bobot nilai' },
+    { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0, note: 'Mata kuliah per jurusan, program dan semester' },
+    { label: 'Kelas', to: '/manajemen/kelas', done: total(cohorts) > 0, note: 'Kelas per jurusan, program dan angkatan' },
+    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: total(students) > 0, note: 'Mahasiswa In house perlu punya kelas agar ikut kelas kuliah' },
+    { label: 'Semester', to: '/manajemen/semester', done: total(terms) > 0, note: term ? `Semester ${term.isActive ? 'aktif' : 'terbaru'}: ${term.name}` : 'Semester Ganjil atau Genap yang akan berjalan' },
+    { label: 'Kelas Kuliah', to: '/manajemen/kelas-kuliah', done: total(offerings) > 0, note: 'Buat kelas kuliah untuk semester, lalu atur dosen dan jadwal' },
+  ]
+  const loading = [students, courses, packages, cohorts, terms].some((q) => q.isLoading)
+  const doneCount = steps.filter((s) => s.done).length
+
+  return (
+    <div className="flex flex-col gap-6">
+      {greeting}
+      {totals && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat label="Mahasiswa" value={totals.lunas + totals.belumLunas} />
+          <Stat label="In house" value={counts.in_house ?? 0} />
+          <Stat label="Training" value={counts.training ?? 0} />
+          <Stat
+            label="Belum lunas"
+            value={totals.belumLunas}
+            danger={totals.belumLunas > 0}
+            extra={
+              <span className={`text-xs tabular-nums ${totals.outstanding > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                Total sisa tagihan {formatRupiah(totals.outstanding)}
+              </span>
+            }
+          />
+        </div>
+      )}
+      {!loading && doneCount < steps.length && (
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium">Persiapan semester</h2>
+            <span className="text-sm tabular-nums text-muted-foreground">
+              {doneCount} dari {steps.length} selesai
+            </span>
+          </div>
+          <ol className="divide-y rounded-md border">
+            {steps.map((s, i) => (
+              <li key={s.to}>
+                <Link to={s.to} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
+                  {s.done ? (
+                    <CheckCircle2Icon aria-label="Selesai" className="size-5 shrink-0 text-green-700 dark:text-green-400" />
+                  ) : (
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums">{i + 1}</span>
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={`text-sm font-medium ${s.done ? 'text-muted-foreground' : ''}`}>{s.label}</span>
+                    <span className="text-xs text-muted-foreground">{s.note}</span>
+                  </span>
+                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  )
+}

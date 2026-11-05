@@ -48,7 +48,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     const ak = (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: staf, group: 'Akademik' })
     const admin = (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: ['admin_sistem'], group: 'Pengaturan' })
     items.push(
-      ak('Database Mahasiswa', 'mahasiswa'),
+      ak('Mahasiswa', 'mahasiswa'),
       ak('Kelas', 'kelas'),
       ak('Kelas Kuliah', 'kelas-kuliah'),
       ak('Mata Kuliah', 'mata-kuliah'),

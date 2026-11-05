@@ -1,5 +1,22 @@
 import { Link, Outlet, useLocation, useRouteContext, useRouter } from '@tanstack/react-router'
-import { ChevronDown, ChevronsUpDown } from 'lucide-react'
+import {
+  BookOpen,
+  BriefcaseBusiness,
+  Building2,
+  CalendarDays,
+  CalendarRange,
+  ChevronDown,
+  ChevronsUpDown,
+  ClipboardList,
+  GraduationCap,
+  Layers,
+  LayoutDashboard,
+  type LucideIcon,
+  Presentation,
+  ScrollText,
+  UserCog,
+  Users,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -61,6 +78,41 @@ function NavSection({ name, children }: { name: string; children: React.ReactNod
   )
 }
 
+// A portal's root path is its Dashboard.
+const NAV_ICONS: Record<string, LucideIcon> = {
+  '/manajemen/mahasiswa': GraduationCap,
+  '/manajemen/kelas': Users,
+  '/manajemen/kelas-kuliah': Presentation,
+  '/manajemen/mata-kuliah': BookOpen,
+  '/manajemen/kurikulum': Layers,
+  '/manajemen/semester': CalendarRange,
+  '/manajemen/jurusan': Building2,
+  '/manajemen/pegawai': BriefcaseBusiness,
+  '/manajemen/pengguna': UserCog,
+  '/manajemen/audit': ScrollText,
+  '/dosen/jadwal': CalendarDays,
+  '/dosen/kelas': Presentation,
+  '/mahasiswa/krs': ClipboardList,
+  '/mahasiswa/jadwal': CalendarDays,
+}
+
+function NavIcon({ to }: { to: string }) {
+  const Icon = to.split('/').filter(Boolean).length === 1 ? LayoutDashboard : NAV_ICONS[to]
+  return Icon ? <Icon /> : null
+}
+
+function Identity({ portal }: { portal: PortalKey }) {
+  return (
+    <>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">SPI</span>
+      <span className="grid flex-1 text-left leading-tight">
+        <span className="truncate font-medium">SPI Bali</span>
+        <span className="truncate text-xs text-muted-foreground">{PORTALS[portal].label}</span>
+      </span>
+    </>
+  )
+}
+
 function PortalSidebar({ portal }: { portal: PortalKey }) {
   const { me } = useRouteContext({ from: '/_auth' })
   const router = useRouter()
@@ -71,25 +123,31 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
   return (
     <Sidebar>
       <SidebarHeader>
-        {portals.length > 1 ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="justify-between">
-                {PORTALS[portal].label}
-                <ChevronsUpDown />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {portals.map((k) => (
-                <DropdownMenuItem key={k} onSelect={() => { setOpenMobile(false); router.history.push(PORTALS[k].path) }}>
-                  {PORTALS[k].label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <p className="px-2 py-1.5 text-sm font-medium">{PORTALS[portal].label}</p>
-        )}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            {portals.length > 1 ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton size="lg">
+                    <Identity portal={portal} />
+                    <ChevronsUpDown className="ml-auto" />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {portals.map((k) => (
+                    <DropdownMenuItem key={k} onSelect={() => { setOpenMobile(false); router.history.push(PORTALS[k].path) }}>
+                      {PORTALS[k].label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <div className="flex h-12 items-center gap-2 p-2 text-sm">
+                <Identity portal={portal} />
+              </div>
+            )}
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
         {navGroups(navItems(portal, me.roles)).map(({ group, items }) => {
@@ -102,7 +160,8 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
                     isActive={item.to === PORTALS[portal].path ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/')}
                   >
                     <Link to={item.to} onClick={() => setOpenMobile(false)}>
-                      {item.label}
+                      <NavIcon to={item.to} />
+                      <span>{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
