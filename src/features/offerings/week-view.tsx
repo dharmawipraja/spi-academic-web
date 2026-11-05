@@ -1,0 +1,28 @@
+import { groupByDay } from '@/lib/schedule'
+
+export type WeekEntry = { day: number; startsAt: string; endsAt: string; room: string | null; title: string; subtitle: string }
+
+// One stacked card per day so it fits a 360px screen.
+export function WeekView({ entries }: { entries: WeekEntry[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {groupByDay(entries).map((g) => (
+        <section key={g.day} className="rounded-md border p-3" aria-label={g.label}>
+          <h2 className="mb-2 font-medium">{g.label}</h2>
+          <ul className="flex flex-col gap-2">
+            {g.items.map((e, i) => (
+              <li key={i} className="text-sm">
+                <p className="text-muted-foreground">
+                  {e.startsAt}-{e.endsAt}
+                  {e.room ? `, ${e.room}` : ''}
+                </p>
+                <p className="font-medium break-words">{e.title}</p>
+                {e.subtitle && <p className="text-muted-foreground break-words">{e.subtitle}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}

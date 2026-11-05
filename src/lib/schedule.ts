@@ -19,3 +19,10 @@ export function groupByDay<T extends { day: number; startsAt: string }>(items: T
 export function slotTimeError(s: { startsAt: string; endsAt: string }): string | null {
   return s.startsAt && s.endsAt && s.endsAt <= s.startsAt ? 'Jam selesai harus setelah jam mulai' : null
 }
+
+type Slot = { day: number; startsAt: string; endsAt: string; room: string | null }
+
+// One WeekView entry per slot of every offering.
+export function slotEntries<T extends { slots: Slot[] }>(items: T[], describe: (item: T) => { title: string; subtitle: string }) {
+  return items.flatMap((item) => item.slots.map((s) => ({ ...s, ...describe(item) })))
+}

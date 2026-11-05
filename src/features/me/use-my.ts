@@ -1,0 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
+import { api, unwrap } from '@/lib/api/client'
+
+// Keys avoid 'me', which is the session query and has its errors silenced.
+export const useMyTeaching = () =>
+  useQuery({ queryKey: ['my-teaching'], queryFn: async () => unwrap(await api.GET('/api/me/teaching')) })
+export const useMyKrs = () => useQuery({ queryKey: ['my-krs'], queryFn: async () => unwrap(await api.GET('/api/me/krs')) })
