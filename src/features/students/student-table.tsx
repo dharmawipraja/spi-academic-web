@@ -92,7 +92,7 @@ export function StudentTable({
               <TableCell>{s.gender === 'l' ? 'L' : 'P'}</TableCell>
               <TableCell>{formatAngkatan(s.intakeYear, s.intakeTerm)}</TableCell>
               <TableCell>{LEVEL_LABELS[s.level]}</TableCell>
-              <TableCell>{s.jurusan.name}</TableCell>
+              <TableCell title={s.jurusan.name}>{s.jurusan.code}</TableCell>
               <TableCell>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>
               </TableCell>

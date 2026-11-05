@@ -106,7 +106,7 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
                 <div className="min-w-32 flex-1">
                   <div className="font-medium">{r.cohort.name}</div>
                   <div className="text-muted-foreground">
-                    {r.activeStudents} mahasiswa aktif, {r.packageCourses} mata kuliah
+                    {r.activeStudents} mahasiswa In house, {r.packageCourses} mata kuliah
                     {r.generated && ' · Sudah dibuat'}
                   </div>
                 </div>

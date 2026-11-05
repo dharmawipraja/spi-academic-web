@@ -18,7 +18,7 @@ export type Student = components['schemas']['StudentSummary']
 
 const NO_COHORT = 'none'
 
-const YEARS = Array.from({ length: currentYearWita() + 1 - 2015 + 1 }, (_, i) => currentYearWita() + 1 - i)
+const YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
 
 // Creates a student when `student` is absent, otherwise edits it.
 export function StudentFormDialog({ student, onClose }: { student?: Student; onClose: () => void }) {
@@ -150,7 +150,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
               { value: 'p', label: GENDER_LABELS.p },
             ])}
             {select('status', 'Status pendidikan', STUDENT_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
-            {select('intakeYear', 'Tahun masuk', YEARS.map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
+            {select('intakeYear', 'Tahun masuk', (YEARS.includes(student?.intakeYear ?? 0) || !student ? YEARS : [...YEARS, student.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
             {select('intakeTerm', 'Gelombang', [
               { value: 'ganjil', label: TERM_KIND_LABELS.ganjil },
               { value: 'genap', label: TERM_KIND_LABELS.genap },
