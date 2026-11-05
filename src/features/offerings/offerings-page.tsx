@@ -26,7 +26,7 @@ export function OfferingsPage() {
   // Default to the active term, else the newest (the API lists newest first).
   const termId = pickedTerm ?? (terms.data?.items.find((t) => t.isActive) ?? terms.data?.items[0])?.id
 
-    const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['class-offerings', termId, cohortId, page],
     enabled: !!termId,
     queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page, pageSize: PAGE_SIZE } } })),
@@ -83,46 +83,46 @@ export function OfferingsPage() {
       {terms.isError || isError ? (
         <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
       ) : (
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Mata Kuliah</TableHead>
-              <TableHead>Kelas</TableHead>
-              <TableHead>Dosen</TableHead>
-              <TableHead>Jadwal</TableHead>
-              <TableHead>Mahasiswa</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((o) => (
-              <TableRow key={o.id}>
-                <TableCell>
-                  <Link to="/manajemen/kelas-kuliah/$id" params={{ id: o.id }} className="font-medium underline-offset-4 hover:underline">
-                    {o.course.code} {o.course.name}
-                  </Link>
-                </TableCell>
-                <TableCell>
-                  {o.cohort.name}
-                  <span className="text-muted-foreground"> (Semester {o.semester})</span>
-                </TableCell>
-                <TableCell>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : 'Belum ada'}</TableCell>
-                <TableCell>
-                  {o.slots.length ? o.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : 'Belum ada'}
-                </TableCell>
-                <TableCell>{o.studentCount}</TableCell>
-              </TableRow>
-            ))}
-            {(isLoading || data?.items.length === 0) && (
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : 'Belum ada kelas kuliah.'}
-                </TableCell>
+                <TableHead>Mata Kuliah</TableHead>
+                <TableHead>Kelas</TableHead>
+                <TableHead>Dosen</TableHead>
+                <TableHead>Jadwal</TableHead>
+                <TableHead>Mahasiswa</TableHead>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {data?.items.map((o) => (
+                <TableRow key={o.id}>
+                  <TableCell>
+                    <Link to="/manajemen/kelas-kuliah/$id" params={{ id: o.id }} className="font-medium underline-offset-4 hover:underline">
+                      {o.course.code} {o.course.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    {o.cohort.name}
+                    <span className="text-muted-foreground"> (Semester {o.semester})</span>
+                  </TableCell>
+                  <TableCell>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : 'Belum ada'}</TableCell>
+                  <TableCell>
+                    {o.slots.length ? o.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : 'Belum ada'}
+                  </TableCell>
+                  <TableCell>{o.studentCount}</TableCell>
+                </TableRow>
+              ))}
+              {(isLoading || data?.items.length === 0) && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                    {isLoading ? 'Memuat...' : 'Belum ada kelas kuliah.'}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       )}
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
 
