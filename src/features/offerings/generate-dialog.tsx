@@ -22,7 +22,7 @@ export function GenerateDialog({ termId, onClose }: { termId: string; onClose: (
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Buat Kelas Kuliah</DialogTitle>
-          <DialogDescription>{plan.data ? plan.data.term.name : 'Memuat...'}</DialogDescription>
+          <DialogDescription>{plan.data ? plan.data.term.name : plan.isLoading ? 'Memuat...' : null}</DialogDescription>
         </DialogHeader>
         {plan.isError && <p className="text-sm text-destructive">{plan.error.message}</p>}
         {plan.data && <PlanForm termId={termId} rows={plan.data.items} onClose={onClose} />}

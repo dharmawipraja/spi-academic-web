@@ -25,7 +25,7 @@ export function OfferingsPage() {
   // Default to the active term, else the newest (the API lists newest first).
   const termId = pickedTerm ?? (terms.data?.items.find((t) => t.isActive) ?? terms.data?.items[0])?.id
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError } = useQuery({
     queryKey: ['class-offerings', termId, cohortId, page],
     enabled: !!termId,
     queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page, pageSize: PAGE_SIZE } } })),
@@ -79,6 +79,9 @@ export function OfferingsPage() {
           </SelectContent>
         </Select>
       </div>
+      {terms.isError || isError ? (
+        <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
+      ) : (
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
@@ -120,6 +123,7 @@ export function OfferingsPage() {
           </TableBody>
         </Table>
       </div>
+      )}
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
 
       {generating && termId && <GenerateDialog termId={termId} onClose={() => setGenerating(false)} />}
