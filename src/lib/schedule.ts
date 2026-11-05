@@ -14,3 +14,8 @@ export function groupByDay<T extends { day: number; startsAt: string }>(items: T
     }))
     .filter((g) => g.items.length > 0)
 }
+
+// Times are zero-padded HH:MM, so string comparison orders them.
+export function slotTimeError(s: { startsAt: string; endsAt: string }): string | null {
+  return s.startsAt && s.endsAt && s.endsAt <= s.startsAt ? 'Jam selesai harus setelah jam mulai' : null
+}

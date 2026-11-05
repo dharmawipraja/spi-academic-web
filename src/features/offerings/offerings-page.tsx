@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
@@ -97,10 +98,9 @@ export function OfferingsPage() {
             {data?.items.map((o) => (
               <TableRow key={o.id}>
                 <TableCell>
-                  {/* Plain anchor until Task 5 adds the typed detail route; then switch to <Link>. */}
-                  <a href={`/manajemen/kelas-kuliah/${o.id}`} className="font-medium underline-offset-4 hover:underline">
+                  <Link to="/manajemen/kelas-kuliah/$id" params={{ id: o.id }} className="font-medium underline-offset-4 hover:underline">
                     {o.course.code} {o.course.name}
-                  </a>
+                  </Link>
                 </TableCell>
                 <TableCell>
                   {o.cohort.name}

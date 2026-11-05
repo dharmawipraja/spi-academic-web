@@ -32,6 +32,7 @@ import { Route as AuthManajemenPenggunaRouteImport } from './routes/_auth/manaje
 import { Route as AuthManajemenSemesterRouteImport } from './routes/_auth/manajemen/semester'
 import { Route as AuthPendaftaranIndexRouteImport } from './routes/_auth/pendaftaran/index'
 import { Route as AuthManajemenKelasKuliahIndexRouteImport } from './routes/_auth/manajemen/kelas-kuliah/index'
+import { Route as AuthManajemenKelasKuliahIdRouteImport } from './routes/_auth/manajemen/kelas-kuliah/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -148,6 +149,12 @@ const AuthManajemenKelasKuliahIndexRoute =
     path: '/kelas-kuliah/',
     getParentRoute: () => AuthManajemenRoute,
   } as any)
+const AuthManajemenKelasKuliahIdRoute =
+  AuthManajemenKelasKuliahIdRouteImport.update({
+    id: '/kelas-kuliah/$id',
+    path: '/kelas-kuliah/$id',
+    getParentRoute: () => AuthManajemenRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/mahasiswa/': typeof AuthMahasiswaIndexRoute
   '/manajemen/': typeof AuthManajemenIndexRoute
   '/pendaftaran/': typeof AuthPendaftaranIndexRoute
+  '/manajemen/kelas-kuliah/$id': typeof AuthManajemenKelasKuliahIdRoute
   '/manajemen/kelas-kuliah/': typeof AuthManajemenKelasKuliahIndexRoute
 }
 export interface FileRoutesByTo {
@@ -191,6 +199,7 @@ export interface FileRoutesByTo {
   '/mahasiswa': typeof AuthMahasiswaIndexRoute
   '/manajemen': typeof AuthManajemenIndexRoute
   '/pendaftaran': typeof AuthPendaftaranIndexRoute
+  '/manajemen/kelas-kuliah/$id': typeof AuthManajemenKelasKuliahIdRoute
   '/manajemen/kelas-kuliah': typeof AuthManajemenKelasKuliahIndexRoute
 }
 export interface FileRoutesById {
@@ -217,6 +226,7 @@ export interface FileRoutesById {
   '/_auth/mahasiswa/': typeof AuthMahasiswaIndexRoute
   '/_auth/manajemen/': typeof AuthManajemenIndexRoute
   '/_auth/pendaftaran/': typeof AuthPendaftaranIndexRoute
+  '/_auth/manajemen/kelas-kuliah/$id': typeof AuthManajemenKelasKuliahIdRoute
   '/_auth/manajemen/kelas-kuliah/': typeof AuthManajemenKelasKuliahIndexRoute
 }
 export interface FileRouteTypes {
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/mahasiswa/'
     | '/manajemen/'
     | '/pendaftaran/'
+    | '/manajemen/kelas-kuliah/$id'
     | '/manajemen/kelas-kuliah/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/mahasiswa'
     | '/manajemen'
     | '/pendaftaran'
+    | '/manajemen/kelas-kuliah/$id'
     | '/manajemen/kelas-kuliah'
   id:
     | '__root__'
@@ -288,6 +300,7 @@ export interface FileRouteTypes {
     | '/_auth/mahasiswa/'
     | '/_auth/manajemen/'
     | '/_auth/pendaftaran/'
+    | '/_auth/manajemen/kelas-kuliah/$id'
     | '/_auth/manajemen/kelas-kuliah/'
   fileRoutesById: FileRoutesById
 }
@@ -462,6 +475,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthManajemenKelasKuliahIndexRouteImport
       parentRoute: typeof AuthManajemenRoute
     }
+    '/_auth/manajemen/kelas-kuliah/$id': {
+      id: '/_auth/manajemen/kelas-kuliah/$id'
+      path: '/kelas-kuliah/$id'
+      fullPath: '/manajemen/kelas-kuliah/$id'
+      preLoaderRoute: typeof AuthManajemenKelasKuliahIdRouteImport
+      parentRoute: typeof AuthManajemenRoute
+    }
   }
 }
 
@@ -500,6 +520,7 @@ interface AuthManajemenRouteChildren {
   AuthManajemenPenggunaRoute: typeof AuthManajemenPenggunaRoute
   AuthManajemenSemesterRoute: typeof AuthManajemenSemesterRoute
   AuthManajemenIndexRoute: typeof AuthManajemenIndexRoute
+  AuthManajemenKelasKuliahIdRoute: typeof AuthManajemenKelasKuliahIdRoute
   AuthManajemenKelasKuliahIndexRoute: typeof AuthManajemenKelasKuliahIndexRoute
 }
 
@@ -514,6 +535,7 @@ const AuthManajemenRouteChildren: AuthManajemenRouteChildren = {
   AuthManajemenPenggunaRoute: AuthManajemenPenggunaRoute,
   AuthManajemenSemesterRoute: AuthManajemenSemesterRoute,
   AuthManajemenIndexRoute: AuthManajemenIndexRoute,
+  AuthManajemenKelasKuliahIdRoute: AuthManajemenKelasKuliahIdRoute,
   AuthManajemenKelasKuliahIndexRoute: AuthManajemenKelasKuliahIndexRoute,
 }
 
