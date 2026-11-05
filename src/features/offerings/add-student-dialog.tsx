@@ -13,8 +13,8 @@ export function AddStudentDialog({ offeringId, onClose }: { offeringId: string; 
   const search = useDebounced(searchInput.trim())
 
   const { data, isLoading } = useQuery({
-    queryKey: ['students', 'aktif', search],
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search: search || undefined, status: 'aktif', pageSize: 10 } } })),
+    queryKey: ['students', 'in_house', search],
+    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search: search || undefined, status: ['in_house'], pageSize: 10 } } })),
   })
   const add = useMutation({
     mutationFn: async (studentProfileId: string) =>

@@ -11,18 +11,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { STUDENT_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 export type Student = components['schemas']['StudentSummary']
 
-const STATUSES = ['aktif', 'cuti', 'lulus', 'keluar'] as const
 const schema = z.object({
   name: z.string().trim().min(1, 'Nama wajib diisi'),
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   phone: z.string().trim(),
   cohortId: z.string().min(1, 'Kelas wajib dipilih'),
   nim: z.string().trim(),
-  status: z.enum(STATUSES),
+  status: z.enum(STUDENT_STATUSES),
 })
 type Values = z.infer<typeof schema>
 
@@ -34,7 +33,7 @@ export function StudentFormDialog({
 }: {
   student?: Student
   onClose: () => void
-  onCreated?: (r: { nim: string; temporaryPassword: string }) => void
+  onCreated?: () => void
 }) {
   const qc = useQueryClient()
   // An existing student can only move between cohorts of the same jurusan and level.
@@ -51,12 +50,19 @@ export function StudentFormDialog({
           }),
         )
       }
-      return unwrap(await api.POST('/api/students', { body: { name: v.name, email, phone, cohortId: v.cohortId, nim: v.nim || undefined } }))
+      // Temporary: Task 8 replaces this form. Level, jurusan and intake year come from the chosen cohort.
+      const cohort = cohorts.data?.items.find((c) => c.id === v.cohortId)
+      if (!cohort) throw new Error('Kelas wajib dipilih')
+      return unwrap(
+        await api.POST('/api/students', {
+          body: { name: v.name, email, phone, cohortId: v.cohortId, nim: v.nim, gender: 'l', intakeYear: cohort.intakeYear, intakeTerm: 'ganjil', level: cohort.level, jurusanId: cohort.jurusan.id },
+        }),
+      )
     },
-    onSuccess: (r) => {
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['students'] })
-      if ('temporaryPassword' in r) onCreated?.({ nim: r.student.nim, temporaryPassword: r.temporaryPassword })
-      else onClose()
+      if (student) onClose()
+      else onCreated?.()
     },
     onError: (e) => toast.error(e.message),
   })
@@ -68,7 +74,7 @@ export function StudentFormDialog({
       phone: student?.phone ?? '',
       cohortId: student?.cohort?.id ?? '',
       nim: '',
-      status: student?.status ?? 'aktif',
+      status: student?.status ?? 'in_house',
     },
   })
 
@@ -132,7 +138,7 @@ export function StudentFormDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {STATUSES.map((s) => (
+                        {STUDENT_STATUSES.map((s) => (
                           <SelectItem key={s} value={s}>
                             {STUDENT_STATUS_LABELS[s]}
                           </SelectItem>
@@ -143,7 +149,7 @@ export function StudentFormDialog({
                 )}
               />
             ) : (
-              text('nim', 'NIM (opsional)', 'Kosongkan agar NIM dibuat otomatis')
+              text('nim', 'NIM')
             )}
           </FieldGroup>
           <DialogFooter className="mt-4">

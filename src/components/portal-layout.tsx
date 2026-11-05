@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useRouteContext, useRouter } from '@tanstack/react-router'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +15,9 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -24,7 +28,38 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { logout } from '@/lib/auth'
-import { navItems, PORTALS, portalsForRoles, type PortalKey } from '@/lib/portals'
+import { navGroups, navItems, PORTALS, portalsForRoles, type PortalKey } from '@/lib/portals'
+
+const readOpen = (name: string): boolean => {
+  try {
+    return localStorage.getItem(`nav-group:${name}`) !== 'closed'
+  } catch {
+    return true
+  }
+}
+
+function NavSection({ name, children }: { name: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(() => readOpen(name))
+  const toggle = () => {
+    setOpen(!open)
+    try {
+      localStorage.setItem(`nav-group:${name}`, open ? 'closed' : 'open')
+    } catch {
+      // storage unavailable: the fold just won't be remembered
+    }
+  }
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel asChild>
+        <button type="button" aria-expanded={open} onClick={toggle} className="justify-between">
+          {name}
+          <ChevronDown className={open ? '' : '-rotate-90'} />
+        </button>
+      </SidebarGroupLabel>
+      {open && <SidebarGroupContent>{children}</SidebarGroupContent>}
+    </SidebarGroup>
+  )
+}
 
 function PortalSidebar({ portal }: { portal: PortalKey }) {
   const { me } = useRouteContext({ from: '/_auth' })
@@ -57,20 +92,31 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
         )}
       </SidebarHeader>
       <SidebarContent>
-        <SidebarMenu className="p-2">
-          {navItems(portal, me.roles).map((item) => (
-            <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton
-                asChild
-                isActive={item.to === PORTALS[portal].path ? pathname === item.to : pathname.startsWith(item.to)}
-              >
-                <Link to={item.to} onClick={() => setOpenMobile(false)}>
-                  {item.label}
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
+        {navGroups(navItems(portal, me.roles)).map(({ group, items }) => {
+          const menu = (
+            <SidebarMenu>
+              {items.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={item.to === PORTALS[portal].path ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/')}
+                  >
+                    <Link to={item.to} onClick={() => setOpenMobile(false)}>
+                      {item.label}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          )
+          return group ? (
+            <NavSection key={group} name={group}>
+              {menu}
+            </NavSection>
+          ) : (
+            <SidebarGroup key="top">{menu}</SidebarGroup>
+          )
+        })}
       </SidebarContent>
       <SidebarFooter>
         <DropdownMenu>

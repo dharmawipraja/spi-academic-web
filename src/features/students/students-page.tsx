@@ -2,34 +2,27 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useEffect, useState } from 'react'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
-import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useCohorts, useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
-import { LEVEL_LABELS, LEVELS, type Level, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { LEVEL_LABELS, LEVELS, type Level, STUDENT_STATUS_LABELS, type StudentStatus } from '@/lib/labels'
 import { type Student, StudentFormDialog } from './student-form-dialog'
 
 const PAGE_SIZE = 20
-type Status = keyof typeof STUDENT_STATUS_LABELS
+type Status = StudentStatus
 type Dialog = { kind: 'form'; student?: Student } | { kind: 'import' }
 
 export function StudentsPage() {
   const qc = useQueryClient()
-  const jurusan = useJurusan()
-  const cohorts = useCohorts()
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [jurusanId, setJurusanId] = useState<string | undefined>()
   const [level, setLevel] = useState<Level | undefined>()
-  const [cohortId, setCohortId] = useState<string | undefined>()
   const [status, setStatus] = useState<Status | undefined>()
   const [page, setPage] = useState(1)
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [created, setCreated] = useState<{ nim: string; temporaryPassword: string } | null>(null)
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -39,7 +32,7 @@ export function StudentsPage() {
     return () => clearTimeout(t)
   }, [searchInput])
 
-  const params = { page, pageSize: PAGE_SIZE, search: search || undefined, jurusanId, level, cohortId, status }
+  const params = { page, pageSize: PAGE_SIZE, search: search || undefined, level: level && [level], status: status && [status] }
   const { data, isLoading } = useQuery({
     queryKey: ['students', params],
     queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: params } })),
@@ -82,9 +75,7 @@ export function StudentsPage() {
       </div>
       <div className="flex flex-wrap gap-2">
         <Input className="max-w-xs" placeholder="Cari nama, NIM, atau email" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-        {filter('Filter jurusan', 'Semua jurusan', jurusanId, setJurusanId, jurusan.data?.items.map((j) => [j.id, j.code]) ?? [])}
         {filter('Filter jenjang', 'Semua jenjang', level, setLevel, LEVELS.map((l) => [l, LEVEL_LABELS[l]]))}
-        {filter('Filter kelas', 'Semua kelas', cohortId, setCohortId, cohorts.data?.items.map((c) => [c.id, c.name]) ?? [], 'w-48')}
         {filter('Filter status', 'Semua status', status, setStatus, Object.entries(STUDENT_STATUS_LABELS) as [Status, string][])}
       </div>
       <div className="overflow-x-auto rounded-md border">
@@ -130,10 +121,7 @@ export function StudentsPage() {
         <StudentFormDialog
           student={dialog.student}
           onClose={() => setDialog(null)}
-          onCreated={(r) => {
-            setDialog(null)
-            setCreated(r)
-          }}
+          onCreated={() => setDialog(null)}
         />
       )}
       {dialog?.kind === 'import' && (
@@ -147,7 +135,6 @@ export function StudentsPage() {
           onClose={() => setDialog(null)}
         />
       )}
-      {created && <TemporaryPasswordDialog password={created.temporaryPassword} login={created.nim} onClose={() => setCreated(null)} />}
     </div>
   )
 }

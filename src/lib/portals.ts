@@ -25,24 +25,39 @@ export function homePathForRoles(roles: Role[]): string {
   return first ? PORTALS[first].path : '/tidak-ada-akses'
 }
 
-export type NavItem = { label: string; to: string; roles?: Role[] }
+export type NavGroup = 'Akademik' | 'Pengaturan'
+export type NavItem = { label: string; to: string; roles?: Role[]; group?: NavGroup }
+
+// Keeps item order; groups appear in the order of their first item.
+export function navGroups(items: NavItem[]): { group: string | null; items: NavItem[] }[] {
+  const out: { group: string | null; items: NavItem[] }[] = []
+  for (const item of items) {
+    const group = item.group ?? null
+    const found = out.find((g) => g.group === group)
+    if (found) found.items.push(item)
+    else out.push({ group, items: [item] })
+  }
+  return out
+}
 
 export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
   const base = PORTALS[portal].path
   const items: NavItem[] = [{ label: 'Dashboard', to: base }]
   if (portal === 'manajemen') {
     const staf: Role[] = ['staf_akademik']
+    const ak = (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: staf, group: 'Akademik' })
+    const admin = (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: ['admin_sistem'], group: 'Pengaturan' })
     items.push(
-      { label: 'Mahasiswa', to: `${base}/mahasiswa`, roles: staf },
-      { label: 'Kelas', to: `${base}/kelas`, roles: staf },
-      { label: 'Kelas Kuliah', to: `${base}/kelas-kuliah`, roles: staf },
-      { label: 'Mata Kuliah', to: `${base}/mata-kuliah`, roles: staf },
-      { label: 'Kurikulum', to: `${base}/kurikulum`, roles: staf },
-      { label: 'Semester', to: `${base}/semester`, roles: staf },
-      { label: 'Jurusan', to: `${base}/jurusan`, roles: staf },
-      { label: 'Pegawai', to: `${base}/pegawai`, roles: ['admin_sistem'] },
-      { label: 'Pengguna', to: `${base}/pengguna`, roles: ['admin_sistem'] },
-      { label: 'Log Audit', to: `${base}/audit`, roles: ['admin_sistem'] },
+      ak('Database Mahasiswa', 'mahasiswa'),
+      ak('Kelas', 'kelas'),
+      ak('Kelas Kuliah', 'kelas-kuliah'),
+      ak('Mata Kuliah', 'mata-kuliah'),
+      ak('Kurikulum', 'kurikulum'),
+      ak('Semester', 'semester'),
+      ak('Jurusan', 'jurusan'),
+      admin('Pegawai', 'pegawai'),
+      admin('Pengguna', 'pengguna'),
+      admin('Log Audit', 'audit'),
     )
   }
   if (portal === 'dosen') items.push({ label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Kelas Saya', to: `${base}/kelas` })
