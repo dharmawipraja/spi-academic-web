@@ -100,7 +100,8 @@ export function StudentsPage() {
   const facetName = (key: FacetKey, value: string) => FACETS.find((f) => f.key === key)!.name(value)
 
   return (
-    <div className="flex flex-col gap-4">
+    // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.
+    <div className="flex flex-col gap-4 md:h-[calc(100svh-5rem)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Database Mahasiswa</h1>
         <div className="flex flex-wrap gap-2">
@@ -150,16 +151,44 @@ export function StudentsPage() {
           </Button>
         </div>
       )}
-      {data && <TotalsBar total={data.total} totals={data.totals} />}
-      {selectedCount > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted px-4 py-2 text-sm">
-          <span>{selectedCount} dipilih</span>
-          {canSelectAll && (
-            <Button variant="link" size="sm" onClick={() => setAllMatching(true)}>
-              Pilih semua {data.total} hasil filter
-            </Button>
-          )}
-          <div className="ml-auto flex gap-2">
+      {data && <TotalsBar totals={data.totals} payment={facets.payment} onPayment={(payment) => changeFilter({ ...facets, payment })} />}
+      <div className="relative flex min-h-0 flex-col md:flex-1">
+        {isError && !data ? (
+          <p className="text-sm text-destructive">Gagal memuat mahasiswa.</p>
+        ) : isLoading ? (
+          <p className="text-sm text-muted-foreground">Memuat...</p>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-md border py-10 text-sm text-muted-foreground">
+            <p>Tidak ada mahasiswa yang cocok</p>
+            {filtering && (
+              <Button variant="outline" onClick={clearAll}>
+                Hapus semua filter dan pencarian
+              </Button>
+            )}
+          </div>
+        ) : (
+          <StudentTable
+            items={items}
+            sort={sort}
+            dir={dir}
+            onSort={onSort}
+            selected={allMatching ? new Set(items.map((s) => s.id)) : ids}
+            locked={allMatching}
+            onToggle={toggleId}
+            onTogglePage={togglePage}
+            onOpen={(s: Student) => setDialog({ kind: 'form', student: s })}
+            openId={dialog?.kind === 'form' ? dialog.student?.id : undefined}
+          />
+        )}
+        {/* Floats over the bottom of the table while rows are ticked, so the table never shifts. */}
+        {selectedCount > 0 && (
+          <div className="absolute inset-x-0 bottom-4 z-20 mx-auto flex w-fit flex-wrap items-center gap-2 rounded-lg border bg-popover px-4 py-2 text-sm shadow-lg">
+            <span className="tabular-nums">{selectedCount} dipilih</span>
+            {canSelectAll && (
+              <Button variant="link" size="sm" onClick={() => setAllMatching(true)}>
+                Pilih semua {data.total} hasil filter
+              </Button>
+            )}
             <Button size="sm" onClick={() => setDialog({ kind: 'bulk' })}>
               Ubah status
             </Button>
@@ -167,37 +196,10 @@ export function StudentsPage() {
               Batal
             </Button>
           </div>
-        </div>
-      )}
-      {isError && !data ? (
-        <p className="text-sm text-destructive">Gagal memuat mahasiswa.</p>
-      ) : isLoading ? (
-        <p className="text-sm text-muted-foreground">Memuat...</p>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-md border py-10 text-sm text-muted-foreground">
-          <p>Tidak ada mahasiswa yang cocok</p>
-          {filtering && (
-            <Button variant="outline" onClick={clearAll}>
-              Hapus semua filter dan pencarian
-            </Button>
-          )}
-        </div>
-      ) : (
-        <StudentTable
-          items={items}
-          sort={sort}
-          dir={dir}
-          onSort={onSort}
-          selected={allMatching ? new Set(items.map((s) => s.id)) : ids}
-          locked={allMatching}
-          onToggle={toggleId}
-          onTogglePage={togglePage}
-          onOpen={(s: Student) => setDialog({ kind: 'form', student: s })}
-        />
-      )}
+        )}
+      </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
-
-      {dialog?.kind === 'form' && <StudentFormDialog student={dialog.student} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'import' && (
         <ImportDialog
           title="Impor Excel"

@@ -32,6 +32,7 @@ export function StudentTable({
   onToggle,
   onTogglePage,
   onOpen,
+  openId,
 }: {
   items: Student[]
   sort: SortKey
@@ -43,13 +44,17 @@ export function StudentTable({
   onToggle: (id: string) => void
   onTogglePage: (checked: boolean) => void
   onOpen: (s: Student) => void
+  // The row whose record is open in the side panel.
+  openId?: string
 }) {
   const picked = items.filter((s) => selected.has(s.id)).length
   const allPicked = items.length > 0 && picked === items.length
   return (
-    <div className="max-h-[70vh] overflow-auto rounded-md border">
+    // The box is the only scroller: the table's own overflow-x wrapper is turned off so the header can stick to this box.
+    <div className="max-h-[70vh] overflow-auto rounded-md border md:max-h-full [&>[data-slot=table-container]]:overflow-visible">
       <Table>
-        <TableHeader>
+        {/* A collapsed border stays behind when the header sticks, so the cells draw the line themselves. */}
+        <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)]">
           <TableRow>
             <TableHead className="w-10">
               <Checkbox
@@ -71,7 +76,13 @@ export function StudentTable({
         </TableHeader>
         <TableBody>
           {items.map((s) => (
-            <TableRow key={s.id} className="cursor-pointer" data-state={selected.has(s.id) ? 'selected' : undefined} onClick={() => onOpen(s)}>
+            <TableRow
+              key={s.id}
+              className="cursor-pointer aria-[current=true]:bg-muted"
+              aria-current={s.id === openId || undefined}
+              data-state={selected.has(s.id) ? 'selected' : undefined}
+              onClick={() => onOpen(s)}
+            >
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <Checkbox aria-label={`Pilih ${s.name}`} checked={selected.has(s.id)} disabled={locked} onCheckedChange={() => onToggle(s.id)} />
               </TableCell>

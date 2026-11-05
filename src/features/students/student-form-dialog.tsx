@@ -3,15 +3,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useCohorts, useJurusan } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatRupiah, formatWita } from '@/lib/format'
-import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
+import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
 import { type StudentFormInput, type StudentFormValues, changedFields, parseAmount, studentFormSchema } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
@@ -20,7 +20,7 @@ const NO_COHORT = 'none'
 
 const YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
 
-// Creates a student when `student` is absent, otherwise edits it.
+// Creates a student when `student` is absent, otherwise edits it. A side panel keeps the list in view beside the form.
 export function StudentFormDialog({ student, onClose }: { student?: Student; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
@@ -68,8 +68,9 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
       const original = { ...body, nim: student.nim, name: student.name, gender: student.gender, status: student.status, intakeYear: student.intakeYear, intakeTerm: student.intakeTerm, level: student.level, jurusanId: student.jurusan.id, outstandingBalance: student.outstandingBalance, email: student.email, phone: student.phone, cohortId: student.cohort?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: student.id } }, body: changedFields(original, body) }))
     },
-    onSuccess: () => {
+    onSuccess: (_, v) => {
       qc.invalidateQueries({ queryKey: ['students'] })
+      toast.success(student ? `Data ${v.name} disimpan` : `${v.name} ditambahkan`)
       onClose()
     },
     onError: (e) => {
@@ -136,59 +137,101 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
   const hint = Number.isNaN(parsed) ? undefined : parsed === 0 ? 'Tampil sebagai Lunas' : `Tampil sebagai ${formatRupiah(parsed)}`
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{student ? 'Ubah Mahasiswa' : 'Tambah Mahasiswa'}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
-          <FieldGroup>
-            {text('nim', 'NIM', 'font-mono')}
-            {text('name', 'Nama lengkap')}
-            {select('gender', 'Gender', [
-              { value: 'l', label: GENDER_LABELS.l },
-              { value: 'p', label: GENDER_LABELS.p },
-            ])}
-            {select('status', 'Status pendidikan', STUDENT_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
-            {select('intakeYear', 'Tahun masuk', (YEARS.includes(student?.intakeYear ?? 0) || !student ? YEARS : [...YEARS, student.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
-            {select('intakeTerm', 'Gelombang', [
-              { value: 'ganjil', label: TERM_KIND_LABELS.ganjil },
-              { value: 'genap', label: TERM_KIND_LABELS.genap },
-            ])}
-            {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort)}
-            {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan')}
-            <Controller
-              name="outstandingBalance"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="outstandingBalance">Sisa tagihan (Rp)</FieldLabel>
-                  <Input {...field} id="outstandingBalance" inputMode="numeric" aria-invalid={fieldState.invalid} />
-                  {hint && <FieldDescription>{hint}</FieldDescription>}
-                  {student?.balanceUpdatedAt && (
-                    <FieldDescription>
-                      Sisa tagihan terakhir diubah {formatWita(student.balanceUpdatedAt)}
-                      {student.balanceUpdatedBy && ` oleh ${student.balanceUpdatedBy.name}`}
-                    </FieldDescription>
-                  )}
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
-            {text('email', 'Email')}
-            {text('phone', 'No HP')}
-            {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
+    // Non-modal: no blurring backdrop, so the list stays readable and another row can be clicked straight away.
+    <Sheet open modal={false} onOpenChange={(open) => !open && onClose()}>
+      {/* A new student has no description line; the explicit undefined tells Radix that's intended. */}
+      <SheetContent
+        className="gap-0 sm:max-w-md"
+        {...(student ? {} : { 'aria-describedby': undefined })}
+        // Editing opens with focus on the panel itself, not on NIM with its text selected, so a stray keypress can't overwrite it.
+        onOpenAutoFocus={(e) => {
+          if (!student) return
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).focus()
+        }}
+      >
+        <SheetHeader className="border-b pr-12">
+          <SheetTitle>{student ? student.name : 'Tambah Mahasiswa'}</SheetTitle>
+          {student && (
+            <SheetDescription className="flex items-center gap-2">
+              <span className="font-mono">{student.nim}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[student.status]}`}>{STUDENT_STATUS_LABELS[student.status]}</span>
+            </SheetDescription>
+          )}
+        </SheetHeader>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
+          <FieldGroup className="flex-1 overflow-y-auto p-4">
+            <FieldSet>
+              <FieldLegend>Identitas</FieldLegend>
+              <FieldGroup>
+                {text('nim', 'NIM', 'font-mono')}
+                {text('name', 'Nama lengkap')}
+                {select('gender', 'Gender', [
+                  { value: 'l', label: GENDER_LABELS.l },
+                  { value: 'p', label: GENDER_LABELS.p },
+                ])}
+              </FieldGroup>
+            </FieldSet>
+            <FieldSeparator />
+            <FieldSet>
+              <FieldLegend>Akademik</FieldLegend>
+              <FieldGroup>
+                {select('status', 'Status pendidikan', STUDENT_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
+                <div className="grid grid-cols-2 gap-4">
+                  {select('intakeYear', 'Tahun masuk', (YEARS.includes(student?.intakeYear ?? 0) || !student ? YEARS : [...YEARS, student.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
+                  {select('intakeTerm', 'Gelombang', [
+                    { value: 'ganjil', label: TERM_KIND_LABELS.ganjil },
+                    { value: 'genap', label: TERM_KIND_LABELS.genap },
+                  ])}
+                </div>
+                {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan')}
+                <div className="grid grid-cols-2 gap-4">
+                  {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort)}
+                  {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
+                </div>
+              </FieldGroup>
+            </FieldSet>
+            <FieldSeparator />
+            <FieldSet>
+              <FieldLegend>Pembayaran</FieldLegend>
+              <Controller
+                name="outstandingBalance"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="outstandingBalance">Sisa tagihan (Rp)</FieldLabel>
+                    <Input {...field} id="outstandingBalance" inputMode="numeric" aria-invalid={fieldState.invalid} />
+                    {hint && <FieldDescription>{hint}</FieldDescription>}
+                    {student?.balanceUpdatedAt && (
+                      <FieldDescription>
+                        Sisa tagihan terakhir diubah {formatWita(student.balanceUpdatedAt)}
+                        {student.balanceUpdatedBy && ` oleh ${student.balanceUpdatedBy.name}`}
+                      </FieldDescription>
+                    )}
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </FieldSet>
+            <FieldSeparator />
+            <FieldSet>
+              <FieldLegend>Kontak</FieldLegend>
+              <FieldGroup>
+                {text('email', 'Email')}
+                {text('phone', 'No HP')}
+              </FieldGroup>
+            </FieldSet>
           </FieldGroup>
-          <DialogFooter className="mt-4">
+          <SheetFooter className="flex-row justify-end border-t">
             <Button type="button" variant="outline" onClick={onClose}>
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>
               Simpan
             </Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }
