@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -13,26 +12,11 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatRupiah, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
-import { changedFields, parseAmount } from '@/lib/student-form'
+import { type StudentFormInput, type StudentFormValues, changedFields, parseAmount, studentFormSchema } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
 
 const NO_COHORT = 'none'
-const schema = z.object({
-  nim: z.string().trim().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf besar, angka, titik, garis miring atau tanda hubung'),
-  name: z.string().trim().min(1, 'Nama lengkap wajib diisi'),
-  gender: z.enum(['l', 'p']),
-  status: z.enum(STUDENT_STATUSES),
-  intakeYear: z.string().min(1, 'Tahun masuk wajib dipilih'),
-  intakeTerm: z.enum(['ganjil', 'genap']),
-  level: z.enum(LEVELS),
-  jurusanId: z.string().min(1, 'Jurusan wajib dipilih'),
-  outstandingBalance: z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka saja, titik boleh dipakai sebagai pemisah ribuan'),
-  email: z.union([z.literal(''), z.email('Email tidak valid')]),
-  phone: z.string().trim(),
-  cohortId: z.string(),
-})
-type Values = z.infer<typeof schema>
 
 const YEARS = Array.from({ length: currentYearWita() + 1 - 2015 + 1 }, (_, i) => currentYearWita() + 1 - i)
 
@@ -40,16 +24,16 @@ const YEARS = Array.from({ length: currentYearWita() + 1 - 2015 + 1 }, (_, i) =>
 export function StudentFormDialog({ student, onClose }: { student?: Student; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
-  const form = useForm<Values>({
-    resolver: zodResolver(schema),
+  const form = useForm<StudentFormInput, unknown, StudentFormValues>({
+    resolver: zodResolver(studentFormSchema),
     defaultValues: {
       nim: student?.nim ?? '',
       name: student?.name ?? '',
-      gender: student?.gender ?? 'l',
+      gender: student?.gender ?? '',
       status: student?.status ?? 'in_house',
       intakeYear: String(student?.intakeYear ?? currentYearWita()),
-      intakeTerm: student?.intakeTerm ?? 'ganjil',
-      level: student?.level ?? 'd3',
+      intakeTerm: student?.intakeTerm ?? '',
+      level: student?.level ?? '',
       jurusanId: student?.jurusan.id ?? '',
       outstandingBalance: String(student?.outstandingBalance ?? 0),
       email: student?.email ?? '',
@@ -58,13 +42,14 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
     },
   })
   const [level, jurusanId, year, amount] = form.watch(['level', 'jurusanId', 'intakeYear', 'outstandingBalance'])
-  const cohorts = useCohorts(jurusanId ? { jurusanId, level } : undefined)
-  const cohortOptions = jurusanId ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
+  const ready = Boolean(jurusanId && level && year)
+  const cohorts = useCohorts(ready ? { jurusanId, level: level as StudentFormValues['level'] } : undefined)
+  const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
   // A kelas only fits one jurusan, program and tahun masuk, so changing those clears it.
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
 
   const save = useMutation({
-    mutationFn: async (v: Values) => {
+    mutationFn: async (v: StudentFormValues) => {
       const body = {
         nim: v.nim,
         name: v.name,
@@ -114,6 +99,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
     options: { value: string; label: string }[],
     onChange?: () => void,
     placeholder?: string,
+    disabled?: boolean,
   ) => (
     <Controller
       name={name}
@@ -122,6 +108,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
           <Select
+            disabled={disabled}
             value={field.value}
             onValueChange={(v) => {
               field.onChange(v)
@@ -129,7 +116,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
             }}
           >
             <SelectTrigger id={name} aria-invalid={fieldState.invalid}>
-              <SelectValue placeholder={placeholder} />
+              <SelectValue placeholder={placeholder ?? 'Pilih'} />
             </SelectTrigger>
             <SelectContent>
               {options.map((o) => (
@@ -190,7 +177,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
             />
             {text('email', 'Email')}
             {text('phone', 'No HP')}
-            {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))])}
+            {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="button" variant="outline" onClick={onClose}>
