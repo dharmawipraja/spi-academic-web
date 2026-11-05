@@ -57,8 +57,11 @@ export function StudentsPage() {
   })
 
   const download = useMutation({
-    mutationFn: async () =>
-      unwrap<Blob>((await api.GET('/api/students/export', { params: { query: { ...filterQuery, sort, dir } }, parseAs: 'blob' })) as never),
+    mutationFn: async () => {
+      const { data, error, response } = await api.GET('/api/students/export', { params: { query: { ...filterQuery, sort, dir } }, parseAs: 'blob' })
+      // The export documents no error body type, so the error is narrowed to the standard shape unwrap reads.
+      return unwrap<Blob>({ data, error: error as Parameters<typeof unwrap>[0]['error'], response })
+    },
     onSuccess: (blob) => downloadBlob(blob, 'database-mahasiswa.xlsx'),
     onError: (e) => toast.error(e.message),
   })

@@ -1,13 +1,14 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import type { components } from '@/lib/api/schema'
+import type { components, paths } from '@/lib/api/schema'
 import { formatAngkatan, formatRupiah, formatWita } from '@/lib/format'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 export type Student = components['schemas']['StudentSummary']
-export type SortKey = 'nim' | 'name' | 'gender' | 'angkatan' | 'level' | 'jurusan' | 'status' | 'balance' | 'balanceUpdatedAt'
-export type Dir = 'asc' | 'desc'
+type Query = NonNullable<paths['/api/students']['get']['parameters']['query']>
+export type SortKey = NonNullable<Query['sort']>
+export type Dir = NonNullable<Query['dir']>
 
 const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: 'nim', label: 'NIM' },
