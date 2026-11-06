@@ -2,7 +2,7 @@ import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { components, paths } from '@/lib/api/schema'
-import { formatAngkatan, formatRupiah, formatWita } from '@/lib/format'
+import { formatAngkatan, formatRupiah, formatTanggalWita } from '@/lib/format'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 export type Student = components['schemas']['StudentSummary']
@@ -19,7 +19,6 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: 'jurusan', label: 'Jurusan' },
   { key: 'status', label: 'Status pendidikan' },
   { key: 'balance', label: 'Pembayaran', className: 'text-right' },
-  { key: 'balanceUpdatedAt', label: 'Diperbarui' },
 ]
 
 export function StudentTable({
@@ -113,8 +112,9 @@ export function StudentTable({
                 ) : (
                   <span className="text-green-700 dark:text-green-400">Lunas</span>
                 )}
+                {/* The amount carries its own date, so a stale number never reads as current. */}
+                {s.balanceUpdatedAt && <div className="text-xs text-muted-foreground">per {formatTanggalWita(s.balanceUpdatedAt)}</div>}
               </TableCell>
-              <TableCell>{s.balanceUpdatedAt ? formatWita(s.balanceUpdatedAt) : '-'}</TableCell>
             </TableRow>
           ))}
         </TableBody>

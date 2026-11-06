@@ -2,6 +2,10 @@ const wita = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Makassar', dateS
 
 export const formatWita = (iso: string): string => wita.format(new Date(iso))
 
+const witaDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Makassar', dateStyle: 'medium' })
+
+export const formatTanggalWita = (iso: string): string => witaDate.format(new Date(iso))
+
 export const currentYearWita = (now = new Date()): number =>
   Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Makassar', year: 'numeric' }).format(now))
 
