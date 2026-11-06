@@ -20,7 +20,7 @@ describe('changedFields', () => {
 })
 
 describe('studentFormSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', intakeTerm: 'ganjil', level: 'd3', jurusanId: 'j', outstandingBalance: '0', email: '', phone: '', cohortId: 'none' }
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', intakeTerm: 'ganjil', level: 'd3', jurusanId: 'j', outstandingBalance: '0', email: '', phone: '', cohortId: 'none', ojtPlace: '', supervisorId: 'none' }
   it('upper-cases the NIM', () => {
     expect(studentFormSchema.parse(ok).nim).toBe('D3FBS-001')
   })

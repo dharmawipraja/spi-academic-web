@@ -7,6 +7,13 @@ export const useJurusan = () =>
     queryFn: async () => unwrap(await api.GET('/api/jurusan', { params: { query: { pageSize: 100 } } })),
   })
 
+// Active dosen only; a student's inactive pembimbing is added to the options by the form
+export const useLecturers = () =>
+  useQuery({
+    queryKey: ['lecturers', 'all'],
+    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { pageSize: 100 } } })),
+  })
+
 export type CohortFilter = { jurusanId?: string; level?: 'd1' | 'd2' | 'd3' }
 
 export const useCohorts = (filter?: CohortFilter) =>

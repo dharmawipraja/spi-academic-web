@@ -9,10 +9,11 @@ export type StudentFilterState = {
   status: StudentStatus[]
   payment: ('lunas' | 'belum')[]
   gender: ('l' | 'p')[]
+  supervisor: string[]
 }
 export type FacetKey = Exclude<keyof StudentFilterState, 'search'>
 
-export const emptyFilter: StudentFilterState = { search: '', angkatan: [], level: [], jurusan: [], status: [], payment: [], gender: [] }
+export const emptyFilter: StudentFilterState = { search: '', angkatan: [], level: [], jurusan: [], status: [], payment: [], gender: [], supervisor: [] }
 
 const lookup = (map: Record<string, string>) => (v: string) => map[v] ?? v
 
@@ -31,6 +32,8 @@ export const FACETS: { key: FacetKey; label: string; name: (value: string) => st
   { key: 'status', label: 'Status pendidikan', name: lookup(STUDENT_STATUS_LABELS) },
   { key: 'payment', label: 'Pembayaran', name: lookup(PAYMENT_LABELS) },
   { key: 'gender', label: 'Gender', name: lookup(GENDER_LABELS) },
+  // Values are dosen ids; the API sends each one's name as the facet label, this is only the fallback.
+  { key: 'supervisor', label: 'Dosen pembimbing', name: () => 'Dosen' },
 ]
 
 // The key decides the element type, so the casts only bridge the string value.

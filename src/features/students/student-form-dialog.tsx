@@ -1,52 +1,71 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Fragment, type ReactNode, useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
+import { PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { useCohorts, useJurusan } from '@/features/master/lookups'
+import { useCohorts, useJurusan, useLecturers } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita, formatRupiah, formatWita } from '@/lib/format'
+import { currentYearWita, formatAngkatan, formatRupiah, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
 import { type StudentFormInput, type StudentFormValues, changedFields, parseAmount, studentFormSchema } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
 
 const NO_COHORT = 'none'
+const NO_SUPERVISOR = 'none'
 
 const YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
 
-// Creates a student when `student` is absent, otherwise edits it. A side panel keeps the list in view beside the form.
+const valuesOf = (student?: Student): StudentFormInput => ({
+  nim: student?.nim ?? '',
+  name: student?.name ?? '',
+  gender: student?.gender ?? '',
+  status: student?.status ?? 'in_house',
+  intakeYear: String(student?.intakeYear ?? currentYearWita()),
+  intakeTerm: student?.intakeTerm ?? '',
+  level: student?.level ?? '',
+  jurusanId: student?.jurusan.id ?? '',
+  outstandingBalance: String(student?.outstandingBalance ?? 0),
+  email: student?.email ?? '',
+  phone: student?.phone ?? '',
+  cohortId: student?.cohort?.id ?? NO_COHORT,
+  ojtPlace: student?.ojtPlace ?? '',
+  supervisorId: student?.supervisor?.id ?? NO_SUPERVISOR,
+})
+
+// Without `student` it opens as the Tambah form. With one, it shows the record read-only first and Ubah turns
+// the same panel into the form. A side panel keeps the list in view beside it.
 export function StudentFormDialog({ student, onClose }: { student?: Student; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
+  const lecturers = useLecturers()
+  // The record as last saved here, so the detail view and the next edit's diff don't wait for the list to refetch
+  const [current, setCurrent] = useState(student)
+  const [editing, setEditing] = useState(!student)
   const form = useForm<StudentFormInput, unknown, StudentFormValues>({
     resolver: zodResolver(studentFormSchema),
-    defaultValues: {
-      nim: student?.nim ?? '',
-      name: student?.name ?? '',
-      gender: student?.gender ?? '',
-      status: student?.status ?? 'in_house',
-      intakeYear: String(student?.intakeYear ?? currentYearWita()),
-      intakeTerm: student?.intakeTerm ?? '',
-      level: student?.level ?? '',
-      jurusanId: student?.jurusan.id ?? '',
-      outstandingBalance: String(student?.outstandingBalance ?? 0),
-      email: student?.email ?? '',
-      phone: student?.phone ?? '',
-      cohortId: student?.cohort?.id ?? NO_COHORT,
-    },
+    defaultValues: valuesOf(student),
   })
+  // Ubah unmounts the button that had focus, so move it to the first field
+  useEffect(() => {
+    if (editing && current) form.setFocus('nim')
+  }, [editing, current, form])
   const [level, jurusanId, year, amount] = form.watch(['level', 'jurusanId', 'intakeYear', 'outstandingBalance'])
   const ready = Boolean(jurusanId && level && year)
   const cohorts = useCohorts(ready ? { jurusanId, level: level as StudentFormValues['level'] } : undefined)
   const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
   // A kelas only fits one jurusan, program and tahun masuk, so changing those clears it.
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
+  // A pembimbing who has since left still shows, so opening the form doesn't silently drop them
+  const lecturerOptions = [...(lecturers.data?.items ?? [])]
+  if (current?.supervisor && !lecturerOptions.some((l) => l.id === current.supervisor!.id)) lecturerOptions.push({ ...current.supervisor, email: null })
 
   const save = useMutation({
     mutationFn: async (v: StudentFormValues) => {
@@ -63,24 +82,34 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
         email: v.email || null,
         phone: v.phone || null,
         cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
+        ojtPlace: v.ojtPlace || null,
+        supervisorId: v.supervisorId === NO_SUPERVISOR ? null : v.supervisorId,
       }
-      if (!student) return unwrap(await api.POST('/api/students', { body }))
-      const original = { ...body, nim: student.nim, name: student.name, gender: student.gender, status: student.status, intakeYear: student.intakeYear, intakeTerm: student.intakeTerm, level: student.level, jurusanId: student.jurusan.id, outstandingBalance: student.outstandingBalance, email: student.email, phone: student.phone, cohortId: student.cohort?.id ?? null }
-      return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: student.id } }, body: changedFields(original, body) }))
+      if (!current) return unwrap(await api.POST('/api/students', { body }))
+      const c = current
+      const original = { nim: c.nim, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, intakeTerm: c.intakeTerm, level: c.level, jurusanId: c.jurusan.id, outstandingBalance: c.outstandingBalance, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPlace: c.ojtPlace, supervisorId: c.supervisor?.id ?? null }
+      return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: changedFields(original, body) }))
     },
-    onSuccess: (_, v) => {
+    onSuccess: (saved, v) => {
       qc.invalidateQueries({ queryKey: ['students'] })
-      toast.success(student ? `Data ${v.name} disimpan` : `${v.name} ditambahkan`)
-      onClose()
+      if (!current) {
+        toast.success(`${v.name} ditambahkan`)
+        onClose()
+        return
+      }
+      toast.success(`Data ${v.name} disimpan`)
+      setCurrent(saved)
+      form.reset(valuesOf(saved))
+      setEditing(false)
     },
     onError: (e) => {
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId' } as const)[e.code] : undefined
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', NOT_A_LECTURER: 'supervisorId' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message })
       else toast.error(e.message)
     },
   })
 
-  const text = (name: 'nim' | 'name' | 'email' | 'phone', label: string, className?: string) => (
+  const text = (name: 'nim' | 'name' | 'email' | 'phone' | 'ojtPlace', label: string, className?: string) => (
     <Controller
       name={name}
       control={form.control}
@@ -95,7 +124,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
   )
 
   const select = (
-    name: 'gender' | 'status' | 'intakeYear' | 'intakeTerm' | 'level' | 'jurusanId' | 'cohortId',
+    name: 'gender' | 'status' | 'intakeYear' | 'intakeTerm' | 'level' | 'jurusanId' | 'cohortId' | 'supervisorId',
     label: string,
     options: { value: string; label: string }[],
     onChange?: () => void,
@@ -136,14 +165,21 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
   const parsed = parseAmount(amount)
   const hint = Number.isNaN(parsed) ? undefined : parsed === 0 ? 'Tampil sebagai Lunas' : `Tampil sebagai ${formatRupiah(parsed)}`
 
+  // Batal on a record drops the changes and goes back to its detail; on Tambah it closes the panel
+  const cancel = () => {
+    if (!current) return onClose()
+    form.reset(valuesOf(current))
+    setEditing(false)
+  }
+
   return (
     // Non-modal: no blurring backdrop, so the list stays readable and another row can be clicked straight away.
     <Sheet open modal={false} onOpenChange={(open) => !open && onClose()}>
       {/* A new student has no description line; the explicit undefined tells Radix that's intended. */}
       <SheetContent
         className="gap-0 sm:max-w-md"
-        {...(student ? {} : { 'aria-describedby': undefined })}
-        // Editing opens with focus on the panel itself, not on NIM with its text selected, so a stray keypress can't overwrite it.
+        {...(current ? {} : { 'aria-describedby': undefined })}
+        // A record opens with focus on the panel itself; only Tambah starts in the first field.
         onOpenAutoFocus={(e) => {
           if (!student) return
           e.preventDefault()
@@ -151,14 +187,29 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
         }}
       >
         <SheetHeader className="border-b pr-12">
-          <SheetTitle>{student ? student.name : 'Tambah Mahasiswa'}</SheetTitle>
-          {student && (
+          <SheetTitle>{current ? current.name : 'Tambah Mahasiswa'}</SheetTitle>
+          {current && (
             <SheetDescription className="flex items-center gap-2">
-              <span className="font-mono">{student.nim}</span>
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[student.status]}`}>{STUDENT_STATUS_LABELS[student.status]}</span>
+              <span className="font-mono">{current.nim}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[current.status]}`}>{STUDENT_STATUS_LABELS[current.status]}</span>
+              {editing && <span className="text-xs">· Sedang diubah</span>}
             </SheetDescription>
           )}
         </SheetHeader>
+        {current && !editing ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <StudentDetail student={current} />
+            <SheetFooter className="flex-row justify-end border-t">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Tutup
+              </Button>
+              <Button type="button" onClick={() => setEditing(true)}>
+                <PencilIcon />
+                Ubah
+              </Button>
+            </SheetFooter>
+          </div>
+        ) : (
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup className="flex-1 overflow-y-auto p-4">
             <FieldSet>
@@ -178,7 +229,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
               <FieldGroup>
                 {select('status', 'Status pendidikan', STUDENT_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
                 <div className="grid grid-cols-2 gap-4">
-                  {select('intakeYear', 'Tahun masuk', (YEARS.includes(student?.intakeYear ?? 0) || !student ? YEARS : [...YEARS, student.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
+                  {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
                   {select('intakeTerm', 'Gelombang', [
                     { value: 'ganjil', label: TERM_KIND_LABELS.ganjil },
                     { value: 'genap', label: TERM_KIND_LABELS.genap },
@@ -193,6 +244,14 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
             </FieldSet>
             <FieldSeparator />
             <FieldSet>
+              <FieldLegend>OJT dan pembimbing</FieldLegend>
+              <FieldGroup>
+                {text('ojtPlace', 'Tempat OJT')}
+                {select('supervisorId', 'Dosen pembimbing', [{ value: NO_SUPERVISOR, label: 'Tanpa pembimbing' }, ...lecturerOptions.map((l) => ({ value: l.id, label: l.name }))])}
+              </FieldGroup>
+            </FieldSet>
+            <FieldSeparator />
+            <FieldSet>
               <FieldLegend>Pembayaran</FieldLegend>
               <Controller
                 name="outstandingBalance"
@@ -202,10 +261,10 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
                     <FieldLabel htmlFor="outstandingBalance">Sisa tagihan (Rp)</FieldLabel>
                     <Input {...field} id="outstandingBalance" inputMode="numeric" aria-invalid={fieldState.invalid} />
                     {hint && <FieldDescription>{hint}</FieldDescription>}
-                    {student?.balanceUpdatedAt && (
+                    {current?.balanceUpdatedAt && (
                       <FieldDescription>
-                        Sisa tagihan terakhir diubah {formatWita(student.balanceUpdatedAt)}
-                        {student.balanceUpdatedBy && ` oleh ${student.balanceUpdatedBy.name}`}
+                        Sisa tagihan terakhir diubah {formatWita(current.balanceUpdatedAt)}
+                        {current.balanceUpdatedBy && ` oleh ${current.balanceUpdatedBy.name}`}
                       </FieldDescription>
                     )}
                     <FieldError errors={[fieldState.error]} />
@@ -223,7 +282,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
             </FieldSet>
           </FieldGroup>
           <SheetFooter className="flex-row justify-end border-t">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={cancel}>
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>
@@ -231,7 +290,94 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
             </Button>
           </SheetFooter>
         </form>
+        )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+const Empty = () => <span className="text-muted-foreground">—</span>
+
+// The record read-only, in the form's sections and labels, so Ubah keeps every field where it was.
+function StudentDetail({ student: s }: { student: Student }) {
+  const badge = `rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`
+  const sections: { title: string; rows: { label: string; value: ReactNode }[] }[] = [
+    {
+      title: 'Identitas',
+      rows: [
+        { label: 'NIM', value: <span className="font-mono">{s.nim}</span> },
+        { label: 'Nama lengkap', value: s.name },
+        { label: 'Gender', value: GENDER_LABELS[s.gender] },
+      ],
+    },
+    {
+      title: 'Akademik',
+      rows: [
+        { label: 'Status pendidikan', value: <span className={badge}>{STUDENT_STATUS_LABELS[s.status]}</span> },
+        { label: 'Angkatan', value: formatAngkatan(s.intakeYear, s.intakeTerm) },
+        { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },
+        { label: 'Program', value: LEVEL_LABELS[s.level] },
+        { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
+      ],
+    },
+    {
+      title: 'OJT dan pembimbing',
+      rows: [
+        { label: 'Tempat OJT', value: s.ojtPlace ?? <Empty /> },
+        { label: 'Dosen pembimbing', value: s.supervisor?.name ?? <Empty /> },
+      ],
+    },
+    {
+      title: 'Pembayaran',
+      rows: [
+        {
+          label: 'Sisa tagihan',
+          value: (
+            <>
+              {s.outstandingBalance > 0 ? (
+                <span className="text-destructive tabular-nums">{formatRupiah(s.outstandingBalance)}</span>
+              ) : (
+                <span className="text-green-700 dark:text-green-400">Lunas</span>
+              )}
+              {s.balanceUpdatedAt && (
+                <div className="text-xs text-muted-foreground">
+                  Diubah {formatWita(s.balanceUpdatedAt)}
+                  {s.balanceUpdatedBy && ` oleh ${s.balanceUpdatedBy.name}`}
+                </div>
+              )}
+            </>
+          ),
+        },
+      ],
+    },
+    {
+      title: 'Kontak',
+      rows: [
+        { label: 'Email', value: s.email ?? <Empty /> },
+        { label: 'No HP', value: s.phone ?? <Empty /> },
+      ],
+    },
+  ]
+  return (
+    <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+      {sections.map((sec, i) => (
+        <Fragment key={sec.title}>
+          {i > 0 && <FieldSeparator />}
+          <section className="flex flex-col gap-3" aria-labelledby={`detail-${i}`}>
+            <h3 id={`detail-${i}`} className="text-base font-medium">
+              {sec.title}
+            </h3>
+            <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2.5 text-sm">
+              {sec.rows.map(({ label, value }) => (
+                <Fragment key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 break-words">{value}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </section>
+        </Fragment>
+      ))}
+    </div>
   )
 }

@@ -21,4 +21,5 @@ test('toggling, chips and the query', () => {
   expect(name('status', 'in_house')).toBe('In house')
   expect(name('payment', 'belum')).toBe('Belum lunas')
   expect(name('gender', 'l')).toBe('Laki-laki')
+  expect(toQuery({ ...emptyFilter, supervisor: ['d-1'] })).toEqual({ supervisor: ['d-1'] })
 })

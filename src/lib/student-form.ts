@@ -31,6 +31,8 @@ export const studentFormSchema = z.object({
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   phone: z.string().trim(),
   cohortId: z.string(),
+  ojtPlace: z.string().trim().max(200, 'Maksimal 200 karakter'),
+  supervisorId: z.string(),
 })
 export type StudentFormInput = z.input<typeof studentFormSchema>
 export type StudentFormValues = z.output<typeof studentFormSchema>

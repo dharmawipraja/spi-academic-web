@@ -97,7 +97,7 @@ export function StudentsPage() {
       for (const s of items) checked ? next.add(s.id) : next.delete(s.id)
       return next
     })
-  const facetName = (key: FacetKey, value: string) => FACETS.find((f) => f.key === key)!.name(value)
+  const facetName = (key: FacetKey, value: string) => data?.facets[key].find((c) => c.value === value)?.label ?? FACETS.find((f) => f.key === key)!.name(value)
 
   return (
     // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.

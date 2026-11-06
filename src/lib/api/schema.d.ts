@@ -3110,7 +3110,8 @@ export interface paths {
                     status?: ("in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar")[];
                     payment?: ("lunas" | "belum")[];
                     gender?: ("l" | "p")[];
-                    sort?: "nim" | "name" | "gender" | "angkatan" | "level" | "jurusan" | "status" | "balance" | "balanceUpdatedAt";
+                    supervisor?: string[];
+                    sort?: "nim" | "name" | "gender" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                     page?: number;
                     pageSize?: number;
@@ -3188,6 +3189,9 @@ export interface paths {
                         phone?: string | null;
                         /** Format: uuid */
                         cohortId?: string | null;
+                        ojtPlace?: string | null;
+                        /** Format: uuid */
+                        supervisorId?: string | null;
                     };
                 };
             };
@@ -3201,7 +3205,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, atau dosen pembimbing bukan dosen aktif */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3280,7 +3284,8 @@ export interface paths {
                     status?: ("in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar")[];
                     payment?: ("lunas" | "belum")[];
                     gender?: ("l" | "p")[];
-                    sort?: "nim" | "name" | "gender" | "angkatan" | "level" | "jurusan" | "status" | "balance" | "balanceUpdatedAt";
+                    supervisor?: string[];
+                    sort?: "nim" | "name" | "gender" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                 };
                 header?: never;
@@ -3519,6 +3524,9 @@ export interface paths {
                         phone?: string | null;
                         /** Format: uuid */
                         cohortId?: string | null;
+                        ojtPlace?: string | null;
+                        /** Format: uuid */
+                        supervisorId?: string | null;
                     };
                 };
             };
@@ -3532,7 +3540,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, atau dosen pembimbing bukan dosen aktif */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -4703,6 +4711,7 @@ export interface components {
                 status: components["schemas"]["FacetCount"][];
                 payment: components["schemas"]["FacetCount"][];
                 gender: components["schemas"]["FacetCount"][];
+                supervisor: components["schemas"]["FacetCount"][];
             };
         };
         StudentSummary: {
@@ -4736,11 +4745,17 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            ojtPlace: string | null;
+            supervisor: {
+                id: string;
+                name: string;
+            } | null;
             isActive: boolean;
         };
         FacetCount: {
             value: string;
             count: number;
+            label?: string;
         };
         BulkStatusPreview: {
             total: number;
@@ -4768,6 +4783,7 @@ export interface components {
             status?: ("in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar")[];
             payment?: ("lunas" | "belum")[];
             gender?: ("l" | "p")[];
+            supervisor?: string[];
         };
         BulkStatusResult: {
             changed: number;

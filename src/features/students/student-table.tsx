@@ -1,4 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { components, paths } from '@/lib/api/schema'
@@ -10,15 +11,67 @@ type Query = NonNullable<paths['/api/students']['get']['parameters']['query']>
 export type SortKey = NonNullable<Query['sort']>
 export type Dir = NonNullable<Query['dir']>
 
-const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
-  { key: 'nim', label: 'NIM' },
-  { key: 'name', label: 'Nama' },
-  { key: 'gender', label: 'Gender' },
-  { key: 'angkatan', label: 'Angkatan' },
-  { key: 'level', label: 'Program' },
-  { key: 'jurusan', label: 'Jurusan' },
-  { key: 'status', label: 'Status pendidikan' },
-  { key: 'balance', label: 'Pembayaran', className: 'text-right' },
+// One line at most, the full text on hover; most students have none, shown as a muted dash.
+const Clipped = ({ text }: { text?: string | null }) =>
+  text ? (
+    <div className="max-w-40 truncate" title={text}>
+      {text}
+    </div>
+  ) : (
+    <span className="text-muted-foreground">—</span>
+  )
+
+// Short labels keep the table inside a 1280px screen; `title` holds the full name, shown on hover.
+type Column = { key: SortKey; label: string; title?: string; className?: string; cell: (s: Student, open: (s: Student) => void) => ReactNode }
+
+// Left to right: who, which kelas (in kelas-code order, "FBS D1 2026"), where they are now, then the amount at the edge.
+const COLUMNS: Column[] = [
+  { key: 'nim', label: 'NIM', cell: (s) => <span className="font-mono">{s.nim}</span> },
+  {
+    key: 'name',
+    label: 'Nama',
+    cell: (s, open) => (
+      // The row click is for the mouse; this button gives keyboard users the same way in.
+      <button
+        type="button"
+        className="text-left hover:underline"
+        onClick={(e) => {
+          e.stopPropagation()
+          open(s)
+        }}
+      >
+        {s.name}
+      </button>
+    ),
+  },
+  { key: 'gender', label: 'L/P', title: 'Gender', cell: (s) => (s.gender === 'l' ? 'L' : 'P') },
+  { key: 'jurusan', label: 'Jurusan', cell: (s) => <span title={s.jurusan.name}>{s.jurusan.code}</span> },
+  { key: 'level', label: 'Program', cell: (s) => LEVEL_LABELS[s.level] },
+  { key: 'angkatan', label: 'Angkatan', cell: (s) => formatAngkatan(s.intakeYear, s.intakeTerm) },
+  {
+    key: 'status',
+    label: 'Status',
+    title: 'Status pendidikan',
+    cell: (s) => <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>,
+  },
+  { key: 'ojtPlace', label: 'Tempat OJT', cell: (s) => <Clipped text={s.ojtPlace} /> },
+  { key: 'supervisor', label: 'Pembimbing', title: 'Dosen pembimbing', cell: (s) => <Clipped text={s.supervisor?.name} /> },
+  {
+    key: 'balance',
+    label: 'Pembayaran',
+    className: 'text-right',
+    cell: (s) => (
+      <div className="tabular-nums">
+        {s.outstandingBalance > 0 ? (
+          <span className="text-destructive">{formatRupiah(s.outstandingBalance)}</span>
+        ) : (
+          <span className="text-green-700 dark:text-green-400">Lunas</span>
+        )}
+        {/* The amount carries its own date, so a stale number never reads as current. */}
+        {s.balanceUpdatedAt && <div className="text-xs text-muted-foreground">per {formatTanggalWita(s.balanceUpdatedAt)}</div>}
+      </div>
+    ),
+  },
 ]
 
 export function StudentTable({
@@ -64,7 +117,7 @@ export function StudentTable({
               />
             </TableHead>
             {COLUMNS.map((c) => (
-              <TableHead key={c.key} className={c.className} aria-sort={sort === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+              <TableHead key={c.key} className={c.className} title={c.title} aria-sort={sort === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                 <button type="button" className="inline-flex items-center gap-1 font-medium" onClick={() => onSort(c.key)}>
                   {c.label}
                   {sort === c.key && (dir === 'asc' ? <ArrowUpIcon className="size-3.5" /> : <ArrowDownIcon className="size-3.5" />)}
@@ -85,36 +138,11 @@ export function StudentTable({
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <Checkbox aria-label={`Pilih ${s.name}`} checked={selected.has(s.id)} disabled={locked} onCheckedChange={() => onToggle(s.id)} />
               </TableCell>
-              <TableCell className="font-mono">{s.nim}</TableCell>
-              <TableCell>
-                {/* The row click is for the mouse; this button gives keyboard users the same way in. */}
-                <button
-                  type="button"
-                  className="text-left hover:underline"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onOpen(s)
-                  }}
-                >
-                  {s.name}
-                </button>
-              </TableCell>
-              <TableCell>{s.gender === 'l' ? 'L' : 'P'}</TableCell>
-              <TableCell>{formatAngkatan(s.intakeYear, s.intakeTerm)}</TableCell>
-              <TableCell>{LEVEL_LABELS[s.level]}</TableCell>
-              <TableCell title={s.jurusan.name}>{s.jurusan.code}</TableCell>
-              <TableCell>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {s.outstandingBalance > 0 ? (
-                  <span className="text-destructive">{formatRupiah(s.outstandingBalance)}</span>
-                ) : (
-                  <span className="text-green-700 dark:text-green-400">Lunas</span>
-                )}
-                {/* The amount carries its own date, so a stale number never reads as current. */}
-                {s.balanceUpdatedAt && <div className="text-xs text-muted-foreground">per {formatTanggalWita(s.balanceUpdatedAt)}</div>}
-              </TableCell>
+              {COLUMNS.map((c) => (
+                <TableCell key={c.key} className={c.className}>
+                  {c.cell(s, onOpen)}
+                </TableCell>
+              ))}
             </TableRow>
           ))}
         </TableBody>
@@ -122,4 +150,3 @@ export function StudentTable({
     </div>
   )
 }
-

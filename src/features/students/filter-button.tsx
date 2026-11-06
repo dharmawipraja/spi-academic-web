@@ -19,7 +19,7 @@ export function FilterButton({
 }) {
   const active = selected.length > 0
   // A ticked value whose count dropped to zero (or vanished) must stay visible so it can be unticked.
-  const values = [...counts, ...selected.filter((s) => !counts.some((c) => c.value === s)).map((value) => ({ value, count: 0 }))]
+  const values: components['schemas']['FacetCount'][] = [...counts, ...selected.filter((s) => !counts.some((c) => c.value === s)).map((value) => ({ value, count: 0 }))]
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -30,7 +30,8 @@ export function FilterButton({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 min-w-56 overflow-y-auto">
-        {values.map(({ value, count }) => {
+        {values.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">Belum ada data</p>}
+        {values.map(({ value, count, label }) => {
           const checked = selected.includes(value)
           return (
             <DropdownMenuCheckboxItem
@@ -40,7 +41,7 @@ export function FilterButton({
               onSelect={(e) => e.preventDefault()}
               className={count === 0 && !checked ? 'text-muted-foreground' : undefined}
             >
-              {facet.name(value)}
+              {label ?? facet.name(value)}
               <span className="ml-auto pl-4 text-xs tabular-nums text-muted-foreground">{count}</span>
             </DropdownMenuCheckboxItem>
           )
