@@ -215,7 +215,8 @@ export function PortalLayout({ portal }: { portal: PortalKey }) {
   return (
     <SidebarProvider>
       <PortalSidebar portal={portal} />
-      <SidebarInset>
+      {/* min-w-0: a wide table scrolls inside its own box instead of stretching the whole page past the window */}
+      <SidebarInset className="min-w-0">
         <header className="flex h-12 items-center border-b px-4">
           <SidebarTrigger aria-label="Menu" />
         </header>
