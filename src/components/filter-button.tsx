@@ -2,9 +2,9 @@ import { ChevronDownIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { components } from '@/lib/api/schema'
-import type { FACETS } from '@/lib/student-filter'
 
-type Facet = (typeof FACETS)[number]
+// One list filter: its button label and how to name each option value
+type Facet = { label: string; name: (value: string) => string }
 
 export function FilterButton({
   facet,

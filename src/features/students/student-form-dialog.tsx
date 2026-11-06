@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Fragment, type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -296,12 +297,10 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
   )
 }
 
-const Empty = () => <span className="text-muted-foreground">—</span>
-
 // The record read-only, in the form's sections and labels, so Ubah keeps every field where it was.
 function StudentDetail({ student: s }: { student: Student }) {
   const badge = `rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`
-  const sections: { title: string; rows: { label: string; value: ReactNode }[] }[] = [
+  const sections: DetailSection[] = [
     {
       title: 'Identitas',
       rows: [
@@ -358,26 +357,5 @@ function StudentDetail({ student: s }: { student: Student }) {
       ],
     },
   ]
-  return (
-    <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
-      {sections.map((sec, i) => (
-        <Fragment key={sec.title}>
-          {i > 0 && <FieldSeparator />}
-          <section className="flex flex-col gap-3" aria-labelledby={`detail-${i}`}>
-            <h3 id={`detail-${i}`} className="text-base font-medium">
-              {sec.title}
-            </h3>
-            <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2.5 text-sm">
-              {sec.rows.map(({ label, value }) => (
-                <Fragment key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="min-w-0 break-words">{value}</dd>
-                </Fragment>
-              ))}
-            </dl>
-          </section>
-        </Fragment>
-      ))}
-    </div>
-  )
+  return <DetailSections sections={sections} />
 }

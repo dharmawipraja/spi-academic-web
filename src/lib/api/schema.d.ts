@@ -2210,10 +2210,13 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    search?: string;
+                    role?: ("admin_sistem" | "staf_akademik" | "staf_keuangan" | "pimpinan" | "dosen")[];
+                    status?: ("aktif" | "nonaktif")[];
+                    sort?: "name" | "employeeNumber" | "position" | "email" | "status";
+                    dir?: "asc" | "desc";
                     page?: number;
                     pageSize?: number;
-                    search?: string;
-                    role?: "admin_sistem" | "staf_akademik" | "staf_keuangan" | "pimpinan" | "dosen";
                 };
                 header?: never;
                 path?: never;
@@ -2221,7 +2224,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Daftar pegawai */
+                /** @description Daftar pegawai dengan jumlah per filter */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2330,6 +2333,74 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/employees/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    role?: ("admin_sistem" | "staf_akademik" | "staf_keuangan" | "pimpinan" | "dosen")[];
+                    status?: ("aktif" | "nonaktif")[];
+                    sort?: "name" | "employeeNumber" | "position" | "email" | "status";
+                    dir?: "asc" | "desc";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Excel berisi semua pegawai yang cocok dengan pencarian dan filter */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4636,6 +4707,10 @@ export interface components {
             page: number;
             pageSize: number;
             total: number;
+            facets: {
+                role: components["schemas"]["FacetCount"][];
+                status: components["schemas"]["FacetCount"][];
+            };
         };
         EmployeeSummary: {
             userId: string;
@@ -4646,6 +4721,11 @@ export interface components {
             position: string | null;
             roles: ("admin_sistem" | "staf_akademik" | "staf_keuangan" | "pimpinan" | "dosen")[];
             isActive: boolean;
+        };
+        FacetCount: {
+            value: string;
+            count: number;
+            label?: string;
         };
         JurusanPage: {
             items: components["schemas"]["Jurusan"][];
@@ -4751,11 +4831,6 @@ export interface components {
                 name: string;
             } | null;
             isActive: boolean;
-        };
-        FacetCount: {
-            value: string;
-            count: number;
-            label?: string;
         };
         BulkStatusPreview: {
             total: number;

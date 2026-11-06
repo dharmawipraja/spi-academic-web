@@ -19,6 +19,8 @@ test('users are kept inside their portals and pages', () => {
   expect(resolveAccess(me(['mahasiswa']), '/manajemen')).toEqual({ redirect: '/mahasiswa' })
   expect(resolveAccess(me(['pimpinan']), '/manajemen/pengguna')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['admin_sistem']), '/manajemen/pengguna')).toBeNull()
+  expect(resolveAccess(me(['staf_akademik']), '/manajemen/pegawai')).toBeNull()
+  expect(resolveAccess(me(['pimpinan']), '/manajemen/pegawai')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['dosen']), '/login')).toEqual({ redirect: '/dosen' })
 })
 test('safeRedirect only allows local paths', () => {

@@ -25,7 +25,7 @@ export function homePathForRoles(roles: Role[]): string {
   return first ? PORTALS[first].path : '/tidak-ada-akses'
 }
 
-export type NavGroup = 'Akademik' | 'Pengaturan'
+export type NavGroup = 'Database' | 'Akademik' | 'Pengaturan'
 export type NavItem = { label: string; to: string; roles?: Role[]; group?: NavGroup }
 
 // Keeps item order; groups appear in the order of their first item.
@@ -45,17 +45,19 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
   const items: NavItem[] = [{ label: 'Dashboard', to: base }]
   if (portal === 'manajemen') {
     const staf: Role[] = ['staf_akademik']
-    const ak = (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: staf, group: 'Akademik' })
-    const admin = (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: ['admin_sistem'], group: 'Pengaturan' })
+    const item = (group: NavGroup, roles: Role[]) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles, group })
+    const ak = item('Akademik', staf)
+    const admin = item('Pengaturan', ['admin_sistem'])
+    // Database holds the people records; Staf Akademik looks employees up there, Admin Sistem also manages them
     items.push(
-      ak('Mahasiswa', 'mahasiswa'),
+      item('Database', staf)('Mahasiswa', 'mahasiswa'),
+      item('Database', ['staf_akademik', 'admin_sistem'])('Pegawai', 'pegawai'),
       ak('Kelas', 'kelas'),
       ak('Kelas Kuliah', 'kelas-kuliah'),
       ak('Mata Kuliah', 'mata-kuliah'),
       ak('Kurikulum', 'kurikulum'),
       ak('Semester', 'semester'),
       ak('Jurusan', 'jurusan'),
-      admin('Pegawai', 'pegawai'),
       admin('Pengguna', 'pengguna'),
       admin('Log Audit', 'audit'),
     )
