@@ -1,24 +1,30 @@
-import type { components } from '@/lib/api/schema'
-import { GENDER_LABELS, LEVEL_LABELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, type Level, type StudentStatus } from '@/lib/labels'
+import { z } from 'zod'
+import type { paths } from '@/lib/api/schema'
+import { GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES } from '@/lib/labels'
+import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
-export type StudentFilterState = {
-  search: string
-  angkatan: string[]
-  level: Level[]
-  jurusan: string[]
-  status: StudentStatus[]
-  payment: ('lunas' | 'belum')[]
-  gender: ('l' | 'p')[]
-  supervisor: string[]
-}
-export type FacetKey = Exclude<keyof StudentFilterState, 'search'>
+type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
+export const STUDENT_SORTS = ['nim', 'name', 'gender', 'angkatan', 'level', 'jurusan', 'status', 'ojtPlace', 'supervisor', 'balance', 'balanceUpdatedAt'] as const satisfies readonly SortKey[]
 
-export const emptyFilter: StudentFilterState = { search: '', angkatan: [], level: [], jurusan: [], status: [], payment: [], gender: [], supervisor: [] }
+// The Database Mahasiswa URL: ?q=ayu&status=["training"]&sort=name&page=2. Filter keys match the API's.
+export const studentSearch = z.object({
+  ...listSearchShape,
+  sort: sortParam(STUDENT_SORTS),
+  angkatan: facetParam(z.string().regex(/^\d{4}-(ganjil|genap)$/)),
+  level: facetParam(z.enum(LEVELS)),
+  jurusan: facetParam(z.string().max(20)),
+  status: facetParam(z.enum(STUDENT_STATUSES)),
+  payment: facetParam(z.enum(['lunas', 'belum'])),
+  gender: facetParam(z.enum(['l', 'p'])),
+  supervisor: facetParam(z.uuid()),
+})
+export type StudentSearch = z.infer<typeof studentSearch>
+export type StudentFacetKey = FacetKeys<StudentSearch>
 
 const lookup = (map: Record<string, string>) => (v: string) => map[v] ?? v
 
-// Facet order is the order of chips and of the filter panel.
-export const FACETS: { key: FacetKey; label: string; name: (value: string) => string }[] = [
+// Facet order is the order of the filter buttons and chips.
+export const FACETS: Facet<StudentFacetKey>[] = [
   {
     key: 'angkatan',
     label: 'Angkatan',
@@ -35,29 +41,3 @@ export const FACETS: { key: FacetKey; label: string; name: (value: string) => st
   // Values are dosen ids; the API sends each one's name as the facet label, this is only the fallback.
   { key: 'supervisor', label: 'Dosen pembimbing', name: () => 'Dosen' },
 ]
-
-// The key decides the element type, so the casts only bridge the string value.
-const list = (f: StudentFilterState, key: FacetKey) => f[key] as string[]
-
-export const toggleValue = (f: StudentFilterState, key: FacetKey, value: string): StudentFilterState => ({
-  ...f,
-  [key]: list(f, key).includes(value) ? list(f, key).filter((v) => v !== value) : [...list(f, key), value],
-})
-
-export const removeValue = (f: StudentFilterState, key: FacetKey, value: string): StudentFilterState => ({
-  ...f,
-  [key]: list(f, key).filter((v) => v !== value),
-})
-
-export const clearFilters = (f: StudentFilterState): StudentFilterState => ({ ...emptyFilter, search: f.search })
-
-export const activeChips = (f: StudentFilterState): { key: FacetKey; value: string }[] =>
-  FACETS.flatMap(({ key }) => list(f, key).map((value) => ({ key, value })))
-
-export function toQuery(f: StudentFilterState): components['schemas']['StudentFilter'] {
-  const q: components['schemas']['StudentFilter'] = {}
-  const search = f.search.trim()
-  if (search) q.search = search
-  for (const { key } of FACETS) if (f[key].length) (q as Record<string, unknown>)[key] = f[key]
-  return q
-}

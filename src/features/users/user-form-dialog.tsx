@@ -140,7 +140,7 @@ export function RoleChecklist({
   value: string[]
   onChange: (v: string[]) => void
   error?: { message?: string }
-  options?: Role[]
+  options?: readonly Role[]
 }) {
   return (
     <Field data-invalid={!!error}>

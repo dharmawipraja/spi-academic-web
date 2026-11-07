@@ -1,9 +1,9 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah } from '@/lib/format'
-import type { StudentFilterState } from '@/lib/student-filter'
+import type { StudentSearch } from '@/lib/student-filter'
 
 type Totals = components['schemas']['StudentPage']['totals']
-type Payment = StudentFilterState['payment']
+type Payment = NonNullable<StudentSearch['payment']>
 
 // The tiles double as the Pembayaran filter. The API leaves that filter out of the totals, so the numbers stay put when a tile is picked.
 export function TotalsBar({ totals, payment, onPayment }: { totals: Totals; payment: Payment; onPayment: (p: Payment) => void }) {

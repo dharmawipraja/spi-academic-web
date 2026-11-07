@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from 'react'
+import { z } from 'zod'
+
+// A list page's search box, filters, sort and page live in the URL, so a refresh, the back button and a shared link keep them.
+
+export type Dir = 'asc' | 'desc'
+export type ListSearch = { q?: string; page?: number; sort?: string; dir?: Dir }
+// One list filter: its key in the URL and the API, its button label, and how to name each option value
+export type Facet<K extends string = string> = { key: K; label: string; name: (value: string) => string }
+
+// The keys of S that hold a filter's ticked values
+export type FacetKeys<S> = { [K in keyof S]-?: NonNullable<S[K]> extends readonly string[] ? K : never }[keyof S] & string
+
+// A hand-edited or stale link drops what it can't read instead of breaking the page
+const loose = <T extends z.ZodType>(t: T) => t.optional().catch(undefined)
+export const listSearchShape = { q: loose(z.string()), page: loose(z.number().int().min(1)), dir: loose(z.enum(['asc', 'desc'])) }
+export const sortParam = <const T extends readonly [string, ...string[]]>(keys: T) => loose(z.enum(keys))
+export const facetParam = <T extends z.ZodType>(item: T) => loose(z.array(item))
+
+/** The search after a change: anything but paging starts again at page 1, and empty values and defaults leave the URL. */
+export function nextSearch<S extends ListSearch>(prev: S, patch: Partial<S>, defaultSort: string): S {
+  const next: Record<string, unknown> = { ...prev, page: undefined, ...patch }
+  for (const [k, v] of Object.entries(next)) {
+    const isDefault = (k === 'page' && v === 1) || (k === 'sort' && v === defaultSort) || (k === 'dir' && v === 'asc')
+    if (v === undefined || v === '' || (Array.isArray(v) && v.length === 0) || isDefault) delete next[k]
+  }
+  return next as S
+}
+
+/** The API's filter from the URL state: `q` is the API's `search`, and paging and sorting are sent apart. */
+export function apiFilter<S extends ListSearch>(s: S) {
+  const { q, page: _page, sort: _sort, dir: _dir, ...facets } = s
+  return { search: q, ...facets }
+}
+
+/** Clicking the sorted column again flips it; another column starts ascending. */
+export const sortChange = <K extends string>(cur: { sort?: K; dir?: Dir }, key: K, defaultSort: K): { sort: K; dir: Dir } => ({
+  sort: key,
+  dir: key === (cur.sort ?? defaultSort) && (cur.dir ?? 'asc') === 'asc' ? 'desc' : 'asc',
+})
+
+/** Reads and changes a list page's URL state. `update` writes the route's search, e.g. with its navigate. */
+export function useListSearch<S extends ListSearch>(search: S, update: (fn: (prev: S) => S) => void, defaultSort: NonNullable<S['sort']>) {
+  const [text, setText] = useState(search.q ?? '')
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const set = (patch: Partial<S>) => update((prev) => nextSearch(prev, patch, defaultSort))
+
+  return {
+    text,
+    sort: (search.sort ?? defaultSort) as NonNullable<S['sort']>,
+    dir: search.dir ?? 'asc',
+    page: search.page ?? 1,
+    set,
+    // The box shows every keystroke; the URL, and so the query, follows 300 ms after the last one
+    setText: (v: string) => {
+      setText(v)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => set({ q: v.trim() } as Partial<S>), 300)
+    },
+    toggle: (key: FacetKeys<S>, value: string) => {
+      const cur = (search[key] ?? []) as readonly string[]
+      set({ [key]: cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value] } as Partial<S>)
+    },
+    sortBy: (key: NonNullable<S['sort']>) => set(sortChange(search, key, defaultSort) as Partial<S>),
+    setPage: (page: number) => set({ page } as Partial<S>),
+    clearFilters: (keys: readonly FacetKeys<S>[]) => set(Object.fromEntries(keys.map((k) => [k, undefined])) as Partial<S>),
+    // Search and filters go; the sort stays
+    clearAll: () => {
+      clearTimeout(timer.current)
+      setText('')
+      update((prev) => nextSearch({ sort: prev.sort, dir: prev.dir } as S, {}, defaultSort))
+    },
+  }
+}
