@@ -5816,6 +5816,11 @@ export interface components {
                 roundId: string | null;
                 roundName: string | null;
                 status: components["schemas"]["GraduationStatus"];
+                laporan: {
+                    name: string;
+                    url: string;
+                    uploadedAt: string;
+                };
             } | null;
         };
         BulkStatusPreview: {

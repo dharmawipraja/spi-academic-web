@@ -14,7 +14,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useCohorts, useJurusan, useLecturers } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita, formatAngkatan, formatRupiah, formatWita } from '@/lib/format'
+import { currentYearWita, formatAngkatan, formatRupiah, formatTanggalWita, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
 import { GRADUATION_STATUS_LABELS } from '@/lib/graduation'
 import { SisaBayar } from './sisa-bayar'
@@ -322,6 +322,19 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
         { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
         // Dikeluarkan is on no tab of the Wisuda page, so it stays plain text
         ...(wisuda && g ? [{ label: 'Wisuda', value: linkWisuda && g.status !== 'dikeluarkan' ? <Link to="/manajemen/wisuda" search={{ round: g.roundId ?? 'menunggu' }} className="underline">{wisuda}</Link> : wisuda }] : []),
+        ...(g
+          ? [{
+              label: 'Laporan akhir',
+              value: (
+                <>
+                  <a href={g.laporan.url} target="_blank" rel="noreferrer" className="underline">
+                    Buka di Drive
+                  </a>
+                  <div className="text-xs text-muted-foreground">Diunggah {formatTanggalWita(g.laporan.uploadedAt)}</div>
+                </>
+              ),
+            }]
+          : []),
       ],
     },
     {
