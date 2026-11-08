@@ -82,6 +82,9 @@ const FITS: Record<BulkAction, (c: Candidate) => boolean> = {
   batalkan_tidak_ikut: (c) => c.status === 'tidak_ikut',
 }
 
+/** Whether an action fits one student, for the panel and the row menu: the same rule the bulk bar uses */
+export const actionFits = (action: BulkAction, c: Candidate): boolean => FITS[action](c)
+
 /** The ticked rows a bulk action reaches: only those still on screen, and only those it fits, so nothing hidden or unfitting is sent */
 export const actionTargets = (onScreen: Candidate[], picked: Set<string>, action: BulkAction): Candidate[] =>
   onScreen.filter((c) => picked.has(c.id) && FITS[action](c))

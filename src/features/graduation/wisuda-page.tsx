@@ -1,16 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import { MoreHorizontalIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
 import { formatWita } from '@/lib/format'
 import { type BulkAction, type Candidate, GRADUATION_STATUS_LABELS, type GraduationStatus, ROUND_PHASE_LABELS, type Round, actionTargets, deadlineText, isPastDeadline } from '@/lib/graduation'
 import type { Dir } from '@/lib/list-search'
-import { type CandidateSort, candidateColumns } from './candidate-columns'
+import { type CandidateSort, type RowMenu, candidateColumns } from './candidate-columns'
+import { CandidatePanel } from './candidate-panel'
 import { CloseRoundDialog } from './close-round-dialog'
 import { ReasonDialog } from './reason-dialog'
 import { RoundFormDialog } from './round-form-dialog'
@@ -31,6 +34,11 @@ const route = getRouteApi('/_auth/manajemen/wisuda')
 const OPEN_CHIPS: GraduationStatus[] = ['belum_bayar', 'sudah_bayar', 'wisuda', 'tidak_ikut']
 const CLOSED_CHIPS: GraduationStatus[] = ['sudah_diwisuda', 'tidak_ikut']
 const STATUS_ORDER = Object.keys(GRADUATION_STATUS_LABELS)
+// The bulk bar's undo actions, kept in its ⋯ menu: they only fix mistakes
+const UNDO: { action: 'batalkan_wisuda' | 'batalkan_tidak_ikut'; label: string }[] = [
+  { action: 'batalkan_wisuda', label: 'Batalkan Wisuda' },
+  { action: 'batalkan_tidak_ikut', label: 'Batalkan tidak ikut' },
+]
 
 /** Akademik → Wisuda: one tab per round, plus the students waiting for the next one */
 export function WisudaPage() {
@@ -96,7 +104,9 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
   const [text, setText] = useState('')
   const [sort, setSort] = useState<{ key: CandidateSort; dir: Dir }>({ key: 'nim', dir: 'asc' })
   const [picked, setPicked] = useState<Set<string>>(new Set())
-  const [dialog, setDialog] = useState<{ kind: 'edit' | 'wisuda' | 'tidak-ikut' | 'close' } | { kind: 'remove'; row: Candidate } | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'edit' | 'wisuda' | 'close' } | { kind: 'remove' | 'tidak-ikut'; row: Candidate } | null>(null)
+  // The student whose panel is open, looked up in the whole list so a chip or search change doesn't close it
+  const [openId, setOpenId] = useState<string | null>(null)
   const [closeBlocked, setCloseBlocked] = useState<{ pending: string[]; unpaidTuition: string[] }>()
 
   const all = list.data ?? []
@@ -112,6 +122,9 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
   const ticked = rows.filter((c) => picked.has(c.id))
   const targets = (action: BulkAction) => actionTargets(rows, picked, action)
   const toggle = (id: string) => setPicked((p) => (p.delete(id) ? new Set(p) : new Set(p).add(id)))
+  const clearTicks = () => setPicked(new Set())
+  const opened = all.find((c) => c.id === openId)
+  const menu: RowMenu | undefined = closed ? undefined : { onTidakIkut: (row) => setDialog({ kind: 'tidak-ikut', row }), onRemove: (row) => setDialog({ kind: 'remove', row }) }
   const count = (s: GraduationStatus) => all.filter((c) => c.status === s).length
 
   const act = useMutation({
@@ -119,7 +132,6 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
     onSuccess: (r) => {
       if (r.updated) toast.success(`${r.updated} mahasiswa diubah`)
       if (r.skipped.length) toast.warning(`Dilewati: ${r.skipped.map((s) => `${s.name ? `${s.name} (${s.nim})` : 'data lain'}: ${SKIP_TEXT[s.reason as Skip]}`).join('; ')}`)
-      setPicked(new Set())
       setDialog(null)
       onChanged()
     },
@@ -160,22 +172,20 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
   })
 
   const canTick = !closed
-  // A bulk button shows only when the action fits some ticked row, and sends only the rows it fits
-  const bulk = (label: string, action: BulkAction, variant: 'default' | 'outline' = 'outline') =>
-    targets(action).length > 0 && (
-      <Button
-        size="sm"
-        variant={variant}
-        disabled={act.isPending}
-        onClick={() => {
-          if (action === 'tetapkan_wisuda') setDialog({ kind: 'wisuda' })
-          else if (action === 'tidak_ikut') setDialog({ kind: 'tidak-ikut' })
-          else act.mutate({ action, ids: targets(action).map((c) => c.id) })
-        }}
-      >
-        {label}
-      </Button>
+  // Sends only the ticked rows the action fits; a bulk action clears the ticks once done
+  const runBulk = (action: Exclude<BulkAction, 'tidak_ikut'>) => act.mutate({ action, ids: targets(action).map((c) => c.id) }, { onSuccess: clearTicks })
+  // A bulk button shows only when the action fits some ticked row, with how many it will change
+  const bulk = (label: string, action: 'tandai_bayar' | 'tandai_belum_bayar' | 'tetapkan_wisuda', variant: 'default' | 'outline' = 'outline') => {
+    const n = targets(action).length
+    return (
+      n > 0 && (
+        <Button size="sm" variant={variant} disabled={act.isPending} onClick={() => (action === 'tetapkan_wisuda' ? setDialog({ kind: 'wisuda' }) : runBulk(action))}>
+          {label} <span className="tabular-nums">({n})</span>
+        </Button>
+      )
     )
+  }
+  const undo = UNDO.filter((u) => targets(u.action).length > 0)
 
   return (
     <>
@@ -255,11 +265,11 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
           <DataTable
             rows={rows}
             rowKey={(c) => c.id}
-            columns={candidateColumns(late, closed ? undefined : (row) => setDialog({ kind: 'remove', row }))}
+            columns={candidateColumns(late, menu)}
             sort={sort.key}
             dir={sort.dir}
             onSort={(key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }))}
-            onOpen={(c) => canTick && toggle(c.id)}
+            onOpen={(c) => setOpenId(c.id)}
             selection={
               canTick
                 ? {
@@ -274,32 +284,46 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
           />
         )}
         {ticked.length > 0 && (
-          <div className="sticky bottom-4 z-20 mx-auto mt-2 flex w-fit flex-wrap items-center gap-2 rounded-lg border bg-popover px-4 py-2 text-sm shadow-lg">
+          <div className="sticky bottom-4 z-20 mx-auto mt-2 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-lg border bg-popover px-3 py-2 text-sm shadow-lg">
             <span className="tabular-nums">{ticked.length} dipilih</span>
+            <Button size="icon" variant="ghost" className="size-7" aria-label="Hapus pilihan" title="Hapus pilihan" onClick={clearTicks}>
+              <XIcon />
+            </Button>
+            <span className="h-5 w-px bg-border" aria-hidden />
             {bulk('Tandai sudah bayar', 'tandai_bayar')}
             {bulk('Tandai belum bayar', 'tandai_belum_bayar')}
             {bulk('Tetapkan Wisuda', 'tetapkan_wisuda', 'default')}
-            {bulk('Tidak ikut…', 'tidak_ikut')}
-            {bulk('Batalkan Wisuda', 'batalkan_wisuda')}
-            {bulk('Batalkan tidak ikut', 'batalkan_tidak_ikut')}
-            <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
-              Batal
-            </Button>
+            {undo.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon" variant="ghost" className="size-8" aria-label="Aksi lain" disabled={act.isPending}>
+                    <MoreHorizontalIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto">
+                  {undo.map((u) => (
+                    <DropdownMenuItem key={u.action} className="whitespace-nowrap" onSelect={() => runBulk(u.action)}>
+                      {u.label} <span className="tabular-nums">({targets(u.action).length})</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         )}
       </div>
 
       {dialog?.kind === 'edit' && round && <RoundFormDialog round={round} onClose={() => setDialog(null)} onSaved={() => onChanged()} />}
       {dialog?.kind === 'wisuda' && (
-        <SetWisudaDialog rows={targets('tetapkan_wisuda')} pending={act.isPending} onClose={() => setDialog(null)} onConfirm={() => act.mutate({ action: 'tetapkan_wisuda', ids: targets('tetapkan_wisuda').map((c) => c.id) })} />
+        <SetWisudaDialog rows={targets('tetapkan_wisuda')} pending={act.isPending} onClose={() => setDialog(null)} onConfirm={() => runBulk('tetapkan_wisuda')} />
       )}
       {dialog?.kind === 'tidak-ikut' && (
         <ReasonDialog
-          title={`Tidak ikut ${round?.name ?? ''}`}
-          description={`Alasan ini dicatat untuk ${targets('tidak_ikut').length} mahasiswa. Mereka menunggu gelombang berikutnya setelah gelombang ini ditutup.`}
+          title={`${dialog.row.name} tidak ikut ${round?.name ?? ''}?`}
+          description={`Alasannya dicatat untuk ${dialog.row.name} (${dialog.row.nim}) dan tampil di portalnya. Ia otomatis ikut gelombang berikutnya setelah gelombang ini ditutup.`}
           pending={act.isPending}
           onClose={() => setDialog(null)}
-          onSubmit={(reason) => act.mutate({ action: 'tidak_ikut', ids: targets('tidak_ikut').map((c) => c.id), reason })}
+          onSubmit={(reason) => act.mutate({ action: 'tidak_ikut', ids: [dialog.row.id], reason })}
         />
       )}
       {dialog?.kind === 'remove' && (
@@ -309,6 +333,17 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
           pending={remove.isPending}
           onClose={() => setDialog(null)}
           onSubmit={(reason) => remove.mutate({ row: dialog.row, reason })}
+        />
+      )}
+      {opened && (
+        // Keyed like the Mahasiswa panel: the old panel unmounts before its click-outside close can undo the new row's open
+        <CandidatePanel
+          key={opened.id}
+          candidate={opened}
+          roundName={round?.name ?? null}
+          late={late}
+          actions={menu && { onTidakIkut: () => menu.onTidakIkut(opened), onRemove: () => menu.onRemove(opened) }}
+          onClose={() => setOpenId(null)}
         />
       )}
       {dialog?.kind === 'close' && round && (

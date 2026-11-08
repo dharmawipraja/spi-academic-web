@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { actionTargets, fromWitaInput, isPastDeadline, toWitaInput, wisudaPreview, wisudaSteps } from './graduation'
+import { actionFits, actionTargets, fromWitaInput, isPastDeadline, toWitaInput, wisudaPreview, wisudaSteps } from './graduation'
 import type { Candidate, MyGraduation } from './graduation'
 
 const candidate = (over: Partial<Candidate> & { name: string }): Candidate => ({
@@ -83,4 +83,9 @@ test('a bulk action only reaches the ticked rows on screen that it fits', () => 
   expect(names(actionTargets(onScreen, picked, 'tidak_ikut'))).toEqual(['A', 'B'])
   expect(names(actionTargets(onScreen, picked, 'batalkan_wisuda'))).toEqual(['B'])
   expect(names(actionTargets(onScreen, picked, 'batalkan_tidak_ikut'))).toEqual([])
+})
+
+test('Tidak ikut is offered for one student only where it fits', () => {
+  const statuses = ['belum_bayar', 'sudah_bayar', 'wisuda', 'tidak_ikut', 'menunggu', 'sudah_diwisuda'] as const
+  expect(statuses.filter((status) => actionFits('tidak_ikut', candidate({ name: status, status })))).toEqual(['belum_bayar', 'sudah_bayar', 'wisuda'])
 })

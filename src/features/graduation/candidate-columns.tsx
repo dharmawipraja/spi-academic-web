@@ -3,7 +3,7 @@ import type { Column } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { formatTanggalWita } from '@/lib/format'
-import { type Candidate, GRADUATION_STATUS_LABELS, type GraduationStatus, tuitionText } from '@/lib/graduation'
+import { type Candidate, GRADUATION_STATUS_LABELS, type GraduationStatus, actionFits, tuitionText } from '@/lib/graduation'
 import { LEVEL_LABELS } from '@/lib/labels'
 
 export type CandidateSort = 'nim' | 'name' | 'status'
@@ -19,8 +19,9 @@ export const GRADUATION_TONES: Record<GraduationStatus, string> = {
 }
 
 // `late`: the round is past its payment deadline, so students who haven't finished are flagged for staff to ask.
-// `onRemove` adds the row menu with Keluarkan dari wisuda.
-export const candidateColumns = (late: boolean, onRemove?: (c: Candidate) => void): Column<Candidate, CandidateSort>[] => [
+// `menu` adds the row menu with the actions that need a reason for one student: Tidak ikut (where it fits) and Keluarkan.
+export type RowMenu = { onTidakIkut: (c: Candidate) => void; onRemove: (c: Candidate) => void }
+export const candidateColumns = (late: boolean, menu?: RowMenu): Column<Candidate, CandidateSort>[] => [
   { key: 'nim', label: 'NIM', cell: (c) => <span className="font-mono">{c.nim}</span> },
   { key: 'name', label: 'Nama', cell: (c) => c.name },
   { label: 'Jurusan', cell: (c) => `${c.jurusanCode} · ${LEVEL_LABELS[c.level]}` },
@@ -52,7 +53,7 @@ export const candidateColumns = (late: boolean, onRemove?: (c: Candidate) => voi
       </div>
     ),
   },
-  ...(onRemove
+  ...(menu
     ? [
         {
           label: '',
@@ -64,9 +65,10 @@ export const candidateColumns = (late: boolean, onRemove?: (c: Candidate) => voi
                   <MoreHorizontalIcon />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                <DropdownMenuItem variant="destructive" onSelect={() => onRemove(c)}>
-                  Keluarkan dari wisuda
+              <DropdownMenuContent align="end" className="w-auto" onClick={(e) => e.stopPropagation()}>
+                {actionFits('tidak_ikut', c) && <DropdownMenuItem onSelect={() => menu.onTidakIkut(c)}>Tidak ikut…</DropdownMenuItem>}
+                <DropdownMenuItem variant="destructive" onSelect={() => menu.onRemove(c)}>
+                  Keluarkan dari wisuda…
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
