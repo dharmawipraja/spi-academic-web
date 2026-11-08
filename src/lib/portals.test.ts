@@ -13,11 +13,11 @@ test('homePathForRoles picks the first portal or the no-access page', () => {
 })
 test('navItems shows master data to Staf Akademik, and Pegawai to both Staf Akademik and Admin Sistem', () => {
   expect(navItems('manajemen', ['pimpinan']).map((i) => i.label)).toEqual(['Dashboard'])
-  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa', 'Pegawai', 'Kelas', 'Kelas Kuliah', 'Mata Kuliah', 'Kurikulum', 'Semester', 'Jurusan', 'Wisuda'])
+  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa', 'Pegawai', 'Kelas', 'Kelas Kuliah', 'Mata Kuliah', 'Kurikulum', 'Semester', 'Jurusan', 'Magang', 'Wisuda'])
   expect(navItems('manajemen', ['admin_sistem']).map((i) => i.label)).toEqual(['Dashboard', 'Pegawai', 'Pengguna', 'Log Audit'])
   expect(navItems('manajemen', ['staf_keuangan']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa'])
   expect(navItems('manajemen', ['pimpinan', 'staf_keuangan', 'dosen']).map((i) => i.label)).not.toContain('Pegawai')
-  expect(navItems('dosen', ['dosen']).map((i) => i.to)).toEqual(['/dosen', '/dosen/jadwal', '/dosen/kelas'])
+  expect(navItems('dosen', ['dosen']).map((i) => i.to)).toEqual(['/dosen', '/dosen/jadwal', '/dosen/kelas', '/dosen/magang'])
   expect(navItems('mahasiswa', ['mahasiswa']).map((i) => i.to)).toEqual(['/mahasiswa', '/mahasiswa/krs', '/mahasiswa/jadwal'])
 })
 
@@ -27,7 +27,7 @@ test('menu groups for staf_akademik and admin_sistem', () => {
   expect(staf[0].items.map((i) => i.label)).toEqual(['Dashboard'])
   expect(staf[1].items.map((i) => i.label)).toEqual(['Mahasiswa', 'Pegawai'])
   expect(staf[2].items.map((i) => i.label)).toEqual(['Kelas', 'Kelas Kuliah', 'Mata Kuliah', 'Kurikulum', 'Semester', 'Jurusan'])
-  expect(staf[3].items.map((i) => i.label)).toEqual(['Wisuda'])
+  expect(staf[3].items.map((i) => i.label)).toEqual(['Magang', 'Wisuda'])
   const admin = navGroups(navItems('manajemen', ['admin_sistem']))
   expect(admin.map((g) => g.group)).toEqual([null, 'Database', 'Pengaturan'])
   expect(admin[1].items.map((i) => i.label)).toEqual(['Pegawai'])

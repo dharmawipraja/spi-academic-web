@@ -16,7 +16,8 @@ export const studentSearch = z.object({
   status: facetParam(z.enum(STUDENT_STATUSES)),
   payment: facetParam(z.enum(['lunas', 'belum', 'belum_diisi'])),
   gender: facetParam(z.enum(['l', 'p'])),
-  supervisor: facetParam(z.uuid()),
+  // A dosen id, or 'none' for students without a pembimbing
+  supervisor: facetParam(z.union([z.uuid(), z.literal('none')])),
 })
 export type StudentSearch = z.infer<typeof studentSearch>
 export type StudentFacetKey = FacetKeys<StudentSearch>
@@ -41,3 +42,12 @@ export const FACETS: Facet<StudentFacetKey>[] = [
   // Values are dosen ids; the API sends each one's name as the facet label, this is only the fallback.
   { key: 'supervisor', label: 'Dosen pembimbing', name: () => 'Dosen' },
 ]
+
+// The Magang page lists Training students, or In house ones (?view=in_house) to start their magang, so it has no status, payment or gender filter
+export const magangSearch = studentSearch
+  .pick({ q: true, page: true, dir: true, sort: true, angkatan: true, level: true, jurusan: true, supervisor: true })
+  .extend({ view: z.literal('in_house').optional().catch(undefined) })
+export type MagangSearch = z.infer<typeof magangSearch>
+type MagangFacetKey = FacetKeys<MagangSearch>
+const MAGANG_KEYS: readonly string[] = ['angkatan', 'level', 'jurusan', 'supervisor'] satisfies MagangFacetKey[]
+export const MAGANG_FACETS = FACETS.filter((f): f is Facet<MagangFacetKey> => MAGANG_KEYS.includes(f.key))

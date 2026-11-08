@@ -47,7 +47,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     const staf: Role[] = ['staf_akademik']
     const item = (group: NavGroup, roles: Role[]) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles, group })
     const ak = item('Akademik', staf)
-    // Kemahasiswaan: the student's path outside class (later Pengajuan, OJT/Magang, Alumni)
+    // Kemahasiswaan: the student's path outside class, in the order it happens (later Pengajuan, Alumni)
     const km = item('Kemahasiswaan', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
     // Database holds the people records; Staf Akademik looks employees up there, Admin Sistem also manages them.
@@ -61,12 +61,13 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       ak('Kurikulum', 'kurikulum'),
       ak('Semester', 'semester'),
       ak('Jurusan', 'jurusan'),
+      km('Magang', 'magang'),
       km('Wisuda', 'wisuda'),
       admin('Pengguna', 'pengguna'),
       admin('Log Audit', 'audit'),
     )
   }
-  if (portal === 'dosen') items.push({ label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Kelas Saya', to: `${base}/kelas` })
+  if (portal === 'dosen') items.push({ label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Kelas Saya', to: `${base}/kelas` }, { label: 'Magang', to: `${base}/magang` })
   if (portal === 'mahasiswa') items.push({ label: 'KRS', to: `${base}/krs` }, { label: 'Jadwal', to: `${base}/jadwal` })
   return items.filter((i) => !i.roles || i.roles.some((r) => roles.includes(r)))
 }

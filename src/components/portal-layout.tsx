@@ -13,6 +13,7 @@ import {
   Layers,
   LayoutDashboard,
   type LucideIcon,
+  MapPinned,
   Presentation,
   ScrollText,
   UserCog,
@@ -82,6 +83,7 @@ function NavSection({ name, children }: { name: string; children: React.ReactNod
 // A portal's root path is its Dashboard.
 const NAV_ICONS: Record<string, LucideIcon> = {
   '/manajemen/mahasiswa': GraduationCap,
+  '/manajemen/magang': MapPinned,
   '/manajemen/wisuda': Award,
   '/manajemen/kelas': Users,
   '/manajemen/kelas-kuliah': Presentation,
@@ -94,6 +96,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/manajemen/audit': ScrollText,
   '/dosen/jadwal': CalendarDays,
   '/dosen/kelas': Presentation,
+  '/dosen/magang': MapPinned,
   '/mahasiswa/krs': ClipboardList,
   '/mahasiswa/jadwal': CalendarDays,
 }

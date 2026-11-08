@@ -1,0 +1,51 @@
+import { useQuery } from '@tanstack/react-query'
+import { MapPinIcon } from 'lucide-react'
+import { useState } from 'react'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { PlacementDialog } from './placement-dialog'
+
+type Supervised = components['schemas']['SupervisedStudents']['items'][number]
+
+// A dosen's own Training students; tapping one sets its tempat OJT
+export function SupervisedPage() {
+  const { data, isLoading } = useQuery({
+    queryKey: ['supervised-students'],
+    queryFn: async () => unwrap(await api.GET('/api/me/supervised-students')),
+  })
+  const [open, setOpen] = useState<Supervised | null>(null)
+  if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
+  if (!data) return <p className="text-sm text-destructive">Gagal memuat mahasiswa bimbingan.</p>
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h1 className="text-xl font-semibold">Magang</h1>
+        <p className="text-sm text-muted-foreground">Mahasiswa bimbingan Anda yang sedang Training</p>
+      </div>
+      {data.items.length === 0 && <p className="text-muted-foreground">Belum ada mahasiswa bimbingan yang sedang Training</p>}
+      {data.items.map((s) => (
+        <button key={s.id} type="button" onClick={() => setOpen(s)} className="flex flex-col gap-1 rounded-md border p-3 text-left hover:bg-muted">
+          <span className="font-medium break-words">{s.name}</span>
+          <span className="text-sm text-muted-foreground">
+            <span className="font-mono">{s.nim}</span> · <span title={s.jurusan.name}>{s.jurusan.code}</span>
+          </span>
+          <span className="flex items-center gap-1.5 text-sm">
+            <MapPinIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            {s.ojtPlace ? <span className="break-words">{s.ojtPlace}</span> : <span className="text-muted-foreground">Tempat OJT belum diatur</span>}
+          </span>
+        </button>
+      ))}
+      {open && (
+        <PlacementDialog
+          target={{ ids: [open.id] }}
+          count={1}
+          name={open.name}
+          current={{ ojtPlace: open.ojtPlace }}
+          pickSupervisor={false}
+          onDone={() => setOpen(null)}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </div>
+  )
+}

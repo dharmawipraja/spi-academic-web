@@ -6,8 +6,10 @@ import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
+import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
 import { apiFilter, useListSearch } from '@/lib/list-search'
@@ -20,7 +22,6 @@ import { TotalsBar } from './totals-bar'
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/mahasiswa')
 type Dialog = { kind: 'form'; student?: Student } | { kind: 'import' } | { kind: 'bulk' }
-type Picked = { key: string; ids: Set<string>; all: boolean }
 
 export function StudentsPage() {
   const qc = useQueryClient()
@@ -34,12 +35,6 @@ export function StudentsPage() {
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  // Ticked rows belong to one search and filter, so changing either starts with none ticked
-  const filterKey = JSON.stringify(filterQuery)
-  const [picked, setPicked] = useState<Picked>({ key: filterKey, ids: new Set(), all: false })
-  const selection: Picked = picked.key === filterKey ? picked : { key: filterKey, ids: new Set(), all: false }
-  const select = (next: Partial<Picked>) => setPicked({ ...selection, ...next })
-  const clearSelection = () => select({ ids: new Set(), all: false })
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['students', query],
@@ -59,22 +54,7 @@ export function StudentsPage() {
 
   const items = data?.items ?? []
   const filtering = list.text !== '' || FACETS.some((f) => search[f.key]?.length)
-  const selectedCount = selection.all ? (data?.total ?? 0) : selection.ids.size
-  const pageSelected = items.length > 0 && items.every((s) => selection.ids.has(s.id))
-  const canSelectAll = !selection.all && pageSelected && !!data && data.total > items.length
-  const toggleId = (id: string) => {
-    const ids = new Set(selection.ids)
-    if (!ids.delete(id)) ids.add(id)
-    select({ ids })
-  }
-  const togglePage = (checked: boolean) => {
-    const ids = new Set(selection.ids)
-    for (const s of items) {
-      if (checked) ids.add(s.id)
-      else ids.delete(s.id)
-    }
-    select({ ids })
-  }
+  const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, data?.total ?? 0)
 
   return (
     // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.
@@ -120,26 +100,14 @@ export function StudentsPage() {
             onSort={list.sortBy}
             onOpen={(s) => setDialog({ kind: 'form', student: s })}
             openId={dialog?.kind === 'form' ? dialog.student?.id : undefined}
-            selection={canManage ? { ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: toggleId, onTogglePage: togglePage } : undefined}
+            selection={canManage ? { ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: selection.toggle, onTogglePage: selection.togglePage } : undefined}
           />
         )}
-        {/* Floats over the bottom of the table while rows are ticked, so the table never shifts. */}
-        {selectedCount > 0 && (
-          <div className="absolute inset-x-0 bottom-4 z-20 mx-auto flex w-fit flex-wrap items-center gap-2 rounded-lg border bg-popover px-4 py-2 text-sm shadow-lg">
-            <span className="tabular-nums">{selectedCount} dipilih</span>
-            {canSelectAll && (
-              <Button variant="link" size="sm" onClick={() => select({ all: true })}>
-                Pilih semua {data.total} hasil filter
-              </Button>
-            )}
-            <Button size="sm" onClick={() => setDialog({ kind: 'bulk' })}>
-              Ubah status
-            </Button>
-            <Button size="sm" variant="outline" onClick={clearSelection}>
-              Batal
-            </Button>
-          </div>
-        )}
+        <SelectionBar selection={selection} total={data?.total ?? 0}>
+          <Button size="sm" onClick={() => setDialog({ kind: 'bulk' })}>
+            Ubah status
+          </Button>
+        </SelectionBar>
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
       {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} paymentOnly={!canManage} onClose={() => setDialog(null)} />}
@@ -158,7 +126,7 @@ export function StudentsPage() {
         <BulkStatusDialog
           target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
           onDone={() => {
-            clearSelection()
+            selection.clear()
             setDialog(null)
           }}
           onClose={() => setDialog(null)}
