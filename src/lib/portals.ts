@@ -25,7 +25,7 @@ export function homePathForRoles(roles: Role[]): string {
   return first ? PORTALS[first].path : '/tidak-ada-akses'
 }
 
-export type NavGroup = 'Database' | 'Akademik' | 'Pengaturan'
+export type NavGroup = 'Database' | 'Akademik' | 'Kemahasiswaan' | 'Pengaturan'
 export type NavItem = { label: string; to: string; roles?: Role[]; group?: NavGroup }
 
 // Keeps item order; groups appear in the order of their first item.
@@ -47,6 +47,8 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     const staf: Role[] = ['staf_akademik']
     const item = (group: NavGroup, roles: Role[]) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles, group })
     const ak = item('Akademik', staf)
+    // Kemahasiswaan: the student's path outside class (later Pengajuan, OJT/Magang, Alumni)
+    const km = item('Kemahasiswaan', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
     // Database holds the people records; Staf Akademik looks employees up there, Admin Sistem also manages them.
     // Staf Keuangan opens Mahasiswa to keep Total bayar and Sisa bayar up to date.
@@ -59,7 +61,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       ak('Kurikulum', 'kurikulum'),
       ak('Semester', 'semester'),
       ak('Jurusan', 'jurusan'),
-      ak('Wisuda', 'wisuda'),
+      km('Wisuda', 'wisuda'),
       admin('Pengguna', 'pengguna'),
       admin('Log Audit', 'audit'),
     )
