@@ -3255,7 +3255,8 @@ export interface paths {
                         jurusanId: string;
                         /** @enum {string} */
                         status?: "in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar";
-                        outstandingBalance?: number;
+                        totalFee?: number;
+                        paidAmount?: number;
                         email?: string | null;
                         phone?: string | null;
                         /** Format: uuid */
@@ -3276,7 +3277,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, atau dosen pembimbing bukan dosen aktif */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, atau sudah dibayar lebih dari total bayar */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3590,7 +3591,8 @@ export interface paths {
                         jurusanId?: string;
                         /** @enum {string} */
                         status?: "in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar";
-                        outstandingBalance?: number;
+                        totalFee?: number;
+                        paidAmount?: number;
                         email?: string | null;
                         phone?: string | null;
                         /** Format: uuid */
@@ -3611,7 +3613,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, atau dosen pembimbing bukan dosen aktif */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, atau sudah dibayar lebih dari total bayar */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3649,6 +3651,95 @@ export interface paths {
                 };
                 /** @description NIM atau email sudah digunakan, atau mahasiswa ini sudah punya data lain yang berstatus In house, Training atau Cuti */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/students/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        totalFee?: number;
+                        paidAmount?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Total bayar dan sudah dibayar diperbarui */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudentSummary"];
+                    };
+                };
+                /** @description Sudah dibayar lebih dari total bayar */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4813,6 +4904,8 @@ export interface components {
             };
             /** @enum {string} */
             status: "in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar";
+            totalFee: number;
+            paidAmount: number;
             outstandingBalance: number;
             balanceUpdatedAt: string | null;
             balanceUpdatedBy: {

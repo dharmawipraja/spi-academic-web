@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changedFields, parseAmount, studentFormSchema } from './student-form'
+import { changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits and dotted thousands', () => {
@@ -20,12 +20,31 @@ describe('changedFields', () => {
 })
 
 describe('studentFormSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', intakeTerm: 'ganjil', level: 'd3', jurusanId: 'j', outstandingBalance: '0', email: '', phone: '', cohortId: 'none', ojtPlace: '', supervisorId: 'none' }
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', intakeTerm: 'ganjil', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPlace: '', supervisorId: 'none' }
+  it('keeps Sudah dibayar within Total bayar', () => {
+    const over = studentFormSchema.safeParse({ ...ok, totalFee: '4.000.000', paidAmount: '4.500.000' })
+    expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])
+    expect(studentFormSchema.safeParse({ ...ok, totalFee: '20.000.000', paidAmount: '15.500.000' }).success).toBe(true)
+  })
   it('upper-cases the NIM', () => {
     expect(studentFormSchema.parse(ok).nim).toBe('D3FBS-001')
   })
   it('requires gender, program, gelombang and jurusan to be chosen', () => {
     const r = studentFormSchema.safeParse({ ...ok, gender: '', level: '', intakeTerm: '', jurusanId: '' })
     expect(r.error?.issues.map((i) => i.message)).toEqual(['Wajib dipilih', 'Wajib dipilih', 'Wajib dipilih', 'Wajib dipilih'])
+  })
+})
+
+describe('paymentFormSchema', () => {
+  it('checks the two amounts the same way as the full form', () => {
+    const over = paymentFormSchema.safeParse({ totalFee: '100', paidAmount: '200' })
+    expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])
+    expect(paymentFormSchema.safeParse({ totalFee: 'abc', paidAmount: '0' }).error?.issues.map((i) => i.path.join('.'))).toEqual(['totalFee'])
+    expect(paymentFormSchema.parse({ totalFee: '20.000.000', paidAmount: '' })).toEqual({ totalFee: '20.000.000', paidAmount: '' })
+  })
+  it('works out Sisa bayar for the hint, or nothing while an amount is not a number', () => {
+    expect(remaining('20.000.000', '15.500.000')).toBe(4500000)
+    expect(remaining('20.000.000', '')).toBe(20000000)
+    expect(remaining('abc', '0')).toBeNaN()
   })
 })

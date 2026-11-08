@@ -73,7 +73,7 @@ export function StaffDashboard() {
             danger={totals.belumLunas > 0}
             extra={
               <span className={`text-xs tabular-nums ${totals.outstanding > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-                Total sisa tagihan {formatRupiah(totals.outstanding)}
+                Total sisa bayar {formatRupiah(totals.outstanding)}
               </span>
             }
           />

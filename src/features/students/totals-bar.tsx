@@ -30,7 +30,7 @@ export function TotalsBar({ totals, payment, onPayment }: { totals: Totals; paym
         totals.belumLunas,
         totals.belumLunas > 0,
         <span className={`text-xs tabular-nums ${totals.outstanding > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-          Total sisa tagihan {formatRupiah(totals.outstanding)}
+          Total sisa bayar {formatRupiah(totals.outstanding)}
         </span>,
       )}
     </div>

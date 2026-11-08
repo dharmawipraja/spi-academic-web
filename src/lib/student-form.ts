@@ -16,6 +16,15 @@ export function changedFields<T extends Record<string, unknown>>(original: T, ne
 }
 
 const required = z.string().min(1, 'Wajib dipilih')
+const amount = z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka saja, titik boleh dipakai sebagai pemisah ribuan')
+const payment = { totalFee: amount, paidAmount: amount }
+// The same rule as the API's: no more paid than the total. Skipped while either isn't a number (NaN never compares greater).
+const withinTotal = (v: { totalFee: string; paidAmount: string }, ctx: z.RefinementCtx) => {
+  if (parseAmount(v.paidAmount) > parseAmount(v.totalFee)) ctx.addIssue({ code: 'custom', path: ['paidAmount'], message: 'Sudah dibayar tidak boleh lebih dari Total bayar' })
+}
+
+// Sisa bayar as the form stands, for the hint under the fields; NaN while either amount isn't a number
+export const remaining = (totalFee: string, paidAmount: string): number => parseAmount(totalFee) - parseAmount(paidAmount)
 
 export const studentFormSchema = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
@@ -27,12 +36,16 @@ export const studentFormSchema = z.object({
   intakeTerm: required.pipe(z.enum(['ganjil', 'genap'])),
   level: required.pipe(z.enum(LEVELS)),
   jurusanId: z.string().min(1, 'Wajib dipilih'),
-  outstandingBalance: z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka saja, titik boleh dipakai sebagai pemisah ribuan'),
+  ...payment,
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   phone: z.string().trim(),
   cohortId: z.string(),
   ojtPlace: z.string().trim().max(200, 'Maksimal 200 karakter'),
   supervisorId: z.string(),
-})
+}).superRefine(withinTotal)
 export type StudentFormInput = z.input<typeof studentFormSchema>
 export type StudentFormValues = z.output<typeof studentFormSchema>
+
+// Staf Keuangan's form: only the two amounts
+export const paymentFormSchema = z.object(payment).superRefine(withinTotal)
+export type PaymentFormValues = z.output<typeof paymentFormSchema>

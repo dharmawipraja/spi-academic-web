@@ -48,9 +48,10 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     const item = (group: NavGroup, roles: Role[]) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles, group })
     const ak = item('Akademik', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
-    // Database holds the people records; Staf Akademik looks employees up there, Admin Sistem also manages them
+    // Database holds the people records; Staf Akademik looks employees up there, Admin Sistem also manages them.
+    // Staf Keuangan opens Mahasiswa to keep Total bayar and Sisa bayar up to date.
     items.push(
-      item('Database', staf)('Mahasiswa', 'mahasiswa'),
+      item('Database', ['staf_akademik', 'staf_keuangan'])('Mahasiswa', 'mahasiswa'),
       item('Database', ['staf_akademik', 'admin_sistem'])('Pegawai', 'pegawai'),
       ak('Kelas', 'kelas'),
       ak('Kelas Kuliah', 'kelas-kuliah'),

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouteContext } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
@@ -24,6 +24,9 @@ type Picked = { key: string; ids: Set<string>; all: boolean }
 
 export function StudentsPage() {
   const qc = useQueryClient()
+  const { me } = useRouteContext({ from: '/_auth' })
+  // Staf Keuangan only looks students up and changes Total bayar and Sisa bayar
+  const canManage = me.roles.includes('staf_akademik')
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), 'nim')
@@ -78,15 +81,17 @@ export function StudentsPage() {
     <div className="flex flex-col gap-4 md:h-[calc(100svh-5rem)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Database Mahasiswa</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
-            Unduh Excel
-          </Button>
-          <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
-            Impor Excel
-          </Button>
-          <Button onClick={() => setDialog({ kind: 'form' })}>+ Tambah mahasiswa</Button>
-        </div>
+        {canManage && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+              Unduh Excel
+            </Button>
+            <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
+              Impor Excel
+            </Button>
+            <Button onClick={() => setDialog({ kind: 'form' })}>+ Tambah mahasiswa</Button>
+          </div>
+        )}
       </div>
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} />
@@ -115,7 +120,7 @@ export function StudentsPage() {
             onSort={list.sortBy}
             onOpen={(s) => setDialog({ kind: 'form', student: s })}
             openId={dialog?.kind === 'form' ? dialog.student?.id : undefined}
-            selection={{ ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: toggleId, onTogglePage: togglePage }}
+            selection={canManage ? { ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: toggleId, onTogglePage: togglePage } : undefined}
           />
         )}
         {/* Floats over the bottom of the table while rows are ticked, so the table never shifts. */}
@@ -137,7 +142,7 @@ export function StudentsPage() {
         )}
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
-      {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} paymentOnly={!canManage} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'import' && (
         <ImportDialog
           title="Impor Excel"

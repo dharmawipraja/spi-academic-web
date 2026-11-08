@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { type Control, Controller, type FieldValues, type Path, useForm, useWatch } from 'react-hook-form'
 import { PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
@@ -15,7 +15,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatAngkatan, formatRupiah, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
-import { type StudentFormInput, type StudentFormValues, changedFields, parseAmount, studentFormSchema } from '@/lib/student-form'
+import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
 
@@ -33,7 +33,8 @@ const valuesOf = (student?: Student): StudentFormInput => ({
   intakeTerm: student?.intakeTerm ?? '',
   level: student?.level ?? '',
   jurusanId: student?.jurusan.id ?? '',
-  outstandingBalance: String(student?.outstandingBalance ?? 0),
+  totalFee: String(student?.totalFee ?? 0),
+  paidAmount: String(student?.paidAmount ?? 0),
   email: student?.email ?? '',
   phone: student?.phone ?? '',
   cohortId: student?.cohort?.id ?? NO_COHORT,
@@ -43,10 +44,12 @@ const valuesOf = (student?: Student): StudentFormInput => ({
 
 // Without `student` it opens as the Tambah form. With one, it shows the record read-only first and Ubah turns
 // the same panel into the form. A side panel keeps the list in view beside it.
-export function StudentFormDialog({ student, onClose }: { student?: Student; onClose: () => void }) {
+// paymentOnly is for Staf Keuangan: Ubah opens just Total bayar and Sisa bayar.
+export function StudentFormDialog({ student, paymentOnly = false, onClose }: { student?: Student; paymentOnly?: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
-  const lecturers = useLecturers()
+  // Only the full form picks a pembimbing
+  const lecturers = useLecturers(!paymentOnly)
   // The record as last saved here, so the detail view and the next edit's diff don't wait for the list to refetch
   const [current, setCurrent] = useState(student)
   const [editing, setEditing] = useState(!student)
@@ -56,9 +59,9 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
   })
   // Ubah unmounts the button that had focus, so move it to the first field
   useEffect(() => {
-    if (editing && current) form.setFocus('nim')
-  }, [editing, current, form])
-  const [level, jurusanId, year, amount] = form.watch(['level', 'jurusanId', 'intakeYear', 'outstandingBalance'])
+    if (editing && current && !paymentOnly) form.setFocus('nim')
+  }, [editing, current, paymentOnly, form])
+  const [level, jurusanId, year, total, paid] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount'])
   const ready = Boolean(jurusanId && level && year)
   const cohorts = useCohorts(ready ? { jurusanId, level: level as StudentFormValues['level'] } : undefined)
   const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
@@ -79,7 +82,8 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
         intakeTerm: v.intakeTerm,
         level: v.level,
         jurusanId: v.jurusanId,
-        outstandingBalance: parseAmount(v.outstandingBalance),
+        totalFee: parseAmount(v.totalFee),
+        paidAmount: parseAmount(v.paidAmount),
         email: v.email || null,
         phone: v.phone || null,
         cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
@@ -88,7 +92,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, intakeTerm: c.intakeTerm, level: c.level, jurusanId: c.jurusan.id, outstandingBalance: c.outstandingBalance, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPlace: c.ojtPlace, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, intakeTerm: c.intakeTerm, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPlace: c.ojtPlace, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: changedFields(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -104,7 +108,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
       setEditing(false)
     },
     onError: (e) => {
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', NOT_A_LECTURER: 'supervisorId' } as const)[e.code] : undefined
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message })
       else toast.error(e.message)
     },
@@ -163,9 +167,6 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
     />
   )
 
-  const parsed = parseAmount(amount)
-  const hint = Number.isNaN(parsed) ? undefined : parsed === 0 ? 'Tampil sebagai Lunas' : `Tampil sebagai ${formatRupiah(parsed)}`
-
   // Batal on a record drops the changes and goes back to its detail; on Tambah it closes the panel
   const cancel = () => {
     if (!current) return onClose()
@@ -206,10 +207,20 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
               </Button>
               <Button type="button" onClick={() => setEditing(true)}>
                 <PencilIcon />
-                Ubah
+                {paymentOnly ? 'Ubah pembayaran' : 'Ubah'}
               </Button>
             </SheetFooter>
           </div>
+        ) : current && paymentOnly ? (
+          <PaymentForm
+            student={current}
+            onSaved={(saved) => {
+              setCurrent(saved)
+              form.reset(valuesOf(saved))
+              setEditing(false)
+            }}
+            onCancel={() => setEditing(false)}
+          />
         ) : (
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup className="flex-1 overflow-y-auto p-4">
@@ -254,24 +265,10 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
             <FieldSeparator />
             <FieldSet>
               <FieldLegend>Pembayaran</FieldLegend>
-              <Controller
-                name="outstandingBalance"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="outstandingBalance">Sisa tagihan (Rp)</FieldLabel>
-                    <Input {...field} id="outstandingBalance" inputMode="numeric" aria-invalid={fieldState.invalid} />
-                    {hint && <FieldDescription>{hint}</FieldDescription>}
-                    {current?.balanceUpdatedAt && (
-                      <FieldDescription>
-                        Sisa tagihan terakhir diubah {formatWita(current.balanceUpdatedAt)}
-                        {current.balanceUpdatedBy && ` oleh ${current.balanceUpdatedBy.name}`}
-                      </FieldDescription>
-                    )}
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
+              <FieldGroup>
+                <AmountField control={form.control} name="totalFee" label="Total bayar (Rp)" hint={totalHint(total)} />
+                <AmountField control={form.control} name="paidAmount" label="Sudah dibayar (Rp)" hint={paidHint(total, paid)} stamp={current} />
+              </FieldGroup>
             </FieldSet>
             <FieldSeparator />
             <FieldSet>
@@ -329,8 +326,10 @@ function StudentDetail({ student: s }: { student: Student }) {
     {
       title: 'Pembayaran',
       rows: [
+        { label: 'Total bayar', value: <span className="tabular-nums">{formatRupiah(s.totalFee)}</span> },
+        { label: 'Sudah dibayar', value: <span className="tabular-nums">{formatRupiah(s.paidAmount)}</span> },
         {
-          label: 'Sisa tagihan',
+          label: 'Sisa bayar',
           value: (
             <>
               {s.outstandingBalance > 0 ? (
@@ -358,4 +357,90 @@ function StudentDetail({ student: s }: { student: Student }) {
     },
   ]
   return <DetailSections sections={sections} />
+}
+
+// How each amount will read, so a missing or extra zero shows before saving
+const totalHint = (v: string) => {
+  const n = parseAmount(v)
+  return Number.isNaN(n) ? undefined : formatRupiah(n)
+}
+// The paid amount, then what's left: the Sisa bayar the table will show
+const paidHint = (total: string, paid: string) => {
+  const p = parseAmount(paid)
+  const left = remaining(total, paid)
+  if (Number.isNaN(p)) return undefined
+  if (Number.isNaN(left) || left < 0) return formatRupiah(p)
+  return `${formatRupiah(p)} · ${left === 0 ? 'Lunas' : `Sisa ${formatRupiah(left)}`}`
+}
+
+// A rupiah input for either form; with `stamp`, it also says when the amounts last changed and by whom
+function AmountField<T extends FieldValues>({ control, name, label, hint, stamp }: { control: Control<T>; name: Path<T>; label: string; hint?: string; stamp?: Student }) {
+  return (
+    <Controller
+      name={name}
+      control={control}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <Input {...field} value={field.value as string} id={name} inputMode="numeric" aria-invalid={fieldState.invalid} />
+          {hint && <FieldDescription>{hint}</FieldDescription>}
+          {stamp?.balanceUpdatedAt && (
+            <FieldDescription>
+              Pembayaran terakhir diubah {formatWita(stamp.balanceUpdatedAt)}
+              {stamp.balanceUpdatedBy && ` oleh ${stamp.balanceUpdatedBy.name}`}
+            </FieldDescription>
+          )}
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
+  )
+}
+
+// Staf Keuangan's Ubah: only the two amounts, saved through the payment route
+function PaymentForm({ student, onSaved, onCancel }: { student: Student; onSaved: (saved: Student) => void; onCancel: () => void }) {
+  const qc = useQueryClient()
+  const form = useForm<PaymentFormValues>({
+    resolver: zodResolver(paymentFormSchema),
+    defaultValues: { totalFee: String(student.totalFee), paidAmount: String(student.paidAmount) },
+  })
+  useEffect(() => form.setFocus('totalFee'), [form])
+  const [total, paid] = useWatch({ control: form.control, name: ['totalFee', 'paidAmount'] })
+  const save = useMutation({
+    mutationFn: async (v: PaymentFormValues) => {
+      const original = { totalFee: student.totalFee, paidAmount: student.paidAmount }
+      const body = changedFields(original, { totalFee: parseAmount(v.totalFee), paidAmount: parseAmount(v.paidAmount) })
+      return unwrap(await api.PATCH('/api/students/{id}/payment', { params: { path: { id: student.id } }, body }))
+    },
+    onSuccess: (saved) => {
+      qc.invalidateQueries({ queryKey: ['students'] })
+      toast.success(`Pembayaran ${saved.name} disimpan`)
+      onSaved(saved)
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.code === 'PAID_OVER_TOTAL') form.setError('paidAmount', { message: e.message })
+      else toast.error(e.message)
+    },
+  })
+  return (
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
+      <FieldGroup className="flex-1 overflow-y-auto p-4">
+        <FieldSet>
+          <FieldLegend>Pembayaran</FieldLegend>
+          <FieldGroup>
+            <AmountField control={form.control} name="totalFee" label="Total bayar (Rp)" hint={totalHint(total)} />
+            <AmountField control={form.control} name="paidAmount" label="Sudah dibayar (Rp)" hint={paidHint(total, paid)} stamp={student} />
+          </FieldGroup>
+        </FieldSet>
+      </FieldGroup>
+      <SheetFooter className="flex-row justify-end border-t">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Batal
+        </Button>
+        <Button type="submit" disabled={save.isPending}>
+          Simpan
+        </Button>
+      </SheetFooter>
+    </form>
+  )
 }

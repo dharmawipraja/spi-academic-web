@@ -8,9 +8,11 @@ export const useJurusan = () =>
   })
 
 // Active dosen only; a student's inactive pembimbing is added to the options by the form
-export const useLecturers = () =>
+// Off for roles that may not list lecturers, so they don't fetch a 403
+export const useLecturers = (enabled = true) =>
   useQuery({
     queryKey: ['lecturers', 'all'],
+    enabled,
     queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { pageSize: 100 } } })),
   })
 
