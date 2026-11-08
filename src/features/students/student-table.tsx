@@ -1,9 +1,10 @@
 import { type Column, OpenButton } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
-import { formatAngkatan, formatRupiah, formatTanggalWita } from '@/lib/format'
+import { formatAngkatan, formatTanggalWita } from '@/lib/format'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
+import { SisaBayar } from './sisa-bayar'
 
 export type Student = components['schemas']['StudentSummary']
 type SortKey = (typeof STUDENT_SORTS)[number]
@@ -45,13 +46,9 @@ export const STUDENT_COLUMNS: Column<Student, SortKey>[] = [
     className: 'text-right',
     cell: (s) => (
       <div className="tabular-nums">
-        {s.outstandingBalance > 0 ? (
-          <span className="text-destructive">{formatRupiah(s.outstandingBalance)}</span>
-        ) : (
-          <span className="text-green-700 dark:text-green-400">Lunas</span>
-        )}
+        <SisaBayar student={s} />
         {/* The amount carries its own date, so a stale number never reads as current. */}
-        {s.balanceUpdatedAt && <div className="text-xs text-muted-foreground">per {formatTanggalWita(s.balanceUpdatedAt)}</div>}
+        {s.balanceUpdatedAt && s.totalFee !== null && <div className="text-xs text-muted-foreground">per {formatTanggalWita(s.balanceUpdatedAt)}</div>}
       </div>
     ),
   },

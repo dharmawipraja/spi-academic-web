@@ -14,7 +14,7 @@ export const studentSearch = z.object({
   level: facetParam(z.enum(LEVELS)),
   jurusan: facetParam(z.string().max(20)),
   status: facetParam(z.enum(STUDENT_STATUSES)),
-  payment: facetParam(z.enum(['lunas', 'belum'])),
+  payment: facetParam(z.enum(['lunas', 'belum', 'belum_diisi'])),
   gender: facetParam(z.enum(['l', 'p'])),
   supervisor: facetParam(z.uuid()),
 })

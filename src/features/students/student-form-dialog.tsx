@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { type Control, Controller, type FieldValues, type Path, useForm, useWatch } from 'react-hook-form'
 import { PencilIcon } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,9 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatAngkatan, formatRupiah, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
-import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema } from '@/lib/student-form'
+import { GRADUATION_STATUS_LABELS } from '@/lib/graduation'
+import { SisaBayar } from './sisa-bayar'
+import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
 
@@ -33,8 +36,9 @@ const valuesOf = (student?: Student): StudentFormInput => ({
   intakeTerm: student?.intakeTerm ?? '',
   level: student?.level ?? '',
   jurusanId: student?.jurusan.id ?? '',
-  totalFee: String(student?.totalFee ?? 0),
-  paidAmount: String(student?.paidAmount ?? 0),
+  // Blank means belum diisi, which is where a new student starts
+  totalFee: student?.totalFee == null ? '' : String(student.totalFee),
+  paidAmount: student?.paidAmount == null ? '' : String(student.paidAmount),
   email: student?.email ?? '',
   phone: student?.phone ?? '',
   cohortId: student?.cohort?.id ?? NO_COHORT,
@@ -82,8 +86,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
         intakeTerm: v.intakeTerm,
         level: v.level,
         jurusanId: v.jurusanId,
-        totalFee: parseAmount(v.totalFee),
-        paidAmount: parseAmount(v.paidAmount),
+        ...toPayment(v.totalFee, v.paidAmount),
         email: v.email || null,
         phone: v.phone || null,
         cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
@@ -108,7 +111,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       setEditing(false)
     },
     onError: (e) => {
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount' } as const)[e.code] : undefined
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message })
       else toast.error(e.message)
     },
@@ -200,7 +203,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
         </SheetHeader>
         {current && !editing ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <StudentDetail student={current} />
+            <StudentDetail student={current} linkWisuda={!paymentOnly} />
             <SheetFooter className="flex-row justify-end border-t">
               <Button type="button" variant="outline" onClick={onClose}>
                 Tutup
@@ -295,7 +298,10 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
 }
 
 // The record read-only, in the form's sections and labels, so Ubah keeps every field where it was.
-function StudentDetail({ student: s }: { student: Student }) {
+// linkWisuda: only Staf Akademik can open the Wisuda page the line points to
+function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisuda: boolean }) {
+  const g = s.graduation
+  const wisuda = g && [g.roundName, GRADUATION_STATUS_LABELS[g.status]].filter(Boolean).join(' · ')
   const badge = `rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`
   const sections: DetailSection[] = [
     {
@@ -314,6 +320,8 @@ function StudentDetail({ student: s }: { student: Student }) {
         { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },
         { label: 'Program', value: LEVEL_LABELS[s.level] },
         { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
+        // Dikeluarkan is on no tab of the Wisuda page, so it stays plain text
+        ...(wisuda && g ? [{ label: 'Wisuda', value: linkWisuda && g.status !== 'dikeluarkan' ? <Link to="/manajemen/wisuda" search={{ round: g.roundId ?? 'menunggu' }} className="underline">{wisuda}</Link> : wisuda }] : []),
       ],
     },
     {
@@ -326,17 +334,13 @@ function StudentDetail({ student: s }: { student: Student }) {
     {
       title: 'Pembayaran',
       rows: [
-        { label: 'Total bayar', value: <span className="tabular-nums">{formatRupiah(s.totalFee)}</span> },
-        { label: 'Sudah dibayar', value: <span className="tabular-nums">{formatRupiah(s.paidAmount)}</span> },
+        { label: 'Total bayar', value: s.totalFee === null ? <span className="text-muted-foreground">Belum diisi</span> : <span className="tabular-nums">{formatRupiah(s.totalFee)}</span> },
+        { label: 'Sudah dibayar', value: s.paidAmount === null ? <Empty /> : <span className="tabular-nums">{formatRupiah(s.paidAmount)}</span> },
         {
           label: 'Sisa bayar',
           value: (
             <>
-              {s.outstandingBalance > 0 ? (
-                <span className="text-destructive tabular-nums">{formatRupiah(s.outstandingBalance)}</span>
-              ) : (
-                <span className="text-green-700 dark:text-green-400">Lunas</span>
-              )}
+              {s.totalFee === null ? <Empty /> : <SisaBayar student={s} />}
               {s.balanceUpdatedAt && (
                 <div className="text-xs text-muted-foreground">
                   Diubah {formatWita(s.balanceUpdatedAt)}
@@ -361,11 +365,13 @@ function StudentDetail({ student: s }: { student: Student }) {
 
 // How each amount will read, so a missing or extra zero shows before saving
 const totalHint = (v: string) => {
+  if (v.trim() === '') return 'Kosong berarti belum diisi'
   const n = parseAmount(v)
   return Number.isNaN(n) ? undefined : formatRupiah(n)
 }
 // The paid amount, then what's left: the Sisa bayar the table will show
 const paidHint = (total: string, paid: string) => {
+  if (total.trim() === '') return undefined
   const p = parseAmount(paid)
   const left = remaining(total, paid)
   if (Number.isNaN(p)) return undefined
@@ -402,14 +408,14 @@ function PaymentForm({ student, onSaved, onCancel }: { student: Student; onSaved
   const qc = useQueryClient()
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentFormSchema),
-    defaultValues: { totalFee: String(student.totalFee), paidAmount: String(student.paidAmount) },
+    defaultValues: { totalFee: student.totalFee == null ? '' : String(student.totalFee), paidAmount: student.paidAmount == null ? '' : String(student.paidAmount) },
   })
   useEffect(() => form.setFocus('totalFee'), [form])
   const [total, paid] = useWatch({ control: form.control, name: ['totalFee', 'paidAmount'] })
   const save = useMutation({
     mutationFn: async (v: PaymentFormValues) => {
       const original = { totalFee: student.totalFee, paidAmount: student.paidAmount }
-      const body = changedFields(original, { totalFee: parseAmount(v.totalFee), paidAmount: parseAmount(v.paidAmount) })
+      const body = changedFields(original, toPayment(v.totalFee, v.paidAmount))
       return unwrap(await api.PATCH('/api/students/{id}/payment', { params: { path: { id: student.id } }, body }))
     },
     onSuccess: (saved) => {
@@ -418,7 +424,7 @@ function PaymentForm({ student, onSaved, onCancel }: { student: Student; onSaved
       onSaved(saved)
     },
     onError: (e) => {
-      if (e instanceof ApiError && e.code === 'PAID_OVER_TOTAL') form.setError('paidAmount', { message: e.message })
+      if (e instanceof ApiError && (e.code === 'PAID_OVER_TOTAL' || e.code === 'TOTAL_FEE_MISSING')) form.setError('paidAmount', { message: e.message })
       else toast.error(e.message)
     },
   })

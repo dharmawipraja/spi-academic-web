@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema } from './student-form'
+import { changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits and dotted thousands', () => {
@@ -46,5 +46,20 @@ describe('paymentFormSchema', () => {
     expect(remaining('20.000.000', '15.500.000')).toBe(4500000)
     expect(remaining('20.000.000', '')).toBe(20000000)
     expect(remaining('abc', '0')).toBeNaN()
+    expect(remaining('', '')).toBeNaN()
+  })
+  it('Sudah dibayar needs a Total bayar', () => {
+    const r = paymentFormSchema.safeParse({ totalFee: '', paidAmount: '100' })
+    expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Isi Total bayar dulu']])
+    expect(paymentFormSchema.safeParse({ totalFee: '', paidAmount: '' }).success).toBe(true)
+  })
+})
+
+describe('toPayment', () => {
+  it('a blank Total bayar is belum diisi', () => {
+    expect(toPayment('', '')).toEqual({ totalFee: null, paidAmount: null })
+    expect(toPayment('20.000.000', '')).toEqual({ totalFee: 20000000, paidAmount: 0 })
+    expect(toPayment('0', '')).toEqual({ totalFee: 0, paidAmount: 0 })
+    expect(toPayment('20.000.000', '15.500.000')).toEqual({ totalFee: 20000000, paidAmount: 15500000 })
   })
 })

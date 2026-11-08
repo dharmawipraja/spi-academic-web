@@ -13,7 +13,7 @@ test('homePathForRoles picks the first portal or the no-access page', () => {
 })
 test('navItems shows master data to Staf Akademik, and Pegawai to both Staf Akademik and Admin Sistem', () => {
   expect(navItems('manajemen', ['pimpinan']).map((i) => i.label)).toEqual(['Dashboard'])
-  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa', 'Pegawai', 'Kelas', 'Kelas Kuliah', 'Mata Kuliah', 'Kurikulum', 'Semester', 'Jurusan'])
+  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa', 'Pegawai', 'Kelas', 'Kelas Kuliah', 'Mata Kuliah', 'Kurikulum', 'Semester', 'Jurusan', 'Wisuda'])
   expect(navItems('manajemen', ['admin_sistem']).map((i) => i.label)).toEqual(['Dashboard', 'Pegawai', 'Pengguna', 'Log Audit'])
   expect(navItems('manajemen', ['staf_keuangan']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa'])
   expect(navItems('manajemen', ['pimpinan', 'staf_keuangan', 'dosen']).map((i) => i.label)).not.toContain('Pegawai')
@@ -26,7 +26,7 @@ test('menu groups for staf_akademik and admin_sistem', () => {
   expect(staf.map((g) => g.group)).toEqual([null, 'Database', 'Akademik'])
   expect(staf[0].items.map((i) => i.label)).toEqual(['Dashboard'])
   expect(staf[1].items.map((i) => i.label)).toEqual(['Mahasiswa', 'Pegawai'])
-  expect(staf[2].items).toHaveLength(6)
+  expect(staf[2].items.map((i) => i.label)).toEqual(['Kelas', 'Kelas Kuliah', 'Mata Kuliah', 'Kurikulum', 'Semester', 'Jurusan', 'Wisuda'])
   const admin = navGroups(navItems('manajemen', ['admin_sistem']))
   expect(admin.map((g) => g.group)).toEqual([null, 'Database', 'Pengaturan'])
   expect(admin[1].items.map((i) => i.label)).toEqual(['Pegawai'])

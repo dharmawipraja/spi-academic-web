@@ -18,13 +18,22 @@ export function changedFields<T extends Record<string, unknown>>(original: T, ne
 const required = z.string().min(1, 'Wajib dipilih')
 const amount = z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka saja, titik boleh dipakai sebagai pemisah ribuan')
 const payment = { totalFee: amount, paidAmount: amount }
-// The same rule as the API's: no more paid than the total. Skipped while either isn't a number (NaN never compares greater).
+const blank = (s: string) => s.trim() === ''
+// The same rules as the API's: a blank Total bayar is belum diisi, so nothing can be paid yet, and no more paid than the total.
+// The comparison is skipped while either isn't a number (NaN never compares greater).
 const withinTotal = (v: { totalFee: string; paidAmount: string }, ctx: z.RefinementCtx) => {
-  if (parseAmount(v.paidAmount) > parseAmount(v.totalFee)) ctx.addIssue({ code: 'custom', path: ['paidAmount'], message: 'Sudah dibayar tidak boleh lebih dari Total bayar' })
+  const message = blank(v.totalFee)
+    ? (blank(v.paidAmount) ? undefined : 'Isi Total bayar dulu')
+    : parseAmount(v.paidAmount) > parseAmount(v.totalFee) ? 'Sudah dibayar tidak boleh lebih dari Total bayar' : undefined
+  if (message) ctx.addIssue({ code: 'custom', path: ['paidAmount'], message })
 }
 
-// Sisa bayar as the form stands, for the hint under the fields; NaN while either amount isn't a number
-export const remaining = (totalFee: string, paidAmount: string): number => parseAmount(totalFee) - parseAmount(paidAmount)
+// Sisa bayar as the form stands, for the hint under the fields; NaN while the total is blank or either amount isn't a number
+export const remaining = (totalFee: string, paidAmount: string): number => (blank(totalFee) ? Number.NaN : parseAmount(totalFee) - parseAmount(paidAmount))
+
+// What both forms send: a blank Total bayar is null (belum diisi) and takes Sudah dibayar with it; a blank Sudah dibayar is 0
+export const toPayment = (totalFee: string, paidAmount: string): { totalFee: number | null; paidAmount: number | null } =>
+  blank(totalFee) ? { totalFee: null, paidAmount: null } : { totalFee: parseAmount(totalFee), paidAmount: parseAmount(paidAmount) }
 
 export const studentFormSchema = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.

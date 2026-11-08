@@ -59,6 +59,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       ak('Kurikulum', 'kurikulum'),
       ak('Semester', 'semester'),
       ak('Jurusan', 'jurusan'),
+      ak('Wisuda', 'wisuda'),
       admin('Pengguna', 'pengguna'),
       admin('Log Audit', 'audit'),
     )

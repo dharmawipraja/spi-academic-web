@@ -1,0 +1,119 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { formatAngkatan } from '@/lib/format'
+import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
+
+type Student = components['schemas']['StudentSummary']
+
+/** "+ Unggah laporan": pick the student (jurusan, program and angkatan tell namesakes apart), then the approved PDF */
+export function UploadLaporanDialog({ openRoundName, onClose, onUploaded }: { openRoundName: string | null; onClose: () => void; onUploaded: () => void }) {
+  const [text, setText] = useState('')
+  const [student, setStudent] = useState<Student | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [error, setError] = useState<string>()
+  const search = text.trim()
+  // Warn before uploading: a laporan is replaced, or a graduate's can't be
+  const graduated = student?.graduation?.status === 'sudah_diwisuda'
+  const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
+  const found = useQuery({
+    queryKey: ['students', 'laporan-search', search],
+    enabled: search.length >= 2 && !student,
+    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search, pageSize: 8 } } })),
+  })
+  const upload = useMutation({
+    mutationFn: async ({ s, f }: { s: Student; f: File }) =>
+      unwrap(
+        await api.POST('/api/graduation-candidates', {
+          body: { studentProfileId: s.id, file: f as unknown as string },
+          bodySerializer: () => {
+            const fd = new FormData()
+            fd.append('studentProfileId', s.id)
+            fd.append('file', f)
+            return fd
+          },
+        }),
+      ),
+    onSuccess: (c) => {
+      toast.success(c.status === 'menunggu' ? `Laporan ${c.name} diunggah; menunggu gelombang berikutnya` : `Laporan ${c.name} diunggah; masuk ${openRoundName ?? 'gelombang ini'}`)
+      onUploaded()
+      onClose()
+    },
+    onError: (e) => setError(e.message),
+  })
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Unggah laporan akhir</DialogTitle>
+          <DialogDescription>
+            Laporan yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive. {openRoundName ? `Mahasiswa masuk ${openRoundName} bila batas bayarnya belum lewat.` : 'Belum ada gelombang terbuka, jadi mahasiswa menunggu gelombang berikutnya.'}
+          </DialogDescription>
+        </DialogHeader>
+        <Field>
+          <FieldLabel htmlFor="student">Mahasiswa</FieldLabel>
+          {student ? (
+            <>
+              <div className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
+                <span>
+                  <span className="font-mono">{student.nim}</span> · {student.name} · {student.jurusan.code} {LEVEL_LABELS[student.level]}
+                </span>
+                <Button type="button" variant="link" size="sm" onClick={() => setStudent(null)}>
+                  Ganti
+                </Button>
+              </div>
+              {graduated && <FieldDescription className="text-destructive">Mahasiswa ini sudah diwisuda, jadi laporannya tidak bisa diganti.</FieldDescription>}
+              {replacing && <FieldDescription className="text-amber-700 dark:text-amber-400">Sudah ada laporan. File baru menggantikannya, dan yang lama dipindah ke sampah Google Drive.</FieldDescription>}
+            </>
+          ) : (
+            <>
+              <Input id="student" autoFocus placeholder="Cari NIM atau nama" value={text} onChange={(e) => setText(e.target.value)} />
+              {found.data && (
+                <ul className="max-h-56 overflow-y-auto rounded-md border text-sm">
+                  {found.data.items.length === 0 && <li className="px-3 py-2 text-muted-foreground">Tidak ada mahasiswa yang cocok</li>}
+                  {found.data.items.map((s) => (
+                    <li key={s.id}>
+                      <button type="button" className="w-full px-3 py-2 text-left hover:bg-muted" onClick={() => setStudent(s)}>
+                        <span className="font-mono">{s.nim}</span> · {s.name}
+                        <div className="text-xs text-muted-foreground">
+                          {s.jurusan.code} {LEVEL_LABELS[s.level]} · {formatAngkatan(s.intakeYear, s.intakeTerm)} · {STUDENT_STATUS_LABELS[s.status]}
+                        </div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </Field>
+        <Field data-invalid={!!error}>
+          <FieldLabel htmlFor="laporan">File laporan (PDF)</FieldLabel>
+          <Input
+            id="laporan"
+            type="file"
+            accept=".pdf,application/pdf"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null)
+              setError(undefined)
+            }}
+          />
+          {error && <FieldDescription className="text-destructive">{error}</FieldDescription>}
+        </Field>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Batal
+          </Button>
+          <Button type="button" disabled={!student || !file || graduated || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
+            {upload.isPending ? 'Mengunggah…' : 'Unggah'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

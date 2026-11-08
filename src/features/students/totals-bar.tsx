@@ -21,8 +21,8 @@ export function TotalsBar({ totals, payment, onPayment }: { totals: Totals; paym
     </button>
   )
   return (
-    <div className="grid gap-2 sm:grid-cols-3">
-      {tile('semua', 'Mahasiswa', totals.lunas + totals.belumLunas, false)}
+    <div className="grid gap-2 sm:grid-cols-4">
+      {tile('semua', 'Mahasiswa', totals.lunas + totals.belumLunas + totals.belumDiisi, false)}
       {tile('lunas', 'Lunas', totals.lunas, false)}
       {tile(
         'belum',
@@ -33,6 +33,7 @@ export function TotalsBar({ totals, payment, onPayment }: { totals: Totals; paym
           Total sisa bayar {formatRupiah(totals.outstanding)}
         </span>,
       )}
+      {tile('belum_diisi', 'Belum diisi', totals.belumDiisi, false)}
     </div>
   )
 }

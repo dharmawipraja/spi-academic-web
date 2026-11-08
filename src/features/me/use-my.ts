@@ -5,3 +5,4 @@ import { api, unwrap } from '@/lib/api/client'
 export const useMyTeaching = () =>
   useQuery({ queryKey: ['my-teaching'], queryFn: async () => unwrap(await api.GET('/api/me/teaching')) })
 export const useMyKrs = () => useQuery({ queryKey: ['my-krs'], queryFn: async () => unwrap(await api.GET('/api/me/krs')) })
+export const useMyGraduation = () => useQuery({ queryKey: ['my-graduation'], queryFn: async () => unwrap(await api.GET('/api/me/graduation')) })

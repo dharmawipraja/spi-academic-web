@@ -1,0 +1,104 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Controller, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { api, unwrap } from '@/lib/api/client'
+import { type Round, fromWitaInput, toWitaInput } from '@/lib/graduation'
+import { changedFields } from '@/lib/student-form'
+
+const schema = z.object({
+  name: z.string().trim().min(1, 'Nama gelombang wajib diisi').max(100),
+  paymentDeadline: z.string().min(1, 'Batas bayar wajib diisi'),
+  paymentInstructions: z.string().trim().min(1, 'Cara bayar wajib diisi').max(2000),
+  ceremonyAt: z.string(),
+  location: z.string().trim().max(200),
+})
+type Values = z.infer<typeof schema>
+
+const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive'
+
+/** "+ Gelombang baru" without `round`; Ubah with one. The date and location can stay empty (TBA). */
+export function RoundFormDialog({ round, onClose, onSaved }: { round?: Round; onClose: () => void; onSaved: (round: Round) => void }) {
+  const qc = useQueryClient()
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: round?.name ?? '',
+      paymentDeadline: round?.paymentDeadline ?? '',
+      paymentInstructions: round?.paymentInstructions ?? '',
+      ceremonyAt: toWitaInput(round?.ceremonyAt ?? null),
+      location: round?.location ?? '',
+    },
+  })
+  const save = useMutation({
+    mutationFn: async (v: Values) => {
+      const body = { name: v.name, paymentDeadline: v.paymentDeadline, paymentInstructions: v.paymentInstructions, ceremonyAt: fromWitaInput(v.ceremonyAt), location: v.location || null }
+      if (!round) return unwrap(await api.POST('/api/graduation-rounds', { body }))
+      const original = { name: round.name, paymentDeadline: round.paymentDeadline, paymentInstructions: round.paymentInstructions, ceremonyAt: fromWitaInput(toWitaInput(round.ceremonyAt)), location: round.location }
+      return unwrap(await api.PATCH('/api/graduation-rounds/{id}', { params: { path: { id: round.id } }, body: changedFields(original, body) }))
+    },
+    onSuccess: (saved) => {
+      qc.invalidateQueries({ queryKey: ['graduation'] })
+      toast.success(round ? `${saved.name} disimpan` : `${saved.name} dibuka`)
+      onSaved(saved)
+      onClose()
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const text = (name: 'name' | 'paymentDeadline' | 'ceremonyAt' | 'location', label: string, type = 'text', hint?: string) => (
+    <Controller
+      name={name}
+      control={form.control}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <Input {...field} id={name} type={type} aria-invalid={fieldState.invalid} />
+          {hint && <FieldDescription>{hint}</FieldDescription>}
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
+  )
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{round ? `Ubah ${round.name}` : 'Gelombang wisuda baru'}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
+          <FieldGroup>
+            {text('name', 'Nama gelombang', 'text', 'Contoh: Gelombang 1 · 2027')}
+            {text('paymentDeadline', 'Batas bayar', 'date', 'Laporan yang diunggah setelah tanggal ini masuk gelombang berikutnya')}
+            <Controller
+              name="paymentInstructions"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="paymentInstructions">Cara bayar</FieldLabel>
+                  <textarea {...field} id="paymentInstructions" className={textareaClass} aria-invalid={fieldState.invalid} />
+                  <FieldDescription>Tampil di portal mahasiswa: jumlah, rekening, dan ke mana bukti bayar dikirim</FieldDescription>
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            {text('ceremonyAt', 'Tanggal dan jam wisuda (WITA)', 'datetime-local', 'Boleh kosong dulu; mahasiswa melihat "diumumkan menyusul"')}
+            {text('location', 'Lokasi', 'text', 'Boleh kosong dulu')}
+          </FieldGroup>
+          <DialogFooter className="mt-4">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              Simpan
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

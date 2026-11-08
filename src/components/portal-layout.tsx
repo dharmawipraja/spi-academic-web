@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronsUpDown,
   ClipboardList,
+  Award,
   GraduationCap,
   Layers,
   LayoutDashboard,
@@ -81,6 +82,7 @@ function NavSection({ name, children }: { name: string; children: React.ReactNod
 // A portal's root path is its Dashboard.
 const NAV_ICONS: Record<string, LucideIcon> = {
   '/manajemen/mahasiswa': GraduationCap,
+  '/manajemen/wisuda': Award,
   '/manajemen/kelas': Users,
   '/manajemen/kelas-kuliah': Presentation,
   '/manajemen/mata-kuliah': BookOpen,
