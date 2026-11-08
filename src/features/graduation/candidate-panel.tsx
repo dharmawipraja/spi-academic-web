@@ -82,17 +82,19 @@ export function CandidatePanel({ candidate: c, roundName, late, actions, onClose
           <SheetFooter className="flex-row flex-wrap items-center justify-end border-t">
             {actions && (
               <Button type="button" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={actions.onRemove}>
-                Keluarkan dari wisuda…
+                Keluarkan dari wisuda
               </Button>
             )}
-            {actions && actionFits('tidak_ikut', c) && (
+            {actions && actionFits('tidak_ikut', c) ? (
               <Button type="button" variant="outline" onClick={actions.onTidakIkut}>
-                Tidak ikut…
+                Tidak ikut wisuda
+              </Button>
+            ) : (
+              // Next to both full-length actions Tutup would wrap to its own line; the ✕ and Esc still close the panel
+              <Button type="button" variant="outline" onClick={onClose}>
+                Tutup
               </Button>
             )}
-            <Button type="button" variant="outline" className={actions ? '' : 'ml-auto'} onClick={onClose}>
-              Tutup
-            </Button>
           </SheetFooter>
         </div>
       </SheetContent>

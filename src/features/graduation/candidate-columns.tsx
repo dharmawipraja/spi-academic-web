@@ -66,9 +66,9 @@ export const candidateColumns = (late: boolean, menu?: RowMenu): Column<Candidat
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto" onClick={(e) => e.stopPropagation()}>
-                {actionFits('tidak_ikut', c) && <DropdownMenuItem onSelect={() => menu.onTidakIkut(c)}>Tidak ikut…</DropdownMenuItem>}
+                {actionFits('tidak_ikut', c) && <DropdownMenuItem onSelect={() => menu.onTidakIkut(c)}>Tidak ikut wisuda</DropdownMenuItem>}
                 <DropdownMenuItem variant="destructive" onSelect={() => menu.onRemove(c)}>
-                  Keluarkan dari wisuda…
+                  Keluarkan dari wisuda
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
