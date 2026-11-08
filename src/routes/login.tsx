@@ -40,7 +40,8 @@ function LoginPage() {
   })
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-4">
+    <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
+      <img src="/spi-logo-full.webp" alt="SPI Portal, Sekolah Perhotelan Internasional" className="h-20 w-auto" />
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Masuk</CardTitle>

@@ -106,10 +106,10 @@ function NavIcon({ to }: { to: string }) {
 function Identity({ portal }: { portal: PortalKey }) {
   return (
     <>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">SPI</span>
+      <img src="/spi-logo.webp" alt="" className="h-8 w-auto shrink-0" />
       <span className="grid flex-1 text-left leading-tight">
-        <span className="truncate font-medium">SPI Bali</span>
-        <span className="truncate text-xs text-muted-foreground">{PORTALS[portal].label}</span>
+        <span className="truncate font-medium">SPI Portal</span>
+        <span className="truncate text-xs text-sidebar-foreground/70">{PORTALS[portal].label}</span>
       </span>
     </>
   )
@@ -182,7 +182,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
       <SidebarFooter>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="justify-between">
+            <Button variant="ghost" className="justify-between hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground">
               <span className="truncate">{me.name}</span>
               <ChevronsUpDown />
             </Button>

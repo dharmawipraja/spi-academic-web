@@ -49,38 +49,41 @@
 }
 
 :root {
+    /* Colours after spibali.id: navy #05376C as the main colour, its bright blue #4296FF for focus, orange #E57930 kept off
+       text (white on it is too faint to read), and greys tinted towards the navy. The logos in public/ come from the same site. */
     --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --foreground: oklch(0.22 0.035 256);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.22 0.035 256);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.22 0.035 256);
+    --primary: oklch(0.34 0.105 255);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.96 0.015 255);
+    --secondary-foreground: oklch(0.34 0.105 255);
+    --muted: oklch(0.965 0.01 255);
+    --muted-foreground: oklch(0.52 0.03 256);
+    --accent: oklch(0.955 0.02 255);
+    --accent-foreground: oklch(0.34 0.105 255);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
+    --border: oklch(0.915 0.015 255);
+    --input: oklch(0.915 0.015 255);
+    --ring: oklch(0.65 0.18 255.6);
+    --chart-1: oklch(0.34 0.105 255);
+    --chart-2: oklch(0.687 0.157 50.6);
+    --chart-3: oklch(0.673 0.175 255.6);
+    --chart-4: oklch(0.85 0.16 90);
+    --chart-5: oklch(0.82 0.08 240);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    /* The navy sidebar, like the site's footer */
+    --sidebar: oklch(0.34 0.105 255);
+    --sidebar-foreground: oklch(0.97 0.01 255);
+    --sidebar-primary: oklch(0.687 0.157 50.6);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: oklch(0.42 0.11 255);
+    --sidebar-accent-foreground: oklch(1 0 0);
+    --sidebar-border: oklch(1 0 0 / 12%);
+    --sidebar-ring: oklch(0.673 0.175 255.6);
 }
 
 .dark {
