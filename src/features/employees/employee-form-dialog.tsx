@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -17,6 +18,7 @@ import type { components } from '@/lib/api/schema'
 import { EMPLOYEE_ROLES, ROLE_LABELS } from '@/lib/roles'
 
 export type Employee = components['schemas']['EmployeeSummary']
+export type Created = { email: string; temporaryPassword: string; emailStatus: components['schemas']['EmployeeCreated']['emailStatus'] }
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Nama wajib diisi'),
@@ -25,6 +27,7 @@ const schema = z.object({
   employeeNumber: z.string().trim(),
   position: z.string().trim(),
   roles: z.array(z.string()),
+  sendEmail: z.boolean(),
 })
 type Values = z.infer<typeof schema>
 
@@ -35,6 +38,7 @@ const valuesOf = (e?: Employee): Values => ({
   employeeNumber: e?.employeeNumber ?? '',
   position: e?.position ?? '',
   roles: [],
+  sendEmail: true,
 })
 
 export const RoleBadges = ({ roles }: { roles: Employee['roles'] }) => (
@@ -60,7 +64,7 @@ export function EmployeeFormDialog({
   employee?: Employee
   canManage: boolean
   onClose: () => void
-  onCreated: (r: { email: string; temporaryPassword: string }) => void
+  onCreated: (r: Created) => void
 }) {
   const qc = useQueryClient()
   // The record as last saved here, so the detail view doesn't wait for the list to refetch
@@ -92,13 +96,14 @@ export function EmployeeFormDialog({
             employeeNumber: v.employeeNumber || undefined,
             position: v.position || undefined,
             roles: v.roles as Employee['roles'],
+            sendEmail: v.sendEmail,
           },
         }),
       )
     },
     onSuccess: (r, v) => {
       qc.invalidateQueries({ queryKey: ['employees'] })
-      if ('temporaryPassword' in r) return onCreated({ email: r.employee.email ?? '', temporaryPassword: r.temporaryPassword })
+      if ('temporaryPassword' in r) return onCreated({ email: r.employee.email ?? '', temporaryPassword: r.temporaryPassword, emailStatus: r.emailStatus })
       toast.success(`Data ${v.name} disimpan`)
       setCurrent(r)
       form.reset(valuesOf(r))
@@ -212,6 +217,20 @@ export function EmployeeFormDialog({
                 <FieldGroup>
                   {text('email', 'Email')}
                   {text('phone', 'No HP (opsional)')}
+                  {!current && (
+                    <Controller
+                      name="sendEmail"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Field orientation="horizontal">
+                          <Checkbox id="sendEmail" checked={field.value} onCheckedChange={(c) => field.onChange(c === true)} />
+                          <FieldLabel htmlFor="sendEmail" className="font-normal">
+                            Kirim kata sandi sementara ke email ini
+                          </FieldLabel>
+                        </Field>
+                      )}
+                    />
+                  )}
                 </FieldGroup>
               </FieldSet>
             </FieldGroup>

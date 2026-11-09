@@ -2279,20 +2279,19 @@ export interface paths {
                         employeeNumber?: string | null;
                         position?: string | null;
                         roles: ("admin_sistem" | "staf_akademik" | "staf_keuangan" | "pimpinan" | "dosen")[];
+                        /** @default true */
+                        sendEmail?: boolean;
                     };
                 };
             };
             responses: {
-                /** @description Pegawai dibuat; kata sandi sementara hanya tampil sekali */
+                /** @description Pegawai dibuat; kata sandi sementara hanya tampil sekali. emailStatus: sent, failed (akun tetap dibuat), not_configured (Gmail belum diatur), atau not_requested */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            employee: components["schemas"]["EmployeeSummary"];
-                            temporaryPassword: string;
-                        };
+                        "application/json": components["schemas"]["EmployeeCreated"];
                     };
                 };
                 /** @description Belum masuk */
@@ -5804,6 +5803,12 @@ export interface components {
             value: string;
             count: number;
             label?: string;
+        };
+        EmployeeCreated: {
+            employee: components["schemas"]["EmployeeSummary"];
+            temporaryPassword: string;
+            /** @enum {string} */
+            emailStatus: "sent" | "failed" | "not_configured" | "not_requested";
         };
         GraduationCandidate: {
             id: string;

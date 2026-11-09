@@ -14,7 +14,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
 import { EMPLOYEE_FACETS, type EMPLOYEE_SORTS } from '@/lib/employee-filter'
 import { apiFilter, useListSearch } from '@/lib/list-search'
-import { type Employee, EmployeeFormDialog, RoleBadges, StatusBadge } from './employee-form-dialog'
+import { type Created, type Employee, EmployeeFormDialog, RoleBadges, StatusBadge } from './employee-form-dialog'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/pegawai')
@@ -41,7 +41,7 @@ export function EmployeesPage() {
   const filterQuery = apiFilter(search)
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [created, setCreated] = useState<{ email: string; temporaryPassword: string } | null>(null)
+  const [created, setCreated] = useState<Created | null>(null)
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['employees', query],
@@ -141,7 +141,7 @@ export function EmployeesPage() {
           onClose={() => setDialog(null)}
         />
       )}
-      {created && <TemporaryPasswordDialog password={created.temporaryPassword} login={created.email} onClose={() => setCreated(null)} />}
+      {created && <TemporaryPasswordDialog password={created.temporaryPassword} login={created.email} emailStatus={created.emailStatus} onClose={() => setCreated(null)} />}
     </div>
   )
 }
