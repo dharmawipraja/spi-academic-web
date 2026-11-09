@@ -64,4 +64,4 @@ Set `VITE_SENTRY_DSN` at build time to turn on error reporting in the browser. L
 
 ## Deploying
 
-The API repo's `deploy/deploy.sh` builds this app and ships `dist/` to the server, where Caddy serves it. See [`../academic-api/deploy/README.md`](../academic-api/deploy/README.md).
+Coolify builds the `Dockerfile` on every push to `main`. The image serves the app with Caddy (`Caddyfile`), which adds the security headers and passes `/api` to the API container named in `API_UPSTREAM`. Set `VITE_SENTRY_DSN` as a build variable there. See [`../academic-api/deploy/README.md`](../academic-api/deploy/README.md).
