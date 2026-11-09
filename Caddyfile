@@ -30,6 +30,9 @@
 		reverse_proxy {$API_UPSTREAM} {
 			# The API limits failed logins per address, taken from this header's first entry
 			header_up X-Forwarded-For {client_ip}
+			# Proves to the API that the header above came from here, not from another container on Coolify's network.
+			# header_up replaces whatever the client sent under this name.
+			header_up X-Proxy-Secret {$PROXY_SECRET}
 		}
 	}
 
