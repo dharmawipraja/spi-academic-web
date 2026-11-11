@@ -6,6 +6,9 @@ const witaDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Makassar', d
 
 export const formatTanggalWita = (iso: string): string => witaDate.format(new Date(iso))
 
+/** A WITA calendar date (YYYY-MM-DD) as people read it */
+export const formatTanggal = (date: string): string => formatTanggalWita(`${date}T00:00:00+08:00`)
+
 export const currentYearWita = (now = new Date()): number =>
   Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Makassar', year: 'numeric' }).format(now))
 

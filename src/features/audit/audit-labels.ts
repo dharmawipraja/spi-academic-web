@@ -43,6 +43,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'graduation.tidak_ikut': 'Tidak ikut wisuda',
   'graduation.tidak_ikut_cancelled': 'Tidak ikut dibatalkan',
   'graduation.removed': 'Dikeluarkan dari wisuda',
+  'partner.created': 'Mitra dibuat',
+  'partner.updated': 'Mitra diubah',
+  'partner.mou_uploaded': 'Dokumen MoU diunggah',
   'employee.updated': 'Pegawai diubah',
   'employee.imported': 'Pegawai diimpor',
 }

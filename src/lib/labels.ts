@@ -25,5 +25,6 @@ export const STATUS_TONES: Record<StudentStatus, string> = {
   keluar: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
 }
 export const GENDER_LABELS = { l: 'Laki-laki', p: 'Perempuan' } as const
+export const PARTNER_TYPE_LABELS = { restaurant: 'Restoran', hotel: 'Hotel' } as const
 export const PAYMENT_LABELS = { lunas: 'Lunas', belum: 'Belum lunas', belum_diisi: 'Belum diisi' } as const
 export const TERM_KIND_LABELS = { ganjil: 'Ganjil', genap: 'Genap' } as const

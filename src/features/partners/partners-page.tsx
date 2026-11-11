@@ -1,0 +1,237 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { Empty } from '@/components/detail-sections'
+import { Pager } from '@/components/pager'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { formatTanggal, formatTanggalWita } from '@/lib/format'
+import { PARTNER_TYPE_LABELS } from '@/lib/labels'
+import { type PartnerFormInput, type PartnerFormValues, partnerFormSchema } from '@/lib/partner-form'
+
+type Partner = components['schemas']['Partner']
+type Open = { kind: 'form'; partner?: Partner } | { kind: 'mou'; partner: Partner }
+
+function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: () => void }) {
+  const qc = useQueryClient()
+  const form = useForm<PartnerFormInput, unknown, PartnerFormValues>({
+    resolver: zodResolver(partnerFormSchema),
+    defaultValues: { name: partner?.name ?? '', type: partner?.type ?? '', startDate: partner?.startDate ?? '', endDate: partner?.endDate ?? '' },
+  })
+  const save = useMutation({
+    mutationFn: async (body: PartnerFormValues) =>
+      partner ? unwrap(await api.PATCH('/api/partners/{id}', { params: { path: { id: partner.id } }, body })) : unwrap(await api.POST('/api/partners', { body })),
+    onSuccess: (saved) => {
+      qc.invalidateQueries({ queryKey: ['partners'] })
+      toast.success(partner ? `Data ${saved.name} disimpan` : `${saved.name} ditambahkan`)
+      onClose()
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const input = (name: 'name' | 'startDate' | 'endDate', label: string, type = 'text') => (
+    <Controller
+      name={name}
+      control={form.control}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <Input {...field} id={name} type={type} aria-invalid={fieldState.invalid} />
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
+  )
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{partner ? 'Ubah Mitra' : 'Tambah Mitra'}</DialogTitle>
+          <DialogDescription>Tanggal mulai dan berakhir mengikuti masa berlaku MoU.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
+          <FieldGroup>
+            {input('name', 'Nama mitra')}
+            <Controller
+              name="type"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="type">Jenis</FieldLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="type" aria-invalid={fieldState.invalid}>
+                      <SelectValue placeholder="Pilih jenis" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(PARTNER_TYPE_LABELS).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              {input('startDate', 'Tanggal mulai', 'date')}
+              {input('endDate', 'Tanggal berakhir', 'date')}
+            </div>
+          </FieldGroup>
+          <DialogFooter className="mt-4">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              Simpan
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () => void }) {
+  const qc = useQueryClient()
+  const [file, setFile] = useState<File | null>(null)
+  const [error, setError] = useState<string>()
+  const upload = useMutation({
+    mutationFn: async (f: File) =>
+      unwrap(
+        await api.POST('/api/partners/{id}/mou', {
+          params: { path: { id: partner.id } },
+          body: { file: f as unknown as string },
+          bodySerializer: () => {
+            const fd = new FormData()
+            fd.append('file', f)
+            return fd
+          },
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['partners'] })
+      toast.success(`Dokumen MoU ${partner.name} diunggah`)
+      onClose()
+    },
+    onError: (e) => setError(e.message),
+  })
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Unggah dokumen MoU</DialogTitle>
+          <DialogDescription>
+            {partner.name}, MoU {formatTanggal(partner.startDate)} sampai {formatTanggal(partner.endDate)}. PDF maksimal 10 MB, disimpan di Google Drive.
+          </DialogDescription>
+        </DialogHeader>
+        <Field>
+          <FieldLabel htmlFor="mou">File MoU (PDF)</FieldLabel>
+          <Input
+            id="mou"
+            type="file"
+            accept=".pdf,application/pdf"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null)
+              setError(undefined)
+            }}
+          />
+          {partner.mou && <FieldDescription className="text-amber-700 dark:text-amber-400">Sudah ada dokumen MoU. File baru menggantikannya, dan yang lama dipindah ke sampah Google Drive.</FieldDescription>}
+          {error && <FieldDescription className="text-destructive">{error}</FieldDescription>}
+        </Field>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Batal
+          </Button>
+          <Button type="button" disabled={!file || upload.isPending} onClick={() => file && upload.mutate(file)}>
+            {upload.isPending ? 'Mengunggah…' : 'Unggah'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function PartnersPage() {
+  const [page, setPage] = useState(1)
+  const { data, isLoading } = useQuery({
+    queryKey: ['partners', page],
+    queryFn: async () => unwrap(await api.GET('/api/partners', { params: { query: { page } } })),
+  })
+  const [open, setOpen] = useState<Open | null>(null)
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Mitra</h1>
+        <Button onClick={() => setOpen({ kind: 'form' })}>Tambah Mitra</Button>
+      </div>
+      <div className="overflow-x-auto rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nama mitra</TableHead>
+              <TableHead>Jenis</TableHead>
+              <TableHead>Tanggal mulai</TableHead>
+              <TableHead>Tanggal berakhir</TableHead>
+              <TableHead>Dokumen MoU</TableHead>
+              <TableHead>Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data?.items.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell>{p.name}</TableCell>
+                <TableCell>{PARTNER_TYPE_LABELS[p.type]}</TableCell>
+                <TableCell>{formatTanggal(p.startDate)}</TableCell>
+                <TableCell>{formatTanggal(p.endDate)}</TableCell>
+                <TableCell>
+                  {p.mou ? (
+                    <>
+                      <a href={p.mou.url} target="_blank" rel="noreferrer" className="underline">
+                        Buka di Drive
+                      </a>
+                      <div className="text-xs text-muted-foreground">Diunggah {formatTanggalWita(p.mou.uploadedAt)}</div>
+                    </>
+                  ) : (
+                    <Empty />
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'form', partner: p })}>
+                      Ubah
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'mou', partner: p })}>
+                      {p.mou ? 'Ganti MoU' : 'Unggah MoU'}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+            {(isLoading || data?.items.length === 0) && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  {isLoading ? 'Memuat...' : 'Belum ada mitra.'}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+
+      {open?.kind === 'form' && <PartnerFormDialog partner={open.partner} onClose={() => setOpen(null)} />}
+      {open?.kind === 'mou' && <UploadMouDialog partner={open.partner} onClose={() => setOpen(null)} />}
+    </div>
+  )
+}

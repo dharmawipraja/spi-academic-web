@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { formatRupiah, formatTanggalWita } from '@/lib/format'
+import { formatRupiah, formatTanggal, formatTanggalWita } from '@/lib/format'
 
 export type Candidate = components['schemas']['GraduationCandidate']
 export type GraduationStatus = components['schemas']['GraduationStatus']
@@ -54,7 +54,7 @@ export const toWitaInput = (iso: string | null): string => {
 export const fromWitaInput = (v: string): string | null => (v ? `${v}:00+08:00` : null)
 
 /** A WITA calendar date (the payment deadline) as people read it */
-export const deadlineText = (date: string): string => formatTanggalWita(`${date}T00:00:00+08:00`)
+export const deadlineText = formatTanggal
 
 /** The student portal checklist: Laporan → Biaya kuliah lunas → Bayar biaya wisuda → Terdaftar wisuda */
 export function wisudaSteps(g: MyGraduation): { label: string; done: boolean; note?: string }[] {
