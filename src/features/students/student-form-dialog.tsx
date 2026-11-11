@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegen
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { useCohorts, useJurusan, useLecturers } from '@/features/master/lookups'
+import { useCohorts, useJurusan, useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatRupiah, formatTanggalWita, formatWita } from '@/lib/format'
@@ -24,6 +24,7 @@ export type Student = components['schemas']['StudentSummary']
 
 const NO_COHORT = 'none'
 const NO_SUPERVISOR = 'none'
+const NO_PARTNER = 'none'
 
 const YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
 
@@ -43,7 +44,7 @@ const valuesOf = (student?: Student): StudentFormInput => ({
   email: student?.email ?? '',
   phone: student?.phone ?? '',
   cohortId: student?.cohort?.id ?? NO_COHORT,
-  ojtPlace: student?.ojtPlace ?? '',
+  ojtPartnerId: student?.ojtPartner?.id ?? NO_PARTNER,
   supervisorId: student?.supervisor?.id ?? NO_SUPERVISOR,
 })
 
@@ -55,6 +56,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
   const jurusan = useJurusan()
   // Only the full form picks a pembimbing
   const lecturers = useLecturers(!paymentOnly)
+  const partners = usePartnerOptions(!paymentOnly)
   // The record as last saved here, so the detail view and the next edit's diff don't wait for the list to refetch
   const [current, setCurrent] = useState(student)
   const [editing, setEditing] = useState(!student)
@@ -75,6 +77,9 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
   // A pembimbing who has since left still shows, so opening the form doesn't silently drop them
   const lecturerOptions = [...(lecturers.data?.items ?? [])]
   if (current?.supervisor && !lecturerOptions.some((l) => l.id === current.supervisor!.id)) lecturerOptions.push({ ...current.supervisor, email: null })
+  // The same for a tempat OJT beyond the listed partners
+  const partnerOptions: { id: string; name: string }[] = [...(partners.data?.items ?? [])]
+  if (current?.ojtPartner && !partnerOptions.some((p) => p.id === current.ojtPartner!.id)) partnerOptions.push(current.ojtPartner)
 
   const save = useMutation({
     mutationFn: async (v: StudentFormValues) => {
@@ -92,12 +97,12 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
         email: v.email || null,
         phone: v.phone || null,
         cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
-        ojtPlace: v.ojtPlace || null,
+        ojtPartnerId: v.ojtPartnerId === NO_PARTNER ? null : v.ojtPartnerId,
         supervisorId: v.supervisorId === NO_SUPERVISOR ? null : v.supervisorId,
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPlace: c.ojtPlace, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: changedFields(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -113,13 +118,13 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       setEditing(false)
     },
     onError: (e) => {
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message })
       else toast.error(e.message)
     },
   })
 
-  const text = (name: 'nim' | 'nik' | 'angkatan' | 'name' | 'email' | 'phone' | 'ojtPlace', label: string, className?: string, inputMode?: 'numeric') => (
+  const text = (name: 'nim' | 'nik' | 'angkatan' | 'name' | 'email' | 'phone', label: string, className?: string, inputMode?: 'numeric') => (
     <Controller
       name={name}
       control={form.control}
@@ -134,7 +139,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
   )
 
   const select = (
-    name: 'gender' | 'status' | 'intakeYear' | 'level' | 'jurusanId' | 'cohortId' | 'supervisorId',
+    name: 'gender' | 'status' | 'intakeYear' | 'level' | 'jurusanId' | 'cohortId' | 'ojtPartnerId' | 'supervisorId',
     label: string,
     options: { value: string; label: string }[],
     onChange?: () => void,
@@ -261,7 +266,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
             <FieldSet>
               <FieldLegend>OJT dan pembimbing</FieldLegend>
               <FieldGroup>
-                {text('ojtPlace', 'Tempat OJT')}
+                {select('ojtPartnerId', 'Tempat OJT', [{ value: NO_PARTNER, label: 'Tanpa tempat OJT' }, ...partnerOptions.map((p) => ({ value: p.id, label: p.name }))])}
                 {select('supervisorId', 'Dosen pembimbing', [{ value: NO_SUPERVISOR, label: 'Tanpa pembimbing' }, ...lecturerOptions.map((l) => ({ value: l.id, label: l.name }))])}
               </FieldGroup>
             </FieldSet>
@@ -342,7 +347,7 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
     {
       title: 'OJT dan pembimbing',
       rows: [
-        { label: 'Tempat OJT', value: s.ojtPlace ?? <Empty /> },
+        { label: 'Tempat OJT', value: s.ojtPartner?.name ?? <Empty /> },
         { label: 'Dosen pembimbing', value: s.supervisor?.name ?? <Empty /> },
       ],
     },

@@ -20,7 +20,7 @@ describe('changedFields', () => {
 })
 
 describe('studentFormSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', nik: '', angkatan: '', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPlace: '', supervisorId: 'none' }
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', nik: '', angkatan: '', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPartnerId: 'none', supervisorId: 'none' }
   it('keeps Sudah dibayar within Total bayar', () => {
     const over = studentFormSchema.safeParse({ ...ok, totalFee: '4.000.000', paidAmount: '4.500.000' })
     expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])

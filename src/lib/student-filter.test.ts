@@ -13,7 +13,7 @@ test('filter options read as the screens show them', () => {
 
 test('a Database Mahasiswa or Pegawai link keeps what it can read and drops the rest', () => {
   const dosen = '0b7e5f7e-2f6a-4c2b-9a51-3c1f0f6a9d10'
-  expect(studentSearch.parse({ q: 'ayu', status: ['training'], supervisor: [dosen], sort: 'ojtPlace', page: 2 })).toEqual({ q: 'ayu', status: ['training'], supervisor: [dosen], sort: 'ojtPlace', page: 2 })
+  expect(studentSearch.parse({ q: 'ayu', status: ['training'], supervisor: [dosen], sort: 'ojtPartner', page: 2 })).toEqual({ q: 'ayu', status: ['training'], supervisor: [dosen], sort: 'ojtPartner', page: 2 })
   expect(studentSearch.parse({ intakeYear: ['2026-genap'], supervisor: ['not-an-id'], sort: 'password', level: ['d1'] })).toEqual({ level: ['d1'] })
   expect(employeeSearch.parse({ role: ['dosen'], status: ['aktif'], sort: 'status' })).toEqual({ role: ['dosen'], status: ['aktif'], sort: 'status' })
   expect(employeeSearch.parse({ role: ['mahasiswa'] })).toEqual({})

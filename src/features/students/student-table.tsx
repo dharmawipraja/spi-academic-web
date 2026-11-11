@@ -40,7 +40,7 @@ export const STUDENT_COLUMNS: Column<Student, SortKey>[] = [
     title: 'Status pendidikan',
     cell: (s) => <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>,
   },
-  { key: 'ojtPlace', label: 'Tempat OJT', cell: (s) => clipped(s.ojtPlace) },
+  { key: 'ojtPartner', label: 'Tempat OJT', cell: (s) => clipped(s.ojtPartner?.name) },
   { key: 'supervisor', label: 'Pembimbing', title: 'Dosen pembimbing', cell: (s) => clipped(s.supervisor?.name) },
   {
     key: 'balance',

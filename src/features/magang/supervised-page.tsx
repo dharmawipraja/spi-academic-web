@@ -31,7 +31,7 @@ export function SupervisedPage() {
           </span>
           <span className="flex items-center gap-1.5 text-sm">
             <MapPinIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            {s.ojtPlace ? <span className="break-words">{s.ojtPlace}</span> : <span className="text-muted-foreground">Tempat OJT belum diatur</span>}
+            {s.ojtPartner ? <span className="break-words">{s.ojtPartner.name}</span> : <span className="text-muted-foreground">Tempat OJT belum diatur</span>}
           </span>
         </button>
       ))}
@@ -40,7 +40,7 @@ export function SupervisedPage() {
           target={{ ids: [open.id] }}
           count={1}
           name={open.name}
-          current={{ ojtPlace: open.ojtPlace }}
+          current={{ ojtPartner: open.ojtPartner }}
           pickSupervisor={false}
           onDone={() => setOpen(null)}
           onClose={() => setOpen(null)}

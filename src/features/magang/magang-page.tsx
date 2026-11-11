@@ -17,7 +17,7 @@ import { type Current, PlacementDialog } from './placement-dialog'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/magang')
-const SHOWN: readonly string[] = ['nim', 'name', 'jurusan', 'level', 'intakeYear', 'ojtPlace', 'supervisor']
+const SHOWN: readonly string[] = ['nim', 'name', 'jurusan', 'level', 'intakeYear', 'ojtPartner', 'supervisor']
 const COLUMNS = STUDENT_COLUMNS.filter((c) => c.key && SHOWN.includes(c.key))
 
 const TABS = [
@@ -54,7 +54,7 @@ export function MagangPage() {
     if (students.length !== count || !students.length) return {}
     const same = (f: (s: Student) => string | null) => students.every((s) => f(s) === f(students[0]))
     return {
-      ojtPlace: same((s) => s.ojtPlace) ? students[0].ojtPlace : undefined,
+      ojtPartner: same((s) => s.ojtPartner?.id ?? null) ? students[0].ojtPartner : undefined,
       supervisor: same((s) => s.supervisor?.id ?? null) ? students[0].supervisor : undefined,
     }
   }

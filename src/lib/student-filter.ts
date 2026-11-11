@@ -4,7 +4,7 @@ import { GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LAB
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
-export const STUDENT_SORTS = ['nim', 'name', 'gender', 'intakeYear', 'angkatan', 'level', 'jurusan', 'status', 'ojtPlace', 'supervisor', 'balance', 'balanceUpdatedAt'] as const satisfies readonly SortKey[]
+export const STUDENT_SORTS = ['nim', 'name', 'gender', 'intakeYear', 'angkatan', 'level', 'jurusan', 'status', 'ojtPartner', 'supervisor', 'balance', 'balanceUpdatedAt'] as const satisfies readonly SortKey[]
 
 // The Database Mahasiswa URL: ?q=ayu&status=["training"]&sort=name&page=2. Filter keys match the API's.
 export const studentSearch = z.object({

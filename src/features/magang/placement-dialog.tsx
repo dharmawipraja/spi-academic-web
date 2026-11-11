@@ -4,22 +4,22 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useLecturers } from '@/features/master/lookups'
+import { useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 
 type Target = components['schemas']['BulkPlacementBody']['target']
-type Dosen = { id: string; name: string }
+type Named = { id: string; name: string }
 // What the picked students have now; undefined means they differ (or aren't all loaded), so the field starts blank
-export type Current = { ojtPlace?: string | null; supervisor?: Dosen | null }
+export type Current = { ojtPartner?: Named | null; supervisor?: Named | null }
 
-const NO_SUPERVISOR = 'none'
+const NONE = 'none'
 const MIXED = ''
+const picked = (v: string) => v !== MIXED && v !== NONE
 
 /**
- * Sets the tempat OJT, and for Staf Akademik the dosen pembimbing, of one student or many.
+ * Sets the tempat OJT, picked from the partners (mitra), and for Staf Akademik the dosen pembimbing, of one student or many.
  * Only a field the user touched is sent, so in a bulk edit the other one keeps each student's own value.
  * A dosen (`pickSupervisor` off) can only target their own students by id.
  * `startTraining` (In house students): both fields are required and sent, and the students become Training.
@@ -46,31 +46,37 @@ export function PlacementDialog({
 }) {
   const qc = useQueryClient()
   const lecturers = useLecturers(pickSupervisor)
-  const startOjt = current.ojtPlace ?? ''
-  const startSupervisor = current.supervisor === undefined ? MIXED : (current.supervisor?.id ?? NO_SUPERVISOR)
-  const [ojtPlace, setOjtPlace] = useState(startOjt)
+  const partners = usePartnerOptions()
+  // Starting magang has no "Belum ada" to show, so an empty field starts on its placeholder
+  const start = (now?: Named | null) => (now === undefined || (startTraining && !now) ? MIXED : (now?.id ?? NONE))
+  const startPartner = start(current.ojtPartner)
+  const startSupervisor = start(current.supervisor)
+  const [partner, setPartner] = useState(startPartner)
   const [supervisor, setSupervisor] = useState(startSupervisor)
-  const ojtChanged = ojtPlace.trim() !== startOjt
+  const partnerChanged = partner !== startPartner
   const supervisorChanged = supervisor !== startSupervisor
   const bulk = count > 1
-  const canSave = startTraining ? !!ojtPlace.trim() && supervisor !== MIXED && supervisor !== NO_SUPERVISOR : ojtChanged || supervisorChanged
+  const canSave = startTraining ? picked(partner) && picked(supervisor) : partnerChanged || supervisorChanged
 
   // An inactive pembimbing is no longer in the list, so keep the current one as an option
-  const options: Dosen[] = [...(lecturers.data?.items ?? [])]
+  const options: Named[] = [...(lecturers.data?.items ?? [])]
   if (current.supervisor && !options.some((l) => l.id === current.supervisor!.id)) options.push(current.supervisor)
+  // The same for a tempat OJT beyond the listed partners
+  const partnerOptions: Named[] = [...(partners.data?.items ?? [])]
+  if (current.ojtPartner && !partnerOptions.some((p) => p.id === current.ojtPartner!.id)) partnerOptions.push(current.ojtPartner)
 
   const save = useMutation({
     mutationFn: async () => {
-      const ojt = ojtPlace.trim() || null
+      const ojtPartnerId = partner === NONE ? null : partner
       if (!pickSupervisor) {
         const ids = 'ids' in target ? target.ids : []
-        return unwrap(await api.POST('/api/me/supervised-students/bulk-placement', { body: { ids, ojtPlace: ojt } }))
+        return unwrap(await api.POST('/api/me/supervised-students/bulk-placement', { body: { ids, ojtPartnerId } }))
       }
       const body: components['schemas']['BulkPlacementBody'] = { target }
-      if (startTraining) Object.assign(body, { ojtPlace: ojt, supervisorId: supervisor, startTraining })
+      if (startTraining) Object.assign(body, { ojtPartnerId, supervisorId: supervisor, startTraining })
       else {
-        if (ojtChanged) body.ojtPlace = ojt
-        if (supervisorChanged) body.supervisorId = supervisor === NO_SUPERVISOR ? null : supervisor
+        if (partnerChanged) body.ojtPartnerId = ojtPartnerId
+        if (supervisorChanged) body.supervisorId = supervisor === NONE ? null : supervisor
       }
       return unwrap(await api.POST('/api/students/bulk-placement', { body }))
     },
@@ -99,16 +105,21 @@ export function PlacementDialog({
           </DialogHeader>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="ojtPlace">Tempat OJT</FieldLabel>
-              <Input
-                id="ojtPlace"
-                maxLength={200}
-                autoComplete="off"
-                required={startTraining}
-                placeholder={current.ojtPlace === undefined && !startTraining ? 'Beragam, biarkan kosong agar tidak diubah' : 'Contoh: Hotel Mulia Bali'}
-                value={ojtPlace}
-                onChange={(e) => setOjtPlace(e.target.value)}
-              />
+              <FieldLabel htmlFor="ojtPartner">Tempat OJT</FieldLabel>
+              <Select value={partner} onValueChange={setPartner}>
+                <SelectTrigger id="ojtPartner">
+                  <SelectValue placeholder={startTraining ? 'Pilih mitra' : 'Beragam, tidak diubah'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {!startTraining && <SelectItem value={NONE}>Belum ada</SelectItem>}
+                  {partnerOptions.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {partners.data?.items.length === 0 && <FieldDescription>Belum ada mitra. Staf Akademik menambahkannya di halaman Mitra.</FieldDescription>}
             </Field>
             {pickSupervisor && (
               <Field>
@@ -118,7 +129,7 @@ export function PlacementDialog({
                     <SelectValue placeholder={startTraining ? 'Pilih dosen' : 'Beragam, tidak diubah'} />
                   </SelectTrigger>
                   <SelectContent>
-                    {!startTraining && <SelectItem value={NO_SUPERVISOR}>Belum ada</SelectItem>}
+                    {!startTraining && <SelectItem value={NONE}>Belum ada</SelectItem>}
                     {options.map((l) => (
                       <SelectItem key={l.id} value={l.id}>
                         {l.name}

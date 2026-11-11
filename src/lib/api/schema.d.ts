@@ -4058,6 +4058,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Mitra (tempat OJT) tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Data tidak valid */
                 422: {
                     headers: {
@@ -4201,6 +4210,71 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/partners/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Nama dan jenis mitra, urut nama, untuk pilihan Tempat OJT */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartnerOptionPage"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4435,7 +4509,7 @@ export interface paths {
                     payment?: ("lunas" | "belum" | "belum_diisi")[];
                     gender?: ("l" | "p")[];
                     supervisor?: (string | "none")[];
-                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
+                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                     page?: number;
                     pageSize?: number;
@@ -4514,7 +4588,8 @@ export interface paths {
                         phone?: string | null;
                         /** Format: uuid */
                         cohortId?: string | null;
-                        ojtPlace?: string | null;
+                        /** Format: uuid */
+                        ojtPartnerId?: string | null;
                         /** Format: uuid */
                         supervisorId?: string | null;
                     };
@@ -4557,7 +4632,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Jurusan atau kelas tidak ditemukan */
+                /** @description Jurusan, kelas atau mitra (tempat OJT) tidak ditemukan */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -4610,7 +4685,7 @@ export interface paths {
                     payment?: ("lunas" | "belum" | "belum_diisi")[];
                     gender?: ("l" | "p")[];
                     supervisor?: (string | "none")[];
-                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
+                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                 };
                 header?: never;
@@ -4864,6 +4939,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Mitra (tempat OJT) tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Data tidak valid */
                 422: {
                     headers: {
@@ -4925,7 +5009,8 @@ export interface paths {
                         phone?: string | null;
                         /** Format: uuid */
                         cohortId?: string | null;
-                        ojtPlace?: string | null;
+                        /** Format: uuid */
+                        ojtPartnerId?: string | null;
                         /** Format: uuid */
                         supervisorId?: string | null;
                     };
@@ -4968,7 +5053,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa, jurusan atau kelas tidak ditemukan */
+                /** @description Mahasiswa, jurusan, kelas atau mitra (tempat OJT) tidak ditemukan */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -6302,7 +6387,10 @@ export interface components {
                     code: string;
                     name: string;
                 };
-                ojtPlace: string | null;
+                ojtPartner: {
+                    id: string;
+                    name: string;
+                } | null;
             }[];
         };
         BulkPlacementResult: {
@@ -6310,7 +6398,8 @@ export interface components {
         };
         SupervisedPlacementBody: {
             ids: string[];
-            ojtPlace: string | null;
+            /** Format: uuid */
+            ojtPartnerId: string | null;
         };
         PartnerPage: {
             items: components["schemas"]["Partner"][];
@@ -6330,6 +6419,18 @@ export interface components {
                 url: string;
                 uploadedAt: string;
             } | null;
+        };
+        PartnerOptionPage: {
+            items: components["schemas"]["PartnerOption"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        PartnerOption: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            type: "restaurant" | "hotel";
         };
         StudentPage: {
             items: components["schemas"]["StudentSummary"][];
@@ -6385,7 +6486,10 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            ojtPlace: string | null;
+            ojtPartner: {
+                id: string;
+                name: string;
+            } | null;
             supervisor: {
                 id: string;
                 name: string;
@@ -6439,7 +6543,8 @@ export interface components {
             } | {
                 filter: components["schemas"]["StudentFilter"];
             };
-            ojtPlace?: string | null;
+            /** Format: uuid */
+            ojtPartnerId?: string | null;
             /** Format: uuid */
             supervisorId?: string | null;
             startTraining?: boolean;

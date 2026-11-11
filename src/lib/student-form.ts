@@ -51,7 +51,7 @@ export const studentFormSchema = z.object({
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   phone: z.string().trim(),
   cohortId: z.string(),
-  ojtPlace: z.string().trim().max(200, 'Maksimal 200 karakter'),
+  ojtPartnerId: z.string(),
   supervisorId: z.string(),
 }).superRefine(withinTotal)
 export type StudentFormInput = z.input<typeof studentFormSchema>
