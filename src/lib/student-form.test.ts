@@ -20,7 +20,7 @@ describe('changedFields', () => {
 })
 
 describe('studentFormSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', intakeTerm: 'ganjil', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPlace: '', supervisorId: 'none' }
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', nik: '', angkatan: '', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPlace: '', supervisorId: 'none' }
   it('keeps Sudah dibayar within Total bayar', () => {
     const over = studentFormSchema.safeParse({ ...ok, totalFee: '4.000.000', paidAmount: '4.500.000' })
     expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])
@@ -29,9 +29,14 @@ describe('studentFormSchema', () => {
   it('upper-cases the NIM', () => {
     expect(studentFormSchema.parse(ok).nim).toBe('D3FBS-001')
   })
-  it('requires gender, program, gelombang and jurusan to be chosen', () => {
-    const r = studentFormSchema.safeParse({ ...ok, gender: '', level: '', intakeTerm: '', jurusanId: '' })
-    expect(r.error?.issues.map((i) => i.message)).toEqual(['Wajib dipilih', 'Wajib dipilih', 'Wajib dipilih', 'Wajib dipilih'])
+  it('requires gender, program and jurusan to be chosen', () => {
+    const r = studentFormSchema.safeParse({ ...ok, gender: '', level: '', jurusanId: '' })
+    expect(r.error?.issues.map((i) => i.message)).toEqual(['Wajib dipilih', 'Wajib dipilih', 'Wajib dipilih'])
+  })
+  it('takes a 16-digit NIK and an angkatan number, or neither', () => {
+    expect(studentFormSchema.parse({ ...ok, nik: ' 5171014501070001 ', angkatan: '25' })).toMatchObject({ nik: '5171014501070001', angkatan: '25' })
+    const r = studentFormSchema.safeParse({ ...ok, nik: '517101450107', angkatan: '2025' })
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['nik', 'angkatan'])
   })
 })
 

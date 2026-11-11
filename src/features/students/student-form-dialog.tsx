@@ -14,8 +14,8 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useCohorts, useJurusan, useLecturers } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita, formatAngkatan, formatRupiah, formatTanggalWita, formatWita } from '@/lib/format'
-import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
+import { currentYearWita, formatRupiah, formatTanggalWita, formatWita } from '@/lib/format'
+import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { GRADUATION_STATUS_LABELS } from '@/lib/graduation'
 import { SisaBayar } from './sisa-bayar'
 import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
@@ -29,11 +29,12 @@ const YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) =>
 
 const valuesOf = (student?: Student): StudentFormInput => ({
   nim: student?.nim ?? '',
+  nik: student?.nik ?? '',
   name: student?.name ?? '',
   gender: student?.gender ?? '',
   status: student?.status ?? 'in_house',
   intakeYear: String(student?.intakeYear ?? currentYearWita()),
-  intakeTerm: student?.intakeTerm ?? '',
+  angkatan: student?.angkatan == null ? '' : String(student.angkatan),
   level: student?.level ?? '',
   jurusanId: student?.jurusan.id ?? '',
   // Blank means belum diisi, which is where a new student starts
@@ -79,11 +80,12 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
     mutationFn: async (v: StudentFormValues) => {
       const body = {
         nim: v.nim,
+        nik: v.nik || null,
         name: v.name,
         gender: v.gender,
         status: v.status,
         intakeYear: Number(v.intakeYear),
-        intakeTerm: v.intakeTerm,
+        angkatan: v.angkatan ? Number(v.angkatan) : null,
         level: v.level,
         jurusanId: v.jurusanId,
         ...toPayment(v.totalFee, v.paidAmount),
@@ -95,7 +97,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, intakeTerm: c.intakeTerm, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPlace: c.ojtPlace, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPlace: c.ojtPlace, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: changedFields(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -117,14 +119,14 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
     },
   })
 
-  const text = (name: 'nim' | 'name' | 'email' | 'phone' | 'ojtPlace', label: string, className?: string) => (
+  const text = (name: 'nim' | 'nik' | 'angkatan' | 'name' | 'email' | 'phone' | 'ojtPlace', label: string, className?: string, inputMode?: 'numeric') => (
     <Controller
       name={name}
       control={form.control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <Input {...field} id={name} className={className} aria-invalid={fieldState.invalid} />
+          <Input {...field} id={name} className={className} inputMode={inputMode} aria-invalid={fieldState.invalid} />
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}
@@ -132,7 +134,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
   )
 
   const select = (
-    name: 'gender' | 'status' | 'intakeYear' | 'intakeTerm' | 'level' | 'jurusanId' | 'cohortId' | 'supervisorId',
+    name: 'gender' | 'status' | 'intakeYear' | 'level' | 'jurusanId' | 'cohortId' | 'supervisorId',
     label: string,
     options: { value: string; label: string }[],
     onChange?: () => void,
@@ -231,6 +233,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
               <FieldLegend>Identitas</FieldLegend>
               <FieldGroup>
                 {text('nim', 'NIM', 'font-mono')}
+                {text('nik', 'NIK', 'font-mono', 'numeric')}
                 {text('name', 'Nama lengkap')}
                 {select('gender', 'Gender', [
                   { value: 'l', label: GENDER_LABELS.l },
@@ -245,10 +248,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
                 {select('status', 'Status pendidikan', STUDENT_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
                 <div className="grid grid-cols-2 gap-4">
                   {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
-                  {select('intakeTerm', 'Gelombang', [
-                    { value: 'ganjil', label: TERM_KIND_LABELS.ganjil },
-                    { value: 'genap', label: TERM_KIND_LABELS.genap },
-                  ])}
+                  {text('angkatan', 'Angkatan', undefined, 'numeric')}
                 </div>
                 {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan')}
                 <div className="grid grid-cols-2 gap-4">
@@ -308,6 +308,7 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
       title: 'Identitas',
       rows: [
         { label: 'NIM', value: <span className="font-mono">{s.nim}</span> },
+        { label: 'NIK', value: s.nik ? <span className="font-mono">{s.nik}</span> : <Empty /> },
         { label: 'Nama lengkap', value: s.name },
         { label: 'Gender', value: GENDER_LABELS[s.gender] },
       ],
@@ -316,7 +317,8 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
       title: 'Akademik',
       rows: [
         { label: 'Status pendidikan', value: <span className={badge}>{STUDENT_STATUS_LABELS[s.status]}</span> },
-        { label: 'Angkatan', value: formatAngkatan(s.intakeYear, s.intakeTerm) },
+        { label: 'Tahun masuk', value: s.intakeYear },
+        { label: 'Angkatan', value: s.angkatan ?? <Empty /> },
         { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },
         { label: 'Program', value: LEVEL_LABELS[s.level] },
         { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },

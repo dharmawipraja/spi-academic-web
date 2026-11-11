@@ -7,12 +7,11 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { formatAngkatan } from '@/lib/format'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 type Student = components['schemas']['StudentSummary']
 
-/** "+ Unggah laporan": pick the student (jurusan, program and angkatan tell namesakes apart), then the approved PDF */
+/** "+ Unggah laporan": pick the student (jurusan, program and tahun masuk tell namesakes apart), then the approved PDF */
 export function UploadLaporanDialog({ openRoundName, onClose, onUploaded }: { openRoundName: string | null; onClose: () => void; onUploaded: () => void }) {
   const [text, setText] = useState('')
   const [student, setStudent] = useState<Student | null>(null)
@@ -82,7 +81,7 @@ export function UploadLaporanDialog({ openRoundName, onClose, onUploaded }: { op
                       <button type="button" className="w-full px-3 py-2 text-left hover:bg-muted" onClick={() => setStudent(s)}>
                         <span className="font-mono">{s.nim}</span> · {s.name}
                         <div className="text-xs text-muted-foreground">
-                          {s.jurusan.code} {LEVEL_LABELS[s.level]} · {formatAngkatan(s.intakeYear, s.intakeTerm)} · {STUDENT_STATUS_LABELS[s.status]}
+                          {s.jurusan.code} {LEVEL_LABELS[s.level]} · {s.intakeYear} · {STUDENT_STATUS_LABELS[s.status]}
                         </div>
                       </button>
                     </li>

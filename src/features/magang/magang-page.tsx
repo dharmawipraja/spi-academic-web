@@ -17,7 +17,7 @@ import { type Current, PlacementDialog } from './placement-dialog'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/magang')
-const SHOWN: readonly string[] = ['nim', 'name', 'jurusan', 'level', 'angkatan', 'ojtPlace', 'supervisor']
+const SHOWN: readonly string[] = ['nim', 'name', 'jurusan', 'level', 'intakeYear', 'ojtPlace', 'supervisor']
 const COLUMNS = STUDENT_COLUMNS.filter((c) => c.key && SHOWN.includes(c.key))
 
 const TABS = [

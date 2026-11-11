@@ -4,13 +4,13 @@ import { GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LAB
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
-export const STUDENT_SORTS = ['nim', 'name', 'gender', 'angkatan', 'level', 'jurusan', 'status', 'ojtPlace', 'supervisor', 'balance', 'balanceUpdatedAt'] as const satisfies readonly SortKey[]
+export const STUDENT_SORTS = ['nim', 'name', 'gender', 'intakeYear', 'angkatan', 'level', 'jurusan', 'status', 'ojtPlace', 'supervisor', 'balance', 'balanceUpdatedAt'] as const satisfies readonly SortKey[]
 
 // The Database Mahasiswa URL: ?q=ayu&status=["training"]&sort=name&page=2. Filter keys match the API's.
 export const studentSearch = z.object({
   ...listSearchShape,
   sort: sortParam(STUDENT_SORTS),
-  angkatan: facetParam(z.string().regex(/^\d{4}-(ganjil|genap)$/)),
+  intakeYear: facetParam(z.string().regex(/^\d{4}$/)),
   level: facetParam(z.enum(LEVELS)),
   jurusan: facetParam(z.string().max(20)),
   status: facetParam(z.enum(STUDENT_STATUSES)),
@@ -26,14 +26,7 @@ const lookup = (map: Record<string, string>) => (v: string) => map[v] ?? v
 
 // Facet order is the order of the filter buttons and chips.
 export const FACETS: Facet<StudentFacetKey>[] = [
-  {
-    key: 'angkatan',
-    label: 'Angkatan',
-    name: (v) => {
-      const [year, term] = v.split('-')
-      return `${year} ${term === 'ganjil' ? 'Ganjil' : 'Genap'}`
-    },
-  },
+  { key: 'intakeYear', label: 'Tahun masuk', name: (v) => v },
   { key: 'level', label: 'Program', name: lookup(LEVEL_LABELS) },
   { key: 'jurusan', label: 'Jurusan', name: (v) => v },
   { key: 'status', label: 'Status pendidikan', name: lookup(STUDENT_STATUS_LABELS) },
@@ -45,9 +38,9 @@ export const FACETS: Facet<StudentFacetKey>[] = [
 
 // The Magang page lists Training students, or In house ones (?view=in_house) to start their magang, so it has no status, payment or gender filter
 export const magangSearch = studentSearch
-  .pick({ q: true, page: true, dir: true, sort: true, angkatan: true, level: true, jurusan: true, supervisor: true })
+  .pick({ q: true, page: true, dir: true, sort: true, intakeYear: true, level: true, jurusan: true, supervisor: true })
   .extend({ view: z.literal('in_house').optional().catch(undefined) })
 export type MagangSearch = z.infer<typeof magangSearch>
 type MagangFacetKey = FacetKeys<MagangSearch>
-const MAGANG_KEYS: readonly string[] = ['angkatan', 'level', 'jurusan', 'supervisor'] satisfies MagangFacetKey[]
+const MAGANG_KEYS: readonly string[] = ['intakeYear', 'level', 'jurusan', 'supervisor'] satisfies MagangFacetKey[]
 export const MAGANG_FACETS = FACETS.filter((f): f is Facet<MagangFacetKey> => MAGANG_KEYS.includes(f.key))

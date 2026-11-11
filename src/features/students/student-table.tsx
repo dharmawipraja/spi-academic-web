@@ -1,7 +1,7 @@
 import { type Column, OpenButton } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
-import { formatAngkatan, formatTanggalWita } from '@/lib/format'
+import { formatTanggalWita } from '@/lib/format'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
 import { SisaBayar } from './sisa-bayar'
@@ -28,10 +28,12 @@ export const STUDENT_COLUMNS: Column<Student, SortKey>[] = [
     label: 'Nama',
     cell: (s, open) => <OpenButton onOpen={() => open(s)}>{s.name}</OpenButton>,
   },
+  { label: 'NIK', cell: (s) => (s.nik ? <span className="font-mono">{s.nik}</span> : <Empty />) },
   { key: 'gender', label: 'L/P', title: 'Gender', cell: (s) => (s.gender === 'l' ? 'L' : 'P') },
   { key: 'jurusan', label: 'Jurusan', cell: (s) => <span title={s.jurusan.name}>{s.jurusan.code}</span> },
   { key: 'level', label: 'Program', cell: (s) => LEVEL_LABELS[s.level] },
-  { key: 'angkatan', label: 'Angkatan', cell: (s) => formatAngkatan(s.intakeYear, s.intakeTerm) },
+  { key: 'intakeYear', label: 'Tahun masuk', cell: (s) => s.intakeYear },
+  { key: 'angkatan', label: 'Angkatan', cell: (s) => s.angkatan ?? <Empty /> },
   {
     key: 'status',
     label: 'Status',

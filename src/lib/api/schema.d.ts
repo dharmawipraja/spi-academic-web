@@ -4086,14 +4086,14 @@ export interface paths {
             parameters: {
                 query?: {
                     search?: string;
-                    angkatan?: string[];
+                    intakeYear?: string[];
                     level?: ("d1" | "d2" | "d3")[];
                     jurusan?: string[];
                     status?: ("in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar")[];
                     payment?: ("lunas" | "belum" | "belum_diisi")[];
                     gender?: ("l" | "p")[];
                     supervisor?: (string | "none")[];
-                    sort?: "nim" | "name" | "gender" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
+                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                     page?: number;
                     pageSize?: number;
@@ -4154,12 +4154,12 @@ export interface paths {
                 content: {
                     "application/json": {
                         nim: string;
+                        nik?: string | null;
                         name: string;
                         /** @enum {string} */
                         gender: "l" | "p";
                         intakeYear: number;
-                        /** @enum {string} */
-                        intakeTerm: "ganjil" | "genap";
+                        angkatan?: number | null;
                         /** @enum {string} */
                         level: "d1" | "d2" | "d3";
                         /** Format: uuid */
@@ -4261,14 +4261,14 @@ export interface paths {
             parameters: {
                 query?: {
                     search?: string;
-                    angkatan?: string[];
+                    intakeYear?: string[];
                     level?: ("d1" | "d2" | "d3")[];
                     jurusan?: string[];
                     status?: ("in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar")[];
                     payment?: ("lunas" | "belum" | "belum_diisi")[];
                     gender?: ("l" | "p")[];
                     supervisor?: (string | "none")[];
-                    sort?: "nim" | "name" | "gender" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
+                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPlace" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                 };
                 header?: never;
@@ -4565,12 +4565,12 @@ export interface paths {
                 content: {
                     "application/json": {
                         nim?: string;
+                        nik?: string | null;
                         name?: string;
                         /** @enum {string} */
                         gender?: "l" | "p";
                         intakeYear?: number;
-                        /** @enum {string} */
-                        intakeTerm?: "ganjil" | "genap";
+                        angkatan?: number | null;
                         /** @enum {string} */
                         level?: "d1" | "d2" | "d3";
                         /** Format: uuid */
@@ -5982,7 +5982,7 @@ export interface components {
                 outstanding: number;
             };
             facets: {
-                angkatan: components["schemas"]["FacetCount"][];
+                intakeYear: components["schemas"]["FacetCount"][];
                 level: components["schemas"]["FacetCount"][];
                 jurusan: components["schemas"]["FacetCount"][];
                 status: components["schemas"]["FacetCount"][];
@@ -5995,12 +5995,12 @@ export interface components {
             id: string;
             userId: string;
             nim: string;
+            nik: string | null;
             name: string;
             /** @enum {string} */
             gender: "l" | "p";
             intakeYear: number;
-            /** @enum {string} */
-            intakeTerm: "ganjil" | "genap";
+            angkatan: number | null;
             /** @enum {string} */
             level: "d1" | "d2" | "d3";
             jurusan: {
@@ -6061,7 +6061,7 @@ export interface components {
         };
         StudentFilter: {
             search?: string;
-            angkatan?: string[];
+            intakeYear?: string[];
             level?: ("d1" | "d2" | "d3")[];
             jurusan?: string[];
             status?: ("in_house" | "training" | "on_board" | "landbase" | "alumni" | "cuti" | "keluar")[];

@@ -38,11 +38,13 @@ export const toPayment = (totalFee: string, paidAmount: string): { totalFee: num
 export const studentFormSchema = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
   nim: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
+  // Both may stay blank: Staf Akademik fills them in when the data is at hand
+  nik: z.string().trim().regex(/^(\d{16})?$/, 'NIK harus 16 angka'),
+  angkatan: z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25'),
   name: z.string().trim().min(1, 'Nama lengkap wajib diisi'),
   gender: required.pipe(z.enum(['l', 'p'])),
   status: z.enum(STUDENT_STATUSES),
   intakeYear: z.string().min(1, 'Wajib dipilih'),
-  intakeTerm: required.pipe(z.enum(['ganjil', 'genap'])),
   level: required.pipe(z.enum(LEVELS)),
   jurusanId: z.string().min(1, 'Wajib dipilih'),
   ...payment,
