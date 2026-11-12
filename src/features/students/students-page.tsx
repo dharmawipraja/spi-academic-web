@@ -15,7 +15,7 @@ import { downloadBlob } from '@/lib/download'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { FACETS } from '@/lib/student-filter'
 import { BulkStatusDialog } from './bulk-status-dialog'
-import { STUDENT_COLUMNS, type Student } from './student-table'
+import { NARROW_COLUMNS, type Student } from './student-table'
 import { StudentFormDialog } from './student-form-dialog'
 import { TotalsBar } from './totals-bar'
 
@@ -94,7 +94,7 @@ export function StudentsPage() {
           <DataTable
             rows={items}
             rowKey={(s) => s.id}
-            columns={STUDENT_COLUMNS}
+            columns={NARROW_COLUMNS}
             sort={list.sort}
             dir={list.dir}
             onSort={list.sortBy}

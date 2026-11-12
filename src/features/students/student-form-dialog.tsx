@@ -15,7 +15,7 @@ import { useCohorts, useJurusan, useLecturers, usePartnerOptions } from '@/featu
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatRupiah, formatTanggalWita, formatWita } from '@/lib/format'
-import { GENDER_LABELS, LEVELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { GENDER_LABELS, LEVELS, LEVEL_LABELS, MANUAL_STATUSES, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { GRADUATION_STATUS_LABELS } from '@/lib/graduation'
 import { SisaBayar } from './sisa-bayar'
 import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
@@ -33,7 +33,8 @@ const valuesOf = (student?: Student): StudentFormInput => ({
   nik: student?.nik ?? '',
   name: student?.name ?? '',
   gender: student?.gender ?? '',
-  status: student?.status ?? 'in_house',
+  // A Lulus student has no select; in_house is only a placeholder and never sent
+  status: student && student.status !== 'lulus' ? student.status : 'in_house',
   intakeYear: String(student?.intakeYear ?? currentYearWita()),
   angkatan: student?.angkatan == null ? '' : String(student.angkatan),
   level: student?.level ?? '',
@@ -102,7 +103,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' ? 'in_house' : c.status, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: changedFields(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -250,7 +251,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
             <FieldSet>
               <FieldLegend>Akademik</FieldLegend>
               <FieldGroup>
-                {select('status', 'Status pendidikan', STUDENT_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
+                {current?.status !== 'lulus' && select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
                 <div className="grid grid-cols-2 gap-4">
                   {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
                   {text('angkatan', 'Angkatan', undefined, 'numeric')}
@@ -321,7 +322,7 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
     {
       title: 'Akademik',
       rows: [
-        { label: 'Status pendidikan', value: <span className={badge}>{STUDENT_STATUS_LABELS[s.status]}</span> },
+        { label: 'Status perkuliahan', value: <span className={badge}>{STUDENT_STATUS_LABELS[s.status]}</span> },
         { label: 'Tahun masuk', value: s.intakeYear },
         { label: 'Angkatan', value: s.angkatan ?? <Empty /> },
         { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },

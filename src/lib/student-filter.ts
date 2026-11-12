@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { paths } from '@/lib/api/schema'
-import { GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES } from '@/lib/labels'
+import { ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_STATUS_LABELS, WISUDA_STATUSES } from '@/lib/labels'
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
@@ -14,6 +14,8 @@ export const studentSearch = z.object({
   level: facetParam(z.enum(LEVELS)),
   jurusan: facetParam(z.string().max(20)),
   status: facetParam(z.enum(STUDENT_STATUSES)),
+  wisuda: facetParam(z.enum(WISUDA_STATUSES)),
+  alumni: facetParam(z.enum(ALUMNI_STATUSES)),
   payment: facetParam(z.enum(['lunas', 'belum', 'belum_diisi'])),
   gender: facetParam(z.enum(['l', 'p'])),
   // A dosen id, or 'none' for students without a pembimbing
@@ -29,7 +31,9 @@ export const FACETS: Facet<StudentFacetKey>[] = [
   { key: 'intakeYear', label: 'Tahun masuk', name: (v) => v },
   { key: 'level', label: 'Program', name: lookup(LEVEL_LABELS) },
   { key: 'jurusan', label: 'Jurusan', name: (v) => v },
-  { key: 'status', label: 'Status pendidikan', name: lookup(STUDENT_STATUS_LABELS) },
+  { key: 'status', label: 'Status perkuliahan', name: lookup(STUDENT_STATUS_LABELS) },
+  { key: 'wisuda', label: 'Status wisuda', name: lookup(WISUDA_STATUS_LABELS) },
+  { key: 'alumni', label: 'Status alumni', name: lookup(ALUMNI_STATUS_LABELS) },
   { key: 'payment', label: 'Pembayaran', name: lookup(PAYMENT_LABELS) },
   { key: 'gender', label: 'Gender', name: lookup(GENDER_LABELS) },
   // Values are dosen ids; the API sends each one's name as the facet label, this is only the fallback.

@@ -6,13 +6,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { STATUS_TONES, STUDENT_STATUS_LABELS, STUDENT_STATUSES, type StudentStatus } from '@/lib/labels'
+import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 type Body = components['schemas']['BulkStatusBody']
 
 export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
-  const [status, setStatus] = useState<StudentStatus>('in_house')
+  const [status, setStatus] = useState<(typeof MANUAL_STATUSES)[number]>('in_house')
   const body: Body = { target, status }
 
   const preview = useQuery({
@@ -22,8 +22,9 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   })
   const apply = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),
-    onSuccess: ({ changed }) => {
-      toast.success(`${changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}`)
+    onSuccess: ({ changed, skipped }) => {
+      const lewati = skipped.length > 0 ? ` · ${skipped.length} Lulus dilewati: ${skipped.map((k) => k.name).join(', ')}` : ''
+      toast.success(`${changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}${lewati}`)
       qc.invalidateQueries({ queryKey: ['students'] })
       onDone()
     },
@@ -48,7 +49,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
           <Select
             value={status}
             onValueChange={(v) => {
-              setStatus(v as StudentStatus)
+              setStatus(v as typeof status)
               apply.reset()
             }}
           >
@@ -56,7 +57,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {STUDENT_STATUSES.map((s) => (
+              {MANUAL_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
                   {STUDENT_STATUS_LABELS[s]}
                 </SelectItem>

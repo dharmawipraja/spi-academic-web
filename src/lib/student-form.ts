@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LEVELS, STUDENT_STATUSES } from './labels'
+import { LEVELS, MANUAL_STATUSES } from './labels'
 
 // Digits only, dots allowed as thousands separators; blank means 0. NaN when invalid.
 export const parseAmount = (s: string): number => {
@@ -43,7 +43,7 @@ export const studentFormSchema = z.object({
   angkatan: z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25'),
   name: z.string().trim().min(1, 'Nama lengkap wajib diisi'),
   gender: required.pipe(z.enum(['l', 'p'])),
-  status: z.enum(STUDENT_STATUSES),
+  status: z.enum(MANUAL_STATUSES),
   intakeYear: z.string().min(1, 'Wajib dipilih'),
   level: required.pipe(z.enum(LEVELS)),
   jurusanId: z.string().min(1, 'Wajib dipilih'),

@@ -18,3 +18,11 @@ test('a Database Mahasiswa or Pegawai link keeps what it can read and drops the 
   expect(employeeSearch.parse({ role: ['dosen'], status: ['aktif'], sort: 'status' })).toEqual({ role: ['dosen'], status: ['aktif'], sort: 'status' })
   expect(employeeSearch.parse({ role: ['mahasiswa'] })).toEqual({})
 })
+
+test('the three statuses are three filters', () => {
+  const facet = (k: string) => FACETS.find((x) => x.key === k)!
+  expect(['status', 'wisuda', 'alumni'].map((k) => facet(k).label)).toEqual(['Status perkuliahan', 'Status wisuda', 'Status alumni'])
+  expect([facet('status').name('lulus'), facet('wisuda').name('bisa_wisuda'), facet('wisuda').name('keluar_wisuda'), facet('alumni').name('on_board')]).toEqual(['Lulus', 'Bisa wisuda', 'Keluar wisuda', 'Onboard'])
+  expect(studentSearch.parse({ status: ['lulus'], wisuda: ['tidak_ikut'], alumni: ['on_board'] })).toEqual({ status: ['lulus'], wisuda: ['tidak_ikut'], alumni: ['on_board'] })
+  expect(studentSearch.parse({ status: ['alumni'], wisuda: ['sudah_bayar'], alumni: ['pensiun'] })).toEqual({})
+})
