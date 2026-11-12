@@ -7,13 +7,22 @@ export type Round = components['schemas']['RoundSummary']
 export type MyGraduation = NonNullable<components['schemas']['MyGraduation']>
 
 export const GRADUATION_STATUS_LABELS: Record<GraduationStatus, string> = {
+  belum_bayar: 'Bisa wisuda',
+  sudah_bayar: 'Bisa wisuda',
+  wisuda: 'Wisuda',
+  tidak_ikut: 'Tidak ikut',
+  sudah_diwisuda: 'Wisuda',
+  menunggu: 'Bisa wisuda',
+  dikeluarkan: 'Keluar wisuda',
+}
+
+/** The Wisuda page's filter chips: they tell paid from unpaid, which the four-word status doesn't */
+export const STAGE_CHIP_LABELS: Record<'belum_bayar' | 'sudah_bayar' | 'wisuda' | 'tidak_ikut' | 'sudah_diwisuda', string> = {
   belum_bayar: 'Belum bayar',
   sudah_bayar: 'Sudah bayar',
   wisuda: 'Wisuda',
   tidak_ikut: 'Tidak ikut',
-  sudah_diwisuda: 'Sudah diwisuda',
-  menunggu: 'Menunggu gelombang berikutnya',
-  dikeluarkan: 'Dikeluarkan',
+  sudah_diwisuda: 'Wisuda',
 }
 
 export const ROUND_PHASE_LABELS: Record<Round['phase'], string> = { pendaftaran: 'Pendaftaran', menunggu_wisuda: 'Menunggu wisuda', selesai: 'Selesai' }

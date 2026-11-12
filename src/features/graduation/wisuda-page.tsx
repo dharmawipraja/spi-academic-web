@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
 import { formatWita } from '@/lib/format'
-import { type BulkAction, type Candidate, GRADUATION_STATUS_LABELS, type GraduationStatus, ROUND_PHASE_LABELS, type Round, actionTargets, deadlineText, isPastDeadline } from '@/lib/graduation'
+import { type BulkAction, type Candidate, GRADUATION_STATUS_LABELS, type GraduationStatus, ROUND_PHASE_LABELS, type Round, STAGE_CHIP_LABELS, actionTargets, deadlineText, isPastDeadline } from '@/lib/graduation'
 import type { Dir } from '@/lib/list-search'
 import { type CandidateSort, type RowMenu, candidateColumns } from './candidate-columns'
 import { CandidatePanel } from './candidate-panel'
@@ -31,8 +31,8 @@ const SKIP_TEXT: Record<Skip, string> = {
 const WAITING = 'menunggu'
 const route = getRouteApi('/_auth/manajemen/wisuda')
 // The counted chips that filter an open or a closed round
-const OPEN_CHIPS: GraduationStatus[] = ['belum_bayar', 'sudah_bayar', 'wisuda', 'tidak_ikut']
-const CLOSED_CHIPS: GraduationStatus[] = ['sudah_diwisuda', 'tidak_ikut']
+const OPEN_CHIPS: (keyof typeof STAGE_CHIP_LABELS)[] = ['belum_bayar', 'sudah_bayar', 'wisuda', 'tidak_ikut']
+const CLOSED_CHIPS: (keyof typeof STAGE_CHIP_LABELS)[] = ['sudah_diwisuda', 'tidak_ikut']
 const STATUS_ORDER = Object.keys(GRADUATION_STATUS_LABELS)
 // The bulk bar's undo actions, kept in its ⋯ menu: they only fix mistakes
 const UNDO: { action: 'batalkan_wisuda' | 'batalkan_tidak_ikut'; label: string }[] = [
@@ -151,7 +151,7 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
   const closeRound = useMutation({
     mutationFn: async (id: string) => unwrap(await api.POST('/api/graduation-rounds/{id}/close', { params: { path: { id } } })),
     onSuccess: (r) => {
-      toast.success(`Gelombang ditutup: ${r.graduated} Sudah diwisuda, ${r.carried} menunggu gelombang berikutnya`)
+      toast.success(`Gelombang ditutup: ${r.graduated} Wisuda, ${r.carried} masuk gelombang berikutnya, ${r.alumni} menjadi Alumni`)
       setDialog(null)
       onChanged()
     },
@@ -248,7 +248,7 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
             </Button>
             {(closed ? CLOSED_CHIPS : OPEN_CHIPS).map((s) => (
               <Button key={s} size="sm" variant={chip === s ? 'default' : 'outline'} onClick={() => setChip(s)}>
-                {GRADUATION_STATUS_LABELS[s]} {count(s)}
+                {STAGE_CHIP_LABELS[s]} {count(s)}
               </Button>
             ))}
           </>

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { actionFits, actionTargets, fromWitaInput, isPastDeadline, toWitaInput, wisudaPreview, wisudaSteps } from './graduation'
+import { GRADUATION_STATUS_LABELS, STAGE_CHIP_LABELS, actionFits, actionTargets, fromWitaInput, isPastDeadline, toWitaInput, wisudaPreview, wisudaSteps } from './graduation'
 import type { Candidate, MyGraduation } from './graduation'
 
 const candidate = (over: Partial<Candidate> & { name: string }): Candidate => ({
@@ -88,4 +88,9 @@ test('a bulk action only reaches the ticked rows on screen that it fits', () => 
 test('Tidak ikut is offered for one student only where it fits', () => {
   const statuses = ['belum_bayar', 'sudah_bayar', 'wisuda', 'tidak_ikut', 'menunggu', 'sudah_diwisuda'] as const
   expect(statuses.filter((status) => actionFits('tidak_ikut', candidate({ name: status, status })))).toEqual(['belum_bayar', 'sudah_bayar', 'wisuda'])
+})
+
+test('status wisuda reads in four words; the chips still tell paid from unpaid', () => {
+  expect(Object.values(GRADUATION_STATUS_LABELS)).toEqual(['Bisa wisuda', 'Bisa wisuda', 'Wisuda', 'Tidak ikut', 'Wisuda', 'Bisa wisuda', 'Keluar wisuda'])
+  expect([STAGE_CHIP_LABELS.belum_bayar, STAGE_CHIP_LABELS.sudah_bayar]).toEqual(['Belum bayar', 'Sudah bayar'])
 })

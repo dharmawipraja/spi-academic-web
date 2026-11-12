@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { api, unwrap } from '@/lib/api/client'
 import type { Candidate, Round } from '@/lib/graduation'
 
 /**
@@ -18,9 +20,13 @@ export function CloseRoundDialog({ round, rows, blocked, pending, onConfirm, onC
   const label = (c: Candidate) => `${c.name} (${c.nim})`
   const left = blocked?.pending ?? rows.filter((c) => c.status === 'belum_bayar' || c.status === 'sudah_bayar').map(label)
   const unpaid = blocked?.unpaidTuition ?? rows.filter((c) => c.status === 'wisuda' && !c.tuition.lunas).map(label)
-  const graduates = rows.filter((c) => c.status === 'wisuda').length
-  const carried = rows.filter((c) => c.status === 'tidak_ikut').length
   const ready = !left.length && !unpaid.length
+  const preview = useQuery({
+    queryKey: ['graduation', 'close-preview', round.id],
+    queryFn: async () => unwrap(await api.GET('/api/graduation-rounds/{id}/close-preview', { params: { path: { id: round.id } } })),
+    enabled: ready,
+  })
+  const p = preview.data
   const names = (list: string[]) => <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-5">{list.map((n, i) => <li key={`${n}-${i}`}>{n}</li>)}</ul>
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -28,11 +34,19 @@ export function CloseRoundDialog({ round, rows, blocked, pending, onConfirm, onC
         <DialogHeader>
           <DialogTitle>Tutup {round.name}?</DialogTitle>
           <DialogDescription>
-            {ready
-              ? `${graduates} mahasiswa menjadi Sudah diwisuda. ${carried} yang Tidak ikut menunggu gelombang berikutnya, pembayarannya tetap berlaku.`
-              : 'Gelombang belum bisa ditutup.'}
+            {ready ? 'Ini yang terjadi saat gelombang ditutup.' : 'Gelombang belum bisa ditutup.'}
           </DialogDescription>
         </DialogHeader>
+        {ready && preview.isLoading && <p className="text-sm text-muted-foreground">Memuat ringkasan…</p>}
+        {ready && preview.isError && <p className="text-sm text-destructive">{preview.error.message}</p>}
+        {ready && p && (
+          <ul className="space-y-2 text-sm">
+            <li><span className="font-medium">Wisuda {p.wisuda}</span> — Tercatat Wisuda di {round.name}.</li>
+            <li><span className="font-medium">Tidak ikut {p.tidakIkut}</span> — Masuk gelombang berikutnya sebagai Bisa wisuda. Biaya wisuda yang sudah dibayar tetap berlaku.</li>
+            <li><span className="font-medium">Keluar wisuda {p.keluarWisuda}</span> — Tidak masuk gelombang mana pun lagi.</li>
+            <li><span className="font-medium">Status alumni</span> — {p.becomeAlumni} menjadi Alumni. {p.keepAlumni} sudah punya status alumni, tidak berubah.</li>
+          </ul>
+        )}
         {!ready && (
           <div className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
             {left.length > 0 && (
@@ -53,7 +67,7 @@ export function CloseRoundDialog({ round, rows, blocked, pending, onConfirm, onC
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="button" disabled={!ready || pending} onClick={onConfirm}>
+          <Button type="button" disabled={!ready || !p || pending} onClick={onConfirm}>
             Tutup gelombang
           </Button>
         </DialogFooter>
