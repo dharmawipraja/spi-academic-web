@@ -259,6 +259,8 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
       <div className="relative">
         {list.isLoading ? (
           <p className="text-sm text-muted-foreground">Memuat...</p>
+        ) : list.isError ? (
+          <p className="text-sm text-destructive">Gagal memuat mahasiswa.</p>
         ) : rows.length === 0 ? (
           <p className="rounded-md border py-10 text-center text-sm text-muted-foreground">{all.length ? 'Tidak ada mahasiswa yang cocok' : 'Belum ada mahasiswa di sini'}</p>
         ) : (

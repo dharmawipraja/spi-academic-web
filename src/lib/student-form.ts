@@ -20,6 +20,14 @@ export function changedFields<T extends Record<string, unknown>>(original: T, ne
   return out
 }
 
+// What a student save sends: only what changed. A status change always carries its Sejak and its alasan, even when they
+// equal the old ones: the API reads a missing Sejak as "today" and a missing alasan as "none given".
+export function studentPatch<T extends { status: unknown; statusSince?: unknown; statusReason?: unknown }>(original: T, next: T): Partial<T> {
+  const out = changedFields(original, next)
+  if ('status' in out) Object.assign(out, { statusSince: next.statusSince, statusReason: next.statusReason })
+  return out
+}
+
 const required = z.string().min(1, 'Wajib dipilih')
 const amount = z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka saja, titik boleh dipakai sebagai pemisah ribuan')
 const payment = { totalFee: amount, paidAmount: amount }

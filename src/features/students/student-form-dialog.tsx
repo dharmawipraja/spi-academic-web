@@ -22,9 +22,16 @@ import { ContinueProgramDialog } from './continue-program-dialog'
 import { SelectField } from './select-field'
 import { StudentRecord, type StudentRecordActions } from './student-record'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
-import { INTAKE_YEARS as YEARS, NO_COHORT, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
+import { INTAKE_YEARS as YEARS, NO_COHORT, type StudentFormInput, type StudentFormValues, parseAmount, remaining, studentFormSchema, studentPatch, toPayment } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
+
+// The form field a 422 from the API names, when it is one of ours
+const FIELDS = ['nim', 'nik', 'name', 'angkatan', 'email', 'phone', 'statusReason', 'statusSince'] as const
+const serverField = (details: unknown): (typeof FIELDS)[number] | undefined => {
+  const path = Array.isArray(details) ? (details[0] as { path?: unknown[] } | undefined)?.path?.[0] : undefined
+  return FIELDS.find((f) => f === path)
+}
 
 const NO_SUPERVISOR = 'none'
 const NO_PARTNER = 'none'
@@ -55,7 +62,8 @@ const valuesOf = (student?: Student): StudentFormInput => ({
 
 // Without `student` it opens as the Tambah form. With one, it shows the record read-only first and Ubah turns
 // the same panel into the form. A side panel keeps the list in view beside it.
-export function StudentFormDialog({ student, onClose }: { student?: Student; onClose: () => void }) {
+// onSaved: the record changed, so it may no longer match the list's filter; the page drops its ticked rows
+export function StudentFormDialog({ student, onSaved, onClose }: { student?: Student; onSaved?: () => void; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
   const lecturers = useLecturers()
@@ -73,6 +81,8 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
     if (editing && current) form.setFocus('nim')
   }, [editing, current, form])
   const [level, jurusanId, year, total, paid, status] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount', 'status'])
+  // What a graduate finished is locked; the next program is a new row, made with Lanjut program
+  const graduated = current?.status === 'lulus'
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
   // A new status begins today; picking the old one again puts its day back
@@ -114,10 +124,11 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
       const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
-      return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: changedFields(original, body) }))
+      return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: studentPatch(original, body) }))
     },
     onSuccess: (saved, v) => {
       qc.invalidateQueries({ queryKey: ['students'] })
+      onSaved?.()
       if (!current) {
         toast.success(`${v.name} ditambahkan`)
         onClose()
@@ -129,8 +140,10 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
       setEditing(false)
     },
     onError: (e) => {
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: 'status', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: 'status', PROGRAM_LOCKED: 'level', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message })
+      // A rule only the API knows (a No HP it won't take, say): show it under the field it names
+      else if (e instanceof ApiError && e.code === 'VALIDATION_ERROR' && serverField(e.details)) form.setError(serverField(e.details)!, { message: 'Isian ini tidak valid' })
       else toast.error(e.message)
     },
   })
@@ -163,6 +176,7 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
   const reload = async () => {
     setAction(null)
     qc.invalidateQueries({ queryKey: ['students'] })
+    onSaved?.()
     if (!current) return
     try {
       const fresh = unwrap(await api.GET('/api/students/{id}', { params: { path: { id: current.id } } }))
@@ -193,14 +207,17 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
   }
 
   return (
-    // Non-modal: no blurring backdrop, so the list stays readable and another row can be clicked straight away.
-    <Sheet open modal={false} onOpenChange={(open) => !open && onClose()}>
+    // Reading a record is non-modal: no backdrop, so the list stays readable and another row can be clicked straight away.
+    // While the form is open it is modal, so a stray click on the list, the search box or a toast can't throw the typing away.
+    <Sheet open modal={editing} onOpenChange={(open) => !open && onClose()}>
       {/* A new student has no description line; the explicit undefined tells Radix that's intended. */}
       <SheetContent
         className="gap-0 sm:max-w-md"
         {...(current ? {} : { 'aria-describedby': undefined })}
         // The action dialogs open over the non-modal panel; without this, their focus and clicks would close it
-        onInteractOutside={(e) => action && e.preventDefault()}
+        onInteractOutside={(e) => (action || editing) && e.preventDefault()}
+        // Only Batal, Simpan or the ✕ leave a form being filled in
+        onEscapeKeyDown={(e) => editing && e.preventDefault()}
         // A record opens with focus on the panel itself; only Tambah starts in the first field.
         onOpenAutoFocus={(e) => {
           if (!student) return
@@ -261,11 +278,12 @@ export function StudentFormDialog({ student, onClose }: { student?: Student; onC
                   {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
                   {text('angkatan', 'Angkatan', undefined, 'numeric')}
                 </div>
-                {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan')}
+                {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan', graduated)}
                 <div className="grid grid-cols-2 gap-4">
-                  {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort)}
+                  {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort, undefined, graduated)}
                   {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
                 </div>
+                {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
               </FieldGroup>
             </FieldSet>
             <FieldSeparator />

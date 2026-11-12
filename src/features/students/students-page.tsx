@@ -109,7 +109,7 @@ export function StudentsPage() {
         </SelectionBar>
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
-      {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} onSaved={selection.clear} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'import' && (
         <ImportDialog
           title="Impor Excel"

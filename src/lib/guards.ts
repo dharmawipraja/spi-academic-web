@@ -9,7 +9,9 @@ export function safeRedirect(value: unknown): string | null {
 const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[]
 const inPath = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`)
 
-export function resolveAccess(me: Me | null, pathname: string): { redirect: string } | null {
+export function resolveAccess(me: Me | null, path: string): { redirect: string } | null {
+  // The router matches /Manajemen/Mahasiswa like /manajemen/mahasiswa, so the guard must too
+  const pathname = path.toLowerCase()
   if (!me) return pathname === '/login' ? null : { redirect: `/login?redirect=${encodeURIComponent(pathname)}` }
   if (me.mustChangePassword) return pathname === '/ganti-password' ? null : { redirect: '/ganti-password' }
   const home = homePathForRoles(me.roles)

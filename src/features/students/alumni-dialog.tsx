@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -48,6 +50,9 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
       toast.error(!student && nims?.length ? `${e.message}: ${nims.join(', ')}` : e.message)
     },
   })
+  const [confirming, setConfirming] = useState(false)
+  // A graduate of a closed gelombang keeps the status: the API always refuses, so the button is not offered
+  const locked = !!student?.graduation && (student.graduation.status === 'sudah_diwisuda' || student.graduation.skipped.length > 0)
   const busy = save.isPending || clear.isPending
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -101,8 +106,8 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
           </FieldGroup>
         </form>
         <DialogFooter>
-          {(!student || student.alumni) && (
-            <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy} onClick={() => clear.mutate()}>
+          {(student ? student.alumni && !locked : true) && (
+            <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy} onClick={() => setConfirming(true)}>
               Hapus status alumni
             </Button>
           )}
@@ -114,6 +119,16 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
           </Button>
         </DialogFooter>
       </DialogContent>
+      {confirming && (
+        <ConfirmDialog
+          title="Hapus status alumni?"
+          description={`Status alumni, tempat kerja dan tanggalnya dihapus untuk ${student ? student.name : `${count ?? 0} mahasiswa yang dipilih`}. Mahasiswa yang gelombang wisudanya sudah ditutup tidak bisa dihapus.`}
+          confirmLabel="Hapus status alumni"
+          pending={clear.isPending}
+          onConfirm={() => clear.mutate(undefined, { onSettled: () => setConfirming(false) })}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </Dialog>
   )
 }

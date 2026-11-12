@@ -6,7 +6,7 @@ import { type Candidate, wisudaPreview } from '@/lib/graduation'
 export function SetWisudaDialog({ rows, pending, onConfirm, onClose }: { rows: Candidate[]; pending: boolean; onConfirm: () => void; onClose: () => void }) {
   const { ready, blocked } = wisudaPreview(rows)
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Tetapkan Wisuda untuk {rows.length} mahasiswa?</DialogTitle>
@@ -27,7 +27,7 @@ export function SetWisudaDialog({ rows, pending, onConfirm, onClose }: { rows: C
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
             Batal
           </Button>
           <Button type="button" disabled={!ready.length || pending} onClick={onConfirm}>

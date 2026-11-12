@@ -13,8 +13,8 @@ import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labe
 
 type Body = components['schemas']['BulkStatusBody']
 
-// Refusals that name the students in the way: a second current record, or Training without tempat OJT and pembimbing
-const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'PLACEMENT_REQUIRED')
+// Refusals that name the students in the way: a second current record, Training without tempat OJT and pembimbing, or a pembimbing who has left
+const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'PLACEMENT_REQUIRED' || e.code === 'NOT_A_LECTURER')
 
 export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()

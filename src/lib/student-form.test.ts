@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changedFields, continueFormSchema, parseAmount, remaining, studentFormSchema, toPayment } from './student-form'
+import { changedFields, continueFormSchema, parseAmount, remaining, studentFormSchema, studentPatch, toPayment } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits and dotted thousands', () => {
@@ -70,5 +70,26 @@ describe('continueFormSchema', () => {
     expect(continueFormSchema.safeParse(ok).success).toBe(true)
     expect(continueFormSchema.safeParse({ ...ok, level: '' }).error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['level', 'Wajib dipilih']])
     expect(continueFormSchema.safeParse({ ...ok, angkatan: '2027' }).success).toBe(false)
+  })
+})
+
+describe('studentPatch', () => {
+  const cuti = { name: 'Ayu', status: 'cuti', statusSince: '2026-10-01' as string | undefined, statusReason: 'Masalah biaya' as string | undefined }
+  it('sends only the name when only the name changed, also for an imported student with no Sejak', () => {
+    expect(studentPatch(cuti, { ...cuti, name: 'Ayu L' })).toEqual({ name: 'Ayu L' })
+    const imported = { ...cuti, status: 'in_house', statusSince: undefined, statusReason: undefined }
+    expect(studentPatch(imported, { ...imported, name: 'Ayu L' })).toEqual({ name: 'Ayu L' })
+  })
+  it('sends nothing when the status was changed and put back', () => {
+    expect(studentPatch(cuti, { ...cuti })).toEqual({})
+  })
+  it('a status change carries the Sejak typed, even the same day as before', () => {
+    expect(studentPatch(cuti, { ...cuti, status: 'keluar', statusReason: 'Pindah' })).toEqual({ status: 'keluar', statusSince: '2026-10-01', statusReason: 'Pindah' })
+  })
+  it('a status change carries the alasan, even the same words as before', () => {
+    expect(studentPatch(cuti, { ...cuti, status: 'keluar', statusSince: '2026-11-12' })).toEqual({ status: 'keluar', statusSince: '2026-11-12', statusReason: 'Masalah biaya' })
+  })
+  it('a correction of Sejak alone sends only Sejak', () => {
+    expect(studentPatch(cuti, { ...cuti, statusSince: '2026-09-15' })).toEqual({ statusSince: '2026-09-15' })
   })
 })

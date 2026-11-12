@@ -23,7 +23,8 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   // Warn before uploading: a laporan is replaced, or a graduate's can't be
   const graduated = student?.graduation?.status === 'sudah_diwisuda'
   // A first laporan makes the student Lulus, which takes a magang (Training) and biaya kuliah lunas
-  const first = !!student && !student.graduation
+  // (a graduate with no wisuda record, from old data, is past both)
+  const first = !!student && !student.graduation && student.status !== 'lulus'
   const notTraining = first && student.status !== 'training'
   const unpaid = first && !notTraining && !(student.totalFee !== null && student.outstandingBalance === 0)
   const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
@@ -53,7 +54,8 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
     onError: (e) => setError(e.message),
   })
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    // Closing would not stop an upload under way, and the student would still become Lulus
+    <Dialog open onOpenChange={(open) => !open && !upload.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Unggah laporan akhir</DialogTitle>
@@ -119,7 +121,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
           {error && <FieldDescription className="text-destructive">{error}</FieldDescription>}
         </Field>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={upload.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="button" disabled={!student || !file || graduated || notTraining || unpaid || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>

@@ -65,7 +65,7 @@ export function RoundFormDialog({ round, onClose, onSaved }: { round?: Round; on
     />
   )
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{round ? `Ubah ${round.name}` : 'Gelombang wisuda baru'}</DialogTitle>
@@ -90,7 +90,7 @@ export function RoundFormDialog({ round, onClose, onSaved }: { round?: Round; on
             {text('location', 'Lokasi', 'text', 'Boleh kosong dulu')}
           </FieldGroup>
           <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>

@@ -25,8 +25,8 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
   const cancellable = s.status === 'lulus' && g?.wisudaStatus === 'bisa_wisuda' && !g.feePaid && !s.alumni
   const buttons: Record<string, Btn[]> = {
     perkuliahan: [
-      // Every program has a magang, so only a Training student can be given the laporan
-      s.status === 'training' && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
+      // Every program has a magang, so only a Training student can be given the laporan; a graduate with no wisuda record (old data) gets theirs here too
+      (s.status === 'training' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
       s.status !== 'lulus' && { label: 'Ubah status', onClick: actions.onEdit },
       s.status === 'lulus' && { label: 'Lanjut program', onClick: actions.onContinue },
       cancellable && { label: 'Batalkan lulus', onClick: actions.onCancelLulus, destructive: true },

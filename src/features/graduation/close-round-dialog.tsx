@@ -29,7 +29,7 @@ export function CloseRoundDialog({ round, rows, blocked, pending, onConfirm, onC
   const p = preview.data
   const names = (list: string[]) => <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-5">{list.map((n, i) => <li key={`${n}-${i}`}>{n}</li>)}</ul>
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Tutup {round.name}?</DialogTitle>
@@ -64,7 +64,7 @@ export function CloseRoundDialog({ round, rows, blocked, pending, onConfirm, onC
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
             Batal
           </Button>
           <Button type="button" disabled={!ready || !p || pending} onClick={onConfirm}>

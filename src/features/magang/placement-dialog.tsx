@@ -111,7 +111,8 @@ export function PlacementDialog({
                   <SelectValue placeholder={startTraining ? 'Pilih mitra' : 'Beragam, tidak diubah'} />
                 </SelectTrigger>
                 <SelectContent>
-                  {!startTraining && <SelectItem value={NONE}>Belum ada</SelectItem>}
+                  {/* Shown only as the current state: a student in Training can't be left without one */}
+                  {startPartner === NONE && <SelectItem value={NONE}>Belum ada</SelectItem>}
                   {partnerOptions.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
@@ -129,7 +130,7 @@ export function PlacementDialog({
                     <SelectValue placeholder={startTraining ? 'Pilih dosen' : 'Beragam, tidak diubah'} />
                   </SelectTrigger>
                   <SelectContent>
-                    {!startTraining && <SelectItem value={NONE}>Belum ada</SelectItem>}
+                    {startSupervisor === NONE && <SelectItem value={NONE}>Belum ada</SelectItem>}
                     {options.map((l) => (
                       <SelectItem key={l.id} value={l.id}>
                         {l.name}

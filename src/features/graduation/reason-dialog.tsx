@@ -13,7 +13,7 @@ export function ReasonDialog({ title, description, pending, onSubmit, onClose }:
     onSubmit(reason.trim())
   }
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -38,7 +38,7 @@ export function ReasonDialog({ title, description, pending, onSubmit, onClose }:
             <FieldError errors={error ? [{ message: error }] : []} />
           </Field>
           <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
               Batal
             </Button>
             <Button type="submit" disabled={pending}>
