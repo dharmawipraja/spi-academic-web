@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { type AlumniFormInput, type AlumniFormValues, alumniBody, alumniFormSchema } from '@/lib/alumni-form'
-import { api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { joinNames, todayWita } from '@/lib/format'
 import { ALUMNI_STATUSES, ALUMNI_STATUS_LABELS } from '@/lib/labels'
@@ -35,8 +35,22 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
     },
     onError: (e) => toast.error(e.message),
   })
+  // For a status set by a wrong click. Refused once the student's gelombang has closed; the NIMs say who.
+  const clear = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/students/alumni-status', { body: { target, alumniStatus: null, workplace: null, since: null } })),
+    onSuccess: ({ changed }) => {
+      toast.success(student ? `Status alumni ${student.name} dihapus` : `Status alumni ${changed} mahasiswa dihapus`)
+      qc.invalidateQueries({ queryKey: ['students'] })
+      onDone()
+    },
+    onError: (e) => {
+      const nims = e instanceof ApiError ? (e.details as { nims?: string[] } | undefined)?.nims : undefined
+      toast.error(!student && nims?.length ? `${e.message}: ${nims.join(', ')}` : e.message)
+    },
+  })
+  const busy = save.isPending || clear.isPending
   return (
-    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Ubah status alumni</DialogTitle>
@@ -87,10 +101,15 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
           </FieldGroup>
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
+          {(!student || student.alumni) && (
+            <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy} onClick={() => clear.mutate()}>
+              Hapus status alumni
+            </Button>
+          )}
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" form="alumni-form" disabled={save.isPending}>
+          <Button type="submit" form="alumni-form" disabled={busy}>
             Simpan
           </Button>
         </DialogFooter>

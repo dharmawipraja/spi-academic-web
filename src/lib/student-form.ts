@@ -1,5 +1,10 @@
 import { z } from 'zod'
+import { currentYearWita } from './format'
 import { LEVELS, MANUAL_STATUSES } from './labels'
+
+// Next year down to 2000, for the Tahun masuk select
+export const INTAKE_YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
+export const NO_COHORT = 'none'
 
 // Digits only, dots allowed as thousands separators; blank means 0. NaN when invalid.
 export const parseAmount = (s: string): number => {
@@ -31,19 +36,24 @@ const withinTotal = (v: { totalFee: string; paidAmount: string }, ctx: z.Refinem
 // Sisa bayar as the form stands, for the hint under the fields; NaN while the total is blank or either amount isn't a number
 export const remaining = (totalFee: string, paidAmount: string): number => (blank(totalFee) ? Number.NaN : parseAmount(totalFee) - parseAmount(paidAmount))
 
-// What both forms send: a blank Total bayar is null (belum diisi) and takes Sudah dibayar with it; a blank Sudah dibayar is 0
+// What the form sends: a blank Total bayar is null (belum diisi) and takes Sudah dibayar with it; a blank Sudah dibayar is 0
 export const toPayment = (totalFee: string, paidAmount: string): { totalFee: number | null; paidAmount: number | null } =>
   blank(totalFee) ? { totalFee: null, paidAmount: null } : { totalFee: parseAmount(totalFee), paidAmount: parseAmount(paidAmount) }
+
+const angkatan = z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25')
 
 export const studentFormSchema = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
   nim: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
   // Both may stay blank: Staf Akademik fills them in when the data is at hand
   nik: z.string().trim().regex(/^(\d{16})?$/, 'NIK harus 16 angka'),
-  angkatan: z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25'),
+  angkatan,
   name: z.string().trim().min(1, 'Nama lengkap wajib diisi'),
   gender: required.pipe(z.enum(['l', 'p'])),
   status: z.enum(MANUAL_STATUSES),
+  // Blank Sejak: today on a status change, otherwise left as it is. The API asks for the reason when Cuti or Keluar begins.
+  statusSince: z.string(),
+  statusReason: z.string().trim().max(300, 'Alasan maksimal 300 karakter'),
   intakeYear: z.string().min(1, 'Wajib dipilih'),
   level: required.pipe(z.enum(LEVELS)),
   jurusanId: z.string().min(1, 'Wajib dipilih'),
@@ -57,6 +67,13 @@ export const studentFormSchema = z.object({
 export type StudentFormInput = z.input<typeof studentFormSchema>
 export type StudentFormValues = z.output<typeof studentFormSchema>
 
-// Staf Keuangan's form: only the two amounts
-export const paymentFormSchema = z.object(payment).superRefine(withinTotal)
-export type PaymentFormValues = z.output<typeof paymentFormSchema>
+// Lanjut program: only what the next program needs; the person, NIM and NIK carry over
+export const continueFormSchema = z.object({
+  level: required.pipe(z.enum(LEVELS)),
+  jurusanId: z.string().min(1, 'Wajib dipilih'),
+  intakeYear: z.string().min(1, 'Wajib dipilih'),
+  angkatan,
+  cohortId: z.string(),
+})
+export type ContinueFormInput = z.input<typeof continueFormSchema>
+export type ContinueFormValues = z.output<typeof continueFormSchema>

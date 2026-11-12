@@ -4,10 +4,10 @@ import { recordSteps } from '@/lib/student-record'
 import type { Student } from './student-table'
 
 type Btn = { label: string; onClick: () => void; destructive?: boolean }
-export type StudentRecordActions = { onEdit: () => void; onUpload: () => void; onCancelLulus: () => void; onAlumni: () => void }
+export type StudentRecordActions = { onEdit: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onRestoreWisuda: () => void; onAlumni: () => void }
 
-// The three statuses as steps, top to bottom. `actions` is left out for Staf Keuangan; linkWisuda is for Staf Akademik only.
-export function StudentRecord({ student: s, linkWisuda, actions }: { student: Student; linkWisuda: boolean; actions?: StudentRecordActions }) {
+// The three statuses as steps, top to bottom, each with the actions that fit where the student is
+export function StudentRecord({ student: s, actions }: { student: Student; actions: StudentRecordActions }) {
   const g = s.graduation
   const links: Record<string, React.ReactNode> = {
     perkuliahan: g && (
@@ -15,25 +15,25 @@ export function StudentRecord({ student: s, linkWisuda, actions }: { student: St
         Buka laporan di Drive
       </a>
     ),
-    wisuda: g && linkWisuda && g.wisudaStatus !== 'keluar_wisuda' && (
+    wisuda: g && g.wisudaStatus !== 'keluar_wisuda' && (
       <Link to="/manajemen/wisuda" search={{ round: g.roundId ?? 'menunggu' }} className="underline">
         Buka di halaman Wisuda
       </Link>
     ),
   }
-  const studying = s.status === 'in_house' || s.status === 'training'
   // Batalkan lulus only while nothing downstream has happened: still Bisa wisuda, fee unpaid, no Status alumni
   const cancellable = s.status === 'lulus' && g?.wisudaStatus === 'bisa_wisuda' && !g.feePaid && !s.alumni
-  const buttons: Record<string, Btn[]> = actions
-    ? {
-        perkuliahan: [
-          studying && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
-          s.status !== 'lulus' && { label: 'Ubah status', onClick: actions.onEdit },
-          cancellable && { label: 'Batalkan lulus', onClick: actions.onCancelLulus, destructive: true },
-        ].filter((b): b is Btn => !!b),
-        alumni: s.status === 'lulus' ? [{ label: 'Ubah', onClick: actions.onAlumni }] : [],
-      }
-    : {}
+  const buttons: Record<string, Btn[]> = {
+    perkuliahan: [
+      // Every program has a magang, so only a Training student can be given the laporan
+      s.status === 'training' && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
+      s.status !== 'lulus' && { label: 'Ubah status', onClick: actions.onEdit },
+      s.status === 'lulus' && { label: 'Lanjut program', onClick: actions.onContinue },
+      cancellable && { label: 'Batalkan lulus', onClick: actions.onCancelLulus, destructive: true },
+    ].filter((b): b is Btn => !!b),
+    wisuda: g?.wisudaStatus === 'keluar_wisuda' ? [{ label: 'Batalkan keluar wisuda', onClick: actions.onRestoreWisuda }] : [],
+    alumni: s.status === 'lulus' ? [{ label: 'Ubah', onClick: actions.onAlumni }] : [],
+  }
   return (
     <ol className="border-b px-4 py-3">
       {recordSteps(s).map((step, i, all) => (

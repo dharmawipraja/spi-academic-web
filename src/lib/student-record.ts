@@ -12,8 +12,10 @@ export type RecordStep = {
   lines: string[]
 }
 
-// What a student needs before Lulus; a second syarat is one more entry
+// What a student needs before Lulus, in the order it happens; the API checks the first two before it takes a laporan
 export const SYARAT_LULUS: { label: string; met: (s: Student) => boolean }[] = [
+  { label: 'Magang', met: (s) => s.status === 'training' || s.status === 'lulus' },
+  { label: 'Biaya kuliah lunas', met: (s) => s.totalFee !== null && s.outstandingBalance === 0 },
   // The API gives a graduation record only to a student with a laporan
   { label: 'Laporan akhir', met: (s) => s.graduation !== null },
 ]
@@ -30,7 +32,8 @@ function perkuliahan(s: Student): RecordStep {
     tone: STATUS_TONES[s.status],
     // Lulus is a day that happened; the other statuses are "since"
     date: s.status === 'lulus' ? (s.statusSince ? formatTanggal(s.statusSince) : undefined) : sejak(s.statusSince),
-    lines: checklist,
+    // The reason only comes with Cuti and Keluar, which have no checklist
+    lines: s.statusReason ? [s.statusReason] : checklist,
   }
 }
 

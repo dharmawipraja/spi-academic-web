@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { joinNames } from '@/lib/format'
+import { joinNames, todayWita } from '@/lib/format'
 import { Button } from '@/components/ui/button'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError, unwrap } from '@/lib/api/client'
@@ -11,14 +13,22 @@ import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labe
 
 type Body = components['schemas']['BulkStatusBody']
 
+// Refusals that name the students in the way: a second current record, or Training without tempat OJT and pembimbing
+const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'PLACEMENT_REQUIRED')
+
 export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
   const [status, setStatus] = useState<(typeof MANUAL_STATUSES)[number]>('in_house')
-  const body: Body = { target, status }
+  const [reason, setReason] = useState('')
+  const [since, setSince] = useState(todayWita())
+  // Cuti and Keluar are saved with their reason
+  const away = status === 'cuti' || status === 'keluar'
+  const counted = { target, status }
+  const body: Body = { ...counted, ...(away ? { reason: reason.trim() } : {}), ...(since ? { since } : {}) }
 
   const preview = useQuery({
-    queryKey: ['students-bulk-preview', body],
-    queryFn: async () => unwrap(await api.POST('/api/students/bulk-status/preview', { body })),
+    queryKey: ['students-bulk-preview', counted],
+    queryFn: async () => unwrap(await api.POST('/api/students/bulk-status/preview', { body: counted })),
     gcTime: 0,
   })
   const apply = useMutation({
@@ -31,11 +41,11 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
     },
     onError: (e) => {
       // The conflict is shown in the dialog with the NIMs, so skip the generic toast.
-      if (!(e instanceof ApiError && e.code === 'ANOTHER_PROFILE_ACTIVE')) toast.error(e.message)
+      if (!isConflict(e)) toast.error(e.message)
     },
   })
 
-  const conflict = [apply.error, preview.error].find((e) => e instanceof ApiError && e.code === 'ANOTHER_PROFILE_ACTIVE') as ApiError | undefined
+  const conflict = [apply.error, preview.error].find(isConflict) as ApiError | undefined
   const nims = (conflict?.details as { nims?: string[] } | undefined)?.nims ?? []
   const data = preview.data
 
@@ -65,6 +75,16 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
               ))}
             </SelectContent>
           </Select>
+          {away && (
+            <Field>
+              <FieldLabel htmlFor="bulk-reason">Alasan</FieldLabel>
+              <Input id="bulk-reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+          )}
+          <Field>
+            <FieldLabel htmlFor="bulk-since">Sejak</FieldLabel>
+            <Input id="bulk-since" type="date" className="w-48" value={since} onChange={(e) => setSince(e.target.value)} />
+          </Field>
           {data && (
             <>
               <ul className="flex flex-wrap gap-2">
@@ -91,7 +111,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
           <Button variant="outline" disabled={apply.isPending} onClick={onClose}>
             Batal
           </Button>
-          <Button disabled={!data || data.changing === 0 || apply.isPending} onClick={() => apply.mutate()}>
+          <Button disabled={!data || data.changing === 0 || apply.isPending || (away && !reason.trim())} onClick={() => apply.mutate()}>
             Ubah {data?.changing ?? 0} mahasiswa
           </Button>
         </DialogFooter>

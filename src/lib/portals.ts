@@ -6,7 +6,7 @@ export const PORTALS: Record<PortalKey, { label: string; path: string; roles: Ro
   manajemen: {
     label: 'Portal Manajemen',
     path: '/manajemen',
-    roles: ['admin_sistem', 'staf_akademik', 'staf_keuangan', 'pimpinan'],
+    roles: ['admin_sistem', 'staf_akademik', 'pimpinan'],
   },
   dosen: { label: 'Portal Dosen', path: '/dosen', roles: ['dosen'] },
   mahasiswa: { label: 'Portal Mahasiswa', path: '/mahasiswa', roles: ['mahasiswa'] },
@@ -51,9 +51,8 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     const km = item('Kemahasiswaan', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
     // Database holds the people records; Staf Akademik looks employees up there, Admin Sistem also manages them.
-    // Staf Keuangan opens Mahasiswa to keep Total bayar and Sisa bayar up to date.
     items.push(
-      item('Database', ['staf_akademik', 'staf_keuangan'])('Mahasiswa', 'mahasiswa'),
+      item('Database', staf)('Mahasiswa', 'mahasiswa'),
       item('Database', ['staf_akademik', 'admin_sistem'])('Pegawai', 'pegawai'),
       ak('Kelas', 'kelas'),
       ak('Kelas Kuliah', 'kelas-kuliah'),

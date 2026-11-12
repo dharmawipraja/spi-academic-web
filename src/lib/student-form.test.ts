@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from './student-form'
+import { changedFields, continueFormSchema, parseAmount, remaining, studentFormSchema, toPayment } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits and dotted thousands', () => {
@@ -20,11 +20,17 @@ describe('changedFields', () => {
 })
 
 describe('studentFormSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', intakeYear: '2025', nik: '', angkatan: '', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPartnerId: 'none', supervisorId: 'none' }
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', statusSince: '', statusReason: '', intakeYear: '2025', nik: '', angkatan: '', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPartnerId: 'none', supervisorId: 'none' }
   it('keeps Sudah dibayar within Total bayar', () => {
     const over = studentFormSchema.safeParse({ ...ok, totalFee: '4.000.000', paidAmount: '4.500.000' })
     expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])
     expect(studentFormSchema.safeParse({ ...ok, totalFee: '20.000.000', paidAmount: '15.500.000' }).success).toBe(true)
+  })
+  it('Sudah dibayar needs a Total bayar, and both must be numbers', () => {
+    const r = studentFormSchema.safeParse({ ...ok, totalFee: '', paidAmount: '100' })
+    expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Isi Total bayar dulu']])
+    expect(studentFormSchema.safeParse({ ...ok, totalFee: '', paidAmount: '' }).success).toBe(true)
+    expect(studentFormSchema.safeParse({ ...ok, totalFee: 'abc', paidAmount: '0' }).error?.issues.map((i) => i.path.join('.'))).toEqual(['totalFee'])
   })
   it('upper-cases the NIM', () => {
     expect(studentFormSchema.parse(ok).nim).toBe('D3FBS-001')
@@ -40,23 +46,12 @@ describe('studentFormSchema', () => {
   })
 })
 
-describe('paymentFormSchema', () => {
-  it('checks the two amounts the same way as the full form', () => {
-    const over = paymentFormSchema.safeParse({ totalFee: '100', paidAmount: '200' })
-    expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])
-    expect(paymentFormSchema.safeParse({ totalFee: 'abc', paidAmount: '0' }).error?.issues.map((i) => i.path.join('.'))).toEqual(['totalFee'])
-    expect(paymentFormSchema.parse({ totalFee: '20.000.000', paidAmount: '' })).toEqual({ totalFee: '20.000.000', paidAmount: '' })
-  })
+describe('remaining', () => {
   it('works out Sisa bayar for the hint, or nothing while an amount is not a number', () => {
     expect(remaining('20.000.000', '15.500.000')).toBe(4500000)
     expect(remaining('20.000.000', '')).toBe(20000000)
     expect(remaining('abc', '0')).toBeNaN()
     expect(remaining('', '')).toBeNaN()
-  })
-  it('Sudah dibayar needs a Total bayar', () => {
-    const r = paymentFormSchema.safeParse({ totalFee: '', paidAmount: '100' })
-    expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Isi Total bayar dulu']])
-    expect(paymentFormSchema.safeParse({ totalFee: '', paidAmount: '' }).success).toBe(true)
   })
 })
 
@@ -66,5 +61,14 @@ describe('toPayment', () => {
     expect(toPayment('20.000.000', '')).toEqual({ totalFee: 20000000, paidAmount: 0 })
     expect(toPayment('0', '')).toEqual({ totalFee: 0, paidAmount: 0 })
     expect(toPayment('20.000.000', '15.500.000')).toEqual({ totalFee: 20000000, paidAmount: 15500000 })
+  })
+})
+
+describe('continueFormSchema', () => {
+  it('asks for the next program, jurusan and tahun masuk; angkatan and kelas may stay empty', () => {
+    const ok = { level: 'd2', jurusanId: 'j', intakeYear: '2027', angkatan: '', cohortId: 'none' }
+    expect(continueFormSchema.safeParse(ok).success).toBe(true)
+    expect(continueFormSchema.safeParse({ ...ok, level: '' }).error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['level', 'Wajib dipilih']])
+    expect(continueFormSchema.safeParse({ ...ok, angkatan: '2027' }).success).toBe(false)
   })
 })

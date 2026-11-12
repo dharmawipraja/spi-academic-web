@@ -10,7 +10,7 @@ After login, each role lands in its own portal:
 
 | Portal | Path | Who |
 |---|---|---|
-| Manajemen | `/manajemen` | Admin Sistem, Staf Akademik, Staf Keuangan, Pimpinan |
+| Manajemen | `/manajemen` | Admin Sistem, Staf Akademik, Pimpinan |
 | Dosen | `/dosen` | Lecturers: schedule and their classes |
 | Mahasiswa | `/mahasiswa` | Students: KRS and schedule |
 | Pendaftaran | `/pendaftaran` | Applicants (PMB is on hold) |

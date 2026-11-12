@@ -22,7 +22,10 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   const search = text.trim()
   // Warn before uploading: a laporan is replaced, or a graduate's can't be
   const graduated = student?.graduation?.status === 'sudah_diwisuda'
-  const notStudying = student?.status === 'cuti' || student?.status === 'keluar'
+  // A first laporan makes the student Lulus, which takes a magang (Training) and biaya kuliah lunas
+  const first = !!student && !student.graduation
+  const notTraining = first && student.status !== 'training'
+  const unpaid = first && !notTraining && !(student.totalFee !== null && student.outstandingBalance === 0)
   const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
   const found = useQuery({
     queryKey: ['students', 'laporan-search', search],
@@ -76,7 +79,8 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
                   </Button>
                 )}
               </div>
-              {notStudying && <FieldDescription className="text-destructive">Hanya mahasiswa In house atau Training yang bisa diluluskan</FieldDescription>}
+              {notTraining && <FieldDescription className="text-destructive">Hanya mahasiswa Training yang bisa diluluskan: semua program wajib magang.</FieldDescription>}
+              {unpaid && <FieldDescription className="text-destructive">Biaya kuliah mahasiswa ini belum lunas atau belum diisi, jadi belum bisa diluluskan.</FieldDescription>}
               {graduated && <FieldDescription className="text-destructive">Mahasiswa ini sudah diwisuda, jadi laporannya tidak bisa diganti.</FieldDescription>}
               {replacing && <FieldDescription className="text-amber-700 dark:text-amber-400">Sudah ada laporan. File baru menggantikannya, dan yang lama dipindah ke sampah Google Drive.</FieldDescription>}
             </>
@@ -118,7 +122,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="button" disabled={!student || !file || graduated || notStudying || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
+          <Button type="button" disabled={!student || !file || graduated || notTraining || unpaid || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
             {upload.isPending ? 'Mengunggah…' : 'Unggah'}
           </Button>
         </DialogFooter>

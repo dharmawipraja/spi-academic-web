@@ -1,34 +1,33 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { type Control, Controller, type FieldValues, type Path, useForm, useWatch } from 'react-hook-form'
+import { type Control, Controller, type FieldValues, type Path, useForm } from 'react-hook-form'
 import { PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useCohorts, useJurusan, useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita, formatRupiah, formatWita } from '@/lib/format'
+import { currentYearWita, formatRupiah, formatWita, todayWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, MANUAL_STATUSES, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { SisaBayar } from './sisa-bayar'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelLulusDialog } from './cancel-lulus-dialog'
+import { ContinueProgramDialog } from './continue-program-dialog'
+import { SelectField } from './select-field'
 import { StudentRecord, type StudentRecordActions } from './student-record'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
-import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
+import { INTAKE_YEARS as YEARS, NO_COHORT, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
 
-const NO_COHORT = 'none'
 const NO_SUPERVISOR = 'none'
 const NO_PARTNER = 'none'
-
-const YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
 
 const valuesOf = (student?: Student): StudentFormInput => ({
   nim: student?.nim ?? '',
@@ -37,6 +36,9 @@ const valuesOf = (student?: Student): StudentFormInput => ({
   gender: student?.gender ?? '',
   // A Lulus student has no select; in_house is only a placeholder and never sent
   status: student && student.status !== 'lulus' ? student.status : 'in_house',
+  // A new student's status begins today; an imported one may have no day
+  statusSince: student ? (student.statusSince ?? '') : todayWita(),
+  statusReason: student?.statusReason ?? '',
   intakeYear: String(student?.intakeYear ?? currentYearWita()),
   angkatan: student?.angkatan == null ? '' : String(student.angkatan),
   level: student?.level ?? '',
@@ -53,26 +55,28 @@ const valuesOf = (student?: Student): StudentFormInput => ({
 
 // Without `student` it opens as the Tambah form. With one, it shows the record read-only first and Ubah turns
 // the same panel into the form. A side panel keeps the list in view beside it.
-// paymentOnly is for Staf Keuangan: Ubah opens just Total bayar and Sisa bayar.
-export function StudentFormDialog({ student, paymentOnly = false, onClose }: { student?: Student; paymentOnly?: boolean; onClose: () => void }) {
+export function StudentFormDialog({ student, onClose }: { student?: Student; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
-  // Only the full form picks a pembimbing
-  const lecturers = useLecturers(!paymentOnly)
-  const partners = usePartnerOptions(!paymentOnly)
+  const lecturers = useLecturers()
+  const partners = usePartnerOptions()
   // The record as last saved here, so the detail view and the next edit's diff don't wait for the list to refetch
   const [current, setCurrent] = useState(student)
   const [editing, setEditing] = useState(!student)
-  const [action, setAction] = useState<'upload' | 'cancel' | 'alumni' | null>(null)
+  const [action, setAction] = useState<'upload' | 'cancel' | 'continue' | 'restore' | 'alumni' | null>(null)
   const form = useForm<StudentFormInput, unknown, StudentFormValues>({
     resolver: zodResolver(studentFormSchema),
     defaultValues: valuesOf(student),
   })
   // Ubah unmounts the button that had focus, so move it to the first field
   useEffect(() => {
-    if (editing && current && !paymentOnly) form.setFocus('nim')
-  }, [editing, current, paymentOnly, form])
-  const [level, jurusanId, year, total, paid] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount'])
+    if (editing && current) form.setFocus('nim')
+  }, [editing, current, form])
+  const [level, jurusanId, year, total, paid, status] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount', 'status'])
+  // Cuti and Keluar are saved with their reason
+  const away = status === 'cuti' || status === 'keluar'
+  // A new status begins today; picking the old one again puts its day back
+  const datedToday = () => form.setValue('statusSince', current && form.getValues('status') === current.status ? (current.statusSince ?? '') : todayWita())
   const ready = Boolean(jurusanId && level && year)
   const cohorts = useCohorts(ready ? { jurusanId, level: level as StudentFormValues['level'] } : undefined)
   const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
@@ -93,6 +97,9 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
         name: v.name,
         gender: v.gender,
         status: v.status,
+        // Left out when blank: the API then dates a status change today, and keeps the reason rule
+        statusSince: v.statusSince || undefined,
+        statusReason: (v.status === 'cuti' || v.status === 'keluar') && v.statusReason ? v.statusReason : undefined,
         intakeYear: Number(v.intakeYear),
         angkatan: v.angkatan ? Number(v.angkatan) : null,
         level: v.level,
@@ -106,7 +113,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' ? 'in_house' : c.status, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: changedFields(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -122,20 +129,20 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       setEditing(false)
     },
     onError: (e) => {
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: 'status', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message })
       else toast.error(e.message)
     },
   })
 
-  const text = (name: 'nim' | 'nik' | 'angkatan' | 'name' | 'email' | 'phone', label: string, className?: string, inputMode?: 'numeric') => (
+  const text = (name: 'nim' | 'nik' | 'angkatan' | 'name' | 'email' | 'phone' | 'statusReason' | 'statusSince', label: string, className?: string, inputMode?: 'numeric', type?: 'date') => (
     <Controller
       name={name}
       control={form.control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <Input {...field} id={name} className={className} inputMode={inputMode} aria-invalid={fieldState.invalid} />
+          <Input {...field} id={name} type={type} className={className} inputMode={inputMode} aria-invalid={fieldState.invalid} />
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}
@@ -149,39 +156,9 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
     onChange?: () => void,
     placeholder?: string,
     disabled?: boolean,
-  ) => (
-    <Controller
-      name={name}
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <Select
-            disabled={disabled}
-            value={field.value}
-            onValueChange={(v) => {
-              field.onChange(v)
-              onChange?.()
-            }}
-          >
-            <SelectTrigger id={name} aria-invalid={fieldState.invalid}>
-              <SelectValue placeholder={placeholder ?? 'Pilih'} />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldError errors={[fieldState.error]} />
-        </Field>
-      )}
-    />
-  )
+  ) => <SelectField control={form.control} name={name} label={label} options={options} onChange={onChange} placeholder={placeholder} disabled={disabled} />
 
-  // After upload, Batalkan lulus or Status alumni the action has succeeded: close its dialog, refresh the table, then show the fresh student.
+  // After upload, Batalkan lulus, Lanjut program, Batalkan keluar wisuda or Status alumni the action has succeeded: close its dialog, refresh the table, then show the fresh student.
   // A failed reload leaves the panel as it was.
   const reload = async () => {
     setAction(null)
@@ -195,6 +172,18 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       toast.error(e instanceof Error ? e.message : 'Gagal memuat data mahasiswa')
     }
   }
+
+  const restoreWisuda = useMutation({
+    mutationFn: async (id: string) => unwrap(await api.POST('/api/graduation-candidates/cancel-removal', { body: { studentProfileId: id } })),
+    onSuccess: () => {
+      toast.success('Keluar wisuda dibatalkan: mahasiswa kembali Bisa wisuda')
+      void reload()
+    },
+    onError: (e) => {
+      toast.error(e.message)
+      setAction(null)
+    },
+  })
 
   // Batal on a record drops the changes and goes back to its detail; on Tambah it closes the panel
   const cancel = () => {
@@ -231,27 +220,17 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
         </SheetHeader>
         {current && !editing ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <StudentDetail student={current} linkWisuda={!paymentOnly} actions={paymentOnly ? undefined : { onEdit: () => setEditing(true), onUpload: () => setAction('upload'), onCancelLulus: () => setAction('cancel'), onAlumni: () => setAction('alumni') }} />
+            <StudentDetail student={current} actions={{ onEdit: () => setEditing(true), onUpload: () => setAction('upload'), onCancelLulus: () => setAction('cancel'), onContinue: () => setAction('continue'), onRestoreWisuda: () => setAction('restore'), onAlumni: () => setAction('alumni') }} />
             <SheetFooter className="flex-row justify-end border-t">
               <Button type="button" variant="outline" onClick={onClose}>
                 Tutup
               </Button>
               <Button type="button" onClick={() => setEditing(true)}>
                 <PencilIcon />
-                {paymentOnly ? 'Ubah pembayaran' : 'Ubah'}
+                Ubah
               </Button>
             </SheetFooter>
           </div>
-        ) : current && paymentOnly ? (
-          <PaymentForm
-            student={current}
-            onSaved={(saved) => {
-              setCurrent(saved)
-              form.reset(valuesOf(saved))
-              setEditing(false)
-            }}
-            onCancel={() => setEditing(false)}
-          />
         ) : (
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup className="flex-1 overflow-y-auto p-4">
@@ -271,7 +250,13 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
             <FieldSet>
               <FieldLegend>Akademik</FieldLegend>
               <FieldGroup>
-                {current?.status !== 'lulus' && select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })))}
+                {current?.status !== 'lulus' && (
+                  <>
+                    {select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })), datedToday)}
+                    {away && text('statusReason', `Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`)}
+                    {text('statusSince', 'Sejak', undefined, undefined, 'date')}
+                  </>
+                )}
                 <div className="grid grid-cols-2 gap-4">
                   {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
                   {text('angkatan', 'Angkatan', undefined, 'numeric')}
@@ -321,14 +306,24 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       </SheetContent>
       {current && action === 'upload' && <UploadLaporanDialog student={current} onClose={() => setAction(null)} onUploaded={() => void reload()} />}
       {current && action === 'cancel' && <CancelLulusDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
+      {current && action === 'continue' && <ContinueProgramDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
+      {current && action === 'restore' && (
+        <ConfirmDialog
+          title="Batalkan keluar wisuda?"
+          description={`${current.name} kembali berstatus Bisa wisuda: masuk gelombang yang terbuka, atau menunggu gelombang berikutnya. Tanda bayar biaya wisudanya tetap.`}
+          confirmLabel="Batalkan keluar wisuda"
+          pending={restoreWisuda.isPending}
+          onConfirm={() => restoreWisuda.mutate(current.id)}
+          onClose={() => setAction(null)}
+        />
+      )}
       {current && action === 'alumni' && <AlumniDialog target={{ ids: [current.id] }} student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
     </Sheet>
   )
 }
 
 // The record read-only, in the form's sections and labels, so Ubah keeps every field where it was.
-// linkWisuda: only Staf Akademik can open the Wisuda page the line points to
-function StudentDetail({ student: s, linkWisuda, actions }: { student: Student; linkWisuda: boolean; actions?: StudentRecordActions }) {
+function StudentDetail({ student: s, actions }: { student: Student; actions: StudentRecordActions }) {
   const sections: DetailSection[] = [
     {
       title: 'Identitas',
@@ -388,7 +383,7 @@ function StudentDetail({ student: s, linkWisuda, actions }: { student: Student; 
   return (
     // A block parent: DetailSections' own flex-1 scroll box then just grows, and this one scrolls record and sections together
     <div className="flex-1 overflow-y-auto">
-      <StudentRecord student={s} linkWisuda={linkWisuda} actions={actions} />
+      <StudentRecord student={s} actions={actions} />
       <DetailSections sections={sections} />
     </div>
   )
@@ -410,7 +405,7 @@ const paidHint = (total: string, paid: string) => {
   return `${formatRupiah(p)} · ${left === 0 ? 'Lunas' : `Sisa ${formatRupiah(left)}`}`
 }
 
-// A rupiah input for either form; with `stamp`, it also says when the amounts last changed and by whom
+// A rupiah input; with `stamp`, it also says when the amounts last changed and by whom
 function AmountField<T extends FieldValues>({ control, name, label, hint, stamp }: { control: Control<T>; name: Path<T>; label: string; hint?: string; stamp?: Student }) {
   return (
     <Controller
@@ -431,53 +426,5 @@ function AmountField<T extends FieldValues>({ control, name, label, hint, stamp 
         </Field>
       )}
     />
-  )
-}
-
-// Staf Keuangan's Ubah: only the two amounts, saved through the payment route
-function PaymentForm({ student, onSaved, onCancel }: { student: Student; onSaved: (saved: Student) => void; onCancel: () => void }) {
-  const qc = useQueryClient()
-  const form = useForm<PaymentFormValues>({
-    resolver: zodResolver(paymentFormSchema),
-    defaultValues: { totalFee: student.totalFee == null ? '' : String(student.totalFee), paidAmount: student.paidAmount == null ? '' : String(student.paidAmount) },
-  })
-  useEffect(() => form.setFocus('totalFee'), [form])
-  const [total, paid] = useWatch({ control: form.control, name: ['totalFee', 'paidAmount'] })
-  const save = useMutation({
-    mutationFn: async (v: PaymentFormValues) => {
-      const original = { totalFee: student.totalFee, paidAmount: student.paidAmount }
-      const body = changedFields(original, toPayment(v.totalFee, v.paidAmount))
-      return unwrap(await api.PATCH('/api/students/{id}/payment', { params: { path: { id: student.id } }, body }))
-    },
-    onSuccess: (saved) => {
-      qc.invalidateQueries({ queryKey: ['students'] })
-      toast.success(`Pembayaran ${saved.name} disimpan`)
-      onSaved(saved)
-    },
-    onError: (e) => {
-      if (e instanceof ApiError && (e.code === 'PAID_OVER_TOTAL' || e.code === 'TOTAL_FEE_MISSING')) form.setError('paidAmount', { message: e.message })
-      else toast.error(e.message)
-    },
-  })
-  return (
-    <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
-      <FieldGroup className="flex-1 overflow-y-auto p-4">
-        <FieldSet>
-          <FieldLegend>Pembayaran</FieldLegend>
-          <FieldGroup>
-            <AmountField control={form.control} name="totalFee" label="Total bayar (Rp)" hint={totalHint(total)} />
-            <AmountField control={form.control} name="paidAmount" label="Sudah dibayar (Rp)" hint={paidHint(total, paid)} stamp={student} />
-          </FieldGroup>
-        </FieldSet>
-      </FieldGroup>
-      <SheetFooter className="flex-row justify-end border-t">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Batal
-        </Button>
-        <Button type="submit" disabled={save.isPending}>
-          Simpan
-        </Button>
-      </SheetFooter>
-    </form>
   )
 }
