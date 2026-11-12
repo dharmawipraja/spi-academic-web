@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { type Control, Controller, type FieldValues, type Path, useForm, useWatch } from 'react-hook-form'
 import { PencilIcon } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
 import { Button } from '@/components/ui/button'
@@ -14,10 +13,10 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useCohorts, useJurusan, useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita, formatRupiah, formatTanggalWita, formatWita } from '@/lib/format'
+import { currentYearWita, formatRupiah, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, MANUAL_STATUSES, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { GRADUATION_STATUS_LABELS } from '@/lib/graduation'
 import { SisaBayar } from './sisa-bayar'
+import { StudentRecord } from './student-record'
 import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
@@ -306,9 +305,6 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
 // The record read-only, in the form's sections and labels, so Ubah keeps every field where it was.
 // linkWisuda: only Staf Akademik can open the Wisuda page the line points to
 function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisuda: boolean }) {
-  const g = s.graduation
-  const wisuda = g && [g.roundName, GRADUATION_STATUS_LABELS[g.status]].filter(Boolean).join(' · ')
-  const badge = `rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[s.status]}`
   const sections: DetailSection[] = [
     {
       title: 'Identitas',
@@ -322,27 +318,11 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
     {
       title: 'Akademik',
       rows: [
-        { label: 'Status perkuliahan', value: <span className={badge}>{STUDENT_STATUS_LABELS[s.status]}</span> },
         { label: 'Tahun masuk', value: s.intakeYear },
         { label: 'Angkatan', value: s.angkatan ?? <Empty /> },
         { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },
         { label: 'Program', value: LEVEL_LABELS[s.level] },
         { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
-        // Dikeluarkan is on no tab of the Wisuda page, so it stays plain text
-        ...(wisuda && g ? [{ label: 'Wisuda', value: linkWisuda && g.status !== 'dikeluarkan' ? <Link to="/manajemen/wisuda" search={{ round: g.roundId ?? 'menunggu' }} className="underline">{wisuda}</Link> : wisuda }] : []),
-        ...(g
-          ? [{
-              label: 'Laporan akhir',
-              value: (
-                <>
-                  <a href={g.laporan.url} target="_blank" rel="noreferrer" className="underline">
-                    Buka di Drive
-                  </a>
-                  <div className="text-xs text-muted-foreground">Diunggah {formatTanggalWita(g.laporan.uploadedAt)}</div>
-                </>
-              ),
-            }]
-          : []),
       ],
     },
     {
@@ -381,7 +361,12 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
       ],
     },
   ]
-  return <DetailSections sections={sections} />
+  return (
+    <>
+      <StudentRecord student={s} linkWisuda={linkWisuda} />
+      <DetailSections sections={sections} />
+    </>
+  )
 }
 
 // How each amount will read, so a missing or extra zero shows before saving
