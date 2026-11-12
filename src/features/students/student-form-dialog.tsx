@@ -386,10 +386,11 @@ function StudentDetail({ student: s, linkWisuda, actions }: { student: Student; 
     },
   ]
   return (
-    <>
+    // A block parent: DetailSections' own flex-1 scroll box then just grows, and this one scrolls record and sections together
+    <div className="flex-1 overflow-y-auto">
       <StudentRecord student={s} linkWisuda={linkWisuda} actions={actions} />
       <DetailSections sections={sections} />
-    </>
+    </div>
   )
 }
 

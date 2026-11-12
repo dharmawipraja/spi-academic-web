@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { joinNames } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -23,7 +24,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   const apply = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),
     onSuccess: ({ changed, skipped }) => {
-      const lewati = skipped.length > 0 ? ` · ${skipped.length} Lulus dilewati: ${skipped.map((k) => k.name).join(', ')}` : ''
+      const lewati = skipped.length > 0 ? ` · ${skipped.length} Lulus dilewati: ${joinNames(skipped.map((k) => k.name))}` : ''
       toast.success(`${changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}${lewati}`)
       qc.invalidateQueries({ queryKey: ['students'] })
       onDone()

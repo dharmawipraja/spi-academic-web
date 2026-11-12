@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { type AlumniFormInput, type AlumniFormValues, alumniBody, alumniFormSchema } from '@/lib/alumni-form'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { todayWita } from '@/lib/format'
+import { joinNames, todayWita } from '@/lib/format'
 import { ALUMNI_STATUSES, ALUMNI_STATUS_LABELS } from '@/lib/labels'
 import type { Student } from './student-table'
 
@@ -28,7 +28,7 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
   const save = useMutation({
     mutationFn: async (v: AlumniFormValues) => unwrap(await api.POST('/api/students/alumni-status', { body: alumniBody(v, target) })),
     onSuccess: ({ changed, skipped }) => {
-      const lewati = skipped.length > 0 ? ` · ${skipped.length} dilewati karena belum Lulus: ${skipped.map((k) => k.name).join(', ')}` : ''
+      const lewati = skipped.length > 0 ? ` · ${skipped.length} dilewati karena belum Lulus: ${joinNames(skipped.map((k) => k.name))}` : ''
       toast.success(`Status alumni ${changed} mahasiswa disimpan${lewati}`)
       qc.invalidateQueries({ queryKey: ['students'] })
       onDone()

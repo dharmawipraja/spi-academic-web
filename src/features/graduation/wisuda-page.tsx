@@ -329,7 +329,7 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
       {dialog?.kind === 'remove' && (
         <ReasonDialog
           title={`Keluarkan ${dialog.row.name} dari wisuda?`}
-          description="Misalnya laporan terunggah untuk mahasiswa yang salah, atau mahasiswa sudah keluar dari SPI. Ia tidak ikut gelombang berikutnya sampai laporannya diunggah lagi."
+          description="Ia tidak akan ikut wisuda, misalnya karena sudah keluar dari SPI, dan tidak ikut gelombang berikutnya sampai laporannya diunggah lagi. Laporan yang terunggah untuk mahasiswa yang salah dibatalkan dengan &quot;Batalkan lulus&quot; di data mahasiswa itu di Database Mahasiswa."
           pending={remove.isPending}
           onClose={() => setDialog(null)}
           onSubmit={(reason) => remove.mutate({ row: dialog.row, reason })}
