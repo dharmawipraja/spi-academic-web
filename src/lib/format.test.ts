@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { currentYearWita, formatRupiah, formatTanggal, formatTanggalWita, formatWita } from './format'
+import { currentYearWita, formatRupiah, formatTanggal, formatTanggalWita, formatWita, todayWita } from './format'
 
 test('formatWita shows the WITA clock time', () => {
   const s = formatWita('2026-11-03T16:30:00Z')
@@ -20,4 +20,9 @@ test('currentYearWita rolls over at WITA midnight, not UTC', () => {
 test('formatRupiah', () => {
   expect(formatRupiah(4500000)).toBe('Rp 4.500.000')
   expect(formatRupiah(0)).toBe('Rp 0')
+})
+
+test('todayWita rolls over at WITA midnight, not UTC', () => {
+  expect(todayWita(new Date('2026-12-31T16:30:00Z'))).toBe('2027-01-01')
+  expect(todayWita(new Date('2026-12-31T15:30:00Z'))).toBe('2026-12-31')
 })

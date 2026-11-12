@@ -16,7 +16,10 @@ import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatRupiah, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, MANUAL_STATUSES, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { SisaBayar } from './sisa-bayar'
-import { StudentRecord } from './student-record'
+import { AlumniDialog } from './alumni-dialog'
+import { CancelLulusDialog } from './cancel-lulus-dialog'
+import { StudentRecord, type StudentRecordActions } from './student-record'
+import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import { type PaymentFormValues, type StudentFormInput, type StudentFormValues, changedFields, parseAmount, paymentFormSchema, remaining, studentFormSchema, toPayment } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
@@ -60,6 +63,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
   // The record as last saved here, so the detail view and the next edit's diff don't wait for the list to refetch
   const [current, setCurrent] = useState(student)
   const [editing, setEditing] = useState(!student)
+  const [action, setAction] = useState<'upload' | 'cancel' | 'alumni' | null>(null)
   const form = useForm<StudentFormInput, unknown, StudentFormValues>({
     resolver: zodResolver(studentFormSchema),
     defaultValues: valuesOf(student),
@@ -177,6 +181,21 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
     />
   )
 
+  // After upload, Batalkan lulus or Status alumni the action has succeeded: close its dialog, refresh the table, then show the fresh student.
+  // A failed reload leaves the panel as it was.
+  const reload = async () => {
+    setAction(null)
+    qc.invalidateQueries({ queryKey: ['students'] })
+    if (!current) return
+    try {
+      const fresh = unwrap(await api.GET('/api/students/{id}', { params: { path: { id: current.id } } }))
+      setCurrent(fresh)
+      form.reset(valuesOf(fresh))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal memuat data mahasiswa')
+    }
+  }
+
   // Batal on a record drops the changes and goes back to its detail; on Tambah it closes the panel
   const cancel = () => {
     if (!current) return onClose()
@@ -191,6 +210,8 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
       <SheetContent
         className="gap-0 sm:max-w-md"
         {...(current ? {} : { 'aria-describedby': undefined })}
+        // The action dialogs open over the non-modal panel; without this, their focus and clicks would close it
+        onInteractOutside={(e) => action && e.preventDefault()}
         // A record opens with focus on the panel itself; only Tambah starts in the first field.
         onOpenAutoFocus={(e) => {
           if (!student) return
@@ -210,7 +231,7 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
         </SheetHeader>
         {current && !editing ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <StudentDetail student={current} linkWisuda={!paymentOnly} />
+            <StudentDetail student={current} linkWisuda={!paymentOnly} actions={paymentOnly ? undefined : { onEdit: () => setEditing(true), onUpload: () => setAction('upload'), onCancelLulus: () => setAction('cancel'), onAlumni: () => setAction('alumni') }} />
             <SheetFooter className="flex-row justify-end border-t">
               <Button type="button" variant="outline" onClick={onClose}>
                 Tutup
@@ -298,13 +319,16 @@ export function StudentFormDialog({ student, paymentOnly = false, onClose }: { s
         </form>
         )}
       </SheetContent>
+      {current && action === 'upload' && <UploadLaporanDialog student={current} onClose={() => setAction(null)} onUploaded={() => void reload()} />}
+      {current && action === 'cancel' && <CancelLulusDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
+      {current && action === 'alumni' && <AlumniDialog target={{ ids: [current.id] }} student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
     </Sheet>
   )
 }
 
 // The record read-only, in the form's sections and labels, so Ubah keeps every field where it was.
 // linkWisuda: only Staf Akademik can open the Wisuda page the line points to
-function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisuda: boolean }) {
+function StudentDetail({ student: s, linkWisuda, actions }: { student: Student; linkWisuda: boolean; actions?: StudentRecordActions }) {
   const sections: DetailSection[] = [
     {
       title: 'Identitas',
@@ -363,7 +387,7 @@ function StudentDetail({ student: s, linkWisuda }: { student: Student; linkWisud
   ]
   return (
     <>
-      <StudentRecord student={s} linkWisuda={linkWisuda} />
+      <StudentRecord student={s} linkWisuda={linkWisuda} actions={actions} />
       <DetailSections sections={sections} />
     </>
   )

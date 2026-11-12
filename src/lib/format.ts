@@ -12,4 +12,7 @@ export const formatTanggal = (date: string): string => formatTanggalWita(`${date
 export const currentYearWita = (now = new Date()): number =>
   Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Makassar', year: 'numeric' }).format(now))
 
+/** Today as a WITA calendar date (YYYY-MM-DD); the en-CA format is ISO-shaped */
+export const todayWita = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(now)
+
 export const formatRupiah = (n: number): string => 'Rp ' + new Intl.NumberFormat('id-ID').format(n)

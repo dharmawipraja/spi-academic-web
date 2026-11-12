@@ -14,6 +14,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { FACETS } from '@/lib/student-filter'
+import { AlumniDialog } from './alumni-dialog'
 import { BulkStatusDialog } from './bulk-status-dialog'
 import { NARROW_COLUMNS, type Student } from './student-table'
 import { StudentFormDialog } from './student-form-dialog'
@@ -21,7 +22,7 @@ import { TotalsBar } from './totals-bar'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/mahasiswa')
-type Dialog = { kind: 'form'; student?: Student } | { kind: 'import' } | { kind: 'bulk' }
+type Dialog = { kind: 'form'; student?: Student } | { kind: 'import' } | { kind: 'bulk' } | { kind: 'alumni' }
 
 export function StudentsPage() {
   const qc = useQueryClient()
@@ -107,6 +108,9 @@ export function StudentsPage() {
           <Button size="sm" onClick={() => setDialog({ kind: 'bulk' })}>
             Ubah status
           </Button>
+          <Button size="sm" onClick={() => setDialog({ kind: 'alumni' })}>
+            Ubah status alumni
+          </Button>
         </SelectionBar>
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
@@ -119,6 +123,17 @@ export function StudentsPage() {
           templateFilename="template-database-mahasiswa.xlsx"
           successNoun="mahasiswa"
           onImported={() => qc.invalidateQueries({ queryKey: ['students'] })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'alumni' && (
+        <AlumniDialog
+          target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
+          count={selection.all ? (data?.total ?? 0) : selection.ids.size}
+          onDone={() => {
+            selection.clear()
+            setDialog(null)
+          }}
           onClose={() => setDialog(null)}
         />
       )}
