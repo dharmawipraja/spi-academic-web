@@ -12,6 +12,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'jurusan.deleted': 'Jurusan dihapus',
   'term.created': 'Semester dibuat',
   'term.activated': 'Semester diaktifkan',
+  'term.deactivated': 'Semester dinonaktifkan',
   'term.deleted': 'Semester dihapus',
   'course.created': 'Mata kuliah dibuat',
   'course.updated': 'Mata kuliah diubah',

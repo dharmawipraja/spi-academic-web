@@ -19,7 +19,7 @@ import { currentYearWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 
 type Term = components['schemas']['Term']
-type Dialog = { kind: 'create' } | { kind: 'activate' | 'delete'; term: Term }
+type Dialog = { kind: 'create' } | { kind: 'activate' | 'deactivate' | 'delete'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -115,9 +115,11 @@ export function TermsPage() {
     placeholderData: keepPreviousData,
   })
   const act = useMutation({
-    mutationFn: async ({ kind, term }: { kind: 'activate' | 'delete'; term: Term }) => {
+    mutationFn: async ({ kind, term }: { kind: 'activate' | 'deactivate' | 'delete'; term: Term }) => {
       const params = { params: { path: { id: term.id } } }
-      return kind === 'activate' ? unwrap(await api.POST('/api/terms/{id}/activate', params)) : unwrap(await api.DELETE('/api/terms/{id}', params))
+      if (kind === 'activate') return unwrap(await api.POST('/api/terms/{id}/activate', params))
+      if (kind === 'deactivate') return unwrap(await api.POST('/api/terms/{id}/deactivate', params))
+      return unwrap(await api.DELETE('/api/terms/{id}', params))
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['terms'] }),
     onError: (e) => toast.error(e.message),
@@ -146,7 +148,11 @@ export function TermsPage() {
                 <TableCell>{t.isActive && <Badge>Aktif</Badge>}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">
-                    {!t.isActive && (
+                    {t.isActive ? (
+                      <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'deactivate', term: t })}>
+                        Nonaktifkan
+                      </Button>
+                    ) : (
                       <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'activate', term: t })}>
                         Aktifkan
                       </Button>
@@ -178,6 +184,16 @@ export function TermsPage() {
           confirmLabel="Aktifkan"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'activate', term: dialog.term })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'deactivate' && (
+        <ConfirmDialog
+          title={`Nonaktifkan ${dialog.term.name}?`}
+          description="Tidak akan ada semester aktif sampai Anda mengaktifkan satu. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong."
+          confirmLabel="Nonaktifkan"
+          pending={act.isPending}
+          onConfirm={() => act.mutate({ kind: 'deactivate', term: dialog.term })}
           onClose={() => setDialog(null)}
         />
       )}
