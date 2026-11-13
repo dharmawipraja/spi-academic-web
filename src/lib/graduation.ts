@@ -33,6 +33,9 @@ const witaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' })
 /** Past the payment deadline, a WITA calendar date: the same rule as the API's */
 export const isPastDeadline = (paymentDeadline: string, now = new Date()): boolean => witaDay.format(now) > paymentDeadline
 
+/** A round can only be closed once its ceremony has taken place (the API holds the same rule) */
+export const ceremonyPassed = (ceremonyAt: string | null, now = new Date()): boolean => !!ceremonyAt && new Date(ceremonyAt).getTime() <= now.getTime()
+
 /** Biaya kuliah as the round table shows it */
 export const tuitionText = (t: Candidate['tuition']): string =>
   t.lunas ? 'Lunas' : t.totalFee === null ? 'Belum diisi' : formatRupiah(t.outstandingBalance ?? 0)

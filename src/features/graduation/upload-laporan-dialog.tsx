@@ -20,7 +20,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string>()
   const search = text.trim()
-  // Warn before uploading: a laporan is replaced, or a graduate's can't be
+  // Say before uploading that a laporan is replaced; for a graduate only the file changes
   const graduated = student?.graduation?.status === 'sudah_diwisuda'
   // A first laporan makes the student Lulus, which takes a magang (Training) and biaya kuliah lunas
   // (a graduate with no wisuda record, from old data, is past both)
@@ -28,6 +28,12 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   const notTraining = first && student.status !== 'training'
   const unpaid = first && !notTraining && !(student.totalFee !== null && student.outstandingBalance === 0)
   const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
+  const done = (c: { name: string; status: string }) =>
+    c.status === 'sudah_diwisuda'
+      ? `Laporan ${c.name} diganti`
+      : c.status === 'menunggu'
+        ? `Laporan ${c.name} diunggah; menunggu gelombang berikutnya`
+        : `Laporan ${c.name} diunggah; masuk ${openRoundName === undefined ? 'gelombang yang terbuka' : (openRoundName ?? 'gelombang ini')}`
   const found = useQuery({
     queryKey: ['students', 'laporan-search', search],
     enabled: search.length >= 2 && !student,
@@ -47,7 +53,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
         }),
       ),
     onSuccess: (c) => {
-      toast.success(c.status === 'menunggu' ? `Laporan ${c.name} diunggah; menunggu gelombang berikutnya` : `Laporan ${c.name} diunggah; masuk ${openRoundName === undefined ? 'gelombang yang terbuka' : (openRoundName ?? 'gelombang ini')}`)
+      toast.success(done(c))
       onUploaded()
       onClose()
     },
@@ -83,7 +89,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
               </div>
               {notTraining && <FieldDescription className="text-destructive">Hanya mahasiswa Training yang bisa diluluskan: semua program wajib magang.</FieldDescription>}
               {unpaid && <FieldDescription className="text-destructive">Biaya kuliah mahasiswa ini belum lunas atau belum diisi, jadi belum bisa diluluskan.</FieldDescription>}
-              {graduated && <FieldDescription className="text-destructive">Mahasiswa ini sudah diwisuda, jadi laporannya tidak bisa diganti.</FieldDescription>}
+              {graduated && <FieldDescription className="text-amber-700 dark:text-amber-400">Mahasiswa ini sudah diwisuda. File baru hanya menggantikan laporannya, status wisudanya tidak berubah. File lama dipindah ke sampah Google Drive.</FieldDescription>}
               {replacing && <FieldDescription className="text-amber-700 dark:text-amber-400">Sudah ada laporan. File baru menggantikannya, dan yang lama dipindah ke sampah Google Drive.</FieldDescription>}
             </>
           ) : (
@@ -124,7 +130,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
           <Button type="button" variant="outline" disabled={upload.isPending} onClick={onClose}>
             Batal
           </Button>
-          <Button type="button" disabled={!student || !file || graduated || notTraining || unpaid || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
+          <Button type="button" disabled={!student || !file || notTraining || unpaid || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
             {upload.isPending ? 'Mengunggah…' : 'Unggah'}
           </Button>
         </DialogFooter>

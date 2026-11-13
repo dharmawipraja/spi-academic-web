@@ -47,7 +47,8 @@ function wisuda(s: Student): RecordStep {
     bisa_wisuda: [g.roundName ?? 'Menunggu gelombang berikutnya', g.feePaid ? 'Biaya wisuda sudah dibayar' : 'Biaya wisuda belum dibayar'],
     wisuda: [g.roundName, g.ceremonyAt ? null : 'Tanggal upacara menyusul'],
     tidak_ikut: [g.roundName, g.reason],
-    keluar_wisuda: [g.reason],
+    // The tick is kept while the student is out, and counts again if they come back
+    keluar_wisuda: [g.reason, g.feePaid ? 'Biaya wisuda sudah dibayar' : null],
   }
   return {
     key: 'wisuda',

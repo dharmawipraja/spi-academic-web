@@ -80,7 +80,9 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   useEffect(() => {
     if (editing && current) form.setFocus('nim')
   }, [editing, current, form])
-  const [level, jurusanId, year, total, paid, status] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount', 'status'])
+  const [level, jurusanId, year, total, paid, status, cohortId] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount', 'status', 'cohortId'])
+  // The API moves the student's classes with the kelas; say so before saving
+  const movingKelas = !!current && cohortId !== (current.cohort?.id ?? NO_COHORT)
   // What a graduate finished is locked; the next program is a new row, made with Lanjut program
   const graduated = current?.status === 'lulus'
   // Cuti and Keluar are saved with their reason
@@ -140,7 +142,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       setEditing(false)
     },
     onError: (e) => {
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: 'status', PROGRAM_LOCKED: 'level', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
+      // PLACEMENT_REQUIRED goes under Tempat OJT: a Lulus student's form has no status field to show it under
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', NIK_TAKEN: 'nik', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: 'ojtPartnerId', PROGRAM_LOCKED: 'level', SAME_PROGRAM: 'level', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message })
       // A rule only the API knows (a No HP it won't take, say): show it under the field it names
       else if (e instanceof ApiError && e.code === 'VALIDATION_ERROR' && serverField(e.details)) form.setError(serverField(e.details)!, { message: 'Isian ini tidak valid' })
@@ -209,7 +212,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   return (
     // Reading a record is non-modal: no backdrop, so the list stays readable and another row can be clicked straight away.
     // While the form is open it is modal, so a stray click on the list, the search box or a toast can't throw the typing away.
-    <Sheet open modal={editing} onOpenChange={(open) => !open && onClose()}>
+    // While a save is under way the panel stays: closing it would not stop the save, only hide how it ended
+    <Sheet open modal={editing} onOpenChange={(open) => !open && !save.isPending && onClose()}>
       {/* A new student has no description line; the explicit undefined tells Radix that's intended. */}
       <SheetContent
         className="gap-0 sm:max-w-md"
@@ -283,6 +287,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
                   {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort, undefined, graduated)}
                   {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
                 </div>
+                {movingKelas && <FieldDescription>Kelas kuliah semester berjalan ikut pindah: mahasiswa keluar dari kelas kuliah kelas lama dan, bila In house, masuk ke kelas kuliah kelas baru.</FieldDescription>}
                 {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
               </FieldGroup>
             </FieldSet>
@@ -312,7 +317,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
             </FieldSet>
           </FieldGroup>
           <SheetFooter className="flex-row justify-end border-t">
-            <Button type="button" variant="outline" onClick={cancel}>
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={cancel}>
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>

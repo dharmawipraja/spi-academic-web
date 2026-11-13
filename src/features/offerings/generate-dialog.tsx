@@ -31,9 +31,12 @@ export function GenerateDialog({ termId, onClose }: { termId: string; onClose: (
   )
 }
 
+const incomplete = (r: PlanRow) => r.generated && r.existingClasses < r.packageCourses
+
 function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; onClose: () => void }) {
   const qc = useQueryClient()
-  const [checked, setChecked] = useState(() => new Set(rows.filter((r) => r.proposedSemester <= r.maxSemester && r.packageCourses > 0).map((r) => r.cohort.id)))
+  // A kelas that already has classes but fewer than its paket is left unticked: a run would make the rest again, a class staff deleted included
+  const [checked, setChecked] = useState(() => new Set(rows.filter((r) => r.proposedSemester <= r.maxSemester && r.packageCourses > 0 && !incomplete(r)).map((r) => r.cohort.id)))
   const [semesters, setSemesters] = useState(() => Object.fromEntries(rows.map((r) => [r.cohort.id, String(r.proposedSemester)])))
   const [result, setResult] = useState<Result | null>(null)
 
@@ -107,8 +110,13 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
                   <div className="font-medium">{r.cohort.name}</div>
                   <div className="text-muted-foreground">
                     {r.activeStudents} mahasiswa In house, {r.packageCourses} mata kuliah
-                    {r.generated && ' · Sudah dibuat'}
+                    {r.generated && ` · Sudah dibuat: ${r.existingClasses} kelas kuliah`}
                   </div>
+                  {incomplete(r) && (
+                    <div className="text-amber-700 dark:text-amber-400">
+                      {r.packageCourses - r.existingClasses} kelas kuliah belum ada. Bila dicentang, kelas itu dibuat lagi, termasuk yang pernah dihapus.
+                    </div>
+                  )}
                 </div>
                 <div className="text-muted-foreground">Semester sekarang {r.currentSemester}</div>
                 <label className="flex items-center gap-2">

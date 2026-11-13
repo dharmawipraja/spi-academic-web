@@ -687,7 +687,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    dryRun?: "1";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -701,7 +703,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Jumlah baris yang diimpor */
+                /** @description Jumlah baris yang diimpor; dengan dryRun=1, jumlah baris yang akan diimpor dan belum ada yang disimpan */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1809,7 +1811,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    dryRun?: "1";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1823,7 +1827,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Jumlah baris yang diimpor */
+                /** @description Jumlah baris yang diimpor; dengan dryRun=1, jumlah baris yang akan diimpor dan belum ada yang disimpan */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2115,7 +2119,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    dryRun?: "1";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2129,7 +2135,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Jumlah baris yang diimpor */
+                /** @description Jumlah baris yang diimpor; dengan dryRun=1, jumlah baris yang akan diimpor dan belum ada yang disimpan */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2562,7 +2568,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    dryRun?: "1";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2576,13 +2584,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Daftar akun baru berisi kata sandi sementara (.xlsx) */
+                /** @description Daftar akun baru berisi kata sandi sementara (.xlsx); dengan dryRun=1, jumlah baris yang akan diimpor (JSON) dan belum ada yang disimpan */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "application/json": components["schemas"]["ImportSummary"];
                     };
                 };
                 /** @description Belum masuk */
@@ -5628,7 +5637,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    dryRun?: "1";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -5642,7 +5653,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Jumlah baris yang diimpor */
+                /** @description Jumlah baris yang diimpor; dengan dryRun=1, jumlah baris yang akan diimpor dan belum ada yang disimpan */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6494,6 +6505,7 @@ export interface components {
             maxSemester: number;
             generated: boolean;
             packageCourses: number;
+            existingClasses: number;
         };
         GenerateClassesResult: {
             items: {

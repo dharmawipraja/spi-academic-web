@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
-import { type Round, fromWitaInput, toWitaInput } from '@/lib/graduation'
+import { type Round, fromWitaInput, isPastDeadline, toWitaInput } from '@/lib/graduation'
 import { changedFields } from '@/lib/student-form'
 
 const schema = z.object({
@@ -20,10 +20,13 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive'
+const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50'
 
-/** "+ Gelombang baru" without `round`; Ubah with one. The date and location can stay empty (TBA). */
-export function RoundFormDialog({ round, onClose, onSaved }: { round?: Round; onClose: () => void; onSaved: (round: Round) => void }) {
+/**
+ * "+ Gelombang baru" without `round`; Ubah with one. The date and location can stay empty (TBA). A closed round keeps its
+ * batas bayar and cara bayar. `waiting`: how many students wait for the next round, who all join when the batas bayar moves.
+ */
+export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { round?: Round; waiting?: number; onClose: () => void; onSaved: (round: Round) => void }) {
   const qc = useQueryClient()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -50,14 +53,18 @@ export function RoundFormDialog({ round, onClose, onSaved }: { round?: Round; on
     },
     onError: (e) => toast.error(e.message),
   })
-  const text = (name: 'name' | 'paymentDeadline' | 'ceremonyAt' | 'location', label: string, type = 'text', hint?: string) => (
+  const closed = !!round?.closedAt
+  const deadline = useWatch({ control: form.control, name: 'paymentDeadline' })
+  // The API takes everyone waiting into the open round when its batas bayar changes to a day that hasn't passed
+  const joining = !!round && !closed && waiting > 0 && !!deadline && deadline !== round.paymentDeadline && !isPastDeadline(deadline)
+  const text = (name: 'name' | 'paymentDeadline' | 'ceremonyAt' | 'location', label: string, type = 'text', hint?: string, disabled = false) => (
     <Controller
       name={name}
       control={form.control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <Input {...field} id={name} type={type} aria-invalid={fieldState.invalid} />
+          <Input {...field} id={name} type={type} disabled={disabled} aria-invalid={fieldState.invalid} />
           {hint && <FieldDescription>{hint}</FieldDescription>}
           <FieldError errors={[fieldState.error]} />
         </Field>
@@ -73,14 +80,19 @@ export function RoundFormDialog({ round, onClose, onSaved }: { round?: Round; on
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
             {text('name', 'Nama gelombang', 'text', 'Contoh: Gelombang 1 · 2027')}
-            {text('paymentDeadline', 'Batas bayar', 'date', 'Laporan yang diunggah setelah tanggal ini masuk gelombang berikutnya')}
+            {text('paymentDeadline', 'Batas bayar', 'date', closed ? 'Gelombang sudah ditutup: batas bayar dan cara bayar tidak bisa diubah lagi' : 'Laporan yang diunggah setelah tanggal ini masuk gelombang berikutnya', closed)}
+            {joining && (
+              <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
+                {waiting} mahasiswa yang menunggu gelombang berikutnya akan masuk gelombang ini saat disimpan.
+              </p>
+            )}
             <Controller
               name="paymentInstructions"
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="paymentInstructions">Cara bayar</FieldLabel>
-                  <textarea {...field} id="paymentInstructions" className={textareaClass} aria-invalid={fieldState.invalid} />
+                  <textarea {...field} id="paymentInstructions" className={textareaClass} disabled={closed} aria-invalid={fieldState.invalid} />
                   <FieldDescription>Tampil di portal mahasiswa: jumlah, rekening, dan ke mana bukti bayar dikirim</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>

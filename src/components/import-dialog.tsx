@@ -27,9 +27,11 @@ type LooseClient = {
 }
 const client = api as unknown as LooseClient
 
+// Two steps, since an import can't be undone: the file is checked first and nothing is saved until staff confirm the count
 export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, successNoun = 'data', onImported, onClose }: Props) {
   const [file, setFile] = useState<File | null>(null)
-  // A fresh input after a failure: Chrome refuses to resend a file edited on disk, and re-picking the same path fires no change
+  // The bytes that were checked, kept so the import sends exactly those even if the file on disk is edited meanwhile
+  const [checked, setChecked] = useState<{ file: File; count: number } | null>(null)
   const [inputKey, setInputKey] = useState(0)
   const [accounts, setAccounts] = useState<Blob | null>(null)
 
@@ -39,19 +41,37 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
     onError: (e) => toast.error(e.message),
   })
 
+  const send = (f: File, init: object) =>
+    client.POST(importPath, {
+      body: { file: f },
+      bodySerializer: () => {
+        const fd = new FormData()
+        fd.append('file', f)
+        return fd
+      },
+      ...init,
+    })
+  // A failure throws the picked file away. A fresh input too: Chrome refuses to resend a file edited on disk, and re-picking the same path fires no change
+  const failed = (e: Error) => {
+    // IMPORT_INVALID is shown in the table below instead.
+    if (!importErrors(e)) toast.error(e.message)
+    setFile(null)
+    setChecked(null)
+    setInputKey((k) => k + 1)
+  }
+
+  const check = useMutation({
+    mutationFn: async (f: File) => {
+      const copy = new File([await f.arrayBuffer()], f.name, { type: f.type })
+      const { imported } = unwrap<{ imported: number }>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
+      return { file: copy, count: imported }
+    },
+    onSuccess: setChecked,
+    onError: failed,
+  })
+
   const upload = useMutation({
-    mutationFn: async (f: File) =>
-      unwrap<unknown>(
-        (await client.POST(importPath, {
-          body: { file: f },
-          bodySerializer: () => {
-            const fd = new FormData()
-            fd.append('file', f)
-            return fd
-          },
-          ...(accountsFilename ? { parseAs: 'blob' } : {}),
-        })) as never,
-      ),
+    mutationFn: async (f: File) => unwrap<unknown>((await send(f, accountsFilename ? { parseAs: 'blob' } : {})) as never),
     onSuccess: (data) => {
       if (accountsFilename) {
         downloadBlob(data as Blob, accountsFilename)
@@ -63,15 +83,11 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
         onClose()
       }
     },
-    // IMPORT_INVALID is shown in the table below instead.
-    onError: (e) => {
-      if (!importErrors(e)) toast.error(e.message)
-      setFile(null)
-      setInputKey((k) => k + 1)
-    },
+    onError: failed,
   })
 
-  const rows = importErrors(upload.error)
+  const busy = check.isPending || upload.isPending
+  const rows = importErrors(check.error ?? upload.error)
 
   if (accounts) {
     return (
@@ -96,12 +112,8 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !upload.isPending && onClose()}>
-      <DialogContent
-        showCloseButton={!upload.isPending}
-        onInteractOutside={(e) => upload.isPending && e.preventDefault()}
-        onEscapeKeyDown={(e) => upload.isPending && e.preventDefault()}
-      >
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent showCloseButton={!busy} onInteractOutside={(e) => busy && e.preventDefault()} onEscapeKeyDown={(e) => busy && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -114,11 +126,20 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
             type="file"
             accept=".xlsx,.csv"
             aria-label="File impor"
+            disabled={busy}
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null)
+              setChecked(null)
+              check.reset()
               upload.reset()
             }}
           />
+          {checked && (
+            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
+              File sudah diperiksa dan tidak ada yang salah: <span className="font-medium">{checked.count} {successNoun}</span> siap diimpor dari {checked.file.name}. Belum
+              ada yang disimpan. Impor tidak bisa dibatalkan, jadi pastikan ini file yang benar.
+            </p>
+          )}
           {rows && (
             <div className="flex flex-col gap-2">
               <p className="text-sm text-destructive">Tidak ada data yang disimpan. Perbaiki baris berikut lalu unggah ulang.</p>
@@ -146,12 +167,18 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" disabled={upload.isPending} onClick={onClose}>
+          <Button variant="outline" disabled={busy} onClick={onClose}>
             Batal
           </Button>
-          <Button disabled={!file || upload.isPending} onClick={() => file && upload.mutate(file)}>
-            Impor
-          </Button>
+          {checked ? (
+            <Button disabled={busy} onClick={() => upload.mutate(checked.file)}>
+              {upload.isPending ? 'Mengimpor…' : `Impor ${checked.count} ${successNoun}`}
+            </Button>
+          ) : (
+            <Button disabled={!file || busy} onClick={() => file && check.mutate(file)}>
+              {check.isPending ? 'Memeriksa…' : 'Periksa File'}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

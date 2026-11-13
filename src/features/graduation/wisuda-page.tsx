@@ -84,7 +84,7 @@ export function WisudaPage() {
           {data.rounds.filter((r) => r.closedAt).map(roundTab)}
         </div>
       )}
-      {data && <RoundView key={current} round={round ?? null} onChanged={refresh} />}
+      {data && <RoundView key={current} round={round ?? null} waiting={data.waiting} onChanged={refresh} />}
       {dialog === 'new-round' && <RoundFormDialog onClose={() => setDialog(null)} onSaved={(r) => setTab(r.id)} />}
       {dialog === 'upload' && <UploadLaporanDialog openRoundName={open?.name ?? null} onClose={() => setDialog(null)} onUploaded={refresh} />}
     </div>
@@ -92,7 +92,7 @@ export function WisudaPage() {
 }
 
 // One round's students, or the waiting list when `round` is null. Keyed by tab, so filters and ticks start fresh.
-function RoundView({ round, onChanged }: { round: Round | null; onChanged: () => void }) {
+function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting: number; onChanged: () => void }) {
   const closed = !!round?.closedAt
   const late = !!round && !closed && isPastDeadline(round.paymentDeadline)
   const list = useQuery({
@@ -158,6 +158,8 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
     onError: (e) => {
       if (e instanceof ApiError && e.code === 'ROUND_NOT_READY') setCloseBlocked(e.details as { pending: string[]; unpaidTuition: string[] })
       else toast.error(e.message)
+      // The refusal means the table is out of date (a colleague changed a student, or the ceremony moved): load it again
+      onChanged()
     },
   })
   const download = useMutation({
@@ -211,11 +213,9 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {!closed && (
-                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'edit' })}>
-                  Ubah
-                </Button>
-              )}
+              <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'edit' })}>
+                Ubah
+              </Button>
               <Button variant="outline" size="sm" disabled={download.isPending} onClick={() => download.mutate(round.id)}>
                 Unduh Excel
               </Button>
@@ -315,7 +315,7 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
         )}
       </div>
 
-      {dialog?.kind === 'edit' && round && <RoundFormDialog round={round} onClose={() => setDialog(null)} onSaved={() => onChanged()} />}
+      {dialog?.kind === 'edit' && round && <RoundFormDialog round={round} waiting={waiting} onClose={() => setDialog(null)} onSaved={() => onChanged()} />}
       {dialog?.kind === 'wisuda' && (
         <SetWisudaDialog rows={targets('tetapkan_wisuda')} pending={act.isPending} onClose={() => setDialog(null)} onConfirm={() => runBulk('tetapkan_wisuda')} />
       )}
@@ -331,7 +331,7 @@ function RoundView({ round, onChanged }: { round: Round | null; onChanged: () =>
       {dialog?.kind === 'remove' && (
         <ReasonDialog
           title={`Keluarkan ${dialog.row.name} dari wisuda?`}
-          description="Ia tidak akan ikut wisuda, misalnya karena sudah keluar dari SPI, dan tidak ikut gelombang berikutnya sampai laporannya diunggah lagi. Laporan yang terunggah untuk mahasiswa yang salah dibatalkan dengan &quot;Batalkan lulus&quot; di data mahasiswa itu di Database Mahasiswa."
+          description={`Ia tidak akan ikut wisuda, misalnya karena sudah keluar dari SPI, dan tidak ikut gelombang berikutnya sampai laporannya diunggah lagi. Laporan yang terunggah untuk mahasiswa yang salah dibatalkan dengan "Batalkan lulus" di data mahasiswa itu di Database Mahasiswa.${dialog.row.feePaidAt ? ' Biaya wisudanya sudah ditandai dibayar: tanda itu tetap tersimpan dan berlaku lagi bila ia kembali ikut wisuda.' : ''}`}
           pending={remove.isPending}
           onClose={() => setDialog(null)}
           onSubmit={(reason) => remove.mutate({ row: dialog.row, reason })}

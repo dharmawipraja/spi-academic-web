@@ -31,6 +31,7 @@ test('each wisuda status has its own lines, and unknown dates are left out', () 
   expect(w({ wisudaStatus: 'wisuda', roundName: 'Gelombang 3' })[1].lines).toEqual(['Gelombang 3', 'Tanggal upacara menyusul'])
   expect(w({ wisudaStatus: 'tidak_ikut', roundName: 'Gelombang 3', reason: 'Sakit' })[1].lines).toEqual(['Gelombang 3', 'Sakit'])
   expect(w({ wisudaStatus: 'keluar_wisuda', reason: 'Tidak akan ikut' })[1].lines).toEqual(['Tidak akan ikut'])
+  expect(w({ wisudaStatus: 'keluar_wisuda', reason: 'Tidak akan ikut', feePaid: true })[1].lines).toEqual(['Tidak akan ikut', 'Biaya wisuda sudah dibayar'])
   expect(recordSteps({ ...base, status: 'lulus' })[1].lines).toEqual(['Tidak ada data wisuda']) // Lulus from before this change
   expect(recordSteps({ ...base, status: 'cuti' })[0].lines).toEqual([]) // no checklist while Cuti or Keluar
   expect(recordSteps({ ...base, status: 'keluar', statusReason: 'Pindah kampus' })[0].lines).toEqual(['Pindah kampus'])

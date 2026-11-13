@@ -27,6 +27,8 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
     perkuliahan: [
       // Every program has a magang, so only a Training student can be given the laporan; a graduate with no wisuda record (old data) gets theirs here too
       (s.status === 'training' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
+      // The wrong PDF, or a file lost in Drive: also for a graduate. Not for Keluar wisuda, where a new laporan brings the student back in.
+      g && g.wisudaStatus !== 'keluar_wisuda' && { label: 'Ganti laporan', onClick: actions.onUpload },
       s.status !== 'lulus' && { label: 'Ubah status', onClick: actions.onEdit },
       s.status === 'lulus' && { label: 'Lanjut program', onClick: actions.onContinue },
       cancellable && { label: 'Batalkan lulus', onClick: actions.onCancelLulus, destructive: true },
