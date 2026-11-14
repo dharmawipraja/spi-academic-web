@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
-import { formatWita } from '@/lib/format'
+import { formatWita, joinNames } from '@/lib/format'
 import { type BulkAction, type Candidate, GRADUATION_STATUS_LABELS, type GraduationStatus, ROUND_PHASE_LABELS, type Round, STAGE_CHIP_LABELS, actionTargets, deadlineText, isPastDeadline } from '@/lib/graduation'
 import type { Dir } from '@/lib/list-search'
 import { type CandidateSort, type RowMenu, candidateColumns } from './candidate-columns'
@@ -35,6 +35,15 @@ const OPEN_CHIPS: (keyof typeof STAGE_CHIP_LABELS)[] = ['belum_bayar', 'sudah_ba
 const CLOSED_CHIPS: (keyof typeof STAGE_CHIP_LABELS)[] = ['sudah_diwisuda', 'tidak_ikut']
 const STATUS_ORDER = Object.keys(GRADUATION_STATUS_LABELS)
 // The bulk bar's undo actions, kept in its ⋯ menu: they only fix mistakes
+// What each wisuda action did, for its toast
+const DONE: Record<ActionBody['action'], (n: number) => string> = {
+  tandai_bayar: (n) => `Biaya wisuda ${n} mahasiswa ditandai sudah dibayar`,
+  tandai_belum_bayar: (n) => `Biaya wisuda ${n} mahasiswa ditandai belum dibayar`,
+  tetapkan_wisuda: (n) => `${n} mahasiswa ditetapkan Wisuda`,
+  batalkan_wisuda: (n) => `Wisuda ${n} mahasiswa dibatalkan`,
+  tidak_ikut: (n) => `${n} mahasiswa dicatat Tidak ikut`,
+  batalkan_tidak_ikut: (n) => `Tidak ikut ${n} mahasiswa dibatalkan`,
+}
 const UNDO: { action: 'batalkan_wisuda' | 'batalkan_tidak_ikut'; label: string }[] = [
   { action: 'batalkan_wisuda', label: 'Batalkan Wisuda' },
   { action: 'batalkan_tidak_ikut', label: 'Batalkan tidak ikut' },
@@ -104,7 +113,7 @@ function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting
   const [text, setText] = useState('')
   const [sort, setSort] = useState<{ key: CandidateSort; dir: Dir }>({ key: 'nim', dir: 'asc' })
   const [picked, setPicked] = useState<Set<string>>(new Set())
-  const [dialog, setDialog] = useState<{ kind: 'edit' | 'wisuda' | 'close' } | { kind: 'remove' | 'tidak-ikut'; row: Candidate } | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'edit' | 'wisuda' | 'close' | 'tidak-ikut-bulk' } | { kind: 'remove' | 'tidak-ikut'; row: Candidate } | null>(null)
   // The student whose panel is open, looked up in the whole list so a chip or search change doesn't close it
   const [openId, setOpenId] = useState<string | null>(null)
   const [closeBlocked, setCloseBlocked] = useState<{ pending: string[]; unpaidTuition: string[] }>()
@@ -129,8 +138,8 @@ function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting
 
   const act = useMutation({
     mutationFn: async (body: ActionBody) => unwrap(await api.POST('/api/graduation-candidates/actions', { body })),
-    onSuccess: (r) => {
-      if (r.updated) toast.success(`${r.updated} mahasiswa diubah`)
+    onSuccess: (r, body) => {
+      if (r.updated) toast.success(DONE[body.action](r.updated))
       if (r.skipped.length) toast.warning(`Dilewati: ${r.skipped.map((s) => `${s.name ? `${s.name} (${s.nim})` : 'data lain'}: ${SKIP_TEXT[s.reason as Skip]}`).join('; ')}`)
       setDialog(null)
       onChanged()
@@ -295,6 +304,12 @@ function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting
             {bulk('Tandai sudah bayar', 'tandai_bayar')}
             {bulk('Tandai belum bayar', 'tandai_belum_bayar')}
             {bulk('Tetapkan Wisuda', 'tetapkan_wisuda', 'default')}
+            {/* One reason for everyone ticked, as the wisuda design has it (§6) */}
+            {targets('tidak_ikut').length > 0 && (
+              <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => setDialog({ kind: 'tidak-ikut-bulk' })}>
+                Tidak ikut <span className="tabular-nums">({targets('tidak_ikut').length})</span>
+              </Button>
+            )}
             {undo.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -326,6 +341,15 @@ function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting
           pending={act.isPending}
           onClose={() => setDialog(null)}
           onSubmit={(reason) => act.mutate({ action: 'tidak_ikut', ids: [dialog.row.id], reason })}
+        />
+      )}
+      {dialog?.kind === 'tidak-ikut-bulk' && (
+        <ReasonDialog
+          title={`${targets('tidak_ikut').length} mahasiswa tidak ikut ${round?.name ?? ''}?`}
+          description={`Alasan yang sama dicatat untuk ${joinNames(targets('tidak_ikut').map((c) => c.name))} dan tampil di portal mereka. Mereka otomatis ikut gelombang berikutnya setelah gelombang ini ditutup.`}
+          pending={act.isPending}
+          onClose={() => setDialog(null)}
+          onSubmit={(reason) => act.mutate({ action: 'tidak_ikut', ids: targets('tidak_ikut').map((c) => c.id), reason }, { onSuccess: clearTicks })}
         />
       )}
       {dialog?.kind === 'remove' && (

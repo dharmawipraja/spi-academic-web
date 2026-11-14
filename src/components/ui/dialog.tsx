@@ -87,7 +87,8 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
+      // Room for the close button in the top right, so a long title wraps before it instead of under it
+      className={cn("flex flex-col gap-2 pr-6", className)}
       {...props}
     />
   )

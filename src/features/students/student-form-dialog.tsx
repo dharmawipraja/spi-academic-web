@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type Control, Controller, type FieldValues, type Path, useForm } from 'react-hook-form'
 import { PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -22,7 +22,7 @@ import { ContinueProgramDialog } from './continue-program-dialog'
 import { SelectField } from './select-field'
 import { StudentRecord, type StudentRecordActions } from './student-record'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
-import { INTAKE_YEARS as YEARS, NO_COHORT, type StudentFormInput, type StudentFormValues, parseAmount, remaining, studentFormSchema, studentPatch, toPayment } from '@/lib/student-form'
+import { INTAKE_YEARS as YEARS, type KeptStatus, NO_COHORT, type StudentFormInput, type StudentFormValues, kelasMove, parseAmount, remaining, studentFormSchemaFor, studentPatch, toPayment } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
 
@@ -72,17 +72,27 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   const [current, setCurrent] = useState(student)
   const [editing, setEditing] = useState(!student)
   const [action, setAction] = useState<'upload' | 'cancel' | 'continue' | 'restore' | 'alumni' | null>(null)
+  // The status and Sejak last saved: a Sejak an older release allowed (after today, before 2000) is only checked once the
+  // status or the date changes, since the save doesn't send it otherwise
+  const kept = useRef<KeptStatus | undefined>(undefined)
+  useEffect(() => {
+    kept.current = current ? { status: valuesOf(current).status, statusSince: valuesOf(current).statusSince } : undefined
+  }, [current])
   const form = useForm<StudentFormInput, unknown, StudentFormValues>({
-    resolver: zodResolver(studentFormSchema),
+    resolver: (values, context, options) => zodResolver(studentFormSchemaFor(kept.current))(values, context, options),
     defaultValues: valuesOf(student),
   })
-  // Ubah unmounts the button that had focus, so move it to the first field
+  // Ubah unmounts the button that had focus, so move it to the field the button was about: the first one for Ubah data,
+  // Status perkuliahan for Ubah status perkuliahan (focus also scrolls it into view)
+  const [focusField, setFocusField] = useState<'nim' | 'status'>('nim')
   useEffect(() => {
-    if (editing && current) form.setFocus('nim')
-  }, [editing, current, form])
+    if (editing && current) form.setFocus(focusField)
+  }, [editing, current, form, focusField])
+  const edit = (field: 'nim' | 'status') => () => {
+    setFocusField(field)
+    setEditing(true)
+  }
   const [level, jurusanId, year, total, paid, status, cohortId] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount', 'status', 'cohortId'])
-  // The API moves the student's classes with the kelas; say so before saving
-  const movingKelas = !!current && cohortId !== (current.cohort?.id ?? NO_COHORT)
   // What a graduate finished is locked; the next program is a new row, made with Lanjut program
   const graduated = current?.status === 'lulus'
   // Cuti and Keluar are saved with their reason
@@ -94,13 +104,29 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
     form.setValue('statusSince', back ? (current.statusSince ?? '') : todayWita())
     form.setValue('statusReason', back ? (current.statusReason ?? '') : '')
   }
-  // Training and Lulus keep their tempat OJT and pembimbing, so "Tanpa ..." would always be refused
+  // Training and Lulus keep their tempat OJT and pembimbing, so "Tanpa ..." would always be refused. Its option is
+  // hidden then, so a field still on it is emptied to show "Pilih" (an empty one is sent as none, like "Tanpa")
   const placementKept = graduated || status === 'training'
+  useEffect(() => {
+    if (!placementKept) return
+    if (form.getValues('ojtPartnerId') === NO_PARTNER) form.setValue('ojtPartnerId', '')
+    if (form.getValues('supervisorId') === NO_SUPERVISOR) form.setValue('supervisorId', '')
+  }, [placementKept, form])
   const ready = Boolean(jurusanId && level && year)
   const cohorts = useCohorts(ready ? { jurusanId, level: level as StudentFormValues['level'] } : undefined)
   const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
   // A kelas only fits one jurusan, program and tahun masuk, so changing those clears it.
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
+  // What happens to the student's kelas kuliah when the kelas changes, said under Kelas before saving and in the toast after
+  const move = current
+    ? kelasMove({
+        from: current.cohort?.id ?? null,
+        to: cohortId === NO_COHORT ? null : cohortId,
+        toName: cohortOptions.find((c) => c.id === cohortId)?.name ?? 'baru',
+        status: graduated ? 'lulus' : status,
+        cleared: cohortId === NO_COHORT && (year !== String(current.intakeYear) || jurusanId !== current.jurusan.id || level !== current.level),
+      })
+    : null
   // A pembimbing who has since left still shows, so opening the form doesn't silently drop them
   const lecturerOptions = [...(lecturers.data?.items ?? [])]
   if (current?.supervisor && !lecturerOptions.some((l) => l.id === current.supervisor!.id)) lecturerOptions.push({ ...current.supervisor, email: null })
@@ -127,8 +153,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
         email: v.email || null,
         phone: v.phone || null,
         cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
-        ojtPartnerId: v.ojtPartnerId === NO_PARTNER ? null : v.ojtPartnerId,
-        supervisorId: v.supervisorId === NO_SUPERVISOR ? null : v.supervisorId,
+        ojtPartnerId: v.ojtPartnerId === NO_PARTNER || !v.ojtPartnerId ? null : v.ojtPartnerId,
+        supervisorId: v.supervisorId === NO_SUPERVISOR || !v.supervisorId ? null : v.supervisorId,
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
@@ -138,12 +164,9 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
     onSuccess: (saved, v) => {
       qc.invalidateQueries({ queryKey: ['students'] })
       onSaved?.()
-      if (!current) {
-        toast.success(`${v.name} ditambahkan`)
-        onClose()
-        return
-      }
-      toast.success(`Data ${v.name} disimpan`)
+      // A new student opens as their record, so staff see what was saved (the list is sorted by NIM and may not show it)
+      if (!current) toast.success(`${v.name} ditambahkan`)
+      else toast.success(move?.toast ? `Data ${v.name} disimpan; ${move.toast}` : `Data ${v.name} disimpan`)
       setCurrent(saved)
       form.reset(valuesOf(saved))
       setEditing(false)
@@ -161,14 +184,18 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
     },
   })
 
-  const text = (name: 'nim' | 'nik' | 'angkatan' | 'name' | 'email' | 'phone' | 'statusReason' | 'statusSince', label: string, className?: string, inputMode?: 'numeric', type?: 'date') => (
+  const text = (name: 'nim' | 'nik' | 'angkatan' | 'name' | 'email' | 'phone' | 'statusReason' | 'statusSince', label: string, className?: string, inputMode?: 'numeric', type?: 'date', extra: { required?: boolean; hint?: string; min?: string; max?: string } = {}) => (
     <Controller
       name={name}
       control={form.control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <Input {...field} id={name} type={type} className={className} inputMode={inputMode} aria-invalid={fieldState.invalid} />
+          <FieldLabel htmlFor={name}>
+            {label}
+            {extra.required && <span aria-hidden className="text-destructive"> *</span>}
+          </FieldLabel>
+          <Input {...field} id={name} type={type} min={extra.min} max={extra.max} className={className} inputMode={inputMode} aria-required={extra.required} aria-invalid={fieldState.invalid} />
+          {extra.hint && <FieldDescription>{extra.hint}</FieldDescription>}
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}
@@ -182,7 +209,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
     onChange?: () => void,
     placeholder?: string,
     disabled?: boolean,
-  ) => <SelectField control={form.control} name={name} label={label} options={options} onChange={onChange} placeholder={placeholder} disabled={disabled} />
+    required?: boolean,
+  ) => <SelectField control={form.control} name={name} label={label} options={options} onChange={onChange} placeholder={placeholder} disabled={disabled} required={required} />
 
   // After upload, Batalkan lulus, Lanjut program, Batalkan keluar wisuda or Status alumni the action has succeeded: close its dialog, refresh the table, then show the fresh student.
   // A failed reload leaves the panel as it was.
@@ -251,30 +279,33 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
         </SheetHeader>
         {current && !editing ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <StudentDetail student={current} actions={{ onEdit: () => setEditing(true), onUpload: () => setAction('upload'), onCancelLulus: () => setAction('cancel'), onContinue: () => setAction('continue'), onRestoreWisuda: () => setAction('restore'), onAlumni: () => setAction('alumni') }} />
+            <StudentDetail student={current} actions={{ onEdit: edit('nim'), onEditStatus: edit('status'), onUpload: () => setAction('upload'), onCancelLulus: () => setAction('cancel'), onContinue: () => setAction('continue'), onRestoreWisuda: () => setAction('restore'), onAlumni: () => setAction('alumni') }} />
             <SheetFooter className="flex-row justify-end border-t">
               <Button type="button" variant="outline" onClick={onClose}>
                 Tutup
               </Button>
-              <Button type="button" onClick={() => setEditing(true)}>
+              <Button type="button" onClick={edit('nim')}>
                 <PencilIcon />
-                Ubah
+                Ubah data
               </Button>
             </SheetFooter>
           </div>
         ) : (
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup className="flex-1 overflow-y-auto p-4">
+            <p className="text-xs text-muted-foreground">
+              Kolom bertanda <span className="text-destructive">*</span> wajib diisi; yang lain boleh dikosongkan.
+            </p>
             <FieldSet>
               <FieldLegend>Identitas</FieldLegend>
               <FieldGroup>
-                {text('nim', 'NIM', 'font-mono')}
-                {text('nik', 'NIK', 'font-mono', 'numeric')}
-                {text('name', 'Nama lengkap')}
+                {text('nim', 'NIM', 'font-mono', undefined, undefined, { required: true })}
+                {text('nik', 'NIK', 'font-mono', 'numeric', undefined, { hint: '16 angka sesuai KTP' })}
+                {text('name', 'Nama lengkap', undefined, undefined, undefined, { required: true })}
                 {select('gender', 'Gender', [
                   { value: 'l', label: GENDER_LABELS.l },
                   { value: 'p', label: GENDER_LABELS.p },
-                ])}
+                ], undefined, undefined, undefined, true)}
               </FieldGroup>
             </FieldSet>
             <FieldSeparator />
@@ -283,21 +314,24 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
               <FieldGroup>
                 {current?.status !== 'lulus' && (
                   <>
-                    {select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })), statusChanged)}
-                    {away && text('statusReason', `Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`)}
-                    {text('statusSince', 'Sejak', undefined, undefined, 'date')}
+                    {select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })), statusChanged, undefined, undefined, true)}
+                    {away && text('statusReason', `Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`, undefined, undefined, undefined, { required: true })}
+                    {text('statusSince', 'Sejak', undefined, undefined, 'date', { min: '2000-01-01', max: todayWita(), hint: 'Hari ini atau sebelumnya: status dicatat pada hari mulainya' })}
                   </>
                 )}
                 <div className="grid grid-cols-2 gap-4">
-                  {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort)}
-                  {text('angkatan', 'Angkatan', undefined, 'numeric')}
+                  {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort, undefined, undefined, true)}
+                  {text('angkatan', 'Angkatan', undefined, 'numeric', undefined, { hint: 'Nomor angkatan, contoh 26' })}
                 </div>
-                {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan', graduated)}
+                {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan', graduated, true)}
                 <div className="grid grid-cols-2 gap-4">
-                  {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort, undefined, graduated)}
+                  {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort, undefined, graduated, true)}
                   {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
                 </div>
-                {movingKelas && <FieldDescription>Kelas kuliah semester berjalan ikut pindah: mahasiswa keluar dari kelas kuliah kelas lama dan, bila In house, masuk ke kelas kuliah kelas baru.</FieldDescription>}
+                {ready && cohorts.isSuccess && cohortOptions.length === 0 && (
+                  <FieldDescription>Belum ada kelas untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {LEVEL_LABELS[level as StudentFormValues['level']]} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
+                )}
+                {move && <FieldDescription>{move.note}</FieldDescription>}
                 {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
               </FieldGroup>
             </FieldSet>
@@ -305,8 +339,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
             <FieldSet>
               <FieldLegend>OJT dan pembimbing</FieldLegend>
               <FieldGroup>
-                {select('ojtPartnerId', 'Tempat OJT', [...(placementKept ? [] : [{ value: NO_PARTNER, label: 'Tanpa tempat OJT' }]), ...partnerOptions.map((p) => ({ value: p.id, label: p.name }))])}
-                {select('supervisorId', 'Dosen pembimbing', [...(placementKept ? [] : [{ value: NO_SUPERVISOR, label: 'Tanpa pembimbing' }]), ...lecturerOptions.map((l) => ({ value: l.id, label: l.name }))])}
+                {select('ojtPartnerId', 'Tempat OJT', [...(placementKept ? [] : [{ value: NO_PARTNER, label: 'Tanpa tempat OJT' }]), ...partnerOptions.map((p) => ({ value: p.id, label: p.name }))], undefined, 'Pilih tempat OJT')}
+                {select('supervisorId', 'Dosen pembimbing', [...(placementKept ? [] : [{ value: NO_SUPERVISOR, label: 'Tanpa pembimbing' }]), ...lecturerOptions.map((l) => ({ value: l.id, label: l.name }))], undefined, 'Pilih dosen pembimbing')}
               </FieldGroup>
             </FieldSet>
             <FieldSeparator />

@@ -6849,6 +6849,7 @@ export interface components {
         };
         ImportSummary: {
             imported: number;
+            preview?: string[];
         };
         ClassPlan: {
             term: components["schemas"]["Term"];
@@ -7382,6 +7383,8 @@ export interface components {
             /** Format: uuid */
             supervisorId?: string | null;
             startTraining?: boolean;
+            /** Format: date */
+            since?: string;
         };
         ContinueStudentBody: {
             /** @enum {string} */

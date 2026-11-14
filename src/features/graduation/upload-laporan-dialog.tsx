@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { FileInput } from '@/components/file-input'
+import { formatRupiah } from '@/lib/format'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
@@ -66,6 +68,8 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
         <DialogHeader>
           <DialogTitle>Unggah laporan akhir</DialogTitle>
           <DialogDescription>
+            {/* The upload's main effect, said first: it is what makes the student Lulus */}
+            {(!student || first) && 'Mengunggah laporan akhir menjadikan mahasiswa Lulus dan Bisa wisuda. '}
             Laporan yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive. {openRoundName === undefined
               ? 'Mahasiswa masuk gelombang yang terbuka bila batas bayarnya belum lewat, atau menunggu gelombang berikutnya.'
               : openRoundName
@@ -88,7 +92,13 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
                 )}
               </div>
               {notTraining && <FieldDescription className="text-destructive">Hanya mahasiswa Training yang bisa diluluskan: semua program wajib magang.</FieldDescription>}
-              {unpaid && <FieldDescription className="text-destructive">Biaya kuliah mahasiswa ini belum lunas atau belum diisi, jadi belum bisa diluluskan.</FieldDescription>}
+              {unpaid && (
+                <FieldDescription className="text-destructive">
+                  {student.totalFee === null
+                    ? 'Total bayar mahasiswa ini belum diisi, jadi belum bisa diluluskan. Isi Total bayar dan Sudah dibayar lewat Ubah data mahasiswa ini dulu.'
+                    : `Biaya kuliah mahasiswa ini belum lunas: sisa ${formatRupiah(student.outstandingBalance ?? 0)}, jadi belum bisa diluluskan. Perbarui Sudah dibayar lewat Ubah data mahasiswa ini dulu.`}
+                </FieldDescription>
+              )}
               {graduated && <FieldDescription className="text-amber-700 dark:text-amber-400">Mahasiswa ini sudah diwisuda. File baru hanya menggantikan laporannya, status wisudanya tidak berubah. File lama dipindah ke sampah Google Drive.</FieldDescription>}
               {replacing && <FieldDescription className="text-amber-700 dark:text-amber-400">Sudah ada laporan. File baru menggantikannya, dan yang lama dipindah ke sampah Google Drive.</FieldDescription>}
             </>
@@ -115,12 +125,13 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
         </Field>
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor="laporan">File laporan (PDF)</FieldLabel>
-          <Input
+          <FileInput
             id="laporan"
-            type="file"
             accept=".pdf,application/pdf"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null)
+            file={file}
+            disabled={upload.isPending}
+            onChange={(f) => {
+              setFile(f)
               setError(undefined)
             }}
           />

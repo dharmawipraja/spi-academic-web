@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { currentYearWita } from './format'
+import { currentYearWita, todayWita } from './format'
 import { LEVELS, MANUAL_STATUSES } from './labels'
 
 // Next year down to 2000, for the Tahun masuk select
@@ -57,7 +57,7 @@ export const phoneOk = (raw: string): boolean => {
   return /^(\+62|0)\d{8,13}$/.test(v.startsWith('8') ? `0${v}` : v.startsWith('62') ? `+${v}` : v)
 }
 
-export const studentFormSchema = z.object({
+const studentFields = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
   nim: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
   // Both may stay blank: Staf Akademik fills them in when the data is at hand
@@ -67,6 +67,7 @@ export const studentFormSchema = z.object({
   gender: required.pipe(z.enum(['l', 'p'])),
   status: z.enum(MANUAL_STATUSES),
   // Blank Sejak: today on a status change, otherwise left as it is. The API asks for the reason when Cuti or Keluar begins.
+  // Its range is checked with the status below (sinceRule)
   statusSince: z.string(),
   statusReason: z.string().trim().max(300, 'Alasan maksimal 300 karakter'),
   intakeYear: z.string().min(1, 'Wajib dipilih'),
@@ -78,7 +79,21 @@ export const studentFormSchema = z.object({
   cohortId: z.string(),
   ojtPartnerId: z.string(),
   supervisorId: z.string(),
-}).superRefine(withinTotal)
+})
+
+// The date a status was saved with, for an edit
+export type KeptStatus = { status: string; statusSince: string }
+// Sejak is today or earlier (a later day would change the status today anyway) and from 2000 on (a year like 0202 is a
+// typo), as the API checks. Older releases took any date, and a save that keeps the status and its Sejak doesn't send
+// them, so a stored date is only checked once one of the two changes.
+const sinceRule = (kept?: KeptStatus) => (v: { status: string; statusSince: string }, ctx: z.RefinementCtx) => {
+  if (v.statusSince === '' || (kept && v.status === kept.status && v.statusSince === kept.statusSince)) return
+  const message = v.statusSince < '2000-01-01' ? 'Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya' : v.statusSince > todayWita() ? 'Tanggal Sejak tidak boleh melewati hari ini' : undefined
+  if (message) ctx.addIssue({ code: 'custom', path: ['statusSince'], message })
+}
+
+export const studentFormSchemaFor = (kept?: KeptStatus) => studentFields.superRefine(withinTotal).superRefine(sinceRule(kept))
+export const studentFormSchema = studentFormSchemaFor()
 export type StudentFormInput = z.input<typeof studentFormSchema>
 export type StudentFormValues = z.output<typeof studentFormSchema>
 
@@ -92,3 +107,22 @@ export const continueFormSchema = z.object({
 })
 export type ContinueFormInput = z.input<typeof continueFormSchema>
 export type ContinueFormValues = z.output<typeof continueFormSchema>
+
+// What the note under Kelas and the save toast say about the student's kelas kuliah. The API moves them only for an
+// In house student going to another kelas; anyone else, or a student left with no kelas, leaves the old kelas's
+// classes and joins none. `status` is the one the save keeps (a Lulus student stays Lulus); `cleared` means a tahun
+// masuk, jurusan or program change emptied the kelas.
+export function kelasMove(m: { from: string | null; to: string | null; toName?: string; status: string; cleared: boolean }): { note: string; toast: string } | null {
+  if (m.from === m.to) return null
+  const leave = m.from ? 'Ia keluar dari kelas kuliah kelas lamanya' : ''
+  if (!m.to) {
+    return { note: [m.cleared ? 'Kelas dikosongkan karena tahun masuk, jurusan atau program berubah.' : '', `${leave} dan tidak masuk kelas kuliah lain.`].filter(Boolean).join(' '), toast: 'ia keluar dari kelas kuliah kelas lamanya' }
+  }
+  if (m.status === 'in_house') {
+    return m.from
+      ? { note: `Kelas kuliahnya ikut pindah ke kelas ${m.toName}.`, toast: `kelas kuliahnya ikut pindah ke ${m.toName}` }
+      : { note: `Ia masuk kelas kuliah kelas ${m.toName}.`, toast: `ia masuk kelas kuliah ${m.toName}` }
+  }
+  const only = `Kelas kuliah kelas ${m.toName} hanya diikuti mahasiswa In house.`
+  return m.from ? { note: `${leave}. ${only}`, toast: 'ia keluar dari kelas kuliah kelas lamanya' } : { note: only, toast: '' }
+}

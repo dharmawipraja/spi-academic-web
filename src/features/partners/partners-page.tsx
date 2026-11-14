@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { FileInput } from '@/components/file-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
@@ -136,12 +137,12 @@ function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () =
         </DialogHeader>
         <Field>
           <FieldLabel htmlFor="mou">File MoU (PDF)</FieldLabel>
-          <Input
+          <FileInput
             id="mou"
-            type="file"
             accept=".pdf,application/pdf"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null)
+            file={file}
+            onChange={(f) => {
+              setFile(f)
               setError(undefined)
             }}
           />

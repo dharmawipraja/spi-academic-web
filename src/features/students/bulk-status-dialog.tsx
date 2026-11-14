@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { joinNames, todayWita } from '@/lib/format'
 import { Button } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -18,11 +18,17 @@ const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER
 
 export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
-  const [status, setStatus] = useState<(typeof MANUAL_STATUSES)[number]>('in_house')
+  // Nothing picked at first: starting on the students' own status would say "0 akan berubah"
+  const [picked, setStatus] = useState<(typeof MANUAL_STATUSES)[number] | ''>('')
+  const status = picked || 'in_house'
   const [reason, setReason] = useState('')
   const [since, setSince] = useState(todayWita())
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
+  const missingReason = !!picked && away && !reason.trim()
+  // Today or earlier (a later day would change the status today anyway), and from 2000 on (0202 is a typo), as the API checks
+  const sinceError = !since ? undefined : since < '2000-01-01' ? 'Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya.' : since > todayWita() ? 'Tanggal Sejak tidak boleh melewati hari ini.' : undefined
+  const sinceOk = !sinceError
   const counted = { target, status }
   const body: Body = { ...counted, ...(away ? { reason: reason.trim() } : {}), ...(since ? { since } : {}) }
 
@@ -60,14 +66,16 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
           <Field>
             <FieldLabel htmlFor="bulk-status">Status perkuliahan baru</FieldLabel>
             <Select
-              value={status}
+              value={picked}
               onValueChange={(v) => {
                 setStatus(v as typeof status)
+                // A Cuti reason is not a Keluar reason, as in the student form
+                setReason('')
                 apply.reset()
               }}
             >
               <SelectTrigger id="bulk-status" className="w-48">
-                <SelectValue />
+                <SelectValue placeholder="Pilih status" />
               </SelectTrigger>
               <SelectContent>
                 {MANUAL_STATUSES.map((s) => (
@@ -82,11 +90,13 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
             <Field>
               <FieldLabel htmlFor="bulk-reason">Alasan</FieldLabel>
               <Input id="bulk-reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+              {missingReason && <FieldDescription>Isi alasannya dulu: Cuti dan Keluar disimpan dengan alasan.</FieldDescription>}
             </Field>
           )}
           <Field>
             <FieldLabel htmlFor="bulk-since">Sejak</FieldLabel>
-            <Input id="bulk-since" type="date" className="w-48" value={since} onChange={(e) => setSince(e.target.value)} />
+            <Input id="bulk-since" type="date" className="w-48" min="2000-01-01" max={todayWita()} value={since} onChange={(e) => setSince(e.target.value)} aria-invalid={!sinceOk} />
+            {sinceError && <FieldDescription className="text-destructive">{sinceError}</FieldDescription>}
           </Field>
           {data && (
             <>
@@ -97,11 +107,13 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
                   </li>
                 ))}
               </ul>
-              <p className="text-sm">
-                {data.changing} mahasiswa akan berubah menjadi {STUDENT_STATUS_LABELS[status]}
-              </p>
+              {picked && (
+                <p className="text-sm">
+                  {data.changing} mahasiswa akan berubah menjadi {STUDENT_STATUS_LABELS[status]}
+                </p>
+              )}
               {/* Only the status changes here; a reason or day of someone already in it is changed on their own record */}
-              {data.byStatus.some((b) => b.status === status) && (
+              {picked && data.byStatus.some((b) => b.status === status) && (
                 <p className="text-sm text-muted-foreground">
                   Yang sudah berstatus {STUDENT_STATUS_LABELS[status]} tidak diubah{away ? ', alasan dan tanggalnya tetap' : ''}. Ubah lewat data mahasiswanya bila perlu.
                 </p>
@@ -120,8 +132,8 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
           <Button variant="outline" disabled={apply.isPending} onClick={onClose}>
             Batal
           </Button>
-          <Button disabled={!data || data.changing === 0 || apply.isPending || (away && !reason.trim())} onClick={() => apply.mutate()}>
-            Ubah {data?.changing ?? 0} mahasiswa
+          <Button disabled={!picked || !data || data.changing === 0 || apply.isPending || missingReason || !sinceOk} onClick={() => apply.mutate()}>
+            {picked ? `Ubah ${data?.changing ?? 0} mahasiswa` : 'Ubah status'}
           </Button>
         </DialogFooter>
       </DialogContent>

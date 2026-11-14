@@ -80,7 +80,8 @@ export function CloseRoundDialog({ round, rows, blocked, pending, onConfirm, onC
           <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
             Batal
           </Button>
-          <Button type="button" disabled={!ready || !p || pending} onClick={onConfirm}>
+          {/* Final, so it looks like an action that can't be taken back */}
+          <Button type="button" variant="destructive" disabled={!ready || !p || pending} onClick={onConfirm}>
             Tutup gelombang
           </Button>
         </DialogFooter>

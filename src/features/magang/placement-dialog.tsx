@@ -4,7 +4,9 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { todayWita } from '@/lib/format'
 import { useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
@@ -53,10 +55,14 @@ export function PlacementDialog({
   const startSupervisor = start(current.supervisor)
   const [partner, setPartner] = useState(startPartner)
   const [supervisor, setSupervisor] = useState(startSupervisor)
+  // The day magang started: today, or earlier for one already under way; never later (the API refuses it)
+  const [since, setSince] = useState(todayWita())
+  const sinceError = !since ? 'Isi tanggal mulai magang.' : since < '2000-01-01' ? 'Tanggal paling awal 1 Januari 2000; periksa tahunnya.' : since > todayWita() ? 'Tanggal tidak boleh melewati hari ini.' : undefined
+  const sinceOk = !sinceError
   const partnerChanged = partner !== startPartner
   const supervisorChanged = supervisor !== startSupervisor
   const bulk = count > 1
-  const canSave = startTraining ? picked(partner) && picked(supervisor) : partnerChanged || supervisorChanged
+  const canSave = startTraining ? picked(partner) && picked(supervisor) && sinceOk : partnerChanged || supervisorChanged
 
   // An inactive pembimbing is no longer in the list, so keep the current one as an option
   const options: Named[] = [...(lecturers.data?.items ?? [])]
@@ -73,7 +79,7 @@ export function PlacementDialog({
         return unwrap(await api.POST('/api/me/supervised-students/bulk-placement', { body: { ids, ojtPartnerId } }))
       }
       const body: components['schemas']['BulkPlacementBody'] = { target }
-      if (startTraining) Object.assign(body, { ojtPartnerId, supervisorId: supervisor, startTraining })
+      if (startTraining) Object.assign(body, { ojtPartnerId, supervisorId: supervisor, startTraining, since })
       else {
         if (partnerChanged) body.ojtPartnerId = ojtPartnerId
         if (supervisorChanged) body.supervisorId = supervisor === NONE ? null : supervisor
@@ -138,6 +144,13 @@ export function PlacementDialog({
                     ))}
                   </SelectContent>
                 </Select>
+              </Field>
+            )}
+            {startTraining && (
+              <Field data-invalid={!sinceOk}>
+                <FieldLabel htmlFor="magang-since">Mulai magang sejak</FieldLabel>
+                <Input id="magang-since" type="date" className="w-48" min="2000-01-01" max={todayWita()} value={since} onChange={(e) => setSince(e.target.value)} aria-invalid={!sinceOk} />
+                <FieldDescription className={sinceOk ? undefined : 'text-destructive'}>{sinceError ?? 'Hari ini, atau tanggal magang yang sudah berjalan.'}</FieldDescription>
               </Field>
             )}
             {startTraining ? (

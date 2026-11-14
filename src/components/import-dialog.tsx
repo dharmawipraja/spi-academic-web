@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { FileInput } from '@/components/file-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
@@ -31,7 +31,7 @@ const client = api as unknown as LooseClient
 export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, successNoun = 'data', onImported, onClose }: Props) {
   const [file, setFile] = useState<File | null>(null)
   // The bytes that were checked, kept so the import sends exactly those even if the file on disk is edited meanwhile
-  const [checked, setChecked] = useState<{ file: File; count: number } | null>(null)
+  const [checked, setChecked] = useState<{ file: File; count: number; preview?: string[] } | null>(null)
   const [inputKey, setInputKey] = useState(0)
   const [accounts, setAccounts] = useState<Blob | null>(null)
 
@@ -63,8 +63,8 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   const check = useMutation({
     mutationFn: async (f: File) => {
       const copy = new File([await f.arrayBuffer()], f.name, { type: f.type })
-      const { imported } = unwrap<{ imported: number }>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
-      return { file: copy, count: imported }
+      const { imported, preview } = unwrap<{ imported: number; preview?: string[] }>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
+      return { file: copy, count: imported, preview }
     },
     onSuccess: setChecked,
     onError: failed,
@@ -116,19 +116,24 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
       <DialogContent showCloseButton={!busy} onInteractOutside={(e) => busy && e.preventDefault()} onEscapeKeyDown={(e) => busy && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            Unduh template dan isi sheet Data; penjelasan tiap kolom ada di sheet Petunjuk. Lalu pilih file dan Periksa File: belum ada yang
+            disimpan sampai Anda menekan Impor. Bila satu baris saja salah, tidak ada yang diimpor; perbaiki lalu periksa lagi.
+          </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <Button variant="outline" className="self-start" disabled={template.isPending} onClick={() => template.mutate()}>
             Unduh Template
           </Button>
-          <Input
+          <FileInput
             key={inputKey}
-            type="file"
+            id="import-file"
+            label="File impor"
             accept=".xlsx,.csv"
-            aria-label="File impor"
+            file={file}
             disabled={busy}
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null)
+            onChange={(f) => {
+              setFile(f)
               setChecked(null)
               check.reset()
               upload.reset()
@@ -138,6 +143,13 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
             <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
               File sudah diperiksa dan tidak ada yang salah: <span className="font-medium">{checked.count} {successNoun}</span> siap diimpor dari {checked.file.name}. Belum
               ada yang disimpan. Impor tidak bisa dibatalkan, jadi pastikan ini file yang benar.
+              {/* Who would go in, so the right file can be told from the wrong one before the import */}
+              {checked.preview && checked.preview.length > 0 && (
+                <span className="mt-2 block">
+                  {checked.preview.slice(0, 10).join(', ')}
+                  {checked.preview.length > 10 && `, dan ${checked.preview.length - 10} lainnya`}.
+                </span>
+              )}
             </p>
           )}
           {rows && (

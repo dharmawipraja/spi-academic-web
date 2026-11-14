@@ -69,7 +69,7 @@ export function MagangPage() {
         <p className="text-sm text-muted-foreground">
           {inHouse
             ? 'Pilih mahasiswa In house untuk mulai magang: atur tempat OJT dan dosen pembimbing, lalu statusnya otomatis menjadi Training.'
-            : 'Mahasiswa berstatus Training. Pilih mahasiswa untuk mengatur tempat OJT dan dosen pembimbing.'}
+            : 'Mahasiswa berstatus Training. Pilih mahasiswa untuk mengatur tempat OJT dan dosen pembimbing. Untuk memulai magang mahasiswa In house, buka tab In house.'}
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="tablist">

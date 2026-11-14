@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { changedFields, continueFormSchema, parseAmount, phoneOk, remaining, studentFormSchema, studentPatch, toPayment } from './student-form'
+import { changedFields, continueFormSchema, kelasMove, parseAmount, phoneOk, remaining, studentFormSchema, studentFormSchemaFor, studentPatch, toPayment } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits and dotted thousands', () => {
@@ -97,4 +97,46 @@ describe('studentPatch', () => {
 test('the phone check matches the API: spreadsheet and local spellings pass, too short or foreign fail', () => {
   for (const ok of ['081234567890', '81234567890', '6281234567890', '+62 812-3456-7890', '0812.3456.789']) expect(phoneOk(ok), ok).toBe(true)
   for (const bad of ['0812', '12345678901', '+6512345678', 'abc', '0812345678901234']) expect(phoneOk(bad), bad).toBe(false)
+})
+
+describe('Sejak', () => {
+  const ok = { nim: '26FBS1001', name: 'A', gender: 'l', status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit', intakeYear: '2026', nik: '', angkatan: '', level: 'd1', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPartnerId: 'none', supervisorId: 'none' }
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date(Date.now() + 86_400_000))
+  const messages = (r: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) => r.error?.issues.filter((i) => i.path[0] === 'statusSince').map((i) => i.message)
+
+  it('refuses a day after today, or before 2000, on a new student', () => {
+    expect(messages(studentFormSchema.safeParse({ ...ok, statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
+    expect(messages(studentFormSchema.safeParse({ ...ok, statusSince: '0202-08-01' }))).toEqual(['Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya'])
+    expect(studentFormSchema.safeParse({ ...ok, statusSince: '' }).success).toBe(true)
+  })
+
+  // Older releases took any date; a save that doesn't touch the status or its Sejak doesn't send it, so it may stay
+  it('keeps a stored Sejak the old release allowed while the status and the date stay as they were', () => {
+    const kept = studentFormSchemaFor({ status: 'cuti', statusSince: tomorrow })
+    expect(kept.safeParse({ ...ok, statusSince: tomorrow, phone: '081234567890' }).success).toBe(true)
+    expect(messages(kept.safeParse({ ...ok, status: 'keluar', statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
+    expect(studentFormSchemaFor({ status: 'cuti', statusSince: '0202-08-01' }).safeParse({ ...ok, statusSince: '0202-08-01' }).success).toBe(true)
+  })
+})
+
+// The API moves a student's kelas kuliah only for an In house student going to another kelas; otherwise they leave the
+// old kelas's classes and join none (round 4's M1: the note said "ikut pindah" for a student left with no kelas)
+describe('kelasMove', () => {
+  const base = { from: 'a', to: 'b', toName: 'FBS D1 2026 B', status: 'in_house', cleared: false }
+  it('says nothing when the kelas stays', () => {
+    expect(kelasMove({ ...base, to: 'a' })).toBeNull()
+  })
+  it('moves the classes along for an In house student going to another kelas', () => {
+    expect(kelasMove(base)).toEqual({ note: 'Kelas kuliahnya ikut pindah ke kelas FBS D1 2026 B.', toast: 'kelas kuliahnya ikut pindah ke FBS D1 2026 B' })
+    expect(kelasMove({ ...base, from: null })).toEqual({ note: 'Ia masuk kelas kuliah kelas FBS D1 2026 B.', toast: 'ia masuk kelas kuliah FBS D1 2026 B' })
+  })
+  it('says the classes are lost when the kelas becomes empty, and why when a program change emptied it', () => {
+    expect(kelasMove({ ...base, to: null, toName: undefined })).toEqual({ note: 'Ia keluar dari kelas kuliah kelas lamanya dan tidak masuk kelas kuliah lain.', toast: 'ia keluar dari kelas kuliah kelas lamanya' })
+    expect(kelasMove({ ...base, to: null, toName: undefined, cleared: true })?.note).toBe('Kelas dikosongkan karena tahun masuk, jurusan atau program berubah. Ia keluar dari kelas kuliah kelas lamanya dan tidak masuk kelas kuliah lain.')
+  })
+  it('joins no classes for a student who is not In house, a Lulus one included', () => {
+    for (const status of ['training', 'cuti', 'keluar', 'lulus']) {
+      expect(kelasMove({ ...base, status })).toEqual({ note: 'Ia keluar dari kelas kuliah kelas lamanya. Kelas kuliah kelas FBS D1 2026 B hanya diikuti mahasiswa In house.', toast: 'ia keluar dari kelas kuliah kelas lamanya' })
+    }
+  })
 })

@@ -31,7 +31,11 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
     mutationFn: async (v: AlumniFormValues) => unwrap(await api.POST('/api/students/alumni-status', { body: alumniBody(v, target) })),
     onSuccess: ({ changed, skipped }) => {
       const lewati = skipped.length > 0 ? ` · ${skipped.length} dilewati karena belum Lulus: ${joinNames(skipped.map((k) => k.name))}` : ''
-      toast.success(`Status alumni ${changed} mahasiswa disimpan${lewati}`)
+      // One student is saved, skipped (no longer Lulus, say after a Batalkan lulus elsewhere) or already had these values
+      if (!student) toast.success(`Status alumni ${changed} mahasiswa disimpan${lewati}`)
+      else if (changed) toast.success(`Status alumni ${student.name} disimpan`)
+      else if (skipped.length) toast.error(`Status alumni ${student.name} tidak disimpan: mahasiswa ini tidak berstatus Lulus`)
+      else toast.info(`Status alumni ${student.name} tidak berubah`)
       qc.invalidateQueries({ queryKey: ['students'] })
       onDone()
     },
@@ -106,7 +110,7 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="since">Sejak</FieldLabel>
-                  <Input {...field} id="since" type="date" aria-invalid={fieldState.invalid} />
+                  <Input {...field} id="since" type="date" min="2000-01-01" max={todayWita()} aria-invalid={fieldState.invalid} />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}

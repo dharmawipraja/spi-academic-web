@@ -4,7 +4,7 @@ import { recordSteps } from '@/lib/student-record'
 import type { Student } from './student-table'
 
 type Btn = { label: string; onClick: () => void; destructive?: boolean }
-export type StudentRecordActions = { onEdit: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onRestoreWisuda: () => void; onAlumni: () => void }
+export type StudentRecordActions = { onEdit: () => void; onEditStatus: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onRestoreWisuda: () => void; onAlumni: () => void }
 
 // The three statuses as steps, top to bottom, each with the actions that fit where the student is
 export function StudentRecord({ student: s, actions }: { student: Student; actions: StudentRecordActions }) {
@@ -29,12 +29,13 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
       (s.status === 'training' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
       // The wrong PDF, or a file lost in Drive: also for a graduate. Not for Keluar wisuda, where a new laporan brings the student back in.
       g && g.wisudaStatus !== 'keluar_wisuda' && { label: 'Ganti laporan', onClick: actions.onUpload },
-      s.status !== 'lulus' && { label: 'Ubah status perkuliahan', onClick: actions.onEdit },
+      s.status !== 'lulus' && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },
       s.status === 'lulus' && { label: 'Lanjut program', onClick: actions.onContinue },
       cancellable && { label: 'Batalkan lulus', onClick: actions.onCancelLulus, destructive: true },
     ].filter((b): b is Btn => !!b),
     wisuda: g?.wisudaStatus === 'keluar_wisuda' ? [{ label: 'Batalkan keluar wisuda', onClick: actions.onRestoreWisuda }] : [],
-    alumni: s.status === 'lulus' ? [{ label: 'Ubah', onClick: actions.onAlumni }] : [],
+    // Named in full: the panel's footer has its own Ubah, for the student's data
+    alumni: s.status === 'lulus' ? [{ label: 'Ubah status alumni', onClick: actions.onAlumni }] : [],
   }
   return (
     <ol className="border-b px-4 py-3">
@@ -55,6 +56,18 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
                 {line}
               </div>
             ))}
+            {step.checklist && step.checklist.length > 0 && (
+              // A missing requirement in red with ✗, so it stands out from the met ones
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                <span className="text-muted-foreground">Syarat lulus:</span>
+                {step.checklist.map((c) => (
+                  <span key={c.label} className={c.met ? 'text-green-700 dark:text-green-400' : 'font-medium text-destructive'}>
+                    <span aria-hidden>{c.met ? '✓' : '✗'}</span> {c.label}
+                    <span className="sr-only">{c.met ? ' (terpenuhi)' : ' (belum)'}</span>
+                  </span>
+                ))}
+              </div>
+            )}
             {links[step.key] && <div className="mt-1">{links[step.key]}</div>}
             {buttons[step.key]?.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">

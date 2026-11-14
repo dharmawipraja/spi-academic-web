@@ -10,6 +10,8 @@ export type RecordStep = {
   tone?: string
   date?: string
   lines: string[]
+  // Syarat lulus, each met or not, so the screen can make the missing one stand out
+  checklist?: { label: string; met: boolean }[]
 }
 
 // What a student needs before Lulus, in the order it happens; the API checks the first two before it takes a laporan
@@ -23,7 +25,7 @@ export const SYARAT_LULUS: { label: string; met: (s: Student) => boolean }[] = [
 const sejak = (date: string | null) => (date ? `sejak ${formatTanggal(date)}` : undefined)
 
 function perkuliahan(s: Student): RecordStep {
-  const checklist = s.status === 'cuti' || s.status === 'keluar' ? [] : [`Syarat lulus: ${SYARAT_LULUS.map((y) => `${y.met(s) ? '☑' : '☐'} ${y.label}`).join(' · ')}`]
+  const checklist = s.status === 'cuti' || s.status === 'keluar' ? [] : SYARAT_LULUS.map((y) => ({ label: y.label, met: y.met(s) }))
   return {
     key: 'perkuliahan',
     title: 'Perkuliahan',
@@ -33,7 +35,8 @@ function perkuliahan(s: Student): RecordStep {
     // Lulus is a day that happened; the other statuses are "since"
     date: s.status === 'lulus' ? (s.statusSince ? formatTanggal(s.statusSince) : undefined) : sejak(s.statusSince),
     // The reason only comes with Cuti and Keluar, which have no checklist
-    lines: s.statusReason ? [s.statusReason] : checklist,
+    lines: s.statusReason ? [s.statusReason] : [],
+    checklist,
   }
 }
 
