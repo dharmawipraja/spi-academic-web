@@ -7,5 +7,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
-  server: { proxy: { '/api': 'http://localhost:3000' } },
+  // API_PROXY points the dev server at another API, such as the practice copy (pnpm dev:latihan)
+  server: { proxy: { '/api': process.env.API_PROXY ?? 'http://localhost:3000' } },
 })
