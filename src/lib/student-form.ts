@@ -50,6 +50,13 @@ export const toPayment = (totalFee: string, paidAmount: string): { totalFee: num
 
 const angkatan = z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25')
 
+// The API's rule, step for step (academic-api lib/fields.ts Phone): spaces, dashes, dots and brackets are dropped, and
+// 8... and 62... are read as 0... and +62..., as spreadsheets and people write them
+export const phoneOk = (raw: string): boolean => {
+  const v = raw.replace(/[\s\-.()]/g, '')
+  return /^(\+62|0)\d{8,13}$/.test(v.startsWith('8') ? `0${v}` : v.startsWith('62') ? `+${v}` : v)
+}
+
 export const studentFormSchema = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
   nim: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
@@ -67,7 +74,7 @@ export const studentFormSchema = z.object({
   jurusanId: z.string().min(1, 'Wajib dipilih'),
   ...payment,
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
-  phone: z.string().trim(),
+  phone: z.string().trim().refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
   cohortId: z.string(),
   ojtPartnerId: z.string(),
   supervisorId: z.string(),

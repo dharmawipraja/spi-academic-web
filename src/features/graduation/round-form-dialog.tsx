@@ -47,7 +47,10 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
     },
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['graduation'] })
-      toast.success(round ? `${saved.name} disimpan` : `${saved.name} dibuka`)
+      // An edit says how many waiting students a later batas bayar took in, so nobody is surprised to find them there
+      const n = (saved as { joined?: number }).joined ?? 0 // only an edit (PATCH) answers with joined
+      const joined = n > 0 ? ` · ${n} mahasiswa yang menunggu masuk gelombang ini` : ''
+      toast.success(round ? `${saved.name} disimpan${joined}` : `${saved.name} dibuka`)
       onSaved(saved)
       onClose()
     },

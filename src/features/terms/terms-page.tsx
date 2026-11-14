@@ -157,9 +157,12 @@ export function TermsPage() {
                         Aktifkan
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', term: t })}>
-                      Hapus
-                    </Button>
+                    {/* The active semester can't be deleted; Nonaktifkan first */}
+                    {!t.isActive && (
+                      <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', term: t })}>
+                        Hapus
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>
@@ -190,7 +193,7 @@ export function TermsPage() {
       {dialog?.kind === 'deactivate' && (
         <ConfirmDialog
           title={`Nonaktifkan ${dialog.term.name}?`}
-          description="Tidak akan ada semester aktif sampai Anda mengaktifkan satu. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong."
+          description="Tidak akan ada semester aktif sampai Anda mengaktifkan satu. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, kelas kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya kelas kuliah tidak bisa pindah kelas."
           confirmLabel="Nonaktifkan"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'deactivate', term: dialog.term })}

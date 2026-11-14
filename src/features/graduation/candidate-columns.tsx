@@ -1,5 +1,5 @@
 import { MoreHorizontalIcon } from 'lucide-react'
-import type { Column } from '@/components/data-table'
+import { type Column, OpenButton } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { formatTanggalWita } from '@/lib/format'
@@ -23,7 +23,8 @@ export const GRADUATION_TONES: Record<GraduationStatus, string> = {
 export type RowMenu = { onTidakIkut: (c: Candidate) => void; onRemove: (c: Candidate) => void }
 export const candidateColumns = (late: boolean, menu?: RowMenu): Column<Candidate, CandidateSort>[] => [
   { key: 'nim', label: 'NIM', cell: (c) => <span className="font-mono">{c.nim}</span> },
-  { key: 'name', label: 'Nama', cell: (c) => c.name },
+  // A button, so keyboard and screen reader users can open the row's panel too (the row click is a mouse shortcut)
+  { key: 'name', label: 'Nama', cell: (c, open) => <OpenButton onOpen={() => open(c)}>{c.name}</OpenButton> },
   { label: 'Jurusan', cell: (c) => `${c.jurusanCode} · ${LEVEL_LABELS[c.level]}` },
   {
     label: 'Laporan',

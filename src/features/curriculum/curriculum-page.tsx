@@ -50,7 +50,7 @@ export function CurriculumPage() {
           </SelectContent>
         </Select>
         <Select value={level} onValueChange={(v) => setLevel(v as Level)}>
-          <SelectTrigger className="w-32" aria-label="Jenjang">
+          <SelectTrigger className="w-32" aria-label="Program">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

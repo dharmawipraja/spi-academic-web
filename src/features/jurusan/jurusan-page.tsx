@@ -128,7 +128,7 @@ export function JurusanPage() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Jenjang</CardTitle>
+          <CardTitle>Program</CardTitle>
         </CardHeader>
         <CardContent>
           <ul className="flex flex-col gap-1 text-sm">

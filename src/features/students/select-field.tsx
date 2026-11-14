@@ -27,7 +27,8 @@ export function SelectField<T extends FieldValues>({ control, name, label, optio
               onChange?.()
             }}
           >
-            <SelectTrigger id={name} aria-invalid={fieldState.invalid}>
+            {/* The ref lets setError(..., { shouldFocus }) bring the field into view */}
+            <SelectTrigger ref={field.ref} id={name} aria-invalid={fieldState.invalid}>
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>

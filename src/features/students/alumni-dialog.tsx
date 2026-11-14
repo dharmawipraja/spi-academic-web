@@ -71,7 +71,11 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
                   <FieldLabel id="alumni-status-label">Status alumni</FieldLabel>
                   <div role="group" aria-labelledby="alumni-status-label" className="flex gap-2">
                     {ALUMNI_STATUSES.map((s) => (
-                      <Button key={s} type="button" size="sm" variant={field.value === s ? 'default' : 'outline'} aria-pressed={field.value === s} onClick={() => field.onChange(s)}>
+                      <Button key={s} type="button" size="sm" variant={field.value === s ? 'default' : 'outline'} aria-pressed={field.value === s} onClick={() => {
+                        field.onChange(s)
+                        // A new status begins today; the student's own one keeps its day
+                        form.setValue('since', (student?.alumni?.status === s ? student.alumni.since : null) ?? todayWita())
+                      }}>
                         {ALUMNI_STATUS_LABELS[s]}
                       </Button>
                     ))}
@@ -91,6 +95,10 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
                   </Field>
                 )}
               />
+            )}
+            {!student && (
+              // The bulk form writes the same values on everyone ticked, also over a Landbase or Onboard already set
+              <p className="text-sm text-muted-foreground">Status alumni, tempat kerja dan tanggal yang sudah ada pada mahasiswa yang dipilih akan diganti dengan isian ini.</p>
             )}
             <Controller
               name="since"

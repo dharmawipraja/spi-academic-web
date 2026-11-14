@@ -111,6 +111,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Email/NIM atau kata sandi salah */
                 401: {
                     headers: {
@@ -322,7 +331,7 @@ export interface paths {
                     pageSize?: number;
                     jurusanId?: string;
                     level?: "d1" | "d2" | "d3";
-                    intakeYear?: number | null;
+                    intakeYear?: number;
                 };
                 header?: never;
                 path?: never;
@@ -399,7 +408,7 @@ export interface paths {
                         "application/json": components["schemas"]["Cohort"];
                     };
                 };
-                /** @description Semester melebihi jumlah semester jenjang */
+                /** @description Semester melebihi jumlah semester program */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -565,7 +574,7 @@ export interface paths {
                         "application/json": components["schemas"]["Cohort"];
                     };
                 };
-                /** @description Semester melebihi jumlah semester jenjang */
+                /** @description Semester melebihi jumlah semester program */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -710,6 +719,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ImportSummary"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -886,6 +904,15 @@ export interface paths {
                         "application/json": components["schemas"]["GenerateClassesResult"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -906,6 +933,15 @@ export interface paths {
                 };
                 /** @description Semester atau kelas tidak ditemukan */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum ada semester aktif (NO_ACTIVE_TERM) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1247,6 +1283,15 @@ export interface paths {
                         "application/json": components["schemas"]["ClassOffering"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -1548,6 +1593,15 @@ export interface paths {
                         "application/json": components["schemas"]["Course"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -1698,6 +1752,15 @@ export interface paths {
                         "application/json": components["schemas"]["Course"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -1834,6 +1897,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ImportSummary"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -2001,7 +2073,7 @@ export interface paths {
                         "application/json": components["schemas"]["CurriculumPackage"];
                     };
                 };
-                /** @description Semester melebihi jumlah semester jenjang */
+                /** @description Semester melebihi jumlah semester program */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -2142,6 +2214,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ImportSummary"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -2300,6 +2381,15 @@ export interface paths {
                         "application/json": components["schemas"]["EmployeeCreated"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -2455,6 +2545,15 @@ export interface paths {
                         "application/json": components["schemas"]["EmployeeSummary"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -2592,6 +2691,15 @@ export interface paths {
                     content: {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                         "application/json": components["schemas"]["ImportSummary"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -2804,6 +2912,15 @@ export interface paths {
                         "application/json": components["schemas"]["CandidateActionResult"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -2871,6 +2988,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
                 };
                 /** @description Belum masuk */
                 401: {
@@ -2957,6 +3083,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -3041,6 +3176,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
                 };
                 /** @description Belum masuk */
                 401: {
@@ -3129,6 +3273,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["GraduationCandidate"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -3288,6 +3441,15 @@ export interface paths {
                         "application/json": components["schemas"]["RoundSummary"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -3368,13 +3530,22 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Gelombang diperbarui */
+                /** @description Gelombang diperbarui; joined: berapa mahasiswa yang menunggu masuk gelombang ini karena batas bayarnya dimundurkan */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["RoundSummary"];
+                        "application/json": components["schemas"]["RoundUpdated"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -3480,6 +3651,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         put?: never;
@@ -3548,6 +3728,15 @@ export interface paths {
                 };
                 /** @description Gelombang sudah ditutup, atau belum bisa ditutup; details.pending dan details.unpaidTuition berisi nama mahasiswanya */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3626,6 +3815,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         put?: never;
@@ -3686,6 +3884,15 @@ export interface paths {
                 };
                 /** @description Gelombang tidak ditemukan */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3784,6 +3991,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Jurusan"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -3932,6 +4148,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Jurusan"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -4290,6 +4515,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["BulkPlacementResult"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -4663,6 +4897,15 @@ export interface paths {
                         "application/json": components["schemas"]["Partner"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -5030,6 +5273,15 @@ export interface paths {
                         "application/json": components["schemas"]["BulkStatusPreview"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -5096,7 +5348,7 @@ export interface paths {
                         "application/json": components["schemas"]["BulkStatusResult"];
                     };
                 };
-                /** @description Ada mahasiswa yang akan menjadi Training tanpa tempat OJT atau dosen pembimbing (PLACEMENT_REQUIRED); details.nims berisi NIM-nya dan tidak ada yang diubah */
+                /** @description Ada mahasiswa yang akan menjadi Training tanpa tempat OJT atau dosen pembimbing (PLACEMENT_REQUIRED), atau data Keluar yang kembali ke program yang sudah dimiliki orang itu (SAME_PROGRAM); details.nims berisi NIM-nya dan tidak ada yang diubah */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5178,6 +5430,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["AlumniStatusResult"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -5362,6 +5623,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         put?: never;
@@ -5456,7 +5726,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description NIM (milik orang lain) atau email sudah digunakan, mahasiswa ini sudah punya data lain yang berstatus In house, Training atau Cuti, atau statusnya sudah Lulus (STATUS_LOCKED) */
+                /** @description NIM (milik orang lain) atau email sudah digunakan, mahasiswa ini sudah punya data lain yang berstatus In house, Training atau Cuti, statusnya sudah Lulus (STATUS_LOCKED), atau kelas mahasiswa yang sudah punya kelas kuliah diganti saat belum ada semester aktif (NO_ACTIVE_TERM) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5662,6 +5932,15 @@ export interface paths {
                         "application/json": components["schemas"]["ImportSummary"];
                     };
                 };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -5806,6 +6085,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Term"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -6175,6 +6463,15 @@ export interface paths {
                             user: components["schemas"]["UserSummary"];
                             temporaryPassword: string;
                         };
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -6784,6 +7081,9 @@ export interface components {
             /** Format: date-time */
             ceremonyAt: string | null;
             location: string | null;
+        };
+        RoundUpdated: components["schemas"]["RoundSummary"] & {
+            joined: number;
         };
         RoundCloseResult: {
             graduated: number;

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { changedFields, continueFormSchema, parseAmount, remaining, studentFormSchema, studentPatch, toPayment } from './student-form'
+import { describe, expect, it, test } from 'vitest'
+import { changedFields, continueFormSchema, parseAmount, phoneOk, remaining, studentFormSchema, studentPatch, toPayment } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits and dotted thousands', () => {
@@ -92,4 +92,9 @@ describe('studentPatch', () => {
   it('a correction of Sejak alone sends only Sejak', () => {
     expect(studentPatch(cuti, { ...cuti, statusSince: '2026-09-15' })).toEqual({ statusSince: '2026-09-15' })
   })
+})
+
+test('the phone check matches the API: spreadsheet and local spellings pass, too short or foreign fail', () => {
+  for (const ok of ['081234567890', '81234567890', '6281234567890', '+62 812-3456-7890', '0812.3456.789']) expect(phoneOk(ok), ok).toBe(true)
+  for (const bad of ['0812', '12345678901', '+6512345678', 'abc', '0812345678901234']) expect(phoneOk(bad), bad).toBe(false)
 })

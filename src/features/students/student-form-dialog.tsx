@@ -62,7 +62,7 @@ const valuesOf = (student?: Student): StudentFormInput => ({
 
 // Without `student` it opens as the Tambah form. With one, it shows the record read-only first and Ubah turns
 // the same panel into the form. A side panel keeps the list in view beside it.
-// onSaved: the record changed, so it may no longer match the list's filter; the page drops its ticked rows
+// onSaved: the record changed, so it may no longer match the list's filter; the page unticks it
 export function StudentFormDialog({ student, onSaved, onClose }: { student?: Student; onSaved?: () => void; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
@@ -87,8 +87,15 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   const graduated = current?.status === 'lulus'
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
-  // A new status begins today; picking the old one again puts its day back
-  const datedToday = () => form.setValue('statusSince', current && form.getValues('status') === current.status ? (current.statusSince ?? '') : todayWita())
+  // A new status begins today with its own reason (a Cuti reason is not a Keluar reason); picking the old one again
+  // puts its day and reason back
+  const statusChanged = () => {
+    const back = !!current && form.getValues('status') === current.status
+    form.setValue('statusSince', back ? (current.statusSince ?? '') : todayWita())
+    form.setValue('statusReason', back ? (current.statusReason ?? '') : '')
+  }
+  // Training and Lulus keep their tempat OJT and pembimbing, so "Tanpa ..." would always be refused
+  const placementKept = graduated || status === 'training'
   const ready = Boolean(jurusanId && level && year)
   const cohorts = useCohorts(ready ? { jurusanId, level: level as StudentFormValues['level'] } : undefined)
   const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
@@ -142,9 +149,12 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       setEditing(false)
     },
     onError: (e) => {
-      // PLACEMENT_REQUIRED goes under Tempat OJT: a Lulus student's form has no status field to show it under
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', NIK_TAKEN: 'nik', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: 'ojtPartnerId', PROGRAM_LOCKED: 'level', SAME_PROGRAM: 'level', COHORT_MISMATCH: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
-      if (field) form.setError(field, { message: e.message })
+      // SAME_PROGRAM comes from a Program or Jurusan change, or from a Keluar record put back to another status
+      const programChanged = form.getFieldState('level').isDirty || form.getFieldState('jurusanId').isDirty
+      // PLACEMENT_REQUIRED goes under the status the user just picked; a Lulus student's form has no status field, so
+      // there it goes under Tempat OJT. Focus moves to the field, which may be below the fold.
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', NIK_TAKEN: 'nik', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: graduated ? 'ojtPartnerId' : 'status', PROGRAM_LOCKED: 'level', SAME_PROGRAM: programChanged ? 'level' : 'status', COHORT_MISMATCH: 'cohortId', NO_ACTIVE_TERM: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
+      if (field) form.setError(field, { message: e.message }, { shouldFocus: true })
       // A rule only the API knows (a No HP it won't take, say): show it under the field it names
       else if (e instanceof ApiError && e.code === 'VALIDATION_ERROR' && serverField(e.details)) form.setError(serverField(e.details)!, { message: 'Isian ini tidak valid' })
       else toast.error(e.message)
@@ -273,7 +283,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
               <FieldGroup>
                 {current?.status !== 'lulus' && (
                   <>
-                    {select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })), datedToday)}
+                    {select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })), statusChanged)}
                     {away && text('statusReason', `Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`)}
                     {text('statusSince', 'Sejak', undefined, undefined, 'date')}
                   </>
@@ -295,8 +305,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
             <FieldSet>
               <FieldLegend>OJT dan pembimbing</FieldLegend>
               <FieldGroup>
-                {select('ojtPartnerId', 'Tempat OJT', [{ value: NO_PARTNER, label: 'Tanpa tempat OJT' }, ...partnerOptions.map((p) => ({ value: p.id, label: p.name }))])}
-                {select('supervisorId', 'Dosen pembimbing', [{ value: NO_SUPERVISOR, label: 'Tanpa pembimbing' }, ...lecturerOptions.map((l) => ({ value: l.id, label: l.name }))])}
+                {select('ojtPartnerId', 'Tempat OJT', [...(placementKept ? [] : [{ value: NO_PARTNER, label: 'Tanpa tempat OJT' }]), ...partnerOptions.map((p) => ({ value: p.id, label: p.name }))])}
+                {select('supervisorId', 'Dosen pembimbing', [...(placementKept ? [] : [{ value: NO_SUPERVISOR, label: 'Tanpa pembimbing' }]), ...lecturerOptions.map((l) => ({ value: l.id, label: l.name }))])}
               </FieldGroup>
             </FieldSet>
             <FieldSeparator />

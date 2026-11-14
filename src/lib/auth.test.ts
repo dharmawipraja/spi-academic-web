@@ -32,6 +32,7 @@ test('queries retry only transient failures, at most twice', () => {
   expect(shouldRetry(0, e(422))).toBe(false)
   expect(shouldRetry(0, e(500))).toBe(true)
   expect(shouldRetry(0, new TypeError('network'))).toBe(true)
+  expect(shouldRetry(0, e(0))).toBe(true)
   expect(shouldRetry(1, e(500))).toBe(true)
   expect(shouldRetry(2, e(500))).toBe(false)
 })

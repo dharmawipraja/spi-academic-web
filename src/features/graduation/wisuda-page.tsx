@@ -201,11 +201,11 @@ function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">Tanggal wisuda</div>
-                <div className="font-medium">{round.ceremonyAt ? `${formatWita(round.ceremonyAt)} WITA` : 'TBA'}</div>
+                <div className="font-medium">{round.ceremonyAt ? `${formatWita(round.ceremonyAt)} WITA` : 'Menyusul'}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">Lokasi</div>
-                <div className="font-medium">{round.location ?? 'TBA'}</div>
+                <div className="font-medium">{round.location ?? 'Menyusul'}</div>
               </div>
               <div className="max-w-md">
                 <div className="text-xs text-muted-foreground">Cara bayar (tampil di portal mahasiswa)</div>

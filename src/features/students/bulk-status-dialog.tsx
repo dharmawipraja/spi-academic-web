@@ -14,7 +14,7 @@ import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labe
 type Body = components['schemas']['BulkStatusBody']
 
 // Refusals that name the students in the way: a second current record, Training without tempat OJT and pembimbing, or a pembimbing who has left
-const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'PLACEMENT_REQUIRED' || e.code === 'NOT_A_LECTURER')
+const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'SAME_PROGRAM' || e.code === 'PLACEMENT_REQUIRED' || e.code === 'NOT_A_LECTURER')
 
 export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
@@ -53,28 +53,31 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
     <Dialog open onOpenChange={(open) => !open && !apply.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ubah status mahasiswa</DialogTitle>
+          <DialogTitle>Ubah status perkuliahan</DialogTitle>
           <DialogDescription>{data ? `${data.total} mahasiswa dipilih.` : 'Memuat...'}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
-          <Select
-            value={status}
-            onValueChange={(v) => {
-              setStatus(v as typeof status)
-              apply.reset()
-            }}
-          >
-            <SelectTrigger aria-label="Status baru" className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {MANUAL_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {STUDENT_STATUS_LABELS[s]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Field>
+            <FieldLabel htmlFor="bulk-status">Status perkuliahan baru</FieldLabel>
+            <Select
+              value={status}
+              onValueChange={(v) => {
+                setStatus(v as typeof status)
+                apply.reset()
+              }}
+            >
+              <SelectTrigger id="bulk-status" className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MANUAL_STATUSES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {STUDENT_STATUS_LABELS[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
           {away && (
             <Field>
               <FieldLabel htmlFor="bulk-reason">Alasan</FieldLabel>
@@ -97,6 +100,12 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
               <p className="text-sm">
                 {data.changing} mahasiswa akan berubah menjadi {STUDENT_STATUS_LABELS[status]}
               </p>
+              {/* Only the status changes here; a reason or day of someone already in it is changed on their own record */}
+              {data.byStatus.some((b) => b.status === status) && (
+                <p className="text-sm text-muted-foreground">
+                  Yang sudah berstatus {STUDENT_STATUS_LABELS[status]} tidak diubah{away ? ', alasan dan tanggalnya tetap' : ''}. Ubah lewat data mahasiswanya bila perlu.
+                </p>
+              )}
             </>
           )}
           {preview.isError && !conflict && <p className="text-sm text-destructive">Gagal memuat pratinjau.</p>}

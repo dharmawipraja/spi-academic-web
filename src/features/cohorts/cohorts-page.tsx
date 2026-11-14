@@ -76,11 +76,11 @@ export function CohortsPage() {
             setPage(1)
           }}
         >
-          <SelectTrigger className="w-36" aria-label="Filter jenjang">
+          <SelectTrigger className="w-36" aria-label="Filter program">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Semua jenjang</SelectItem>
+            <SelectItem value="all">Semua program</SelectItem>
             {LEVELS.map((l) => (
               <SelectItem key={l} value={l}>
                 {LEVEL_LABELS[l]}
@@ -92,8 +92,8 @@ export function CohortsPage() {
           className="w-36"
           inputMode="numeric"
           maxLength={4}
-          placeholder="Angkatan"
-          aria-label="Filter angkatan"
+          placeholder="Tahun masuk"
+          aria-label="Filter tahun masuk"
           value={year}
           onChange={(e) => {
             setYear(e.target.value.trim())

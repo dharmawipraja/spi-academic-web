@@ -1,4 +1,4 @@
-import createClient from 'openapi-fetch'
+import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from './schema'
 
 export const api = createClient<paths>({ baseUrl: '' })
@@ -16,6 +16,14 @@ export class ApiError extends Error {
     this.details = details
   }
 }
+
+// A dropped connection reaches us as the browser's own English text ("Failed to fetch"), and every toast shows
+// e.message, so it becomes ours. status 0: no answer at all. A cancelled request (React Query's abort) stays as it is.
+export const NETWORK_MESSAGE = 'Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.'
+export const networkError: Middleware = {
+  onError: ({ error }) => (error instanceof Error && error.name === 'AbortError' ? undefined : new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE)),
+}
+api.use(networkError)
 
 export function unwrap<T>(r: {
   data?: T

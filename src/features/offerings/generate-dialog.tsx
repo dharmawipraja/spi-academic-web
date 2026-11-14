@@ -114,7 +114,7 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
                   </div>
                   {incomplete(r) && (
                     <div className="text-amber-700 dark:text-amber-400">
-                      {r.packageCourses - r.existingClasses} kelas kuliah belum ada. Bila dicentang, kelas itu dibuat lagi, termasuk yang pernah dihapus.
+                      {r.packageCourses - r.existingClasses} kelas kuliah belum ada. Bila dicentang, kelas itu dibuat lagi, termasuk yang pernah dihapus, dan diisi mahasiswa In house anggota kelas ini sekarang.
                     </div>
                   )}
                 </div>

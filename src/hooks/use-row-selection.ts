@@ -18,6 +18,13 @@ export function useRowSelection<T>(filterKey: string, rows: T[], rowKey: (row: T
     canSelectAll: !selection.all && pageSelected && total > rows.length,
     selectAll: () => select({ all: true }),
     clear: () => select({ ids: new Set(), all: false }),
+    // One row changed and may no longer match the filter: untick only it. "All" is the filter itself, so it starts over.
+    drop: (id: string) => {
+      if (selection.all) return select({ ids: new Set(), all: false })
+      const ids = new Set(selection.ids)
+      ids.delete(id)
+      select({ ids })
+    },
     toggle: (id: string) => {
       const ids = new Set(selection.ids)
       if (!ids.delete(id)) ids.add(id)

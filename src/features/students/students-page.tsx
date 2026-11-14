@@ -101,7 +101,7 @@ export function StudentsPage() {
         )}
         <SelectionBar selection={selection} total={data?.total ?? 0}>
           <Button size="sm" onClick={() => setDialog({ kind: 'bulk' })}>
-            Ubah status
+            Ubah status perkuliahan
           </Button>
           <Button size="sm" onClick={() => setDialog({ kind: 'alumni' })}>
             Ubah status alumni
@@ -109,7 +109,7 @@ export function StudentsPage() {
         </SelectionBar>
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
-      {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} onSaved={selection.clear} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'form' && <StudentFormDialog key={dialog.student?.id ?? 'new'} student={dialog.student} onSaved={() => dialog.student && selection.drop(dialog.student.id)} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'import' && (
         <ImportDialog
           title="Impor Excel"

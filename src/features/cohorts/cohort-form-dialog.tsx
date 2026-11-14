@@ -19,7 +19,7 @@ export type Cohort = components['schemas']['Cohort']
 const schema = z.object({
   jurusanId: z.string().min(1, 'Jurusan wajib dipilih'),
   level: z.enum(LEVELS),
-  intakeYear: z.coerce.number().int('Angkatan harus bilangan bulat').min(2000, 'Angkatan tidak valid').max(2100, 'Angkatan tidak valid'),
+  intakeYear: z.coerce.number().int('Tahun masuk harus bilangan bulat').min(2000, 'Tahun masuk tidak valid').max(2100, 'Tahun masuk tidak valid'),
   label: z.string().trim().min(1, 'Kelas wajib diisi'),
   currentSemester: z.coerce.number().int().min(1),
 })
@@ -95,7 +95,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                   control={form.control}
                   render={({ field }) => (
                     <Field>
-                      <FieldLabel htmlFor="level">Jenjang</FieldLabel>
+                      <FieldLabel htmlFor="level">Program</FieldLabel>
                       <Select
                         value={field.value}
                         onValueChange={(v) => {
@@ -122,7 +122,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                   control={form.control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="intakeYear">Angkatan</FieldLabel>
+                      <FieldLabel htmlFor="intakeYear">Tahun masuk</FieldLabel>
                       <Input {...field} value={field.value as number} id="intakeYear" type="number" aria-invalid={fieldState.invalid} />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
