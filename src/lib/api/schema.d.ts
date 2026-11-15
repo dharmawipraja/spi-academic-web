@@ -3119,7 +3119,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Lulus tidak bisa dibatalkan, atau mahasiswa sudah punya data lain yang aktif */
+                /** @description Lulus tidak bisa dibatalkan (LULUS_LOCKED), mahasiswa sudah lanjut ke program berikutnya (HAS_LATER_PROGRAM), atau sudah punya data lain yang aktif */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5000,12 +5000,13 @@ export interface paths {
                     intakeYear?: string[];
                     level?: ("d1" | "d2" | "d3")[];
                     jurusan?: string[];
-                    status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus")[];
+                    status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program")[];
                     payment?: ("lunas" | "belum" | "belum_diisi")[];
                     gender?: ("l" | "p")[];
                     supervisor?: (string | "none")[];
                     wisuda?: ("bisa_wisuda" | "wisuda" | "tidak_ikut" | "keluar_wisuda")[];
                     alumni?: ("alumni" | "landbase" | "on_board")[];
+                    origin?: ("baru" | "lanjut")[];
                     sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                     page?: number;
@@ -5073,6 +5074,8 @@ export interface paths {
                         gender: "l" | "p";
                         intakeYear: number;
                         angkatan?: number | null;
+                        /** @enum {string|null} */
+                        cameFromLevel?: "d1" | "d2" | "d3" | null;
                         /** @enum {string} */
                         level: "d1" | "d2" | "d3";
                         /** Format: uuid */
@@ -5105,7 +5108,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, sudah dibayar lebih dari total bayar, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), atau Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED) */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, sudah dibayar lebih dari total bayar, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), atau Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5141,7 +5144,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description NIM atau email sudah digunakan */
+                /** @description NIM, NIK (milik mahasiswa lain; pesannya menyebut namanya dan menunjuk Lanjut program) atau email sudah digunakan */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5181,12 +5184,13 @@ export interface paths {
                     intakeYear?: string[];
                     level?: ("d1" | "d2" | "d3")[];
                     jurusan?: string[];
-                    status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus")[];
+                    status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program")[];
                     payment?: ("lunas" | "belum" | "belum_diisi")[];
                     gender?: ("l" | "p")[];
                     supervisor?: (string | "none")[];
                     wisuda?: ("bisa_wisuda" | "wisuda" | "tidak_ikut" | "keluar_wisuda")[];
                     alumni?: ("alumni" | "landbase" | "on_board")[];
+                    origin?: ("baru" | "lanjut")[];
                     sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt";
                     dir?: "asc" | "desc";
                 };
@@ -5348,7 +5352,7 @@ export interface paths {
                         "application/json": components["schemas"]["BulkStatusResult"];
                     };
                 };
-                /** @description Ada mahasiswa yang akan menjadi Training tanpa tempat OJT atau dosen pembimbing (PLACEMENT_REQUIRED), atau data Keluar yang kembali ke program yang sudah dimiliki orang itu (SAME_PROGRAM); details.nims berisi NIM-nya dan tidak ada yang diubah */
+                /** @description Ada mahasiswa yang akan menjadi Training tanpa tempat OJT atau dosen pembimbing (PLACEMENT_REQUIRED); details.nims berisi NIM-nya dan tidak ada yang diubah */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5658,6 +5662,8 @@ export interface paths {
                         gender?: "l" | "p";
                         intakeYear?: number;
                         angkatan?: number | null;
+                        /** @enum {string|null} */
+                        cameFromLevel?: "d1" | "d2" | "d3" | null;
                         /** @enum {string} */
                         level?: "d1" | "d2" | "d3";
                         /** Format: uuid */
@@ -5690,7 +5696,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, sudah dibayar lebih dari total bayar, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), atau Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED) */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, sudah dibayar lebih dari total bayar, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) atau Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5726,7 +5732,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description NIM (milik orang lain) atau email sudah digunakan, mahasiswa ini sudah punya data lain yang berstatus In house, Training atau Cuti, statusnya sudah Lulus (STATUS_LOCKED), atau kelas mahasiswa yang sudah punya kelas kuliah diganti saat belum ada semester aktif (NO_ACTIVE_TERM) */
+                /** @description NIM (milik orang lain) atau email sudah digunakan, mahasiswa ini sudah punya data lain yang berstatus In house, Training atau Cuti, statusnya sudah Lulus atau Naik program (STATUS_LOCKED), program, jurusan atau kelasnya terkunci (PROGRAM_LOCKED), program atau jurusan diubah setelah mahasiswa punya kelas kuliah (PROGRAM_HAS_CLASSES), program diubah pada data yang sudah punya program berikutnya (NOT_NEWEST_PROGRAM), atau kelas mahasiswa yang sudah punya kelas kuliah diganti saat belum ada semester aktif (NO_ACTIVE_TERM) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5772,7 +5778,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Data baru mahasiswa untuk program berikutnya: NIM yang sama, In house sejak hari ini; data program yang sudah Lulus tidak berubah */
+                /** @description Data baru mahasiswa untuk program berikutnya: NIM yang sama, In house sejak hari ini. Data program sebelumnya yang In house atau Cuti ditutup sebagai Naik program (keluar dari kelas dan kelas kuliahnya mulai semester aktif); yang sudah Lulus tidak berubah. */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -5781,7 +5787,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Program dan jurusan sama dengan yang sudah diselesaikan, atau kelas tidak sesuai jurusan, program dan tahun masuk */
+                /** @description Program baru tidak lebih tinggi atau jurusannya lain (PROGRAM_ORDER), program itu sudah ada (SAME_PROGRAM), kelas tidak sesuai jurusan, program dan tahun masuk, atau Total bayar kurang dari Sudah dibayar (PAID_OVER_TOTAL) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5808,7 +5814,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa, jurusan atau kelas tidak ditemukan */
+                /** @description Mahasiswa atau kelas tidak ditemukan */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -5817,7 +5823,89 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa belum Lulus (NOT_LULUS), atau sudah punya data lain yang berstatus In house, Training atau Cuti */
+                /** @description Mahasiswa sedang Training (TRAINING_IN_PROGRESS), Keluar atau sudah Naik program (NOT_CONTINUABLE), sudah lanjut dari data ini (NOT_NEWEST_PROGRAM), sudah punya data lain yang berstatus In house, Training atau Cuti, atau punya kelas kuliah saat belum ada semester aktif (NO_ACTIVE_TERM) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{id}/cancel-continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Data program sebelumnya, kembali seperti sebelum Lanjut program; data program baru dihapus. Total bayar dan Sudah dibayar tidak berubah. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudentSummary"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data ini bukan hasil Lanjut program atau sudah lanjut lagi (NOT_CONTINUED), atau program baru sudah dipakai: bukan In house, sudah punya kelas kuliah, tempat OJT, dosen pembimbing atau data kelulusan (CONTINUE_IN_USE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5997,6 +6085,79 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Semua program mahasiswa dan kelas kuliah di program ini dan sebelumnya */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudentHistory"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6934,7 +7095,7 @@ export interface components {
                 name: string;
                 cohortName: string | null;
                 /** @enum {string} */
-                status: "in_house" | "training" | "cuti" | "keluar" | "lulus";
+                status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
             }[];
         };
         CoursePage: {
@@ -7238,6 +7399,7 @@ export interface components {
                 supervisor: components["schemas"]["FacetCount"][];
                 wisuda: components["schemas"]["FacetCount"][];
                 alumni: components["schemas"]["FacetCount"][];
+                origin: components["schemas"]["FacetCount"][];
             };
         };
         StudentSummary: {
@@ -7258,7 +7420,7 @@ export interface components {
                 name: string;
             };
             /** @enum {string} */
-            status: "in_house" | "training" | "cuti" | "keluar" | "lulus";
+            status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
             statusSince: string | null;
             statusReason: string | null;
             totalFee: number | null;
@@ -7284,6 +7446,16 @@ export interface components {
                 name: string;
             } | null;
             isActive: boolean;
+            origin: {
+                /** @enum {string} */
+                kind: "baru" | "lanjut" | "sebelum_sistem";
+                /** @enum {string|null} */
+                fromLevel: "d1" | "d2" | "d3" | null;
+                /** @enum {string|null} */
+                fromStatus: "lulus" | "naik_program" | null;
+                fromProfileId: string | null;
+            };
+            hasLaterProgram: boolean;
             alumni: {
                 /** @enum {string} */
                 status: "alumni" | "landbase" | "on_board";
@@ -7315,7 +7487,7 @@ export interface components {
             total: number;
             byStatus: {
                 /** @enum {string} */
-                status: "in_house" | "training" | "cuti" | "keluar" | "lulus";
+                status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
                 count: number;
             }[];
             changing: number;
@@ -7334,12 +7506,13 @@ export interface components {
             intakeYear?: string[];
             level?: ("d1" | "d2" | "d3")[];
             jurusan?: string[];
-            status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus")[];
+            status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program")[];
             payment?: ("lunas" | "belum" | "belum_diisi")[];
             gender?: ("l" | "p")[];
             supervisor?: (string | "none")[];
             wisuda?: ("bisa_wisuda" | "wisuda" | "tidak_ikut" | "keluar_wisuda")[];
             alumni?: ("alumni" | "landbase" | "on_board")[];
+            origin?: ("baru" | "lanjut")[];
         };
         BulkStatusResult: {
             changed: number;
@@ -7395,6 +7568,38 @@ export interface components {
             angkatan?: number | null;
             /** Format: uuid */
             cohortId?: string | null;
+            totalFee?: number;
+        };
+        StudentHistory: {
+            programs: {
+                id: string;
+                /** @enum {string} */
+                level: "d1" | "d2" | "d3";
+                jurusan: {
+                    code: string;
+                    name: string;
+                };
+                intakeYear: number;
+                /** @enum {string} */
+                status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
+                statusSince: string | null;
+            }[];
+            classes: {
+                enrollmentId: string;
+                profileId: string;
+                /** @enum {string} */
+                level: "d1" | "d2" | "d3";
+                term: {
+                    academicYear: number;
+                    /** @enum {string} */
+                    kind: "ganjil" | "genap";
+                };
+                course: {
+                    code: string;
+                    name: string;
+                };
+                kelas: string | null;
+            }[];
         };
         TermPage: {
             items: components["schemas"]["Term"][];

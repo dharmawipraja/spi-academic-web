@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { currentYearWita, todayWita } from './format'
-import { LEVELS, MANUAL_STATUSES } from './labels'
+import { LEVELS, MANUAL_STATUSES, type Level } from './labels'
 
 // Next year down to 2000, for the Tahun masuk select
 export const INTAKE_YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
@@ -104,6 +104,7 @@ export const continueFormSchema = z.object({
   intakeYear: z.string().min(1, 'Wajib dipilih'),
   angkatan,
   cohortId: z.string(),
+  totalFee: amount,
 })
 export type ContinueFormInput = z.input<typeof continueFormSchema>
 export type ContinueFormValues = z.output<typeof continueFormSchema>
@@ -126,3 +127,12 @@ export function kelasMove(m: { from: string | null; to: string | null; toName?: 
   const only = `Kelas kuliah kelas ${m.toName} hanya diikuti mahasiswa In house.`
   return m.from ? { note: `${leave}. ${only}`, toast: 'ia keluar dari kelas kuliah kelas lamanya' } : { note: only, toast: '' }
 }
+
+export const levelsAbove = (level: Level): Level[] => LEVELS.slice(LEVELS.indexOf(level) + 1)
+
+type Entry = { status: string; level: Level; hasLaterProgram: boolean; origin: { kind: string }; ojtPartner: unknown; supervisor: unknown; graduation: unknown }
+// Lanjut program: from In house, Cuti or Lulus, on the newest program entry, with a higher program to go to
+export const canContinue = (s: Entry): boolean => ['in_house', 'cuti', 'lulus'].includes(s.status) && !s.hasLaterProgram && levelsAbove(s.level).length > 0
+// Batalkan lanjut program: only a continued entry nobody has worked on yet (the API refuses the rest with CONTINUE_IN_USE)
+export const canCancelContinue = (s: Entry): boolean =>
+  s.origin.kind === 'lanjut' && s.status === 'in_house' && !s.hasLaterProgram && !s.ojtPartner && !s.supervisor && !s.graduation

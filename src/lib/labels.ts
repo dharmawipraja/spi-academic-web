@@ -4,7 +4,7 @@ export const LEVEL_LABELS: Record<Level, string> = { d1: 'D1', d2: 'D2', d3: 'D3
 // mirrors academic-api src/types.ts; the API enforces it
 export const LEVEL_SEMESTERS: Record<Level, number> = { d1: 2, d2: 4, d3: 6 }
 
-export const STUDENT_STATUSES = ['in_house', 'training', 'cuti', 'keluar', 'lulus'] as const
+export const STUDENT_STATUSES = ['in_house', 'training', 'cuti', 'keluar', 'lulus', 'naik_program'] as const
 export type StudentStatus = (typeof STUDENT_STATUSES)[number]
 // Lulus is reached by a laporan, never picked by hand
 export const MANUAL_STATUSES = ['in_house', 'training', 'cuti', 'keluar'] as const satisfies readonly StudentStatus[]
@@ -14,6 +14,7 @@ export const STUDENT_STATUS_LABELS: Record<StudentStatus, string> = {
   cuti: 'Cuti',
   keluar: 'Keluar',
   lulus: 'Lulus',
+  naik_program: 'Naik program',
 }
 export const STATUS_TONES: Record<StudentStatus, string> = {
   in_house: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
@@ -21,6 +22,7 @@ export const STATUS_TONES: Record<StudentStatus, string> = {
   cuti: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
   keluar: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
   lulus: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200',
+  naik_program: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 }
 
 export const WISUDA_STATUSES = ['bisa_wisuda', 'wisuda', 'tidak_ikut', 'keluar_wisuda'] as const

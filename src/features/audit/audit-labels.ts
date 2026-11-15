@@ -34,6 +34,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'student.updated': 'Mahasiswa diubah',
   'student.imported': 'Mahasiswa diimpor',
   'student.continued': 'Lanjut program',
+  'student.continue_cancelled': 'Batalkan lanjut program',
   'student.exported': 'Data mahasiswa diunduh',
   'student.lulus_cancelled': 'Lulus dibatalkan',
   'student.alumni_updated': 'Status alumni diubah',

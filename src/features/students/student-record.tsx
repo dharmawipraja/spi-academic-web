@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
+import { canCancelContinue, canContinue } from '@/lib/student-form'
 import { recordSteps } from '@/lib/student-record'
 import type { Student } from './student-table'
 
 type Btn = { label: string; onClick: () => void; destructive?: boolean }
-export type StudentRecordActions = { onEdit: () => void; onEditStatus: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onRestoreWisuda: () => void; onAlumni: () => void }
+export type StudentRecordActions = { onEdit: () => void; onEditStatus: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onCancelContinue: () => void; onRestoreWisuda: () => void; onAlumni: () => void }
 
 // The three statuses as steps, top to bottom, each with the actions that fit where the student is
 export function StudentRecord({ student: s, actions }: { student: Student; actions: StudentRecordActions }) {
@@ -30,7 +31,8 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
       // The wrong PDF, or a file lost in Drive: also for a graduate. Not for Keluar wisuda, where a new laporan brings the student back in.
       g && g.wisudaStatus !== 'keluar_wisuda' && { label: 'Ganti laporan', onClick: actions.onUpload },
       s.status !== 'lulus' && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },
-      s.status === 'lulus' && { label: 'Lanjut program', onClick: actions.onContinue },
+      canContinue(s) && { label: 'Lanjut program', onClick: actions.onContinue },
+      canCancelContinue(s) && { label: 'Batalkan lanjut program', onClick: actions.onCancelContinue, destructive: true },
       cancellable && { label: 'Batalkan lulus', onClick: actions.onCancelLulus, destructive: true },
     ].filter((b): b is Btn => !!b),
     wisuda: g?.wisudaStatus === 'keluar_wisuda' ? [{ label: 'Batalkan keluar wisuda', onClick: actions.onRestoreWisuda }] : [],

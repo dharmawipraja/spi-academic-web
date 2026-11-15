@@ -18,6 +18,7 @@ import { GENDER_LABELS, LEVELS, LEVEL_LABELS, MANUAL_STATUSES, STATUS_TONES, STU
 import { SisaBayar } from './sisa-bayar'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelLulusDialog } from './cancel-lulus-dialog'
+import { CancelContinueDialog } from './cancel-continue-dialog'
 import { ContinueProgramDialog } from './continue-program-dialog'
 import { SelectField } from './select-field'
 import { StudentRecord, type StudentRecordActions } from './student-record'
@@ -42,7 +43,7 @@ const valuesOf = (student?: Student): StudentFormInput => ({
   name: student?.name ?? '',
   gender: student?.gender ?? '',
   // A Lulus student has no select; in_house is only a placeholder and never sent
-  status: student && student.status !== 'lulus' ? student.status : 'in_house',
+  status: student && student.status !== 'lulus' && student.status !== 'naik_program' ? student.status : 'in_house',
   // A new student's status begins today; an imported one may have no day
   statusSince: student ? (student.statusSince ?? '') : todayWita(),
   statusReason: student?.statusReason ?? '',
@@ -71,7 +72,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   // The record as last saved here, so the detail view and the next edit's diff don't wait for the list to refetch
   const [current, setCurrent] = useState(student)
   const [editing, setEditing] = useState(!student)
-  const [action, setAction] = useState<'upload' | 'cancel' | 'continue' | 'restore' | 'alumni' | null>(null)
+  const [action, setAction] = useState<'upload' | 'cancel' | 'continue' | 'cancelContinue' | 'restore' | 'alumni' | null>(null)
   // The status and Sejak last saved: a Sejak an older release allowed (after today, before 2000) is only checked once the
   // status or the date changes, since the save doesn't send it otherwise
   const kept = useRef<KeptStatus | undefined>(undefined)
@@ -94,7 +95,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   }
   const [level, jurusanId, year, total, paid, status, cohortId] = form.watch(['level', 'jurusanId', 'intakeYear', 'totalFee', 'paidAmount', 'status', 'cohortId'])
   // What a graduate finished is locked; the next program is a new row, made with Lanjut program
-  const graduated = current?.status === 'lulus'
+  const graduated = current?.status === 'lulus' || current?.status === 'naik_program'
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
   // A new status begins today with its own reason (a Cuti reason is not a Keluar reason); picking the old one again
@@ -158,7 +159,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' || c.status === 'naik_program' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: studentPatch(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -279,7 +280,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
         </SheetHeader>
         {current && !editing ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <StudentDetail student={current} actions={{ onEdit: edit('nim'), onEditStatus: edit('status'), onUpload: () => setAction('upload'), onCancelLulus: () => setAction('cancel'), onContinue: () => setAction('continue'), onRestoreWisuda: () => setAction('restore'), onAlumni: () => setAction('alumni') }} />
+            <StudentDetail student={current} actions={{ onEdit: edit('nim'), onEditStatus: edit('status'), onUpload: () => setAction('upload'), onCancelLulus: () => setAction('cancel'), onContinue: () => setAction('continue'), onCancelContinue: () => setAction('cancelContinue'), onRestoreWisuda: () => setAction('restore'), onAlumni: () => setAction('alumni') }} />
             <SheetFooter className="flex-row justify-end border-t">
               <Button type="button" variant="outline" onClick={onClose}>
                 Tutup
@@ -312,7 +313,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
             <FieldSet>
               <FieldLegend>Akademik</FieldLegend>
               <FieldGroup>
-                {current?.status !== 'lulus' && (
+                {!graduated && (
                   <>
                     {select('status', 'Status perkuliahan', MANUAL_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })), statusChanged, undefined, undefined, true)}
                     {away && text('statusReason', `Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`, undefined, undefined, undefined, { required: true })}
@@ -332,7 +333,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
                   <FieldDescription>Belum ada kelas untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {LEVEL_LABELS[level as StudentFormValues['level']]} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
                 )}
                 {move && <FieldDescription>{move.note}</FieldDescription>}
-                {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
+                {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus atau Naik program tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
               </FieldGroup>
             </FieldSet>
             <FieldSeparator />
@@ -373,6 +374,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       </SheetContent>
       {current && action === 'upload' && <UploadLaporanDialog student={current} onClose={() => setAction(null)} onUploaded={() => void reload()} />}
       {current && action === 'cancel' && <CancelLulusDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
+      {current && action === 'cancelContinue' && <CancelContinueDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
       {current && action === 'continue' && <ContinueProgramDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
       {current && action === 'restore' && (
         <ConfirmDialog
