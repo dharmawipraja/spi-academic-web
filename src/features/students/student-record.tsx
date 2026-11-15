@@ -30,7 +30,7 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
       (s.status === 'training' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
       // The wrong PDF, or a file lost in Drive: also for a graduate. Not for Keluar wisuda, where a new laporan brings the student back in.
       g && g.wisudaStatus !== 'keluar_wisuda' && { label: 'Ganti laporan', onClick: actions.onUpload },
-      s.status !== 'lulus' && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },
+      s.status !== 'lulus' && s.status !== 'naik_program' && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },
       canContinue(s) && { label: 'Lanjut program', onClick: actions.onContinue },
       canCancelContinue(s) && { label: 'Batalkan lanjut program', onClick: actions.onCancelContinue, destructive: true },
       cancellable && { label: 'Batalkan lulus', onClick: actions.onCancelLulus, destructive: true },
