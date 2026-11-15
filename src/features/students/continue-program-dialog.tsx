@@ -38,7 +38,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
             level: v.level,
             jurusanId: v.jurusanId,
             intakeYear: Number(v.intakeYear),
-            angkatan: v.angkatan ? Number(v.angkatan) : null,
+            angkatan: Number(v.angkatan),
             cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
             // The API rejects a null total: send it only when staff typed a total that differs from the current one
             ...(v.totalFee.trim() !== '' && parseAmount(v.totalFee) !== student.totalFee && { totalFee: parseAmount(v.totalFee) }),
@@ -86,8 +86,10 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="angkatan">Angkatan</FieldLabel>
-                    <Input {...field} id="angkatan" inputMode="numeric" aria-invalid={fieldState.invalid} />
+                    <FieldLabel htmlFor="angkatan">
+                      Angkatan<span aria-hidden className="text-destructive"> *</span>
+                    </FieldLabel>
+                    <Input {...field} id="angkatan" inputMode="numeric" aria-required aria-invalid={fieldState.invalid} />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}

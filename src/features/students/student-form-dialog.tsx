@@ -158,20 +158,20 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
         statusSince: v.statusSince || undefined,
         statusReason: (v.status === 'cuti' || v.status === 'keluar') && v.statusReason ? v.statusReason : undefined,
         intakeYear: Number(v.intakeYear),
-        angkatan: v.angkatan ? Number(v.angkatan) : null,
+        angkatan: Number(v.angkatan),
         level: v.level,
         cameFromLevel: v.cameFromLevel === NO_ORIGIN ? null : (v.cameFromLevel as 'd1' | 'd2'),
         jurusanId: v.jurusanId,
         ...toPayment(v.totalFee, v.paidAmount),
         email: v.email || null,
-        phone: v.phone || null,
+        phone: v.phone,
         cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
         ojtPartnerId: v.ojtPartnerId === NO_PARTNER || !v.ojtPartnerId ? null : v.ojtPartnerId,
         supervisorId: v.supervisorId === NO_SUPERVISOR || !v.supervisorId ? null : v.supervisorId,
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' || c.status === 'naik_program' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, cameFromLevel: c.origin.fromLevel, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' || c.status === 'naik_program' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan ?? undefined, level: c.level, cameFromLevel: c.origin.fromLevel, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone ?? undefined, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: studentPatch(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -340,7 +340,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
                 )}
                 <div className="grid grid-cols-2 gap-4">
                   {select('intakeYear', 'Tahun masuk', (YEARS.includes(current?.intakeYear ?? 0) || !current ? YEARS : [...YEARS, current.intakeYear].sort((a, b) => b - a)).map((y) => ({ value: String(y), label: String(y) })), clearCohort, undefined, undefined, true)}
-                  {text('angkatan', 'Angkatan', undefined, 'numeric', undefined, { hint: 'Nomor angkatan, contoh 26' })}
+                  {text('angkatan', 'Angkatan', undefined, 'numeric', undefined, { required: true, hint: 'Nomor angkatan, contoh 26' })}
                 </div>
                 {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan', graduated, true)}
                 <div className="grid grid-cols-2 gap-4">
@@ -377,7 +377,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
               <FieldLegend>Kontak</FieldLegend>
               <FieldGroup>
                 {text('email', 'Email')}
-                {text('phone', 'No HP')}
+                {text('phone', 'No HP', undefined, undefined, undefined, { required: true })}
               </FieldGroup>
             </FieldSet>
           </FieldGroup>

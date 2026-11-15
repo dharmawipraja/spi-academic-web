@@ -48,7 +48,8 @@ export const remaining = (totalFee: string, paidAmount: string): number => (blan
 export const toPayment = (totalFee: string, paidAmount: string): { totalFee: number | null; paidAmount: number | null } =>
   blank(totalFee) ? { totalFee: null, paidAmount: null } : { totalFee: parseAmount(totalFee), paidAmount: parseAmount(paidAmount) }
 
-const angkatan = z.string().trim().regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25')
+// Required, as No HP is (the owner, 2026-11-15); Kelas may stay empty for now
+const angkatan = z.string().trim().min(1, 'Angkatan wajib diisi').regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25')
 
 // The API's rule, step for step (academic-api lib/fields.ts Phone): spaces, dashes, dots and brackets are dropped, and
 // 8... and 62... are read as 0... and +62..., as spreadsheets and people write them
@@ -60,7 +61,7 @@ export const phoneOk = (raw: string): boolean => {
 const studentFields = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
   nim: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
-  // Both may stay blank: Staf Akademik fills them in when the data is at hand
+  // May stay blank: Staf Akademik fills it in when the data is at hand
   nik: z.string().trim().regex(/^(\d{16})?$/, 'NIK harus 16 angka'),
   angkatan,
   name: z.string().trim().min(1, 'Nama lengkap wajib diisi'),
@@ -77,7 +78,7 @@ const studentFields = z.object({
   jurusanId: z.string().min(1, 'Wajib dipilih'),
   ...payment,
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
-  phone: z.string().trim().refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
+  phone: z.string().trim().min(1, 'No HP wajib diisi').refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
   cohortId: z.string(),
   ojtPartnerId: z.string(),
   supervisorId: z.string(),

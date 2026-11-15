@@ -20,7 +20,7 @@ describe('changedFields', () => {
 })
 
 describe('studentFormSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', statusSince: '', statusReason: '', intakeYear: '2025', nik: '', angkatan: '', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPartnerId: 'none', supervisorId: 'none' }
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', statusSince: '', statusReason: '', intakeYear: '2025', nik: '', angkatan: '25', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '081234567890', cohortId: 'k', ojtPartnerId: 'none', supervisorId: 'none' }
   it('keeps Sudah dibayar within Total bayar', () => {
     const over = studentFormSchema.safeParse({ ...ok, totalFee: '4.000.000', paidAmount: '4.500.000' })
     expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])
@@ -39,7 +39,12 @@ describe('studentFormSchema', () => {
     const r = studentFormSchema.safeParse({ ...ok, gender: '', level: '', jurusanId: '' })
     expect(r.error?.issues.map((i) => i.message)).toEqual(['Wajib dipilih', 'Wajib dipilih', 'Wajib dipilih'])
   })
-  it('takes a 16-digit NIK and an angkatan number, or neither', () => {
+  it('requires Angkatan and No HP; Kelas may stay empty for now', () => {
+    const r = studentFormSchema.safeParse({ ...ok, angkatan: ' ', phone: '' })
+    expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['angkatan', 'Angkatan wajib diisi'], ['phone', 'No HP wajib diisi']])
+    expect(studentFormSchema.safeParse({ ...ok, cohortId: 'none' }).success).toBe(true)
+  })
+  it('takes a 16-digit NIK or none, and an angkatan number', () => {
     expect(studentFormSchema.parse({ ...ok, nik: ' 5171014501070001 ', angkatan: '25' })).toMatchObject({ nik: '5171014501070001', angkatan: '25' })
     const r = studentFormSchema.safeParse({ ...ok, nik: '517101450107', angkatan: '2025' })
     expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['nik', 'angkatan'])
@@ -65,14 +70,16 @@ describe('toPayment', () => {
 })
 
 describe('continueFormSchema', () => {
-  it('asks for the next program, jurusan and tahun masuk; angkatan and kelas may stay empty', () => {
-    const ok = { level: 'd2', jurusanId: 'j', intakeYear: '2027', angkatan: '', cohortId: 'none', totalFee: '' }
+  it('asks for the next program, jurusan, tahun masuk and angkatan; the kelas may stay empty', () => {
+    const ok = { level: 'd2', jurusanId: 'j', intakeYear: '2027', angkatan: '27', cohortId: 'k', totalFee: '' }
     expect(continueFormSchema.safeParse(ok).success).toBe(true)
     expect(continueFormSchema.safeParse({ ...ok, level: '' }).error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['level', 'Wajib dipilih']])
     expect(continueFormSchema.safeParse({ ...ok, angkatan: '2027' }).success).toBe(false)
+    expect(continueFormSchema.safeParse({ ...ok, angkatan: '' }).error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['angkatan', 'Angkatan wajib diisi']])
+    expect(continueFormSchema.safeParse({ ...ok, cohortId: 'none' }).success).toBe(true)
   })
   it('takes Total bayar baru blank or as digits with dotted thousands, and refuses anything else', () => {
-    const ok = { level: 'd2', jurusanId: 'j', intakeYear: '2027', angkatan: '', cohortId: 'none' }
+    const ok = { level: 'd2', jurusanId: 'j', intakeYear: '2027', angkatan: '27', cohortId: 'k' }
     expect(continueFormSchema.safeParse({ ...ok, totalFee: '' }).success).toBe(true)
     expect(continueFormSchema.safeParse({ ...ok, totalFee: '3.000.000' }).success).toBe(true)
     expect(continueFormSchema.safeParse({ ...ok, totalFee: '3,5 juta' }).error?.issues.map((i) => i.path.join('.'))).toEqual(['totalFee'])
@@ -106,7 +113,7 @@ test('the phone check matches the API: spreadsheet and local spellings pass, too
 })
 
 describe('Sejak', () => {
-  const ok = { nim: '26FBS1001', name: 'A', gender: 'l', status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit', intakeYear: '2026', nik: '', angkatan: '', level: 'd1', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '', cohortId: 'none', ojtPartnerId: 'none', supervisorId: 'none' }
+  const ok = { nim: '26FBS1001', name: 'A', gender: 'l', status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit', intakeYear: '2026', nik: '', angkatan: '26', level: 'd1', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '081234567890', cohortId: 'k', ojtPartnerId: 'none', supervisorId: 'none' }
   const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date(Date.now() + 86_400_000))
   const messages = (r: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) => r.error?.issues.filter((i) => i.path[0] === 'statusSince').map((i) => i.message)
 
@@ -119,7 +126,7 @@ describe('Sejak', () => {
   // Older releases took any date; a save that doesn't touch the status or its Sejak doesn't send it, so it may stay
   it('keeps a stored Sejak the old release allowed while the status and the date stay as they were', () => {
     const kept = studentFormSchemaFor({ status: 'cuti', statusSince: tomorrow })
-    expect(kept.safeParse({ ...ok, statusSince: tomorrow, phone: '081234567890' }).success).toBe(true)
+    expect(kept.safeParse({ ...ok, statusSince: tomorrow }).success).toBe(true)
     expect(messages(kept.safeParse({ ...ok, status: 'keluar', statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
     expect(studentFormSchemaFor({ status: 'cuti', statusSince: '0202-08-01' }).safeParse({ ...ok, statusSince: '0202-08-01' }).success).toBe(true)
   })

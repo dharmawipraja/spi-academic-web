@@ -5073,7 +5073,7 @@ export interface paths {
                         /** @enum {string} */
                         gender: "l" | "p";
                         intakeYear: number;
-                        angkatan?: number | null;
+                        angkatan: number;
                         /** @enum {string|null} */
                         cameFromLevel?: "d1" | "d2" | "d3" | null;
                         /** @enum {string} */
@@ -5088,7 +5088,7 @@ export interface paths {
                         totalFee?: number | null;
                         paidAmount?: number | null;
                         email?: string | null;
-                        phone?: string | null;
+                        phone: string;
                         /** Format: uuid */
                         cohortId?: string | null;
                         /** Format: uuid */
@@ -5661,7 +5661,7 @@ export interface paths {
                         /** @enum {string} */
                         gender?: "l" | "p";
                         intakeYear?: number;
-                        angkatan?: number | null;
+                        angkatan?: number;
                         /** @enum {string|null} */
                         cameFromLevel?: "d1" | "d2" | "d3" | null;
                         /** @enum {string} */
@@ -5676,7 +5676,7 @@ export interface paths {
                         totalFee?: number | null;
                         paidAmount?: number | null;
                         email?: string | null;
-                        phone?: string | null;
+                        phone?: string;
                         /** Format: uuid */
                         cohortId?: string | null;
                         /** Format: uuid */
@@ -7411,7 +7411,7 @@ export interface components {
             /** @enum {string} */
             gender: "l" | "p";
             intakeYear: number;
-            angkatan: number | null;
+            angkatan: number;
             /** @enum {string} */
             level: "d1" | "d2" | "d3";
             jurusan: {
@@ -7565,7 +7565,7 @@ export interface components {
             /** Format: uuid */
             jurusanId: string;
             intakeYear: number;
-            angkatan?: number | null;
+            angkatan: number;
             /** Format: uuid */
             cohortId?: string | null;
             totalFee?: number;
