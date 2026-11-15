@@ -25,7 +25,7 @@ export const SYARAT_LULUS: { label: string; met: (s: Student) => boolean }[] = [
 const sejak = (date: string | null) => (date ? `sejak ${formatTanggal(date)}` : undefined)
 
 function perkuliahan(s: Student): RecordStep {
-  const checklist = s.status === 'cuti' || s.status === 'keluar' ? [] : SYARAT_LULUS.map((y) => ({ label: y.label, met: y.met(s) }))
+  const checklist = s.status === 'cuti' || s.status === 'keluar' || s.status === 'naik_program' ? [] : SYARAT_LULUS.map((y) => ({ label: y.label, met: y.met(s) }))
   return {
     key: 'perkuliahan',
     title: 'Perkuliahan',
@@ -34,7 +34,7 @@ function perkuliahan(s: Student): RecordStep {
     tone: STATUS_TONES[s.status],
     // Lulus is a day that happened; the other statuses are "since"
     date: s.status === 'lulus' ? (s.statusSince ? formatTanggal(s.statusSince) : undefined) : sejak(s.statusSince),
-    // The reason only comes with Cuti and Keluar, which have no checklist
+    // The reason only comes with Cuti and Keluar; those and Naik program (a closed entry) have no checklist
     lines: s.statusReason ? [s.statusReason] : [],
     checklist,
   }

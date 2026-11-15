@@ -7,17 +7,17 @@ import { LEVEL_LABELS } from '@/lib/labels'
 import type { Student } from './student-table'
 
 // Undoes a Lanjut program pressed by mistake: this entry is removed and the earlier one is restored. The payment stays as it is.
-export function CancelContinueDialog({ student, onDone, onClose }: { student: Student; onDone: () => void; onClose: () => void }) {
+export function CancelContinueDialog({ student, onDone, onClose }: { student: Student; onDone: (earlier: Student) => void; onClose: () => void }) {
   const qc = useQueryClient()
   const from = student.origin.fromLevel ? `${LEVEL_LABELS[student.origin.fromLevel]} ` : ''
   // A Lulus entry stays Lulus; a Naik program entry goes back to the status it had before (In house or Cuti)
   const back = student.origin.fromStatus === 'lulus' ? 'Lulus' : 'seperti sebelum Lanjut program'
   const cancel = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/{id}/cancel-continue', { params: { path: { id: student.id } } })),
-    onSuccess: () => {
+    onSuccess: (earlier) => {
       toast.success(`Lanjut program ${student.name} dibatalkan`)
       qc.invalidateQueries({ queryKey: ['students'] })
-      onDone()
+      onDone(earlier)
     },
   })
   return (

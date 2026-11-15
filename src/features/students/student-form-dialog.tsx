@@ -226,10 +226,16 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
 
   // After upload, Batalkan lulus, Lanjut program, Batalkan keluar wisuda or Status alumni the action has succeeded: close its dialog, refresh the table, then show the fresh student.
   // A failed reload leaves the panel as it was.
-  const reload = async () => {
+  // Lanjut program and Batalkan lanjut program hand back the entry to show (the new one, or the earlier one, since the cancelled one is gone): it is shown as it is, with no fetch of an id that may no longer exist.
+  const reload = async (shown?: Student) => {
     setAction(null)
     qc.invalidateQueries({ queryKey: ['students'] })
     onSaved?.()
+    if (shown) {
+      setCurrent(shown)
+      form.reset(valuesOf(shown))
+      return
+    }
     if (!current) return
     try {
       const fresh = unwrap(await api.GET('/api/students/{id}', { params: { path: { id: current.id } } }))
@@ -386,8 +392,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       </SheetContent>
       {current && action === 'upload' && <UploadLaporanDialog student={current} onClose={() => setAction(null)} onUploaded={() => void reload()} />}
       {current && action === 'cancel' && <CancelLulusDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
-      {current && action === 'cancelContinue' && <CancelContinueDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
-      {current && action === 'continue' && <ContinueProgramDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
+      {current && action === 'cancelContinue' && <CancelContinueDialog student={current} onDone={(s) => void reload(s)} onClose={() => setAction(null)} />}
+      {current && action === 'continue' && <ContinueProgramDialog student={current} onDone={(s) => void reload(s)} onClose={() => setAction(null)} />}
       {current && action === 'restore' && (
         <ConfirmDialog
           title="Batalkan keluar wisuda?"

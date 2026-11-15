@@ -17,7 +17,7 @@ import type { Student } from './student-table'
 // Lanjut program: a student starts the next program, before or after Lulus. The person keeps the account, the NIM and
 // the payment account (Sudah dibayar carries over); the new program is a second row in the list, In house from today.
 // The earlier one stays as it is when Lulus, otherwise it closes as Naik program.
-export function ContinueProgramDialog({ student, onDone, onClose }: { student: Student; onDone: () => void; onClose: () => void }) {
+export function ContinueProgramDialog({ student, onDone, onClose }: { student: Student; onDone: (next: Student) => void; onClose: () => void }) {
   const qc = useQueryClient()
   const form = useForm<ContinueFormInput, unknown, ContinueFormValues>({
     resolver: zodResolver(continueFormSchema),
@@ -53,7 +53,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
           : `${next.name} naik ke ${to}. Data ${LEVEL_LABELS[student.level]} ditutup sebagai Naik program.`,
       )
       qc.invalidateQueries({ queryKey: ['students'] })
-      onDone()
+      onDone(next)
     },
     onError: (e) => {
       const field = e instanceof ApiError ? ({ PROGRAM_ORDER: 'level', PAID_OVER_TOTAL: 'totalFee', COHORT_MISMATCH: 'cohortId' } as const)[e.code] : undefined

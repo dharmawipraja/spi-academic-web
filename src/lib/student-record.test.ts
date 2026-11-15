@@ -34,6 +34,7 @@ test('each wisuda status has its own lines, and unknown dates are left out', () 
   expect(w({ wisudaStatus: 'keluar_wisuda', reason: 'Tidak akan ikut', feePaid: true })[1].lines).toEqual(['Tidak akan ikut', 'Biaya wisuda sudah dibayar'])
   expect(recordSteps({ ...base, status: 'lulus' })[1].lines).toEqual(['Tidak ada data wisuda']) // Lulus from before this change
   expect(recordSteps({ ...base, status: 'cuti' })[0]).toMatchObject({ lines: [], checklist: [] }) // no checklist while Cuti or Keluar
+  expect(recordSteps({ ...base, status: 'naik_program' })[0].checklist).toEqual([]) // a closed entry has nothing left to meet
   expect(recordSteps({ ...base, status: 'keluar', statusReason: 'Pindah kampus' })[0].lines).toEqual(['Pindah kampus'])
   // In house, still owing or with Total bayar belum diisi: neither syarat is met yet
   for (const pay of [{ outstandingBalance: 500_000 }, { totalFee: null, outstandingBalance: null }]) {
