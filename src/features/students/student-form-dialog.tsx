@@ -227,9 +227,9 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   // After upload, Batalkan lulus, Lanjut program, Batalkan keluar wisuda or Status alumni the action has succeeded: close its dialog, refresh the table, then show the fresh student.
   // A failed reload leaves the panel as it was.
   // Lanjut program and Batalkan lanjut program hand back the entry to show (the new one, or the earlier one, since the cancelled one is gone): it is shown as it is, with no fetch of an id that may no longer exist.
-  const reload = async (shown?: Student) => {
+  const reload = async (shown?: Student, goneId?: string) => {
     setAction(null)
-    qc.invalidateQueries({ queryKey: ['students'] })
+    qc.invalidateQueries({ queryKey: ['students'], predicate: (q) => q.queryKey[1] !== goneId })
     onSaved?.()
     if (shown) {
       setCurrent(shown)
@@ -392,7 +392,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       </SheetContent>
       {current && action === 'upload' && <UploadLaporanDialog student={current} onClose={() => setAction(null)} onUploaded={() => void reload()} />}
       {current && action === 'cancel' && <CancelLulusDialog student={current} onDone={() => void reload()} onClose={() => setAction(null)} />}
-      {current && action === 'cancelContinue' && <CancelContinueDialog student={current} onDone={(s) => void reload(s)} onClose={() => setAction(null)} />}
+      {current && action === 'cancelContinue' && <CancelContinueDialog student={current} onDone={(s) => void reload(s, current.id)} onClose={() => setAction(null)} />}
       {current && action === 'continue' && <ContinueProgramDialog student={current} onDone={(s) => void reload(s)} onClose={() => setAction(null)} />}
       {current && action === 'restore' && (
         <ConfirmDialog
