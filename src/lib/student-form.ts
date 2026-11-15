@@ -72,6 +72,8 @@ const studentFields = z.object({
   statusReason: z.string().trim().max(300, 'Alasan maksimal 300 karakter'),
   intakeYear: z.string().min(1, 'Wajib dipilih'),
   level: required.pipe(z.enum(LEVELS)),
+  // 'baru' or the program the student came from
+  cameFromLevel: z.string().default('baru'),
   jurusanId: z.string().min(1, 'Wajib dipilih'),
   ...payment,
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
@@ -128,6 +130,9 @@ export function kelasMove(m: { from: string | null; to: string | null; toName?: 
   return m.from ? { note: `${leave}. ${only}`, toast: 'ia keluar dari kelas kuliah kelas lamanya' } : { note: only, toast: '' }
 }
 
+// Asal options: the programs below the chosen one
+export const levelsBelow = (level: Level): Level[] => LEVELS.slice(0, LEVELS.indexOf(level))
+export const NO_ORIGIN = 'baru'
 export const levelsAbove = (level: Level): Level[] => LEVELS.slice(LEVELS.indexOf(level) + 1)
 
 type Entry = { status: string; level: Level; hasLaterProgram: boolean; origin: { kind: string }; ojtPartner: unknown; supervisor: unknown; graduation: unknown }

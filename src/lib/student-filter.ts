@@ -18,6 +18,7 @@ export const studentSearch = z.object({
   alumni: facetParam(z.enum(ALUMNI_STATUSES)),
   payment: facetParam(z.enum(['lunas', 'belum', 'belum_diisi'])),
   gender: facetParam(z.enum(['l', 'p'])),
+  origin: facetParam(z.enum(['baru', 'lanjut'])),
   // A dosen id, or 'none' for students without a pembimbing
   supervisor: facetParam(z.union([z.uuid(), z.literal('none')])),
 })
@@ -31,6 +32,7 @@ export const FACETS: Facet<StudentFacetKey>[] = [
   { key: 'intakeYear', label: 'Tahun masuk', name: (v) => v },
   { key: 'level', label: 'Program', name: lookup(LEVEL_LABELS) },
   { key: 'jurusan', label: 'Jurusan', name: (v) => v },
+  { key: 'origin', label: 'Asal', name: lookup({ baru: 'Baru', lanjut: 'Lanjut program' }) },
   { key: 'status', label: 'Status perkuliahan', name: lookup(STUDENT_STATUS_LABELS) },
   { key: 'wisuda', label: 'Status wisuda', name: lookup(WISUDA_STATUS_LABELS) },
   { key: 'alumni', label: 'Status alumni', name: lookup(ALUMNI_STATUS_LABELS) },

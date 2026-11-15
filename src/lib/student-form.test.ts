@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, kelasMove, levelsAbove, parseAmount, phoneOk, remaining, studentFormSchema, studentFormSchemaFor, studentPatch, toPayment } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, kelasMove, levelsAbove, levelsBelow, parseAmount, phoneOk, remaining, studentFormSchema, studentFormSchemaFor, studentPatch, toPayment } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits and dotted thousands', () => {
@@ -180,5 +180,13 @@ describe('canCancelContinue', () => {
     expect(canCancelContinue(s({ ...lanjut, ojtPartner: { id: 'x' } }))).toBe(false)
     expect(canCancelContinue(s({ ...lanjut, supervisor: { id: 'x' } }))).toBe(false)
     expect(canCancelContinue(s({ ...lanjut, graduation: { roundId: null } }))).toBe(false)
+  })
+})
+
+describe('levelsBelow', () => {
+  it('lists the lower programs', () => {
+    expect(levelsBelow('d1')).toEqual([])
+    expect(levelsBelow('d2')).toEqual(['d1'])
+    expect(levelsBelow('d3')).toEqual(['d1', 'd2'])
   })
 })

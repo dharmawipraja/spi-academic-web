@@ -16,6 +16,7 @@ import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatRupiah, formatWita, todayWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, MANUAL_STATUSES, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { SisaBayar } from './sisa-bayar'
+import { ProgramHistory } from './program-history'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelLulusDialog } from './cancel-lulus-dialog'
 import { CancelContinueDialog } from './cancel-continue-dialog'
@@ -23,7 +24,7 @@ import { ContinueProgramDialog } from './continue-program-dialog'
 import { SelectField } from './select-field'
 import { StudentRecord, type StudentRecordActions } from './student-record'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
-import { INTAKE_YEARS as YEARS, type KeptStatus, NO_COHORT, type StudentFormInput, type StudentFormValues, kelasMove, parseAmount, remaining, studentFormSchemaFor, studentPatch, toPayment } from '@/lib/student-form'
+import { INTAKE_YEARS as YEARS, type KeptStatus, NO_COHORT, NO_ORIGIN, levelsBelow, type StudentFormInput, type StudentFormValues, kelasMove, parseAmount, remaining, studentFormSchemaFor, studentPatch, toPayment } from '@/lib/student-form'
 
 export type Student = components['schemas']['StudentSummary']
 
@@ -50,6 +51,7 @@ const valuesOf = (student?: Student): StudentFormInput => ({
   intakeYear: String(student?.intakeYear ?? currentYearWita()),
   angkatan: student?.angkatan == null ? '' : String(student.angkatan),
   level: student?.level ?? '',
+  cameFromLevel: student?.origin.fromLevel ?? NO_ORIGIN,
   jurusanId: student?.jurusan.id ?? '',
   // Blank means belum diisi, which is where a new student starts
   totalFee: student?.totalFee == null ? '' : String(student.totalFee),
@@ -118,6 +120,14 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
   // A kelas only fits one jurusan, program and tahun masuk, so changing those clears it.
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
+  // Asal is set on Tambah, or on an entry that did not continue from another one; the program it continued from is shown in Riwayat program
+  const showOrigin = !current || !current.origin.fromProfileId
+  // A new Program may no longer be above the chosen Asal: back to Baru
+  const programChosen = () => {
+    clearCohort()
+    const from = form.getValues('cameFromLevel')
+    if (from !== NO_ORIGIN && !levelsBelow(form.getValues('level') as StudentFormValues['level']).includes(from as StudentFormValues['level'])) form.setValue('cameFromLevel', NO_ORIGIN)
+  }
   // What happens to the student's kelas kuliah when the kelas changes, said under Kelas before saving and in the toast after
   const move = current
     ? kelasMove({
@@ -149,6 +159,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
         intakeYear: Number(v.intakeYear),
         angkatan: v.angkatan ? Number(v.angkatan) : null,
         level: v.level,
+        cameFromLevel: v.cameFromLevel === NO_ORIGIN ? null : (v.cameFromLevel as 'd1' | 'd2'),
         jurusanId: v.jurusanId,
         ...toPayment(v.totalFee, v.paidAmount),
         email: v.email || null,
@@ -159,7 +170,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       }
       if (!current) return unwrap(await api.POST('/api/students', { body }))
       const c = current
-      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' || c.status === 'naik_program' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
+      const original = { nim: c.nim, nik: c.nik, name: c.name, gender: c.gender, status: c.status === 'lulus' || c.status === 'naik_program' ? 'in_house' : c.status, statusSince: c.statusSince ?? undefined, statusReason: c.statusReason ?? undefined, intakeYear: c.intakeYear, angkatan: c.angkatan, level: c.level, cameFromLevel: c.origin.fromLevel, jurusanId: c.jurusan.id, totalFee: c.totalFee, paidAmount: c.paidAmount, email: c.email, phone: c.phone, cohortId: c.cohort?.id ?? null, ojtPartnerId: c.ojtPartner?.id ?? null, supervisorId: c.supervisor?.id ?? null }
       return unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: c.id } }, body: studentPatch(original, body) }))
     },
     onSuccess: (saved, v) => {
@@ -177,7 +188,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
       const programChanged = form.getFieldState('level').isDirty || form.getFieldState('jurusanId').isDirty
       // PLACEMENT_REQUIRED goes under the status the user just picked; a Lulus student's form has no status field, so
       // there it goes under Tempat OJT. Focus moves to the field, which may be below the fold.
-      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', NIK_TAKEN: 'nik', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: graduated ? 'ojtPartnerId' : 'status', PROGRAM_LOCKED: 'level', SAME_PROGRAM: programChanged ? 'level' : 'status', COHORT_MISMATCH: 'cohortId', NO_ACTIVE_TERM: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
+      const field = e instanceof ApiError ? ({ NIM_TAKEN: 'nim', NIK_TAKEN: 'nik', PROGRAM_HAS_CLASSES: 'level', CAME_FROM_NOT_LOWER: 'cameFromLevel', CAME_FROM_CONTINUED: 'cameFromLevel', EMAIL_TAKEN: 'email', STATUS_REASON_REQUIRED: 'statusReason', PLACEMENT_REQUIRED: graduated ? 'ojtPartnerId' : 'status', PROGRAM_LOCKED: 'level', SAME_PROGRAM: programChanged ? 'level' : 'status', COHORT_MISMATCH: 'cohortId', NO_ACTIVE_TERM: 'cohortId', PARTNER_NOT_FOUND: 'ojtPartnerId', NOT_A_LECTURER: 'supervisorId', PAID_OVER_TOTAL: 'paidAmount', TOTAL_FEE_MISSING: 'paidAmount' } as const)[e.code] : undefined
       if (field) form.setError(field, { message: e.message }, { shouldFocus: true })
       // A rule only the API knows (a No HP it won't take, say): show it under the field it names
       else if (e instanceof ApiError && e.code === 'VALIDATION_ERROR' && serverField(e.details)) form.setError(serverField(e.details)!, { message: 'Isian ini tidak valid' })
@@ -204,7 +215,7 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
   )
 
   const select = (
-    name: 'gender' | 'status' | 'intakeYear' | 'level' | 'jurusanId' | 'cohortId' | 'ojtPartnerId' | 'supervisorId',
+    name: 'gender' | 'status' | 'intakeYear' | 'level' | 'cameFromLevel' | 'jurusanId' | 'cohortId' | 'ojtPartnerId' | 'supervisorId',
     label: string,
     options: { value: string; label: string }[],
     onChange?: () => void,
@@ -326,9 +337,10 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
                 </div>
                 {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan', graduated, true)}
                 <div className="grid grid-cols-2 gap-4">
-                  {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), clearCohort, undefined, graduated, true)}
+                  {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), programChosen, undefined, graduated, true)}
                   {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
                 </div>
+                {showOrigin && select('cameFromLevel', 'Asal', [{ value: NO_ORIGIN, label: 'Baru' }, ...levelsBelow(level as StudentFormValues['level']).map((l) => ({ value: l, label: `Lanjut dari ${LEVEL_LABELS[l]}` }))], undefined, undefined, !level)}
                 {ready && cohorts.isSuccess && cohortOptions.length === 0 && (
                   <FieldDescription>Belum ada kelas untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {LEVEL_LABELS[level as StudentFormValues['level']]} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
                 )}
@@ -454,6 +466,7 @@ function StudentDetail({ student: s, actions }: { student: Student; actions: Stu
     <div className="flex-1 overflow-y-auto">
       <StudentRecord student={s} actions={actions} />
       <DetailSections sections={sections} />
+      <ProgramHistory student={s} />
     </div>
   )
 }

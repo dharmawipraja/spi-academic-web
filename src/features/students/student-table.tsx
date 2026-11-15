@@ -4,6 +4,7 @@ import type { components } from '@/lib/api/schema'
 import { formatTanggalWita } from '@/lib/format'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_STATUS_LABELS, WISUDA_TONES } from '@/lib/labels'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
+import { originLabel } from '@/lib/origin'
 import { SisaBayar } from './sisa-bayar'
 
 export type Student = components['schemas']['StudentSummary']
@@ -33,6 +34,7 @@ export const STUDENT_COLUMNS: Column<Student, SortKey>[] = [
   { key: 'gender', label: 'L/P', title: 'Gender', cell: (s) => (s.gender === 'l' ? 'L' : 'P') },
   { key: 'jurusan', label: 'Jurusan', cell: (s) => <span title={s.jurusan.name}>{s.jurusan.code}</span> },
   { key: 'level', label: 'Program', cell: (s) => LEVEL_LABELS[s.level] },
+  { label: 'Asal', cell: (s) => originLabel(s.origin) },
   { key: 'intakeYear', label: 'Tahun masuk', cell: (s) => s.intakeYear },
   { key: 'angkatan', label: 'Angkatan', cell: (s) => s.angkatan ?? <Empty /> },
   {
