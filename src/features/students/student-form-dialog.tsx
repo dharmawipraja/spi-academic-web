@@ -15,6 +15,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatRupiah, formatWita, todayWita } from '@/lib/format'
 import { GENDER_LABELS, LEVELS, LEVEL_LABELS, MANUAL_STATUSES, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { originLabel } from '@/lib/origin'
 import { SisaBayar } from './sisa-bayar'
 import { ProgramHistory } from './program-history'
 import { AlumniDialog } from './alumni-dialog'
@@ -344,7 +345,8 @@ export function StudentFormDialog({ student, onSaved, onClose }: { student?: Stu
                 {select('jurusanId', 'Jurusan', (jurusan.data?.items ?? []).map((j) => ({ value: j.id, label: `${j.code} - ${j.name}` })), clearCohort, 'Pilih jurusan', graduated, true)}
                 <div className="grid grid-cols-2 gap-4">
                   {select('level', 'Program', LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] })), programChosen, undefined, graduated, true)}
-                  {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready)}
+                  {/* A Naik program entry never sits in a kelas again (the API answers PROGRAM_LOCKED) */}
+                  {select('cohortId', 'Kelas', [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))], undefined, undefined, !ready || current?.status === 'naik_program')}
                 </div>
                 {showOrigin && select('cameFromLevel', 'Asal', [{ value: NO_ORIGIN, label: 'Baru' }, ...levelsBelow(level as StudentFormValues['level']).map((l) => ({ value: l, label: `Lanjut dari ${LEVEL_LABELS[l]}` }))], undefined, undefined, !level)}
                 {ready && cohorts.isSuccess && cohortOptions.length === 0 && (
@@ -429,6 +431,7 @@ function StudentDetail({ student: s, actions }: { student: Student; actions: Stu
         { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },
         { label: 'Program', value: LEVEL_LABELS[s.level] },
         { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
+        { label: 'Asal', value: originLabel(s.origin) },
       ],
     },
     {

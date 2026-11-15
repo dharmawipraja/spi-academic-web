@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api, unwrap } from '@/lib/api/client'
 import { formatTanggal } from '@/lib/format'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
+import { programOriginLabel } from '@/lib/origin'
 import type { Student } from './student-table'
 
 // Same wording as the API's term name, "Ganjil 2026/2027"
@@ -36,13 +37,14 @@ export function ProgramHistory({ student }: { student: Student }) {
           Riwayat program
         </h3>
         <ul className="flex flex-col gap-2 text-sm">
-          {data.programs.map((p) => (
+          {data.programs.map((p, i) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{LEVEL_LABELS[p.level]}</span>
               <span title={p.jurusan.name}>{p.jurusan.code}</span>
               <span className="text-muted-foreground">masuk {p.intakeYear}</span>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[p.status]}`}>{STUDENT_STATUS_LABELS[p.status]}</span>
               {p.statusSince && <span className="text-muted-foreground">sejak {formatTanggal(p.statusSince)}</span>}
+              <span className="text-muted-foreground">· {programOriginLabel(data.programs, i)}</span>
               {p.id === student.id && <span className="rounded-full border px-2 py-0.5 text-xs">Sedang dilihat</span>}
             </li>
           ))}

@@ -22,8 +22,8 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
       </Link>
     ),
   }
-  // Batalkan lulus only while nothing downstream has happened: still Bisa wisuda, fee unpaid, no Status alumni
-  const cancellable = s.status === 'lulus' && g?.wisudaStatus === 'bisa_wisuda' && !g.feePaid && !s.alumni
+  // Batalkan lulus only while nothing downstream has happened: still Bisa wisuda, fee unpaid, no Status alumni, no later program
+  const cancellable = s.status === 'lulus' && g?.wisudaStatus === 'bisa_wisuda' && !g.feePaid && !s.alumni && !s.hasLaterProgram
   const buttons: Record<string, Btn[]> = {
     perkuliahan: [
       // Every program has a magang, so only a Training student can be given the laporan; a graduate with no wisuda record (old data) gets theirs here too

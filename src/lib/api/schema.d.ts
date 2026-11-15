@@ -7583,6 +7583,8 @@ export interface components {
                 /** @enum {string} */
                 status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
                 statusSince: string | null;
+                /** @enum {string|null} */
+                cameFromLevel: "d1" | "d2" | "d3" | null;
             }[];
             classes: {
                 enrollmentId: string;
