@@ -27,7 +27,7 @@ import type { CardProps } from './section-card'
 import type { Student } from './student-table'
 
 type Action = 'status' | 'upload' | 'cancelLulus' | 'continue' | 'cancelContinue' | 'restore' | 'alumni'
-type Section = 'dataDiri' | 'program' | 'magang' | 'payment'
+type Section = 'dataDiri' | 'program' | 'magang'
 
 // One program entry: its steps, program, magang and classes on the left; the person's data and payment on the right
 export function StudentPage({ id }: { id: string }) {

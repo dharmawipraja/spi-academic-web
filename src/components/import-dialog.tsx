@@ -31,7 +31,7 @@ const client = api as unknown as LooseClient
 export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, successNoun = 'data', onImported, onClose }: Props) {
   const [file, setFile] = useState<File | null>(null)
   // The bytes that were checked, kept so the import sends exactly those even if the file on disk is edited meanwhile
-  const [checked, setChecked] = useState<{ file: File; count: number; preview?: string[] } | null>(null)
+  const [checked, setChecked] = useState<{ file: File; count: number; preview?: string[]; warnings?: string[] } | null>(null)
   const [inputKey, setInputKey] = useState(0)
   const [accounts, setAccounts] = useState<Blob | null>(null)
 
@@ -63,8 +63,8 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   const check = useMutation({
     mutationFn: async (f: File) => {
       const copy = new File([await f.arrayBuffer()], f.name, { type: f.type })
-      const { imported, preview } = unwrap<{ imported: number; preview?: string[] }>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
-      return { file: copy, count: imported, preview }
+      const { imported, preview, warnings } = unwrap<{ imported: number; preview?: string[]; warnings?: string[] }>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
+      return { file: copy, count: imported, preview, warnings }
     },
     onSuccess: setChecked,
     onError: failed,
@@ -156,6 +156,17 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
                 </span>
               )}
             </p>
+          )}
+          {checked?.warnings && checked.warnings.length > 0 && (
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
+              <p className="font-medium">Perhatian (impor tetap bisa dilanjutkan):</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 break-words">
+                {checked.warnings.slice(0, 10).map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+              {checked.warnings.length > 10 && <p className="mt-1">dan {checked.warnings.length - 10} lainnya</p>}
+            </div>
           )}
           {rows && (
             <div className="flex flex-col gap-2">

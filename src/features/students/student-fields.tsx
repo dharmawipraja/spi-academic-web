@@ -1,15 +1,15 @@
-import { type Control, Controller, type FieldValues, type Path, useFormContext, useWatch } from 'react-hook-form'
+import type { ReactNode } from 'react'
+import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useCohorts, useJurusan } from '@/features/master/lookups'
-import { formatRupiah } from '@/lib/format'
 import { LEVELS, LEVEL_LABELS, type Level } from '@/lib/labels'
-import { INTAKE_YEARS, NO_COHORT, NO_ORIGIN, type PaymentInput, type ProgramInput, kelasMove, levelsBelow, parseAmount, remaining } from '@/lib/student-form'
+import { INTAKE_YEARS, NO_COHORT, NO_ORIGIN, type ProgramInput, kelasMove, levelsBelow } from '@/lib/student-form'
 import { SelectField } from './select-field'
 import type { Student } from './student-table'
 
 // One labelled text input of the surrounding form; its id is its name
-export function TextField({ name, label, required, hint, mono, numeric, type, min, max }: { name: string; label: string; required?: boolean; hint?: string; mono?: boolean; numeric?: boolean; type?: 'date'; min?: string; max?: string }) {
+export function TextField({ name, label, required, hint, mono, numeric, type, min, max, after }: { name: string; label: string; required?: boolean; hint?: string; mono?: boolean; numeric?: boolean; type?: 'date'; min?: string; max?: string; after?: ReactNode }) {
   const { control } = useFormContext()
   return (
     <Controller
@@ -23,6 +23,7 @@ export function TextField({ name, label, required, hint, mono, numeric, type, mi
           </FieldLabel>
           <Input {...field} id={name} type={type} min={min} max={max} className={mono ? 'font-mono' : undefined} inputMode={numeric ? 'numeric' : undefined} aria-required={required} aria-invalid={fieldState.invalid} />
           {hint && <FieldDescription>{hint}</FieldDescription>}
+          {after}
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}
@@ -88,51 +89,5 @@ export function ProgramFields({ current }: { current?: Student }) {
       {move && <FieldDescription>{move.note}</FieldDescription>}
       {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus atau Naik program tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
     </>
-  )
-}
-
-// Total bayar and Sudah dibayar with how each will read
-export function PaymentFields() {
-  const { control } = useFormContext<PaymentInput>()
-  const [total, paid] = useWatch({ control, name: ['totalFee', 'paidAmount'] })
-  return (
-    <>
-      <AmountField control={control} name="totalFee" label="Total bayar (Rp)" hint={totalHint(total)} />
-      <AmountField control={control} name="paidAmount" label="Sudah dibayar (Rp)" hint={paidHint(total, paid)} />
-    </>
-  )
-}
-
-// How each amount will read, so a missing or extra zero shows before saving
-const totalHint = (v: string) => {
-  if (v.trim() === '') return 'Kosong berarti belum diisi'
-  const n = parseAmount(v)
-  return Number.isNaN(n) ? undefined : formatRupiah(n)
-}
-// The paid amount, then what's left: the Sisa bayar the table will show
-const paidHint = (total: string, paid: string) => {
-  if (total.trim() === '') return undefined
-  const p = parseAmount(paid)
-  const left = remaining(total, paid)
-  if (Number.isNaN(p)) return undefined
-  if (Number.isNaN(left) || left < 0) return formatRupiah(p)
-  return `${formatRupiah(p)} · ${left === 0 ? 'Lunas' : `Sisa ${formatRupiah(left)}`}`
-}
-
-// A rupiah input
-function AmountField<T extends FieldValues>({ control, name, label, hint }: { control: Control<T>; name: Path<T>; label: string; hint?: string }) {
-  return (
-    <Controller
-      name={name}
-      control={control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <Input {...field} value={field.value as string} id={name} inputMode="numeric" aria-invalid={fieldState.invalid} />
-          {hint && <FieldDescription>{hint}</FieldDescription>}
-          <FieldError errors={[fieldState.error]} />
-        </Field>
-      )}
-    />
   )
 }

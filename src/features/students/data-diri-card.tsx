@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Empty } from '@/components/detail-sections'
 import { GENDER_LABELS } from '@/lib/labels'
 import { type DataDiriInput, type DataDiriValues, changedFields, dataDiriSchema } from '@/lib/student-form'
 import { type CardProps, CardForm, Rows, SectionCard } from './section-card'
 import { SelectField } from './select-field'
+import { KasirNimCheck } from './kasir-nim-check'
 import { TextField } from './student-fields'
 import type { Student } from './student-table'
 import { placeError, useStudentPatch } from './use-student-patch'
@@ -42,6 +43,8 @@ function DataDiriForm(p: Props) {
   const [defaults] = useState(() => valuesOf(p.student))
   const form = useForm<DataDiriInput, unknown, DataDiriValues>({ resolver: zodResolver(dataDiriSchema), defaultValues: defaults })
   const patch = useStudentPatch(p.student.id)
+  const nim = useWatch({ control: form.control, name: 'nim' })
+  const locked = p.student.paidAmount !== null
   const [error, setError] = useState<string>()
   const submit = async (v: DataDiriValues) => {
     setError(undefined)
@@ -58,7 +61,14 @@ function DataDiriForm(p: Props) {
   return (
     <CardForm title="Data diri" scope={p.scope} form={form} submitLabel="Simpan data diri" pending={patch.isPending} error={error} onSubmit={submit} onCancel={p.onDone} onDirty={p.onDirty}>
       <TextField name="name" label="Nama lengkap" required />
-      <TextField name="nim" label="NIM" required mono hint={p.otherLevels ? `NIM ini juga dipakai data ${p.otherLevels}` : undefined} />
+      <TextField
+        name="nim"
+        label="NIM"
+        required
+        mono
+        hint={[locked && 'NIM ini cocok dengan kasir; hanya bisa diganti ke NIM lain yang ada di kasir', p.otherLevels && `NIM ini juga dipakai data ${p.otherLevels}`].filter(Boolean).join('. ') || undefined}
+        after={<KasirNimCheck nim={nim} />}
+      />
       <TextField name="nik" label="NIK" mono numeric hint="16 angka sesuai KTP" />
       <SelectField
         control={form.control}

@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
-import { FormProvider, type Path, useForm } from 'react-hook-form'
+import { useCallback, useEffect, useRef } from 'react'
+import { FormProvider, type Path, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
@@ -10,12 +10,14 @@ import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field'
 import { api, unwrap } from '@/lib/api/client'
 import { currentYearWita, todayWita } from '@/lib/format'
 import { GENDER_LABELS } from '@/lib/labels'
-import { NO_COHORT, NO_ORIGIN, type NewStudentInput, type NewStudentValues, newStudentSchema, toPayment } from '@/lib/student-form'
-import { PaymentFields, ProgramFields, TextField } from './student-fields'
+import { titleCaseName } from '@/lib/payment'
+import { NO_COHORT, NO_ORIGIN, type NewStudentInput, type NewStudentValues, newStudentSchema } from '@/lib/student-form'
+import { KasirNimCheck } from './kasir-nim-check'
+import { ProgramFields, TextField } from './student-fields'
 import { SelectField } from './select-field'
 import { placeError } from './use-student-patch'
 
-// Today's defaults for a new student: blank totals mean belum diisi
+// Today's defaults for a new student
 const defaults: NewStudentInput = {
   nim: '',
   nik: '',
@@ -26,8 +28,6 @@ const defaults: NewStudentInput = {
   level: '',
   cameFromLevel: NO_ORIGIN,
   jurusanId: '',
-  totalFee: '',
-  paidAmount: '',
   email: '',
   phone: '',
   cohortId: NO_COHORT,
@@ -47,8 +47,6 @@ const SUMMARY: [Path<NewStudentInput>, string][] = [
   ['angkatan', 'Angkatan'],
   ['cohortId', 'Kelas'],
   ['cameFromLevel', 'Asal'],
-  ['totalFee', 'Total bayar (Rp)'],
-  ['paidAmount', 'Sudah dibayar (Rp)'],
 ]
 
 export function NewStudentPage() {
@@ -73,7 +71,6 @@ export function NewStudentPage() {
             level: v.level,
             cameFromLevel: v.cameFromLevel === NO_ORIGIN ? null : (v.cameFromLevel as 'd1' | 'd2'),
             jurusanId: v.jurusanId,
-            ...toPayment(v.totalFee, v.paidAmount),
             email: v.email || null,
             phone: v.phone,
             cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
@@ -90,6 +87,15 @@ export function NewStudentPage() {
       if (message) toast.error(message)
     },
   })
+
+  const nim = useWatch({ control: form.control, name: 'nim' })
+  // Kasir's name fills Nama only while staff haven't typed one
+  const fillName = useCallback(
+    ({ name }: { name: string }) => {
+      if (!form.getFieldState('name').isDirty) form.setValue('name', titleCaseName(name), { shouldDirty: true })
+    },
+    [form],
+  )
 
   const { errors, submitCount } = form.formState
   const problems = SUMMARY.filter(([field]) => errors[field])
@@ -132,7 +138,7 @@ export function NewStudentPage() {
               <FieldLegend>Data diri</FieldLegend>
               <FieldGroup>
                 <TextField name="name" label="Nama lengkap" required />
-                <TextField name="nim" label="NIM" required mono />
+                <TextField name="nim" label="NIM" required mono after={<KasirNimCheck nim={nim} onFound={fillName} />} />
                 <SelectField control={form.control} name="gender" label="Gender" options={[{ value: 'l', label: GENDER_LABELS.l }, { value: 'p', label: GENDER_LABELS.p }]} required />
                 <TextField name="phone" label="No HP" required />
                 <TextField name="nik" label="NIK" mono numeric hint="16 angka sesuai KTP" />
@@ -143,12 +149,6 @@ export function NewStudentPage() {
               <FieldLegend>Program</FieldLegend>
               <FieldGroup>
                 <ProgramFields />
-              </FieldGroup>
-            </FieldSet>
-            <FieldSet>
-              <FieldLegend>Pembayaran</FieldLegend>
-              <FieldGroup>
-                <PaymentFields />
               </FieldGroup>
             </FieldSet>
           </div>

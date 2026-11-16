@@ -6,13 +6,6 @@ import { LEVELS, MANUAL_STATUSES, type Level } from './labels'
 export const INTAKE_YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
 export const NO_COHORT = 'none'
 
-// Digits with dotted thousands, a leading Rp and spaces allowed, as people type money; blank means 0. NaN when invalid.
-export const parseAmount = (s: string): number => {
-  if (s.trim() === '') return 0
-  const t = s.trim().replace(/^rp\.?/i, '').replace(/\s/g, '')
-  return /^\d+(\.\d{3})*$|^\d+$/.test(t) ? Number(t.replaceAll('.', '')) : Number.NaN
-}
-
 // Keeps only the entries whose value differs from the original, so a stale save can't overwrite a colleague's change.
 export function changedFields<T extends Record<string, unknown>>(original: T, next: T): Partial<T> {
   const out: Partial<T> = {}
@@ -29,25 +22,6 @@ export function studentPatch<T extends { status: unknown; statusSince?: unknown;
 }
 
 const required = z.string().min(1, 'Wajib dipilih')
-const amount = z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka, contoh 20.000.000')
-const payment = { totalFee: amount, paidAmount: amount }
-const blank = (s: string) => s.trim() === ''
-// The same rules as the API's: a blank Total bayar is belum diisi, so nothing can be paid yet, and no more paid than the total.
-// The comparison is skipped while either isn't a number (NaN never compares greater).
-const withinTotal = (v: { totalFee: string; paidAmount: string }, ctx: z.RefinementCtx) => {
-  const message = blank(v.totalFee)
-    ? (blank(v.paidAmount) ? undefined : 'Isi Total bayar dulu')
-    : parseAmount(v.paidAmount) > parseAmount(v.totalFee) ? 'Sudah dibayar tidak boleh lebih dari Total bayar' : undefined
-  if (message) ctx.addIssue({ code: 'custom', path: ['paidAmount'], message })
-}
-
-// Sisa bayar as the form stands, for the hint under the fields; NaN while the total is blank or either amount isn't a number
-export const remaining = (totalFee: string, paidAmount: string): number => (blank(totalFee) ? Number.NaN : parseAmount(totalFee) - parseAmount(paidAmount))
-
-// What the form sends: a blank Total bayar is null (belum diisi) and takes Sudah dibayar with it; a blank Sudah dibayar is 0
-export const toPayment = (totalFee: string, paidAmount: string): { totalFee: number | null; paidAmount: number | null } =>
-  blank(totalFee) ? { totalFee: null, paidAmount: null } : { totalFee: parseAmount(totalFee), paidAmount: parseAmount(paidAmount) }
-
 // Required, as No HP is (the owner, 2026-11-15); Kelas may stay empty for now
 const angkatan = z.string().trim().min(1, 'Angkatan wajib diisi').regex(/^([1-9]\d{0,2})?$/, 'Angkatan harus angka 1-999, contoh 25')
 
@@ -76,7 +50,6 @@ const studentFields = z.object({
   // 'baru' or the program the student came from
   cameFromLevel: z.string().default('baru'),
   jurusanId: z.string().min(1, 'Wajib dipilih'),
-  ...payment,
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   phone: z.string().trim().min(1, 'No HP wajib diisi').refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
   cohortId: z.string(),
@@ -99,17 +72,14 @@ const sinceRule = (kept?: KeptStatus) => (v: { status: string; statusSince: stri
 export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
 export const programSchema = studentFields.pick({ intakeYear: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
 export const magangSchema = studentFields.pick({ ojtPartnerId: true, supervisorId: true })
-export const paymentSchema = studentFields.pick({ totalFee: true, paidAmount: true }).superRefine(withinTotal)
 export const statusSchemaFor = (kept?: KeptStatus) => studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule(kept))
-export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true, ojtPartnerId: true, supervisorId: true }).superRefine(withinTotal)
+export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true, ojtPartnerId: true, supervisorId: true })
 export type DataDiriInput = z.input<typeof dataDiriSchema>
 export type DataDiriValues = z.output<typeof dataDiriSchema>
 export type ProgramInput = z.input<typeof programSchema>
 export type ProgramValues = z.output<typeof programSchema>
 export type MagangInput = z.input<typeof magangSchema>
 export type MagangValues = z.output<typeof magangSchema>
-export type PaymentInput = z.input<typeof paymentSchema>
-export type PaymentValues = z.output<typeof paymentSchema>
 export type StatusInput = z.input<ReturnType<typeof statusSchemaFor>>
 export type StatusValues = z.output<ReturnType<typeof statusSchemaFor>>
 
@@ -143,8 +113,7 @@ const ERROR_FIELDS: Record<string, string[]> = {
   STATUS_REASON_REQUIRED: ['statusReason'],
   PARTNER_NOT_FOUND: ['ojtPartnerId'],
   NOT_A_LECTURER: ['supervisorId'],
-  PAID_OVER_TOTAL: ['paidAmount'],
-  TOTAL_FEE_MISSING: ['paidAmount'],
+  NIM_LOCKED: ['nim'],
 }
 export function errorField(e: { code: string; details?: unknown }, fields: readonly string[]): string | undefined {
   if (e.code === 'VALIDATION_ERROR') {
@@ -165,7 +134,6 @@ export const continueFormSchema = z.object({
   intakeYear: z.string().min(1, 'Wajib dipilih'),
   angkatan,
   cohortId: z.string(),
-  totalFee: amount,
 })
 export type ContinueFormInput = z.input<typeof continueFormSchema>
 export type ContinueFormValues = z.output<typeof continueFormSchema>
