@@ -89,10 +89,10 @@ export function NewStudentPage() {
   })
 
   const nim = useWatch({ control: form.control, name: 'nim' })
-  // Kasir's name fills Nama only while staff haven't typed one
+  // Kasir's name fills Nama only while staff haven't typed one; not marked dirty, so a corrected NIM can replace it
   const fillName = useCallback(
     ({ name }: { name: string }) => {
-      if (!form.getFieldState('name').isDirty) form.setValue('name', titleCaseName(name), { shouldDirty: true })
+      if (!form.getFieldState('name').isDirty) form.setValue('name', titleCaseName(name), { shouldValidate: form.formState.submitCount > 0 })
     },
     [form],
   )
