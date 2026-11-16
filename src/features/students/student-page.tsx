@@ -79,6 +79,9 @@ export function StudentPage({ id }: { id: string }) {
     if (!error) return <PageSkeleton />
     return (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
+        <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="text-muted-foreground underline-offset-4 hover:underline">
+          ← Mahasiswa
+        </Link>
         <p className="text-destructive">Data mahasiswa gagal dimuat.</p>
         <p className="text-muted-foreground">{error.message}</p>
         <Button

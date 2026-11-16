@@ -89,7 +89,7 @@ export function StudentsPage() {
           </div>
         ) : isLoading ? (
           <div className="flex flex-col gap-2 rounded-md border p-2">
-            <span className="sr-only">Memuat...</span>
+            <span role="status" className="sr-only">Memuat...</span>
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} className="h-8" />
             ))}
