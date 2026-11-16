@@ -67,7 +67,7 @@ function DataDiriForm(p: Props) {
         required
         mono
         hint={[locked && 'NIM ini cocok dengan kasir; hanya bisa diganti ke NIM lain yang ada di kasir', p.otherLevels && `NIM ini juga dipakai data ${p.otherLevels}`].filter(Boolean).join('. ') || undefined}
-        after={<KasirNimCheck nim={nim} />}
+        after={<KasirNimCheck nim={nim} locked={locked} currentNim={p.student.nim} />}
       />
       <TextField name="nik" label="NIK" mono numeric hint="16 angka sesuai KTP" />
       <SelectField
