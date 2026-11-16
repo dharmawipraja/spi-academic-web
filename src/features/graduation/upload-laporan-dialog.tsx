@@ -152,7 +152,8 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
           <Button type="button" variant="outline" disabled={upload.isPending} onClick={onClose}>
             Batal
           </Button>
-          <Button type="button" disabled={!student || !file || notTraining || unpaid || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
+          {/* Not held back by unpaid: the API reads kasir first, so a payment from the last 15 minutes still counts, and it refuses before Drive */}
+          <Button type="button" disabled={!student || !file || notTraining || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
             {upload.isPending ? 'Mengunggah…' : 'Unggah'}
           </Button>
         </DialogFooter>
