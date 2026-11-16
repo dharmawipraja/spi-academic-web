@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { z } from 'zod'
-import { facetParam, listSearchShape, nextSearch, sortChange, sortParam } from './list-search'
+import { facetParam, listSearchShape, nextSearch, showing, sortChange, sortParam } from './list-search'
 
 const prev = { q: 'ayu', page: 3, status: ['training'], sort: 'name', dir: 'desc' as const }
 
@@ -26,4 +26,10 @@ test('a hand-edited or stale link loses only the values the page cannot read', (
   expect(schema.parse({ q: 'x', page: -2, dir: 'up', sort: 'evil', status: ['a', 'zzz'] })).toEqual({ q: 'x' })
   expect(schema.parse({ page: 2, dir: 'desc', sort: 'name', status: ['b'] })).toEqual({ page: 2, dir: 'desc', sort: 'name', status: ['b'] })
   expect(schema.parse({})).toEqual({})
+})
+
+test('the pager says which rows are shown, and of what', () => {
+  expect(showing(1, 50, 141, 'data program')).toBe('Menampilkan 1–50 dari 141 data program')
+  expect(showing(3, 50, 141, 'data program')).toBe('Menampilkan 101–141 dari 141 data program')
+  expect(showing(1, 50, 0, 'data program')).toBe('0 data program')
 })

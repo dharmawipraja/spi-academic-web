@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import { employeeSearch } from './employee-filter'
-import { FACETS, studentSearch } from './student-filter'
+import { FACETS, MAGANG_FACETS, MORE_FACETS, notLulus, studentSearch } from './student-filter'
 
 test('filter options read as the screens show them', () => {
   const name = (k: string, v: string) => FACETS.find((x) => x.key === k)!.name(v)
@@ -11,7 +11,7 @@ test('filter options read as the screens show them', () => {
   expect(name('gender', 'l')).toBe('Laki-laki')
 })
 
-test('a Database Mahasiswa or Pegawai link keeps what it can read and drops the rest', () => {
+test('a Mahasiswa or Pegawai link keeps what it can read and drops the rest', () => {
   const dosen = '0b7e5f7e-2f6a-4c2b-9a51-3c1f0f6a9d10'
   expect(studentSearch.parse({ q: 'ayu', status: ['training'], supervisor: [dosen], sort: 'ojtPartner', page: 2 })).toEqual({ q: 'ayu', status: ['training'], supervisor: [dosen], sort: 'ojtPartner', page: 2 })
   expect(studentSearch.parse({ intakeYear: ['2026-genap'], supervisor: ['not-an-id'], sort: 'password', level: ['d1'] })).toEqual({ level: ['d1'] })
@@ -25,4 +25,23 @@ test('the three statuses are three filters', () => {
   expect([facet('status').name('lulus'), facet('wisuda').name('bisa_wisuda'), facet('wisuda').name('keluar_wisuda'), facet('alumni').name('on_board')]).toEqual(['Lulus', 'Bisa wisuda', 'Keluar wisuda', 'Onboard'])
   expect(studentSearch.parse({ status: ['lulus'], wisuda: ['tidak_ikut'], alumni: ['on_board'] })).toEqual({ status: ['lulus'], wisuda: ['tidak_ikut'], alumni: ['on_board'] })
   expect(studentSearch.parse({ status: ['alumni'], wisuda: ['sudah_bayar'], alumni: ['pensiun'] })).toEqual({})
+})
+
+test('the four filters in view come first, the rest sit under Filter lain', () => {
+  expect(FACETS.map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor'])
+  expect(FACETS.filter((f) => !MORE_FACETS.includes(f.key)).map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear'])
+  expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['intakeYear', 'level', 'jurusan', 'supervisor'])
+})
+
+describe('notLulus', () => {
+  it('counts ticked rows that are not Lulus', () => {
+    expect(notLulus({ statuses: ['lulus', 'in_house', 'training'] })).toBe(2)
+  })
+  it('works out the rest of a whole filter result from the status counts, which ignore their own filter', () => {
+    const statusCounts = [{ value: 'in_house', count: 5 }, { value: 'lulus', count: 4 }]
+    expect(notLulus({ total: 10, statusCounts })).toBe(6)
+    expect(notLulus({ total: 3, statusFilter: ['in_house'], statusCounts })).toBe(3)
+    expect(notLulus({ total: 7, statusFilter: ['lulus', 'naik_program'], statusCounts })).toBe(3)
+    expect(notLulus({ total: 2, statusCounts: [] })).toBe(2)
+  })
 })

@@ -17,6 +17,12 @@ export const listSearchShape = { q: loose(z.string()), page: loose(z.number().in
 export const sortParam = <const T extends readonly [string, ...string[]]>(keys: T) => loose(z.enum(keys))
 export const facetParam = <T extends z.ZodType>(item: T) => loose(z.array(item))
 
+/** The pager's line: which rows are shown, and of what. */
+export function showing(page: number, pageSize: number, total: number, unit: string): string {
+  if (total === 0) return `0 ${unit}`
+  return `Menampilkan ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} dari ${total} ${unit}`
+}
+
 /** The search after a change: anything but paging starts again at page 1, and empty values and defaults leave the URL. */
 export function nextSearch<S extends ListSearch>(prev: S, patch: Partial<S>, defaultSort: string): S {
   const next: Record<string, unknown> = { ...prev, page: undefined, ...patch }
