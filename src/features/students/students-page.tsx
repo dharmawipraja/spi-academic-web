@@ -21,7 +21,7 @@ import { StudentFormDialog } from './student-form-dialog'
 import { TotalsBar } from './totals-bar'
 
 const PAGE_SIZE = 50
-const route = getRouteApi('/_auth/manajemen/mahasiswa')
+const route = getRouteApi('/_auth/manajemen/mahasiswa/')
 type Dialog = { kind: 'form'; student?: Student } | { kind: 'import' } | { kind: 'bulk' } | { kind: 'alumni' }
 
 export function StudentsPage() {
