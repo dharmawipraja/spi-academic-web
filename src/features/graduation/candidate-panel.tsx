@@ -1,4 +1,5 @@
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
+import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { formatTanggalWita } from '@/lib/format'
@@ -74,6 +75,9 @@ export function CandidatePanel({ candidate: c, roundName, late, actions, onClose
           <SheetDescription className="flex flex-wrap items-center gap-2">
             <span className="font-mono">{c.nim}</span>
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${GRADUATION_TONES[c.status]}`}>{GRADUATION_STATUS_LABELS[c.status]}</span>
+            <Link to="/manajemen/mahasiswa/$id" params={{ id: c.studentProfileId }} search={{}} className="text-xs underline">
+              Buka data mahasiswa →
+            </Link>
             {late && (c.status === 'belum_bayar' || c.status === 'sudah_bayar') && <span className="text-xs text-destructive">Lewat batas</span>}
           </SheetDescription>
         </SheetHeader>

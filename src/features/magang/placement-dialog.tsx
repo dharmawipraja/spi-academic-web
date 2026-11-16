@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -30,6 +31,7 @@ export function PlacementDialog({
   target,
   count,
   name,
+  studentId,
   current,
   pickSupervisor,
   startTraining = false,
@@ -40,6 +42,8 @@ export function PlacementDialog({
   count: number
   // The student's name when there is one
   name?: string
+  // Set only by the staff page for one student: links to their page (a dosen has no access to it)
+  studentId?: string
   current: Current
   pickSupervisor: boolean
   startTraining?: boolean
@@ -108,6 +112,11 @@ export function PlacementDialog({
           <DialogHeader>
             <DialogTitle>{startTraining ? 'Mulai magang' : pickSupervisor ? 'Atur penempatan magang' : 'Atur tempat OJT'}</DialogTitle>
             <DialogDescription>{name ?? `${count} mahasiswa dipilih`}</DialogDescription>
+            {studentId && (
+              <Link to="/manajemen/mahasiswa/$id" params={{ id: studentId }} search={{}} className="text-sm underline">
+                Buka data mahasiswa →
+              </Link>
+            )}
           </DialogHeader>
           <FieldGroup>
             <Field>

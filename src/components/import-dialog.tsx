@@ -117,9 +117,13 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Unduh template dan isi sheet Data; penjelasan tiap kolom ada di sheet Petunjuk. Lalu pilih file dan Periksa File: belum ada yang
-            disimpan sampai Anda menekan Impor. Bila satu baris saja salah, tidak ada yang diimpor; perbaiki lalu periksa lagi.
-          </DialogDescription>
+Ikuti langkah berikut:</DialogDescription>
+          <ol className="list-decimal pl-5 text-sm">
+            <li>Unduh template.</li>
+            <li>Isi sheet Data (penjelasan tiap kolom ada di sheet Petunjuk).</li>
+            <li>Pilih file, lalu Periksa File: belum ada yang disimpan.</li>
+            <li>Impor: semua baris masuk, atau tidak ada sama sekali bila satu baris salah.</li>
+          </ol>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <Button variant="outline" className="self-start" disabled={template.isPending} onClick={() => template.mutate()}>

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -86,17 +87,22 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
                   <span className="font-mono">{student.nim}</span> · {student.name} · {student.jurusan.code} {LEVEL_LABELS[student.level]}
                 </span>
                 {!fixed && (
-                  <Button type="button" variant="link" size="sm" onClick={() => setStudent(null)}>
-                    Ganti
-                  </Button>
+                  <span className="flex items-center">
+                    <Link to="/manajemen/mahasiswa/$id" params={{ id: student.id }} search={{}} className="text-xs underline">
+                      Buka halaman mahasiswa
+                    </Link>
+                    <Button type="button" variant="link" size="sm" onClick={() => setStudent(null)}>
+                      Ganti
+                    </Button>
+                  </span>
                 )}
               </div>
               {notTraining && <FieldDescription className="text-destructive">Hanya mahasiswa Training yang bisa diluluskan: semua program wajib magang.</FieldDescription>}
               {unpaid && (
                 <FieldDescription className="text-destructive">
                   {student.totalFee === null
-                    ? 'Total bayar mahasiswa ini belum diisi, jadi belum bisa diluluskan. Isi Total bayar dan Sudah dibayar lewat Ubah data mahasiswa ini dulu.'
-                    : `Biaya kuliah mahasiswa ini belum lunas: sisa ${formatRupiah(student.outstandingBalance ?? 0)}, jadi belum bisa diluluskan. Perbarui Sudah dibayar lewat Ubah data mahasiswa ini dulu.`}
+                    ? 'Total bayar mahasiswa ini belum diisi, jadi belum bisa diluluskan. Isi Total bayar dan Sudah dibayar di kartu Pembayaran pada halaman mahasiswa ini dulu.'
+                    : `Biaya kuliah mahasiswa ini belum lunas: sisa ${formatRupiah(student.outstandingBalance ?? 0)}, jadi belum bisa diluluskan. Perbarui Sudah dibayar di kartu Pembayaran pada halaman mahasiswa ini dulu.`}
                 </FieldDescription>
               )}
               {graduated && <FieldDescription className="text-amber-700 dark:text-amber-400">Mahasiswa ini sudah diwisuda. File baru hanya menggantikan laporannya, status wisudanya tidak berubah. File lama dipindah ke sampah Google Drive.</FieldDescription>}

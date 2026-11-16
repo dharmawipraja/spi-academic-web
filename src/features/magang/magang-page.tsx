@@ -133,6 +133,7 @@ export function MagangPage() {
           target={open.bulk ? (selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }) : { ids: [open.students[0].id] }}
           count={count}
           name={open.bulk ? undefined : open.students[0].name}
+          studentId={open.bulk ? undefined : open.students[0].id}
           current={current(open.students, count)}
           pickSupervisor
           startTraining={inHouse}
