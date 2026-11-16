@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import type { Column } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
-import { formatTanggalWita } from '@/lib/format'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_STATUS_LABELS, WISUDA_TONES } from '@/lib/labels'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
 import { originLabel } from '@/lib/origin'
@@ -102,8 +101,6 @@ export const LIST_COLUMNS: Column<Student, SortKey>[] = [
     cell: (s) => (
       <div className="tabular-nums">
         <SisaBayar student={s} />
-        {/* The amount carries its own date, so a stale number never reads as current. */}
-        {s.balanceUpdatedAt && s.totalFee !== null && <div className="text-xs text-muted-foreground">per {formatTanggalWita(s.balanceUpdatedAt)}</div>}
       </div>
     ),
   },

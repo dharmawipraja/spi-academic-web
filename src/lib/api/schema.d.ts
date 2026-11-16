@@ -4208,6 +4208,70 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/kasir-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    nim: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Akun mahasiswa di kasir, tidak ada di kasir, atau kasir tidak bisa dihubungi */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KasirLookup"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lecturers": {
         parameters: {
             query?: never;
@@ -5085,8 +5149,6 @@ export interface paths {
                         /** Format: date */
                         statusSince?: string;
                         statusReason?: string;
-                        totalFee?: number | null;
-                        paidAmount?: number | null;
                         email?: string | null;
                         phone: string;
                         /** Format: uuid */
@@ -5108,7 +5170,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, sudah dibayar lebih dari total bayar, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), atau Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), atau Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5673,8 +5735,6 @@ export interface paths {
                         /** Format: date */
                         statusSince?: string;
                         statusReason?: string;
-                        totalFee?: number | null;
-                        paidAmount?: number | null;
                         email?: string | null;
                         phone?: string;
                         /** Format: uuid */
@@ -5696,7 +5756,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, sudah dibayar lebih dari total bayar, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) atau Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED) */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER), Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED), atau NIM yang sudah cocok dengan data kasir diganti ke NIM yang tidak ada di kasir atau saat kasir tidak bisa dihubungi (NIM_LOCKED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5787,7 +5847,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Program baru tidak lebih tinggi atau jurusannya lain (PROGRAM_ORDER), program itu sudah ada (SAME_PROGRAM), kelas tidak sesuai jurusan, program dan tahun masuk, atau Total bayar kurang dari Sudah dibayar (PAID_OVER_TOTAL) */
+                /** @description Program baru tidak lebih tinggi atau jurusannya lain (PROGRAM_ORDER), program itu sudah ada (SAME_PROGRAM), atau kelas tidak sesuai jurusan, program dan tahun masuk */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7011,6 +7071,7 @@ export interface components {
         ImportSummary: {
             imported: number;
             preview?: string[];
+            warnings?: string[];
         };
         ClassPlan: {
             term: components["schemas"]["Term"];
@@ -7270,6 +7331,21 @@ export interface components {
             code: string;
             name: string;
         };
+        KasirLookup: {
+            /** @enum {string} */
+            status: "found";
+            nim: string;
+            name: string;
+            totalFee: number | null;
+            paidAmount: number;
+        } | {
+            /** @enum {string} */
+            status: "missing";
+        } | {
+            /** @enum {string} */
+            status: "unavailable";
+            message: string;
+        };
         LecturerPage: {
             items: components["schemas"]["LecturerOption"][];
             page: number;
@@ -7427,10 +7503,7 @@ export interface components {
             paidAmount: number | null;
             outstandingBalance: number | null;
             balanceUpdatedAt: string | null;
-            balanceUpdatedBy: {
-                id: string;
-                name: string;
-            } | null;
+            kasirSyncedAt: string | null;
             email: string | null;
             phone: string | null;
             cohort: {
@@ -7568,7 +7641,6 @@ export interface components {
             angkatan: number;
             /** Format: uuid */
             cohortId?: string | null;
-            totalFee?: number;
         };
         StudentHistory: {
             programs: {

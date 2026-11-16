@@ -11,7 +11,7 @@ import type { Student } from './student-table'
 // What the page gives each card: only one card is open at a time, and the page asks before leaving one with changes
 export type CardProps = { student: Student; editing: boolean; locked: boolean; onEdit: () => void; onDone: () => void; onDirty: (dirty: boolean) => void }
 
-function Shell({ title, scope, editing, header, children }: { title: string; scope?: string; editing?: boolean; header?: ReactNode; children: ReactNode }) {
+export function Shell({ title, scope, editing, header, children }: { title: string; scope?: string; editing?: boolean; header?: ReactNode; children: ReactNode }) {
   const heading = useId()
   return (
     <section className={cn('flex flex-col gap-3 rounded-lg border p-4', editing && 'border-primary')} aria-labelledby={heading}>

@@ -2,7 +2,7 @@ import { type Control, Controller, type FieldValues, type Path, useFormContext, 
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useCohorts, useJurusan } from '@/features/master/lookups'
-import { formatRupiah, formatWita } from '@/lib/format'
+import { formatRupiah } from '@/lib/format'
 import { LEVELS, LEVEL_LABELS, type Level } from '@/lib/labels'
 import { INTAKE_YEARS, NO_COHORT, NO_ORIGIN, type PaymentInput, type ProgramInput, kelasMove, levelsBelow, parseAmount, remaining } from '@/lib/student-form'
 import { SelectField } from './select-field'
@@ -91,14 +91,14 @@ export function ProgramFields({ current }: { current?: Student }) {
   )
 }
 
-// Total bayar and Sudah dibayar with how each will read; with `stamp`, when they last changed and by whom
-export function PaymentFields({ stamp }: { stamp?: Student }) {
+// Total bayar and Sudah dibayar with how each will read
+export function PaymentFields() {
   const { control } = useFormContext<PaymentInput>()
   const [total, paid] = useWatch({ control, name: ['totalFee', 'paidAmount'] })
   return (
     <>
       <AmountField control={control} name="totalFee" label="Total bayar (Rp)" hint={totalHint(total)} />
-      <AmountField control={control} name="paidAmount" label="Sudah dibayar (Rp)" hint={paidHint(total, paid)} stamp={stamp} />
+      <AmountField control={control} name="paidAmount" label="Sudah dibayar (Rp)" hint={paidHint(total, paid)} />
     </>
   )
 }
@@ -119,8 +119,8 @@ const paidHint = (total: string, paid: string) => {
   return `${formatRupiah(p)} · ${left === 0 ? 'Lunas' : `Sisa ${formatRupiah(left)}`}`
 }
 
-// A rupiah input; with `stamp`, it also says when the amounts last changed and by whom
-function AmountField<T extends FieldValues>({ control, name, label, hint, stamp }: { control: Control<T>; name: Path<T>; label: string; hint?: string; stamp?: Student }) {
+// A rupiah input
+function AmountField<T extends FieldValues>({ control, name, label, hint }: { control: Control<T>; name: Path<T>; label: string; hint?: string }) {
   return (
     <Controller
       name={name}
@@ -130,12 +130,6 @@ function AmountField<T extends FieldValues>({ control, name, label, hint, stamp 
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
           <Input {...field} value={field.value as string} id={name} inputMode="numeric" aria-invalid={fieldState.invalid} />
           {hint && <FieldDescription>{hint}</FieldDescription>}
-          {stamp?.balanceUpdatedAt && (
-            <FieldDescription>
-              Pembayaran terakhir diubah {formatWita(stamp.balanceUpdatedAt)}
-              {stamp.balanceUpdatedBy && ` oleh ${stamp.balanceUpdatedBy.name}`}
-            </FieldDescription>
-          )}
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}

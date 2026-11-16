@@ -1,5 +1,6 @@
 import type { Student } from '@/features/students/student-table'
 import { formatRupiah, formatTanggal, formatTanggalWita } from './format'
+import { paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_STATUS_LABELS, WISUDA_TONES, type Level } from './labels'
 
 export type SyaratItem = { key: 'magang' | 'biaya' | 'laporan'; label: string; state: 'met' | 'open' | 'blocking'; next?: string }
@@ -19,19 +20,26 @@ export type RecordStep = {
 // What a student needs before Lulus, in the order it happens; the API checks the first two before it takes a laporan
 export const SYARAT_LULUS: { key: SyaratItem['key']; label: string; met: (s: Student) => boolean }[] = [
   { key: 'magang', label: 'Magang', met: (s) => s.status === 'training' || s.status === 'lulus' },
-  { key: 'biaya', label: 'Biaya kuliah lunas', met: (s) => s.totalFee !== null && s.outstandingBalance === 0 },
+  { key: 'biaya', label: 'Biaya kuliah lunas', met: (s) => paymentState(s) === 'lunas' },
   // The API gives a graduation record only to a student with a laporan
   { key: 'laporan', label: 'Laporan akhir', met: (s) => s.graduation !== null },
 ]
 
 const sejak = (date: string | null) => (date ? `sejak ${formatTanggal(date)}` : undefined)
 
+const BIAYA_NEXT: Record<ReturnType<typeof paymentState>, (s: Student) => string> = {
+  tidak_tersedia: () => 'Data pembayaran tidak ada di kasir',
+  belum_diisi: () => 'Total bayar belum diisi di kasir',
+  lunas: () => '',
+  belum_lunas: (s) => `sisa ${formatRupiah(s.outstandingBalance ?? 0)}`,
+}
+
 // Where an unmet item points; Biaya is a blocker only while Training, when the laporan step is waiting on it
 function syaratItem(s: Student, y: (typeof SYARAT_LULUS)[number]): SyaratItem {
   const { key, label } = y
   if (y.met(s)) return { key, label, state: 'met' }
   const inHouse = s.status === 'in_house'
-  if (key === 'biaya') return { key, label, state: s.status === 'training' ? 'blocking' : 'open', next: s.totalFee === null ? 'Total bayar belum diisi' : `sisa ${formatRupiah(s.outstandingBalance ?? 0)}` }
+  if (key === 'biaya') return { key, label, state: s.status === 'training' ? 'blocking' : 'open', next: BIAYA_NEXT[paymentState(s)](s) }
   if (!inHouse) return { key, label, state: 'open' }
   return { key, label, state: 'open', next: key === 'magang' ? 'mulai dari halaman Magang' : 'diunggah saat Training' }
 }

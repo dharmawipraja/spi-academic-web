@@ -11,6 +11,7 @@ import { formatRupiah } from '@/lib/format'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { paymentState } from '@/lib/payment'
 
 type Student = components['schemas']['StudentSummary']
 
@@ -29,7 +30,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   // (a graduate with no wisuda record, from old data, is past both)
   const first = !!student && !student.graduation && student.status !== 'lulus'
   const notTraining = first && student.status !== 'training'
-  const unpaid = first && !notTraining && !(student.totalFee !== null && student.outstandingBalance === 0)
+  const unpaid = first && !notTraining && paymentState(student) !== 'lunas'
   const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
   const done = (c: { name: string; status: string }) =>
     c.status === 'sudah_diwisuda'
@@ -100,9 +101,13 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
               {notTraining && <FieldDescription className="text-destructive">Hanya mahasiswa Training yang bisa diluluskan: semua program wajib magang.</FieldDescription>}
               {unpaid && (
                 <FieldDescription className="text-destructive">
-                  {student.totalFee === null
-                    ? 'Total bayar mahasiswa ini belum diisi, jadi belum bisa diluluskan. Isi Total bayar dan Sudah dibayar di kartu Pembayaran pada halaman mahasiswa ini dulu.'
-                    : `Biaya kuliah mahasiswa ini belum lunas: sisa ${formatRupiah(student.outstandingBalance ?? 0)}, jadi belum bisa diluluskan. Perbarui Sudah dibayar di kartu Pembayaran pada halaman mahasiswa ini dulu.`}
+                  {{
+                    tidak_tersedia: 'Data pembayaran mahasiswa ini tidak ada di kasir, jadi belum bisa diluluskan.',
+                    belum_diisi: 'Total bayar mahasiswa ini belum diisi di kasir, jadi belum bisa diluluskan.',
+                    belum_lunas: `Biaya kuliah mahasiswa ini belum lunas: sisa ${formatRupiah(student.outstandingBalance ?? 0)}, jadi belum bisa diluluskan.`,
+                    lunas: '',
+                  }[paymentState(student)]}{' '}
+                  Pembayaran dicatat di kasir; angka di akademik diperbarui setiap 15 menit.
                 </FieldDescription>
               )}
               {graduated && <FieldDescription className="text-amber-700 dark:text-amber-400">Mahasiswa ini sudah diwisuda. File baru hanya menggantikan laporannya, status wisudanya tidak berubah. File lama dipindah ke sampah Google Drive.</FieldDescription>}

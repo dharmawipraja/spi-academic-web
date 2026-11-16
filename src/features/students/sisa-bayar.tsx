@@ -1,9 +1,12 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah } from '@/lib/format'
+import { paymentState } from '@/lib/payment'
 
-// Sisa bayar as the table and the detail show it: the amount owed, Lunas, or Belum diisi while no Total bayar is entered
+// Sisa bayar as the table and the detail show it: the amount owed, Lunas, or why there is no figure
 export function SisaBayar({ student: s }: { student: components['schemas']['StudentSummary'] }) {
-  if (s.totalFee === null || s.outstandingBalance === null) return <span className="text-muted-foreground">Belum diisi</span>
-  if (s.outstandingBalance > 0) return <span className="text-destructive tabular-nums">{formatRupiah(s.outstandingBalance)}</span>
-  return <span className="text-green-700 dark:text-green-400">Lunas</span>
+  const state = paymentState(s)
+  if (state === 'tidak_tersedia') return <span className="text-muted-foreground">Tidak tersedia</span>
+  if (state === 'belum_diisi') return <span className="text-muted-foreground">Belum diisi</span>
+  if (state === 'lunas') return <span className="text-green-700 dark:text-green-400">Lunas</span>
+  return <span className="text-destructive tabular-nums">{formatRupiah(s.outstandingBalance ?? 0)}</span>
 }
