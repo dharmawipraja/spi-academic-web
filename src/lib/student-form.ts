@@ -60,7 +60,7 @@ export const phoneOk = (raw: string): boolean => {
 
 const studentFields = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
-  nim: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
+  nim: z.string().trim().min(1, { error: 'NIM wajib diisi', abort: true }).toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
   // May stay blank: Staf Akademik fills it in when the data is at hand
   nik: z.string().trim().regex(/^(\d{16})?$/, 'NIK harus 16 angka'),
   angkatan,
@@ -112,6 +112,17 @@ export type PaymentInput = z.input<typeof paymentSchema>
 export type PaymentValues = z.output<typeof paymentSchema>
 export type StatusInput = z.input<ReturnType<typeof statusSchemaFor>>
 export type StatusValues = z.output<ReturnType<typeof statusSchemaFor>>
+
+// What the status dialog sends: only what changed. Cuti and Keluar keep their reason, the other statuses have none; a blank
+// Sejak or alasan is left out, so clearing one on an unchanged status changes nothing.
+export function statusBody(original: StatusInput, next: StatusInput): Partial<StatusValues> {
+  const api = (v: StatusInput) => ({
+    status: v.status,
+    statusSince: v.statusSince || undefined,
+    statusReason: (v.status === 'cuti' || v.status === 'keluar') && v.statusReason.trim() ? v.statusReason.trim() : undefined,
+  })
+  return Object.fromEntries(Object.entries(studentPatch(api(original), api(next))).filter(([, v]) => v !== undefined))
+}
 export type NewStudentInput = z.input<typeof newStudentSchema>
 export type NewStudentValues = z.output<typeof newStudentSchema>
 

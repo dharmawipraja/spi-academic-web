@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FieldGroup } from '@/components/ui/field'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { type StatusInput, type StatusValues, statusOptions, statusSchemaFor, studentPatch } from '@/lib/student-form'
+import { type StatusInput, type StatusValues, statusBody, statusOptions, statusSchemaFor } from '@/lib/student-form'
 import { SelectField } from './select-field'
 import { TextField } from './student-fields'
 import type { Student } from './student-table'
@@ -23,13 +23,6 @@ const NOTES: Record<string, string> = {
   keluar: 'Mahasiswa Keluar tidak bisa masuk aplikasi lagi.',
 }
 
-// Cuti and Keluar are saved with their reason; the other statuses have none
-const toApi = (v: StatusInput) => ({
-  status: v.status,
-  statusSince: v.statusSince || undefined,
-  statusReason: (v.status === 'cuti' || v.status === 'keluar') && v.statusReason.trim() ? v.statusReason.trim() : undefined,
-})
-
 // Changes the status, or only corrects its Sejak and Alasan
 export function StatusDialog({ student, onDone, onClose }: { student: Student; onDone: () => void; onClose: () => void }) {
   const [defaults] = useState<StatusInput>(() => ({ status: student.status as StatusInput['status'], statusSince: student.statusSince ?? '', statusReason: student.statusReason ?? '' }))
@@ -43,8 +36,9 @@ export function StatusDialog({ student, onDone, onClose }: { student: Student; o
   const status = watched.status ?? defaults.status
   const away = status === 'cuti' || status === 'keluar'
   const options = statusOptions(student)
-  const body = studentPatch(toApi(defaults), toApi({ ...defaults, ...watched }))
+  const body = statusBody(defaults, { ...defaults, ...watched })
   const changed = 'status' in body
+  const dirty = Object.keys(body).length > 0
 
   // A new status begins today with its own reason; picking the old one again puts its day and reason back
   const statusChanged = () => {
@@ -54,7 +48,7 @@ export function StatusDialog({ student, onDone, onClose }: { student: Student; o
   }
   const submit = async (v: StatusValues) => {
     setError(undefined)
-    const sent = studentPatch(toApi(defaults), toApi(v))
+    const sent = statusBody(defaults, v)
     try {
       await patch.mutateAsync(sent)
       toast.success('status' in sent ? `${student.name} sekarang ${STUDENT_STATUS_LABELS[v.status]}` : `Status ${student.name} disimpan`)
@@ -67,6 +61,9 @@ export function StatusDialog({ student, onDone, onClose }: { student: Student; o
   return (
     <Dialog open onOpenChange={(open) => !open && !patch.isPending && onClose()}>
       <DialogContent
+        // A typed Alasan isn't thrown away by a stray click or Escape; Batal is the way out
+        onInteractOutside={(e) => (dirty || patch.isPending) && e.preventDefault()}
+        onEscapeKeyDown={(e) => (dirty || patch.isPending) && e.preventDefault()}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
           form.setFocus('status')
@@ -107,7 +104,7 @@ export function StatusDialog({ student, onDone, onClose }: { student: Student; o
           <Button type="button" variant="outline" disabled={patch.isPending} onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" form="status-form" disabled={patch.isPending || Object.keys(body).length === 0}>
+          <Button type="submit" form="status-form" disabled={patch.isPending || !dirty}>
             {changed ? `Ubah ke ${STUDENT_STATUS_LABELS[status]}` : 'Simpan'}
           </Button>
         </DialogFooter>

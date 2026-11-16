@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, magangSchema, newStudentSchema, parseAmount, paymentSchema, phoneOk, programSchema, remaining, statusOptions, statusSchemaFor, studentPatch, toPayment } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, magangSchema, newStudentSchema, parseAmount, paymentSchema, phoneOk, programSchema, remaining, statusBody, statusOptions, statusSchemaFor, studentPatch, toPayment } from './student-form'
 
 describe('parseAmount', () => {
   it('reads digits, dotted thousands, a leading Rp and spaces', () => {
@@ -75,6 +75,10 @@ describe('newStudentSchema', () => {
     expect(newStudentSchema.safeParse({ ...ok, totalFee: '', paidAmount: '' }).success).toBe(true)
     expect(newStudentSchema.safeParse({ ...ok, totalFee: 'abc', paidAmount: '0' }).error?.issues.map((i) => i.path.join('.'))).toEqual(['totalFee'])
   })
+  it('asks for the NIM when it is empty', () => {
+    const r = newStudentSchema.safeParse({ ...ok, nim: ' ' })
+    expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['nim', 'NIM wajib diisi']])
+  })
   it('upper-cases the NIM', () => {
     expect(newStudentSchema.parse(ok).nim).toBe('D3FBS-001')
   })
@@ -147,6 +151,35 @@ describe('studentPatch', () => {
   })
   it('a correction of Sejak alone sends only Sejak', () => {
     expect(studentPatch(cuti, { ...cuti, statusSince: '2026-09-15' })).toEqual({ statusSince: '2026-09-15' })
+  })
+})
+
+describe('statusBody', () => {
+  type S = Parameters<typeof statusBody>[0]
+  const cuti: S = { status: 'cuti', statusSince: '2026-10-01', statusReason: 'Masalah biaya' }
+  it('a correction of Sejak alone sends only Sejak', () => {
+    expect(statusBody(cuti, { ...cuti, statusSince: '2026-09-15' })).toEqual({ statusSince: '2026-09-15' })
+  })
+  it('a status change carries its Sejak and alasan', () => {
+    expect(statusBody(cuti, { status: 'keluar', statusSince: '2026-11-12', statusReason: ' Pindah ' })).toEqual({ status: 'keluar', statusSince: '2026-11-12', statusReason: 'Pindah' })
+  })
+  it('leaving Cuti drops the emptied alasan instead of sending a key for it', () => {
+    const body = statusBody(cuti, { status: 'in_house', statusSince: '2026-11-12', statusReason: '' })
+    expect(body).toEqual({ status: 'in_house', statusSince: '2026-11-12' })
+    expect('statusReason' in body).toBe(false)
+  })
+  it('an imported entry with no Sejak getting one sends only Sejak', () => {
+    const imported: S = { status: 'in_house', statusSince: '', statusReason: '' }
+    expect(statusBody(imported, { ...imported, statusSince: '2026-11-01' })).toEqual({ statusSince: '2026-11-01' })
+  })
+  it('sends nothing when nothing changed', () => {
+    expect(statusBody(cuti, { ...cuti })).toEqual({})
+  })
+  it('sends nothing when Sejak is cleared on an unchanged status', () => {
+    expect(statusBody(cuti, { ...cuti, statusSince: '' })).toEqual({})
+  })
+  it('sends nothing when the alasan is cleared on an unchanged Cuti', () => {
+    expect(statusBody(cuti, { ...cuti, statusReason: '' })).toEqual({})
   })
 })
 
