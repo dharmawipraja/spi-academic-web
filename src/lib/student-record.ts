@@ -1,6 +1,8 @@
 import type { Student } from '@/features/students/student-table'
-import { formatTanggal, formatTanggalWita } from './format'
-import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_STATUS_LABELS, WISUDA_TONES } from './labels'
+import { formatRupiah, formatTanggal, formatTanggalWita } from './format'
+import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_STATUS_LABELS, WISUDA_TONES, type Level } from './labels'
+
+export type SyaratItem = { key: 'magang' | 'biaya' | 'laporan'; label: string; state: 'met' | 'open' | 'blocking'; next?: string }
 
 export type RecordStep = {
   key: 'perkuliahan' | 'wisuda' | 'alumni'
@@ -10,22 +12,32 @@ export type RecordStep = {
   tone?: string
   date?: string
   lines: string[]
-  // Syarat lulus, each met or not, so the screen can make the missing one stand out
-  checklist?: { label: string; met: boolean }[]
+  // Syarat lulus, only while In house or Training; the screen makes a blocking one stand out
+  checklist?: SyaratItem[]
 }
 
 // What a student needs before Lulus, in the order it happens; the API checks the first two before it takes a laporan
-export const SYARAT_LULUS: { label: string; met: (s: Student) => boolean }[] = [
-  { label: 'Magang', met: (s) => s.status === 'training' || s.status === 'lulus' },
-  { label: 'Biaya kuliah lunas', met: (s) => s.totalFee !== null && s.outstandingBalance === 0 },
+export const SYARAT_LULUS: { key: SyaratItem['key']; label: string; met: (s: Student) => boolean }[] = [
+  { key: 'magang', label: 'Magang', met: (s) => s.status === 'training' || s.status === 'lulus' },
+  { key: 'biaya', label: 'Biaya kuliah lunas', met: (s) => s.totalFee !== null && s.outstandingBalance === 0 },
   // The API gives a graduation record only to a student with a laporan
-  { label: 'Laporan akhir', met: (s) => s.graduation !== null },
+  { key: 'laporan', label: 'Laporan akhir', met: (s) => s.graduation !== null },
 ]
 
 const sejak = (date: string | null) => (date ? `sejak ${formatTanggal(date)}` : undefined)
 
+// Where an unmet item points; Biaya is a blocker only while Training, when the laporan step is waiting on it
+function syaratItem(s: Student, y: (typeof SYARAT_LULUS)[number]): SyaratItem {
+  const { key, label } = y
+  if (y.met(s)) return { key, label, state: 'met' }
+  const inHouse = s.status === 'in_house'
+  if (key === 'biaya') return { key, label, state: s.status === 'training' ? 'blocking' : 'open', next: s.totalFee === null ? 'Total bayar belum diisi' : `sisa ${formatRupiah(s.outstandingBalance ?? 0)}` }
+  if (!inHouse) return { key, label, state: 'open' }
+  return { key, label, state: 'open', next: key === 'magang' ? 'mulai dari halaman Magang' : 'diunggah saat Training' }
+}
+
 function perkuliahan(s: Student): RecordStep {
-  const checklist = s.status === 'cuti' || s.status === 'keluar' || s.status === 'naik_program' ? [] : SYARAT_LULUS.map((y) => ({ label: y.label, met: y.met(s) }))
+  const checklist = s.status === 'in_house' || s.status === 'training' ? SYARAT_LULUS.map((y) => syaratItem(s, y)) : []
   return {
     key: 'perkuliahan',
     title: 'Perkuliahan',
@@ -66,7 +78,7 @@ function wisuda(s: Student): RecordStep {
 
 function alumni(s: Student): RecordStep {
   const a = s.alumni
-  if (!a) return { key: 'alumni', title: 'Alumni', started: false, lines: ['Belum'] }
+  if (!a) return { key: 'alumni', title: 'Alumni', started: false, lines: [s.status === 'lulus' ? 'Belum' : 'Belum — dimulai setelah Lulus'] }
   return {
     key: 'alumni',
     title: 'Alumni',
@@ -76,6 +88,12 @@ function alumni(s: Student): RecordStep {
     date: sejak(a.since),
     lines: a.workplace ? [a.workplace] : [],
   }
+}
+
+// 'D1', 'D1 dan D2', 'D1, D2 dan D3'
+export const levelsLabel = (levels: readonly Level[]): string => {
+  const names = levels.map((l) => LEVEL_LABELS[l])
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} dan ${names[names.length - 1]}`
 }
 
 export const recordSteps = (s: Student): [RecordStep, RecordStep, RecordStep] => [perkuliahan(s), wisuda(s), alumni(s)]

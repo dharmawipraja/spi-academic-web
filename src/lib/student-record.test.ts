@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Student } from '@/features/students/student-table'
-import { formatTanggal, formatTanggalWita } from './format'
-import { recordSteps } from './student-record'
+import { formatRupiah, formatTanggal, formatTanggalWita } from './format'
+import { levelsLabel, recordSteps } from './student-record'
 
 const base = { status: 'training', statusSince: '2026-02-02', statusReason: null, totalFee: 20_000_000, outstandingBalance: 0, graduation: null, alumni: null } as unknown as Student
 
@@ -11,16 +11,16 @@ test('a finished student reads: Lulus, Wisuda in their gelombang, working on lan
     graduation: { wisudaStatus: 'wisuda', roundName: 'Gelombang 2', ceremonyAt: '2026-12-12T02:00:00.000Z', feePaid: true, reason: null, skipped: [{ roundName: 'Gelombang 1', reason: 'Kerja di luar daerah' }] },
     alumni: { status: 'landbase', since: '2027-01-05', workplace: 'The Mulia Resort' },
   } as unknown as Student)
-  expect(kuliah).toMatchObject({ title: 'Perkuliahan', started: true, status: 'Lulus', date: formatTanggal('2026-10-14'), lines: [], checklist: [{ label: 'Magang', met: true }, { label: 'Biaya kuliah lunas', met: true }, { label: 'Laporan akhir', met: true }] })
+  expect(kuliah).toMatchObject({ title: 'Perkuliahan', started: true, status: 'Lulus', date: formatTanggal('2026-10-14'), lines: [], checklist: [] })
   expect(wisuda).toMatchObject({ title: 'Wisuda', started: true, status: 'Wisuda', date: formatTanggalWita('2026-12-12T02:00:00.000Z'), lines: ['Gelombang 2', 'Tidak ikut di Gelombang 1: Kerja di luar daerah'] })
   expect(alumni).toMatchObject({ title: 'Alumni', started: true, status: 'Landbase', date: `sejak ${formatTanggal('2027-01-05')}`, lines: ['The Mulia Resort'] })
 })
 
 test('a student in training shows what comes next and why it has not started', () => {
   const [kuliah, wisuda, alumni] = recordSteps(base)
-  expect(kuliah).toMatchObject({ status: 'Training', date: `sejak ${formatTanggal('2026-02-02')}`, lines: [], checklist: [{ label: 'Magang', met: true }, { label: 'Biaya kuliah lunas', met: true }, { label: 'Laporan akhir', met: false }] })
+  expect(kuliah).toMatchObject({ status: 'Training', date: `sejak ${formatTanggal('2026-02-02')}`, lines: [], checklist: [{ key: 'magang', state: 'met' }, { key: 'biaya', state: 'met' }, { key: 'laporan', state: 'open' }] })
   expect(wisuda).toMatchObject({ started: false, status: undefined, lines: ['Belum — dimulai setelah Lulus'] })
-  expect(alumni).toMatchObject({ started: false, lines: ['Belum'] })
+  expect(alumni).toMatchObject({ started: false, lines: ['Belum — dimulai setelah Lulus'] })
 })
 
 test('each wisuda status has its own lines, and unknown dates are left out', () => {
@@ -36,8 +36,34 @@ test('each wisuda status has its own lines, and unknown dates are left out', () 
   expect(recordSteps({ ...base, status: 'cuti' })[0]).toMatchObject({ lines: [], checklist: [] }) // no checklist while Cuti or Keluar
   expect(recordSteps({ ...base, status: 'naik_program' })[0].checklist).toEqual([]) // a closed entry has nothing left to meet
   expect(recordSteps({ ...base, status: 'keluar', statusReason: 'Pindah kampus' })[0].lines).toEqual(['Pindah kampus'])
-  // In house, still owing or with Total bayar belum diisi: neither syarat is met yet
-  for (const pay of [{ outstandingBalance: 500_000 }, { totalFee: null, outstandingBalance: null }]) {
-    expect(recordSteps({ ...base, status: 'in_house', ...pay } as unknown as Student)[0].checklist).toEqual([{ label: 'Magang', met: false }, { label: 'Biaya kuliah lunas', met: false }, { label: 'Laporan akhir', met: false }])
-  }
+})
+
+const items = (s: object) => recordSteps({ ...base, ...s } as unknown as Student)[0].checklist
+test('Syarat lulus shows only while In house or Training', () => {
+  for (const status of ['lulus', 'cuti', 'keluar', 'naik_program']) expect(items({ status }), status).toEqual([])
+})
+test('In house: unmet items are open, each with its next step', () => {
+  expect(items({ status: 'in_house', outstandingBalance: 500_000 })).toEqual([
+    { key: 'magang', label: 'Magang', state: 'open', next: 'mulai dari halaman Magang' },
+    { key: 'biaya', label: 'Biaya kuliah lunas', state: 'open', next: `sisa ${formatRupiah(500_000)}` },
+    { key: 'laporan', label: 'Laporan akhir', state: 'open', next: 'diunggah saat Training' },
+  ])
+  expect(items({ status: 'in_house', totalFee: null, outstandingBalance: null })![1]).toMatchObject({ state: 'open', next: 'Total bayar belum diisi' })
+})
+test('Training: only an unpaid Biaya kuliah lunas blocks, Laporan akhir is the next step itself', () => {
+  expect(items({ status: 'training', outstandingBalance: 500_000 })).toEqual([
+    { key: 'magang', label: 'Magang', state: 'met' },
+    { key: 'biaya', label: 'Biaya kuliah lunas', state: 'blocking', next: `sisa ${formatRupiah(500_000)}` },
+    { key: 'laporan', label: 'Laporan akhir', state: 'open' },
+  ])
+  expect(items({ status: 'training' })!.some((i) => i.state === 'blocking')).toBe(false)
+})
+test('an Alumni step not started says why, unless the student is already Lulus', () => {
+  expect(recordSteps({ ...base, status: 'in_house' })[2].lines).toEqual(['Belum — dimulai setelah Lulus'])
+  expect(recordSteps({ ...base, status: 'lulus' })[2].lines).toEqual(['Belum'])
+})
+test('levelsLabel names the programs a person holds', () => {
+  expect(levelsLabel(['d1'])).toBe('D1')
+  expect(levelsLabel(['d1', 'd2'])).toBe('D1 dan D2')
+  expect(levelsLabel(['d1', 'd2', 'd3'])).toBe('D1, D2 dan D3')
 })

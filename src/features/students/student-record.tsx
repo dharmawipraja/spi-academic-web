@@ -63,9 +63,9 @@ export function StudentRecord({ student: s, actions }: { student: Student; actio
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                 <span className="text-muted-foreground">Syarat lulus:</span>
                 {step.checklist.map((c) => (
-                  <span key={c.label} className={c.met ? 'text-green-700 dark:text-green-400' : 'font-medium text-destructive'}>
-                    <span aria-hidden>{c.met ? '✓' : '✗'}</span> {c.label}
-                    <span className="sr-only">{c.met ? ' (terpenuhi)' : ' (belum)'}</span>
+                  <span key={c.label} className={c.state === 'met' ? 'text-green-700 dark:text-green-400' : 'font-medium text-destructive'}>
+                    <span aria-hidden>{c.state === 'met' ? '✓' : '✗'}</span> {c.label}
+                    <span className="sr-only">{c.state === 'met' ? ' (terpenuhi)' : ' (belum)'}</span>
                   </span>
                 ))}
               </div>
