@@ -16,7 +16,7 @@ import { ALUMNI_STATUSES, ALUMNI_STATUS_LABELS } from '@/lib/labels'
 import type { Student } from './student-table'
 
 // With `student` it edits that one student, starting from their current values; otherwise it is the bulk form for `count` students.
-export function AlumniDialog({ target, count, student, onDone, onClose }: { target: components['schemas']['AlumniStatusBody']['target']; count?: number; student?: Student; onDone: () => void; onClose: () => void }) {
+export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onClose }: { target: components['schemas']['AlumniStatusBody']['target']; count?: number; notLulus?: number; student?: Student; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
   const form = useForm<AlumniFormInput, unknown, AlumniFormValues>({
     resolver: zodResolver(alumniFormSchema),
@@ -58,6 +58,8 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
   // A graduate of a closed gelombang keeps the status: the API always refuses, so the button is not offered
   const locked = !!student?.graduation && (student.graduation.status === 'sudah_diwisuda' || student.graduation.skipped.length > 0)
   const busy = save.isPending || clear.isPending
+  const skipping = !student && notLulus > 0
+  const allSkipped = skipping && notLulus >= (count ?? 0)
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent>
@@ -104,6 +106,11 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
               // The bulk form writes the same values on everyone ticked, also over a Landbase or Onboard already set
               <p className="text-sm text-muted-foreground">Status alumni, tempat kerja dan tanggal yang sudah ada pada mahasiswa yang dipilih akan diganti dengan isian ini.</p>
             )}
+            {skipping && (
+              <p id="alumni-skipped" className="text-sm text-muted-foreground">
+                {notLulus} dari {count} yang dipilih belum Lulus dan akan dilewati
+              </p>
+            )}
             <Controller
               name="since"
               control={form.control}
@@ -126,7 +133,7 @@ export function AlumniDialog({ target, count, student, onDone, onClose }: { targ
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" form="alumni-form" disabled={busy}>
+          <Button type="submit" form="alumni-form" disabled={busy || allSkipped} aria-describedby={allSkipped ? 'alumni-skipped' : undefined}>
             Simpan
           </Button>
         </DialogFooter>

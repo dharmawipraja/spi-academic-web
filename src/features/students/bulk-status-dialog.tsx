@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { joinNames, todayWita } from '@/lib/format'
@@ -119,6 +120,14 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
                 </p>
               )}
             </>
+          )}
+          {picked === 'training' && (
+            <p className="text-sm text-muted-foreground">
+              Training perlu tempat OJT dan dosen pembimbing. Untuk mulai magang beberapa mahasiswa sekaligus, pakai halaman Magang.{' '}
+              <Link to="/manajemen/magang" search={{ view: 'in_house' }} className="underline">
+                Buka halaman Magang
+              </Link>
+            </p>
           )}
           {preview.isError && !conflict && <p className="text-sm text-destructive">Gagal memuat pratinjau.</p>}
           {conflict && (

@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
@@ -13,8 +13,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
+import type { StudentStatus } from '@/lib/labels'
 import { apiFilter, useListSearch } from '@/lib/list-search'
-import { FACETS, MORE_FACETS } from '@/lib/student-filter'
+import { FACETS, MORE_FACETS, notLulus } from '@/lib/student-filter'
 import { AlumniDialog } from './alumni-dialog'
 import { BulkStatusDialog } from './bulk-status-dialog'
 import { LIST_COLUMNS } from './student-table'
@@ -50,6 +51,9 @@ export function StudentsPage() {
   })
 
   const items = data?.items ?? []
+  // Ticked rows can sit on other pages, so remember every status seen
+  const seen = useRef(new Map<string, StudentStatus>())
+  for (const s of items) seen.current.set(s.id, s.status)
   const filtering = list.text !== '' || FACETS.some((f) => search[f.key]?.length)
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, data?.total ?? 0)
 
@@ -136,6 +140,11 @@ export function StudentsPage() {
         <AlumniDialog
           target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
           count={selection.all ? (data?.total ?? 0) : selection.ids.size}
+          notLulus={
+            selection.all
+              ? notLulus({ total: data?.total ?? 0, statusFilter: search.status, statusCounts: data?.facets.status ?? [] })
+              : notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id) ?? '') })
+          }
           onDone={() => {
             selection.clear()
             setDialog(null)
