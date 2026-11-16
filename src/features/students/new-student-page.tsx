@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { FormProvider, type Path, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
@@ -93,6 +93,11 @@ export function NewStudentPage() {
 
   const { errors, submitCount } = form.formState
   const problems = SUMMARY.filter(([field]) => errors[field])
+  // After the box has mounted: handleSubmit runs onInvalid before it counts the first submit, so the box isn't there yet
+  useEffect(() => {
+    if (submitCount > 0 && problems.length > 0) summaryRef.current?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new Simpan moves focus, not each edit that changes the errors
+  }, [submitCount])
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -107,7 +112,7 @@ export function NewStudentPage() {
         </p>
       </div>
       <FormProvider {...form}>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v), () => summaryRef.current?.focus())} noValidate className="space-y-4">
+        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate className="space-y-4">
           {submitCount > 0 && problems.length > 0 && (
             <div ref={summaryRef} role="alert" tabIndex={-1} className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm">
               <p className="font-medium text-destructive">Periksa isian berikut:</p>
