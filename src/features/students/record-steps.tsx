@@ -9,7 +9,7 @@ import type { Student } from './student-table'
 
 export type StepActions = { onEditStatus?: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onCancelContinue: () => void; onRestoreWisuda: () => void; onAlumni: () => void }
 type Btn = { label: string; onClick: () => void }
-// Just above lg with the sidebar open a card is about 120px wide, so a long label wraps instead of spilling out.
+// At md with the sidebar open a card is about 150px wide, so a long label wraps instead of spilling out.
 // Outline buttons also set their text colour, or a not-started (muted) card would make them look disabled.
 const WRAP = 'h-auto min-h-7 max-w-full py-1 whitespace-normal text-left'
 
@@ -100,7 +100,7 @@ export function RecordSteps({ student: s, actions, locked }: { student: Student;
   }
 
   return (
-    <ol className="grid gap-3 lg:grid-cols-3">
+    <ol className="grid gap-3 md:grid-cols-3">
       {recordSteps(s).map((step) => (
         <li key={step.key} className={cn('flex min-w-0 flex-col gap-1 rounded-lg border p-3 text-sm', !step.started && 'bg-muted/50 text-muted-foreground')}>
           <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{step.title}</h2>

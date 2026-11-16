@@ -120,7 +120,7 @@ export function StudentPage({ id }: { id: string }) {
         ))}
       </nav>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <RecordSteps
             student={s}
@@ -258,7 +258,7 @@ function PageSkeleton() {
       <Skeleton className="h-4 w-24" />
       <Skeleton className="h-7 w-64" />
       <Skeleton className="h-9 w-full" />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Skeleton className="h-72" />
         <Skeleton className="h-72" />
       </div>
