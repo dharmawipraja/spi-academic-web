@@ -8,7 +8,7 @@ import { LEVEL_LABELS } from '@/lib/labels'
 import { GRADUATION_TONES } from './candidate-columns'
 
 /**
- * A student's wisuda record, opened by clicking their row: the Mahasiswa panel's look, read-only.
+ * A student's wisuda record, opened by clicking their row: a read-only side panel.
  * The two actions that need a reason for this one student sit in the footer; `actions` is absent for a closed round.
  */
 export function CandidatePanel({ candidate: c, roundName, late, actions, onClose }: {
@@ -57,7 +57,7 @@ export function CandidatePanel({ candidate: c, roundName, late, actions, onClose
     },
   ]
   return (
-    // Non-modal like the Mahasiswa panel: the list stays readable and another row can be clicked straight away
+    // Non-modal: the list stays readable and another row can be clicked straight away
     <Sheet open modal={false} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         className="gap-0 sm:max-w-md"

@@ -362,7 +362,7 @@ function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting
         />
       )}
       {opened && (
-        // Keyed like the Mahasiswa panel: the old panel unmounts before its click-outside close can undo the new row's open
+        // Keyed by row: the old panel unmounts before its click-outside close can undo the new row's open
         <CandidatePanel
           key={opened.id}
           candidate={opened}

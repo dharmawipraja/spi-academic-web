@@ -117,7 +117,8 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-Ikuti langkah berikut:</DialogDescription>
+            Ikuti langkah berikut:
+          </DialogDescription>
           <ol className="list-decimal pl-5 text-sm">
             <li>Unduh template.</li>
             <li>Isi sheet Data (penjelasan tiap kolom ada di sheet Petunjuk).</li>

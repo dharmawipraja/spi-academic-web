@@ -70,7 +70,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
               value={picked}
               onValueChange={(v) => {
                 setStatus(v as typeof status)
-                // A Cuti reason is not a Keluar reason, as in the student form
+                // A Cuti reason is not a Keluar reason, as in the status dialog
                 setReason('')
                 apply.reset()
               }}
