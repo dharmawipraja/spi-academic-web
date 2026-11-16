@@ -1,17 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Fragment, type ReactNode, useId, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { type DetailSection, Empty } from '@/components/detail-sections'
+import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import { ApiError, api, unwrap } from '@/lib/api/client'
-import { formatRupiah, formatWita } from '@/lib/format'
 import { GENDER_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { originLabel } from '@/lib/origin'
 import { levelsLabel } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import { AlumniDialog } from './alumni-dialog'
@@ -19,11 +17,16 @@ import { CancelContinueDialog } from './cancel-continue-dialog'
 import { CancelLulusDialog } from './cancel-lulus-dialog'
 import { ClassList } from './class-list'
 import { ContinueProgramDialog } from './continue-program-dialog'
+import { DataDiriCard } from './data-diri-card'
+import { MagangCard } from './magang-card'
+import { PaymentCard } from './payment-card'
+import { ProgramCard } from './program-card'
 import { RecordSteps } from './record-steps'
-import { SisaBayar } from './sisa-bayar'
+import type { CardProps } from './section-card'
 import type { Student } from './student-table'
 
 type Action = 'upload' | 'cancelLulus' | 'continue' | 'cancelContinue' | 'restore' | 'alumni'
+type Section = 'dataDiri' | 'program' | 'magang' | 'payment'
 
 // One program entry: its steps, program, magang and classes on the left; the person's data and payment on the right
 export function StudentPage({ id }: { id: string }) {
@@ -35,6 +38,9 @@ export function StudentPage({ id }: { id: string }) {
   const [leaving, setLeaving] = useState(false)
   const [action, setAction] = useState<Action | null>(null)
   const close = () => setAction(null)
+  // One card open at a time, so no edit is lost to another; `dirty` once something in it was changed
+  const [editing, setEditing] = useState<Section | null>(null)
+  const [dirty, setDirty] = useState(false)
   const enabled = valid && !leaving
   const student = useQuery({
     queryKey: ['students', id],
@@ -90,10 +96,22 @@ export function StudentPage({ id }: { id: string }) {
 
   const several = h.programs.length > 1
   const levels = levelsLabel(h.programs.map((p) => p.level))
+  const card = (key: Section): CardProps => ({
+    student: s,
+    editing: editing === key,
+    locked: editing !== null && editing !== key,
+    onEdit: () => setEditing(key),
+    onDone: () => {
+      setEditing(null)
+      setDirty(false)
+    },
+    onDirty: setDirty,
+  })
   return (
     <div className="flex flex-col gap-4">
+      <UnsavedChangesGuard when={dirty} />
       <div>
-        <Link to="/manajemen/mahasiswa" search={true} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+        <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
           ← Mahasiswa
         </Link>
         <h1 className="text-xl font-semibold">{s.name}</h1>
@@ -124,7 +142,7 @@ export function StudentPage({ id }: { id: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           <RecordSteps
             student={s}
-            locked={false}
+            locked={editing !== null}
             actions={{
               onUpload: () => setAction('upload'),
               onCancelLulus: () => setAction('cancelLulus'),
@@ -134,55 +152,13 @@ export function StudentPage({ id }: { id: string }) {
               onAlumni: () => setAction('alumni'),
             }}
           />
-          <InfoCard
-            title="Program"
-            rows={[
-              { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },
-              { label: 'Program', value: LEVEL_LABELS[s.level] },
-              { label: 'Tahun masuk', value: s.intakeYear },
-              { label: 'Angkatan', value: s.angkatan },
-              { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
-              { label: 'Asal', value: originLabel(s.origin) },
-            ]}
-          />
-          <InfoCard
-            title="Magang"
-            rows={[
-              { label: 'Tempat OJT', value: s.ojtPartner?.name ?? <Empty /> },
-              { label: 'Dosen pembimbing', value: s.supervisor?.name ?? <Empty /> },
-            ]}
-          />
+          <ProgramCard {...card('program')} />
+          <MagangCard {...card('magang')} />
           <ClassList classes={h.classes} level={s.level} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <InfoCard
-            title="Data diri"
-            tag={several ? `Berlaku untuk ${levels}` : undefined}
-            rows={[
-              { label: 'Nama lengkap', value: s.name },
-              { label: 'NIM', value: <span className="font-mono">{s.nim}</span> },
-              { label: 'NIK', value: s.nik ? <span className="font-mono">{s.nik}</span> : <Empty /> },
-              { label: 'Gender', value: GENDER_LABELS[s.gender] },
-              { label: 'No HP', value: s.phone ?? <Empty /> },
-              { label: 'Email', value: s.email ?? <Empty /> },
-            ]}
-          />
-          <InfoCard
-            title="Pembayaran"
-            tag={several ? `Satu akun untuk ${levels}` : undefined}
-            rows={[
-              { label: 'Total bayar', value: s.totalFee === null ? <span className="text-muted-foreground">Belum diisi</span> : <span className="tabular-nums">{formatRupiah(s.totalFee)}</span> },
-              { label: 'Sudah dibayar', value: s.paidAmount === null ? <Empty /> : <span className="tabular-nums">{formatRupiah(s.paidAmount)}</span> },
-              { label: 'Sisa bayar', value: s.totalFee === null ? <Empty /> : <SisaBayar student={s} /> },
-            ]}
-          >
-            {s.balanceUpdatedAt && (
-              <p className="text-xs text-muted-foreground">
-                Diubah {formatWita(s.balanceUpdatedAt)}
-                {s.balanceUpdatedBy && ` oleh ${s.balanceUpdatedBy.name}`}
-              </p>
-            )}
-          </InfoCard>
+          <DataDiriCard {...card('dataDiri')} scope={several ? `Berlaku untuk ${levels}` : undefined} otherLevels={several ? levelsLabel(h.programs.filter((p) => p.id !== id).map((p) => p.level)) : undefined} />
+          <PaymentCard {...card('payment')} scope={several ? `Satu akun untuk ${levels}` : undefined} />
         </div>
       </div>
 
@@ -216,35 +192,11 @@ export function StudentPage({ id }: { id: string }) {
   )
 }
 
-// A titled box of label and value rows, read-only
-function InfoCard({ title, tag, rows, children }: { title: string; tag?: string; rows: DetailSection['rows']; children?: ReactNode }) {
-  const heading = useId()
-  return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby={heading}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id={heading} className="font-medium">
-          {title}
-        </h2>
-        {tag && <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{tag}</span>}
-      </div>
-      <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-        {rows.map(({ label, value }) => (
-          <Fragment key={label}>
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 break-words">{value}</dd>
-          </Fragment>
-        ))}
-      </dl>
-      {children}
-    </section>
-  )
-}
-
 function NotFound() {
   return (
     <div className="flex flex-col items-start gap-2">
       <p>Data mahasiswa ini tidak ditemukan</p>
-      <Link to="/manajemen/mahasiswa" className="underline">
+      <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="underline">
         Kembali ke daftar mahasiswa
       </Link>
     </div>
