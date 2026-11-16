@@ -1,10 +1,60 @@
 import { ChevronDownIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuPortal,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import type { components } from '@/lib/api/schema'
 import type { Facet } from '@/lib/list-search'
 
 type FacetCount = components['schemas']['FacetCount']
+
+// A facet's values as ticks with their counts. The menu stays open while ticking, so several can be picked.
+function FacetItems({ facet, counts, selected, onToggle }: { facet: Omit<Facet, 'key'>; counts: FacetCount[]; selected: readonly string[]; onToggle: (value: string) => void }) {
+  // A ticked value whose count dropped to zero (or vanished) must stay visible so it can be unticked.
+  const values: FacetCount[] = [...counts, ...selected.filter((s) => !counts.some((c) => c.value === s)).map((value) => ({ value, count: 0 }))]
+  return (
+    <>
+      {values.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">Belum ada data</p>}
+      {values.map(({ value, count, label }) => {
+        const checked = selected.includes(value)
+        return (
+          <DropdownMenuCheckboxItem
+            key={value}
+            checked={checked}
+            onCheckedChange={() => onToggle(value)}
+            onSelect={(e) => e.preventDefault()}
+            className={count === 0 && !checked ? 'text-muted-foreground' : undefined}
+          >
+            {label ?? facet.name(value)}
+            <span className="ml-auto pl-4 text-xs tabular-nums text-muted-foreground">{count}</span>
+          </DropdownMenuCheckboxItem>
+        )
+      })}
+    </>
+  )
+}
+
+const Badge = ({ n }: { n: number }) => <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{n}</span>
+
+// A filter menu's button, marked while any of its values is ticked
+function FilterTrigger({ label, ticked }: { label: string; ticked: number }) {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button variant={ticked ? 'secondary' : 'outline'} size="sm" className={ticked ? 'border-primary text-primary' : undefined}>
+        {label}
+        {ticked > 0 && <Badge n={ticked} />}
+        <ChevronDownIcon />
+      </Button>
+    </DropdownMenuTrigger>
+  )
+}
 
 export function FilterButton({
   facet,
@@ -17,63 +67,71 @@ export function FilterButton({
   selected: readonly string[]
   onToggle: (value: string) => void
 }) {
-  const active = selected.length > 0
-  // A ticked value whose count dropped to zero (or vanished) must stay visible so it can be unticked.
-  const values: FacetCount[] = [...counts, ...selected.filter((s) => !counts.some((c) => c.value === s)).map((value) => ({ value, count: 0 }))]
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant={active ? 'secondary' : 'outline'} size="sm" className={active ? 'border-primary text-primary' : undefined}>
-          {facet.label}
-          {active && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{selected.length}</span>}
-          <ChevronDownIcon />
-        </Button>
-      </DropdownMenuTrigger>
+      <FilterTrigger label={facet.label} ticked={selected.length} />
       <DropdownMenuContent align="start" className="max-h-80 min-w-56 overflow-y-auto">
-        {values.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">Belum ada data</p>}
-        {values.map(({ value, count, label }) => {
-          const checked = selected.includes(value)
-          return (
-            <DropdownMenuCheckboxItem
-              key={value}
-              checked={checked}
-              onCheckedChange={() => onToggle(value)}
-              onSelect={(e) => e.preventDefault()}
-              className={count === 0 && !checked ? 'text-muted-foreground' : undefined}
-            >
-              {label ?? facet.name(value)}
-              <span className="ml-auto pl-4 text-xs tabular-nums text-muted-foreground">{count}</span>
-            </DropdownMenuCheckboxItem>
-          )
-        })}
+        <FacetItems facet={facet} counts={counts} selected={selected} onToggle={onToggle} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-/** A list's filter buttons, then a removable chip per ticked value and "Hapus semua filter". Facet order is the chip order. */
+/**
+ * A list's filter buttons, then a removable chip per ticked value and "Hapus semua filter". Facet order is the chip order.
+ * The facets in `more` sit under one "Filter lain" button, a submenu each.
+ */
 export function FilterBar<K extends string>({
   facets,
   counts,
   selected,
   onToggle,
   onClear,
+  more = [],
 }: {
   facets: Facet<K>[]
   counts?: Record<K, FacetCount[]>
   selected: Partial<Record<K, readonly string[]>>
   onToggle: (key: K, value: string) => void
   onClear: () => void
+  more?: readonly K[]
 }) {
   // An id-valued filter (a dosen) is named by the label the API sends with its counts
   const name = (f: Facet<K>, value: string) => counts?.[f.key].find((c) => c.value === value)?.label ?? f.name(value)
   const chips = facets.flatMap((f) => (selected[f.key] ?? []).map((value) => ({ f, value })))
+  const extra = facets.filter((f) => more.includes(f.key))
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {facets.map((f) => (
-          <FilterButton key={f.key} facet={f} counts={counts?.[f.key] ?? []} selected={selected[f.key] ?? []} onToggle={(v) => onToggle(f.key, v)} />
-        ))}
+        {facets
+          .filter((f) => !more.includes(f.key))
+          .map((f) => (
+            <FilterButton key={f.key} facet={f} counts={counts?.[f.key] ?? []} selected={selected[f.key] ?? []} onToggle={(v) => onToggle(f.key, v)} />
+          ))}
+        {extra.length > 0 && (
+          <DropdownMenu>
+            <FilterTrigger label="Filter lain" ticked={extra.reduce((n, f) => n + (selected[f.key]?.length ?? 0), 0)} />
+            <DropdownMenuContent align="start" className="min-w-56">
+              {extra.map((f) => {
+                const ticked = selected[f.key]?.length ?? 0
+                return (
+                  <DropdownMenuSub key={f.key}>
+                    <DropdownMenuSubTrigger>
+                      <span className="flex-1">{f.label}</span>
+                      {ticked > 0 && <Badge n={ticked} />}
+                    </DropdownMenuSubTrigger>
+                    {/* In a portal, so the open menu's own animation and overflow can't clip it */}
+                    <DropdownMenuPortal>
+                      <DropdownMenuSubContent className="max-h-80 min-w-56 overflow-y-auto">
+                        <FacetItems facet={f} counts={counts?.[f.key] ?? []} selected={selected[f.key] ?? []} onToggle={(v) => onToggle(f.key, v)} />
+                      </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                  </DropdownMenuSub>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">

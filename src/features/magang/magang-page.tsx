@@ -9,16 +9,15 @@ import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useRowSelection } from '@/hooks/use-row-selection'
-import { STUDENT_COLUMNS, type Student } from '@/features/students/student-table'
+import type { Student } from '@/features/students/student-table'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { api, unwrap } from '@/lib/api/client'
 import { MAGANG_FACETS } from '@/lib/student-filter'
+import { MAGANG_COLUMNS } from './magang-columns'
 import { type Current, PlacementDialog } from './placement-dialog'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/magang')
-const SHOWN: readonly string[] = ['nim', 'name', 'jurusan', 'level', 'intakeYear', 'ojtPartner', 'supervisor']
-const COLUMNS = STUDENT_COLUMNS.filter((c) => c.key && SHOWN.includes(c.key))
 
 const TABS = [
   { view: undefined, status: 'training', label: 'Training' },
@@ -113,7 +112,7 @@ export function MagangPage() {
           <DataTable
             rows={items}
             rowKey={(s) => s.id}
-            columns={COLUMNS}
+            columns={MAGANG_COLUMNS}
             sort={list.sort}
             dir={list.dir}
             onSort={list.sortBy}

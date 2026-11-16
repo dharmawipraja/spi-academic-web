@@ -95,11 +95,6 @@ const sinceRule = (kept?: KeptStatus) => (v: { status: string; statusSince: stri
   if (message) ctx.addIssue({ code: 'custom', path: ['statusSince'], message })
 }
 
-export const studentFormSchemaFor = (kept?: KeptStatus) => studentFields.superRefine(withinTotal).superRefine(sinceRule(kept))
-export const studentFormSchema = studentFormSchemaFor()
-export type StudentFormInput = z.input<typeof studentFormSchema>
-export type StudentFormValues = z.output<typeof studentFormSchema>
-
 // One small form per card on the student record, and one for Tambah
 export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
 export const programSchema = studentFields.pick({ intakeYear: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })

@@ -1,4 +1,5 @@
-import { type Column, OpenButton } from '@/components/data-table'
+import { Link } from '@tanstack/react-router'
+import type { Column } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
 import { formatTanggalWita } from '@/lib/format'
@@ -11,7 +12,7 @@ export type Student = components['schemas']['StudentSummary']
 type SortKey = (typeof STUDENT_SORTS)[number]
 
 // One line at most, the full text on hover; most students have none, shown as a muted dash.
-const clipped = (text?: string | null) =>
+export const clipped = (text?: string | null) =>
   text ? (
     <div className="max-w-40 truncate" title={text}>
       {text}
@@ -20,23 +21,51 @@ const clipped = (text?: string | null) =>
     <Empty />
   )
 
-// The base columns keep full labels. The Database Mahasiswa table has many more columns, so NARROW_COLUMNS shortens some labels
-// (full name in `title`), clips names harder and tightens padding; it still scrolls sideways slightly at 1280px with the sidebar open.
-// Left to right: who, which kelas (in kelas-code order, "FBS D1 2026"), where they are now, then the amount at the edge.
-export const STUDENT_COLUMNS: Column<Student, SortKey>[] = [
+const muted = 'text-xs text-muted-foreground'
+
+// The Mahasiswa list, 10 columns so it fits 1280px with the sidebar open. Left to right: who, which program and since
+// when, the three statuses, the magang, then the amount at the edge.
+export const LIST_COLUMNS: Column<Student, SortKey>[] = [
   { key: 'nim', label: 'NIM', cell: (s) => <span className="font-mono">{s.nim}</span> },
   {
     key: 'name',
     label: 'Nama',
-    cell: (s, open) => <OpenButton onOpen={() => open(s)}>{s.name}</OpenButton>,
+    // Nama and Program may wrap, so a long name or Asal never pushes the table past 1280px
+    className: 'whitespace-normal',
+    cell: (s) => (
+      <>
+        {/* A real link, so Ctrl/Cmd-click opens a new tab; it stops the row's click so this tab stays on the list. */}
+        <Link to="/manajemen/mahasiswa/$id" params={{ id: s.id }} search={true} onClick={(e) => e.stopPropagation()} className="text-left hover:underline">
+          {s.name}
+        </Link>
+        {/* The same NIM on two rows reads as a duplicate without it */}
+        {(s.hasLaterProgram || s.origin.fromProfileId) && <span className="ml-1.5 inline-block rounded border px-1 text-[10px] whitespace-nowrap text-muted-foreground">ada program lain</span>}
+      </>
+    ),
   },
-  { label: 'NIK', cell: (s) => (s.nik ? <span className="font-mono text-xs">{s.nik}</span> : <Empty />) },
-  { key: 'gender', label: 'L/P', title: 'Gender', cell: (s) => (s.gender === 'l' ? 'L' : 'P') },
-  { key: 'jurusan', label: 'Jurusan', cell: (s) => <span title={s.jurusan.name}>{s.jurusan.code}</span> },
-  { key: 'level', label: 'Program', cell: (s) => LEVEL_LABELS[s.level] },
-  { label: 'Asal', cell: (s) => originLabel(s.origin) },
-  { key: 'intakeYear', label: 'Tahun masuk', cell: (s) => s.intakeYear },
-  { key: 'angkatan', label: 'Angkatan', cell: (s) => s.angkatan ?? <Empty /> },
+  {
+    key: 'jurusan',
+    label: 'Program',
+    className: 'whitespace-normal',
+    cell: (s) => (
+      <>
+        <span title={s.jurusan.name}>
+          {s.jurusan.code} {LEVEL_LABELS[s.level]}
+        </span>
+        {s.origin.kind !== 'baru' && <div className={muted}>{originLabel(s.origin)}</div>}
+      </>
+    ),
+  },
+  {
+    key: 'intakeYear',
+    label: 'Masuk',
+    cell: (s) => (
+      <>
+        {s.intakeYear}
+        <div className={muted}>angk. {s.angkatan}</div>
+      </>
+    ),
+  },
   {
     key: 'status',
     label: 'Perkuliahan',
@@ -53,8 +82,19 @@ export const STUDENT_COLUMNS: Column<Student, SortKey>[] = [
     title: 'Status alumni',
     cell: (s) => (s.alumni ? <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ALUMNI_TONES[s.alumni.status]}`}>{ALUMNI_STATUS_LABELS[s.alumni.status]}</span> : <Empty />),
   },
-  { key: 'ojtPartner', label: 'Tempat OJT', cell: (s) => clipped(s.ojtPartner?.name) },
-  { key: 'supervisor', label: 'Pembimbing', title: 'Dosen pembimbing', cell: (s) => clipped(s.supervisor?.name) },
+  {
+    key: 'ojtPartner',
+    label: 'Magang',
+    cell: (s) =>
+      s.ojtPartner || s.supervisor ? (
+        <>
+          {clipped(s.ojtPartner?.name)}
+          {s.supervisor && <div className={muted}>{clipped(s.supervisor.name)}</div>}
+        </>
+      ) : (
+        <Empty />
+      ),
+  },
   {
     key: 'balance',
     label: 'Pembayaran',
@@ -68,11 +108,3 @@ export const STUDENT_COLUMNS: Column<Student, SortKey>[] = [
     ),
   },
 ]
-
-const SHORT_LABELS: Record<string, string> = { level: 'Prog.', intakeYear: 'Masuk', angkatan: 'Angk.', supervisor: 'Pemb.' }
-
-export const NARROW_COLUMNS = STUDENT_COLUMNS.map((c) => {
-  const short = c.key && SHORT_LABELS[c.key]
-  const clip = c.key === 'ojtPartner' || c.key === 'supervisor' ? '[&>div]:max-w-20' : ''
-  return { ...c, ...(short && { label: short, title: c.title ?? c.label }), className: `px-1 ${clip} ${c.className ?? ''}`.trim().replace(/\s+/g, ' ') }
-})
