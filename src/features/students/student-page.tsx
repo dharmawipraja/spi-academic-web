@@ -22,10 +22,11 @@ import { MagangCard } from './magang-card'
 import { PaymentCard } from './payment-card'
 import { ProgramCard } from './program-card'
 import { RecordSteps } from './record-steps'
+import { StatusDialog } from './status-dialog'
 import type { CardProps } from './section-card'
 import type { Student } from './student-table'
 
-type Action = 'upload' | 'cancelLulus' | 'continue' | 'cancelContinue' | 'restore' | 'alumni'
+type Action = 'status' | 'upload' | 'cancelLulus' | 'continue' | 'cancelContinue' | 'restore' | 'alumni'
 type Section = 'dataDiri' | 'program' | 'magang' | 'payment'
 
 // One program entry: its steps, program, magang and classes on the left; the person's data and payment on the right
@@ -144,6 +145,7 @@ export function StudentPage({ id }: { id: string }) {
             student={s}
             locked={editing !== null}
             actions={{
+              onEditStatus: () => setAction('status'),
               onUpload: () => setAction('upload'),
               onCancelLulus: () => setAction('cancelLulus'),
               onContinue: () => setAction('continue'),
@@ -163,6 +165,7 @@ export function StudentPage({ id }: { id: string }) {
       </div>
 
       {/* The upload dialog doesn't refresh the students itself */}
+      {action === 'status' && <StatusDialog student={s} onDone={close} onClose={close} />}
       {action === 'upload' && <UploadLaporanDialog student={s} onClose={close} onUploaded={() => void qc.invalidateQueries({ queryKey: ['students'] })} />}
       {action === 'cancelLulus' && <CancelLulusDialog student={s} onDone={close} onClose={close} />}
       {action === 'continue' && <ContinueProgramDialog student={s} onDone={(next) => void openEntry(next)} onClose={close} />}
