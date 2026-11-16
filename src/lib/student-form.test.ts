@@ -1,14 +1,57 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, kelasMove, levelsAbove, levelsBelow, parseAmount, phoneOk, remaining, studentFormSchema, studentFormSchemaFor, studentPatch, toPayment } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, magangSchema, newStudentSchema, parseAmount, paymentSchema, phoneOk, programSchema, remaining, statusOptions, statusSchemaFor, studentPatch, toPayment } from './student-form'
 
 describe('parseAmount', () => {
-  it('reads digits and dotted thousands', () => {
+  it('reads digits, dotted thousands, a leading Rp and spaces', () => {
+    for (const s of ['20000000', '20.000.000', 'Rp 20.000.000', 'Rp. 20.000.000', 'rp20000000', 'RP 20 000 000', ' 20 000 000 ']) expect(parseAmount(s), s).toBe(20_000_000)
     expect(parseAmount('')).toBe(0)
-    expect(parseAmount('4500000')).toBe(4500000)
-    expect(parseAmount('4.500.000')).toBe(4500000)
   })
   it('rejects anything else', () => {
-    for (const s of ['4,5', '-1', '1.5', 'abc', '4.50']) expect(parseAmount(s)).toBeNaN()
+    for (const s of ['4,5', '-1', '1.5', 'abc', '4.50', '20,000,000', '20.000.000,00', '2jt', 'Rp', 'Rp -5']) expect(parseAmount(s), s).toBeNaN()
+  })
+  it('says what it accepts', () => {
+    expect(paymentSchema.safeParse({ totalFee: '2jt', paidAmount: '' }).error?.issues.map((i) => i.message)).toEqual(['Isi angka, contoh 20.000.000'])
+  })
+})
+
+it('each card validates only its own fields, and Tambah has no status or placement', () => {
+  expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['email', 'gender', 'name', 'nik', 'nim', 'phone'])
+  expect(Object.keys(programSchema.shape).sort()).toEqual(['angkatan', 'cameFromLevel', 'cohortId', 'intakeYear', 'jurusanId', 'level'])
+  expect(Object.keys(magangSchema.shape).sort()).toEqual(['ojtPartnerId', 'supervisorId'])
+  expect(Object.keys(paymentSchema.shape).sort()).toEqual(['paidAmount', 'totalFee'])
+  for (const k of ['status', 'statusSince', 'statusReason', 'ojtPartnerId', 'supervisorId']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
+})
+
+describe('errorField', () => {
+  const DATA_DIRI = Object.keys(dataDiriSchema.shape)
+  const PROGRAM = Object.keys(programSchema.shape)
+  const MAGANG = Object.keys(magangSchema.shape)
+  const STATUS = Object.keys(statusSchemaFor().shape)
+  it('puts an API refusal under the field of the card that sent it', () => {
+    expect(errorField({ code: 'NIM_TAKEN' }, DATA_DIRI)).toBe('nim')
+    expect(errorField({ code: 'SAME_PROGRAM' }, PROGRAM)).toBe('level')
+    expect(errorField({ code: 'SAME_PROGRAM' }, STATUS)).toBe('status')
+    expect(errorField({ code: 'PLACEMENT_REQUIRED' }, STATUS)).toBe('status')
+    expect(errorField({ code: 'PLACEMENT_REQUIRED' }, MAGANG)).toBe('ojtPartnerId')
+    expect(errorField({ code: 'PAID_OVER_TOTAL' }, Object.keys(paymentSchema.shape))).toBe('paidAmount')
+  })
+  it('leaves a refusal about another card, or an unknown one, to the card error line', () => {
+    expect(errorField({ code: 'NIM_TAKEN' }, PROGRAM)).toBeUndefined()
+    expect(errorField({ code: 'SOMETHING_ELSE' }, DATA_DIRI)).toBeUndefined()
+  })
+  it('reads the field a VALIDATION_ERROR names', () => {
+    expect(errorField({ code: 'VALIDATION_ERROR', details: [{ path: ['phone'] }] }, DATA_DIRI)).toBe('phone')
+    expect(errorField({ code: 'VALIDATION_ERROR', details: [{ path: ['phone'] }] }, PROGRAM)).toBeUndefined()
+  })
+})
+
+describe('statusOptions', () => {
+  const placed = { ojtPartner: { id: 'p', name: 'P' }, supervisor: { id: 'd', name: 'D' } }
+  it('offers Training only with both a tempat OJT and a pembimbing, or when it is already the status', () => {
+    expect(statusOptions({ status: 'in_house', ojtPartner: null, supervisor: null })).toEqual(['in_house', 'cuti', 'keluar'])
+    expect(statusOptions({ status: 'in_house', ...placed, supervisor: null })).toEqual(['in_house', 'cuti', 'keluar'])
+    expect(statusOptions({ status: 'in_house', ...placed })).toEqual(['in_house', 'training', 'cuti', 'keluar'])
+    expect(statusOptions({ status: 'training', ojtPartner: null, supervisor: null })).toEqual(['in_house', 'training', 'cuti', 'keluar'])
   })
 })
 
@@ -19,34 +62,34 @@ describe('changedFields', () => {
   })
 })
 
-describe('studentFormSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', status: 'in_house', statusSince: '', statusReason: '', intakeYear: '2025', nik: '', angkatan: '25', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '081234567890', cohortId: 'k', ojtPartnerId: 'none', supervisorId: 'none' }
+describe('newStudentSchema', () => {
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', intakeYear: '2025', nik: '', angkatan: '25', level: 'd3', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '081234567890', cohortId: 'k' }
   it('keeps Sudah dibayar within Total bayar', () => {
-    const over = studentFormSchema.safeParse({ ...ok, totalFee: '4.000.000', paidAmount: '4.500.000' })
+    const over = newStudentSchema.safeParse({ ...ok, totalFee: '4.000.000', paidAmount: '4.500.000' })
     expect(over.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Sudah dibayar tidak boleh lebih dari Total bayar']])
-    expect(studentFormSchema.safeParse({ ...ok, totalFee: '20.000.000', paidAmount: '15.500.000' }).success).toBe(true)
+    expect(newStudentSchema.safeParse({ ...ok, totalFee: '20.000.000', paidAmount: '15.500.000' }).success).toBe(true)
   })
   it('Sudah dibayar needs a Total bayar, and both must be numbers', () => {
-    const r = studentFormSchema.safeParse({ ...ok, totalFee: '', paidAmount: '100' })
+    const r = newStudentSchema.safeParse({ ...ok, totalFee: '', paidAmount: '100' })
     expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['paidAmount', 'Isi Total bayar dulu']])
-    expect(studentFormSchema.safeParse({ ...ok, totalFee: '', paidAmount: '' }).success).toBe(true)
-    expect(studentFormSchema.safeParse({ ...ok, totalFee: 'abc', paidAmount: '0' }).error?.issues.map((i) => i.path.join('.'))).toEqual(['totalFee'])
+    expect(newStudentSchema.safeParse({ ...ok, totalFee: '', paidAmount: '' }).success).toBe(true)
+    expect(newStudentSchema.safeParse({ ...ok, totalFee: 'abc', paidAmount: '0' }).error?.issues.map((i) => i.path.join('.'))).toEqual(['totalFee'])
   })
   it('upper-cases the NIM', () => {
-    expect(studentFormSchema.parse(ok).nim).toBe('D3FBS-001')
+    expect(newStudentSchema.parse(ok).nim).toBe('D3FBS-001')
   })
   it('requires gender, program and jurusan to be chosen', () => {
-    const r = studentFormSchema.safeParse({ ...ok, gender: '', level: '', jurusanId: '' })
+    const r = newStudentSchema.safeParse({ ...ok, gender: '', level: '', jurusanId: '' })
     expect(r.error?.issues.map((i) => i.message)).toEqual(['Wajib dipilih', 'Wajib dipilih', 'Wajib dipilih'])
   })
   it('requires Angkatan and No HP; Kelas may stay empty for now', () => {
-    const r = studentFormSchema.safeParse({ ...ok, angkatan: ' ', phone: '' })
+    const r = newStudentSchema.safeParse({ ...ok, angkatan: ' ', phone: '' })
     expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['angkatan', 'Angkatan wajib diisi'], ['phone', 'No HP wajib diisi']])
-    expect(studentFormSchema.safeParse({ ...ok, cohortId: 'none' }).success).toBe(true)
+    expect(newStudentSchema.safeParse({ ...ok, cohortId: 'none' }).success).toBe(true)
   })
   it('takes a 16-digit NIK or none, and an angkatan number', () => {
-    expect(studentFormSchema.parse({ ...ok, nik: ' 5171014501070001 ', angkatan: '25' })).toMatchObject({ nik: '5171014501070001', angkatan: '25' })
-    const r = studentFormSchema.safeParse({ ...ok, nik: '517101450107', angkatan: '2025' })
+    expect(newStudentSchema.parse({ ...ok, nik: ' 5171014501070001 ', angkatan: '25' })).toMatchObject({ nik: '5171014501070001', angkatan: '25' })
+    const r = newStudentSchema.safeParse({ ...ok, nik: '517101450107', angkatan: '2025' })
     expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['nik', 'angkatan'])
   })
 })
@@ -113,22 +156,22 @@ test('the phone check matches the API: spreadsheet and local spellings pass, too
 })
 
 describe('Sejak', () => {
-  const ok = { nim: '26FBS1001', name: 'A', gender: 'l', status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit', intakeYear: '2026', nik: '', angkatan: '26', level: 'd1', jurusanId: 'j', totalFee: '0', paidAmount: '0', email: '', phone: '081234567890', cohortId: 'k', ojtPartnerId: 'none', supervisorId: 'none' }
+  const ok = { status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit' }
   const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date(Date.now() + 86_400_000))
   const messages = (r: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) => r.error?.issues.filter((i) => i.path[0] === 'statusSince').map((i) => i.message)
 
   it('refuses a day after today, or before 2000, on a new student', () => {
-    expect(messages(studentFormSchema.safeParse({ ...ok, statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
-    expect(messages(studentFormSchema.safeParse({ ...ok, statusSince: '0202-08-01' }))).toEqual(['Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya'])
-    expect(studentFormSchema.safeParse({ ...ok, statusSince: '' }).success).toBe(true)
+    expect(messages(statusSchemaFor().safeParse({ ...ok, statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
+    expect(messages(statusSchemaFor().safeParse({ ...ok, statusSince: '0202-08-01' }))).toEqual(['Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya'])
+    expect(statusSchemaFor().safeParse({ ...ok, statusSince: '' }).success).toBe(true)
   })
 
   // Older releases took any date; a save that doesn't touch the status or its Sejak doesn't send it, so it may stay
   it('keeps a stored Sejak the old release allowed while the status and the date stay as they were', () => {
-    const kept = studentFormSchemaFor({ status: 'cuti', statusSince: tomorrow })
+    const kept = statusSchemaFor({ status: 'cuti', statusSince: tomorrow })
     expect(kept.safeParse({ ...ok, statusSince: tomorrow }).success).toBe(true)
     expect(messages(kept.safeParse({ ...ok, status: 'keluar', statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
-    expect(studentFormSchemaFor({ status: 'cuti', statusSince: '0202-08-01' }).safeParse({ ...ok, statusSince: '0202-08-01' }).success).toBe(true)
+    expect(statusSchemaFor({ status: 'cuti', statusSince: '0202-08-01' }).safeParse({ ...ok, statusSince: '0202-08-01' }).success).toBe(true)
   })
 })
 

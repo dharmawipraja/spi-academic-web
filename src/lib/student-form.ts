@@ -6,10 +6,10 @@ import { LEVELS, MANUAL_STATUSES, type Level } from './labels'
 export const INTAKE_YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
 export const NO_COHORT = 'none'
 
-// Digits only, dots allowed as thousands separators; blank means 0. NaN when invalid.
+// Digits with dotted thousands, a leading Rp and spaces allowed, as people type money; blank means 0. NaN when invalid.
 export const parseAmount = (s: string): number => {
-  const t = s.trim()
-  if (t === '') return 0
+  if (s.trim() === '') return 0
+  const t = s.trim().replace(/^rp\.?/i, '').replace(/\s/g, '')
   return /^\d+(\.\d{3})*$|^\d+$/.test(t) ? Number(t.replaceAll('.', '')) : Number.NaN
 }
 
@@ -29,7 +29,7 @@ export function studentPatch<T extends { status: unknown; statusSince?: unknown;
 }
 
 const required = z.string().min(1, 'Wajib dipilih')
-const amount = z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka saja, titik boleh dipakai sebagai pemisah ribuan')
+const amount = z.string().refine((s) => !Number.isNaN(parseAmount(s)), 'Isi angka, contoh 20.000.000')
 const payment = { totalFee: amount, paidAmount: amount }
 const blank = (s: string) => s.trim() === ''
 // The same rules as the API's: a blank Total bayar is belum diisi, so nothing can be paid yet, and no more paid than the total.
@@ -99,6 +99,58 @@ export const studentFormSchemaFor = (kept?: KeptStatus) => studentFields.superRe
 export const studentFormSchema = studentFormSchemaFor()
 export type StudentFormInput = z.input<typeof studentFormSchema>
 export type StudentFormValues = z.output<typeof studentFormSchema>
+
+// One small form per card on the student record, and one for Tambah
+export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
+export const programSchema = studentFields.pick({ intakeYear: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
+export const magangSchema = studentFields.pick({ ojtPartnerId: true, supervisorId: true })
+export const paymentSchema = studentFields.pick({ totalFee: true, paidAmount: true }).superRefine(withinTotal)
+export const statusSchemaFor = (kept?: KeptStatus) => studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule(kept))
+export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true, ojtPartnerId: true, supervisorId: true }).superRefine(withinTotal)
+export type DataDiriInput = z.input<typeof dataDiriSchema>
+export type DataDiriValues = z.output<typeof dataDiriSchema>
+export type ProgramInput = z.input<typeof programSchema>
+export type ProgramValues = z.output<typeof programSchema>
+export type MagangInput = z.input<typeof magangSchema>
+export type MagangValues = z.output<typeof magangSchema>
+export type PaymentInput = z.input<typeof paymentSchema>
+export type PaymentValues = z.output<typeof paymentSchema>
+export type StatusInput = z.input<ReturnType<typeof statusSchemaFor>>
+export type StatusValues = z.output<ReturnType<typeof statusSchemaFor>>
+export type NewStudentInput = z.input<typeof newStudentSchema>
+export type NewStudentValues = z.output<typeof newStudentSchema>
+
+// The field an API refusal belongs under: the first candidate the card that sent the request has. Anything else is left
+// to the card's error line.
+const ERROR_FIELDS: Record<string, string[]> = {
+  NIM_TAKEN: ['nim'],
+  NIK_TAKEN: ['nik'],
+  EMAIL_TAKEN: ['email'],
+  PROGRAM_HAS_CLASSES: ['level'],
+  PROGRAM_LOCKED: ['level'],
+  CAME_FROM_NOT_LOWER: ['cameFromLevel'],
+  CAME_FROM_CONTINUED: ['cameFromLevel'],
+  COHORT_MISMATCH: ['cohortId'],
+  NO_ACTIVE_TERM: ['cohortId'],
+  SAME_PROGRAM: ['level', 'status'],
+  PLACEMENT_REQUIRED: ['status', 'ojtPartnerId'],
+  STATUS_REASON_REQUIRED: ['statusReason'],
+  PARTNER_NOT_FOUND: ['ojtPartnerId'],
+  NOT_A_LECTURER: ['supervisorId'],
+  PAID_OVER_TOTAL: ['paidAmount'],
+  TOTAL_FEE_MISSING: ['paidAmount'],
+}
+export function errorField(e: { code: string; details?: unknown }, fields: readonly string[]): string | undefined {
+  if (e.code === 'VALIDATION_ERROR') {
+    const first = Array.isArray(e.details) ? (e.details[0] as { path?: unknown[] } | undefined)?.path?.[0] : undefined
+    return typeof first === 'string' && fields.includes(first) ? first : undefined
+  }
+  return ERROR_FIELDS[e.code]?.find((f) => fields.includes(f))
+}
+
+// Training needs a tempat OJT and a pembimbing (the API's PLACEMENT_REQUIRED), unless it is already the status
+export const statusOptions = (s: { status: string; ojtPartner: unknown; supervisor: unknown }) =>
+  MANUAL_STATUSES.filter((x) => x !== 'training' || s.status === 'training' || (s.ojtPartner && s.supervisor))
 
 // Lanjut program: only what the next program needs; the person, NIM and NIK carry over
 export const continueFormSchema = z.object({
