@@ -92,7 +92,7 @@ test('Tidak ikut is offered for one student only where it fits', () => {
   expect(statuses.filter((status) => actionFits('tidak_ikut', candidate({ name: status, status })))).toEqual(['belum_bayar', 'sudah_bayar', 'wisuda'])
 })
 
-test('status wisuda reads in four words; the chips still tell paid from unpaid', () => {
+test('status wisuda reads in four words; the chips still tell paid from unpaid, and say they count only Bisa wisuda', () => {
   expect(Object.values(GRADUATION_STATUS_LABELS)).toEqual(['Bisa wisuda', 'Bisa wisuda', 'Wisuda', 'Tidak ikut', 'Wisuda', 'Bisa wisuda', 'Keluar wisuda'])
-  expect([STAGE_CHIP_LABELS.belum_bayar, STAGE_CHIP_LABELS.sudah_bayar]).toEqual(['Belum bayar', 'Sudah bayar'])
+  expect([STAGE_CHIP_LABELS.belum_bayar, STAGE_CHIP_LABELS.sudah_bayar]).toEqual(['Bisa wisuda, belum bayar', 'Bisa wisuda, sudah bayar'])
 })

@@ -78,7 +78,7 @@ export function CandidatePanel({ candidate: c, roundName, late, actions, onClose
             <Link to="/manajemen/mahasiswa/$id" params={{ id: c.studentProfileId }} search={{}} className="text-xs underline">
               Buka data mahasiswa →
             </Link>
-            {late && (c.status === 'belum_bayar' || c.status === 'sudah_bayar') && <span className="text-xs text-destructive">Lewat batas</span>}
+            {late && c.status === 'belum_bayar' && <span className="text-xs text-destructive">Lewat batas</span>}
           </SheetDescription>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col">

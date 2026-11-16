@@ -126,7 +126,7 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
         </form>
         <DialogFooter>
           {(student ? student.alumni && !locked : true) && (
-            <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy} onClick={() => setConfirming(true)}>
+            <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy || allSkipped} aria-describedby={allSkipped ? 'alumni-skipped' : undefined} onClick={() => setConfirming(true)}>
               Hapus status alumni
             </Button>
           )}

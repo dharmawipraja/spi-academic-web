@@ -11,7 +11,7 @@ export function SetWisudaDialog({ rows, pending, onConfirm, onClose }: { rows: C
         <DialogHeader>
           <DialogTitle>Tetapkan Wisuda untuk {rows.length} mahasiswa?</DialogTitle>
           <DialogDescription>
-            {ready.length ? `${ready.length} mahasiswa akan ditetapkan Wisuda.` : 'Belum ada yang bisa ditetapkan Wisuda.'}
+            {ready.length ? `${ready.length} mahasiswa akan ditetapkan Wisuda, artinya terdaftar ikut upacara wisuda gelombang ini.` : 'Belum ada yang bisa ditetapkan Wisuda.'}
           </DialogDescription>
         </DialogHeader>
         {blocked.length > 0 && (

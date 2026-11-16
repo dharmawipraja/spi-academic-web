@@ -16,10 +16,11 @@ export const GRADUATION_STATUS_LABELS: Record<GraduationStatus, string> = {
   dikeluarkan: 'Keluar wisuda',
 }
 
-/** The Wisuda page's filter chips: they tell paid from unpaid, which the four-word status doesn't */
+/** The Wisuda page's filter chips: they tell paid from unpaid, which the four-word status doesn't. The two payment chips
+ * count only students still Bisa wisuda (a paid student set Wisuda moves to that chip), so they say so. */
 export const STAGE_CHIP_LABELS: Record<'belum_bayar' | 'sudah_bayar' | 'wisuda' | 'tidak_ikut' | 'sudah_diwisuda', string> = {
-  belum_bayar: 'Belum bayar',
-  sudah_bayar: 'Sudah bayar',
+  belum_bayar: 'Bisa wisuda, belum bayar',
+  sudah_bayar: 'Bisa wisuda, sudah bayar',
   wisuda: 'Wisuda',
   tidak_ikut: 'Tidak ikut',
   sudah_diwisuda: 'Wisuda',

@@ -355,7 +355,7 @@ function RoundView({ round, waiting, onChanged }: { round: Round | null; waiting
       {dialog?.kind === 'remove' && (
         <ReasonDialog
           title={`Keluarkan ${dialog.row.name} dari wisuda?`}
-          description={`Ia tidak akan ikut wisuda, misalnya karena sudah keluar dari SPI, dan tidak ikut gelombang berikutnya sampai laporannya diunggah lagi. Laporan yang terunggah untuk mahasiswa yang salah dibatalkan dengan "Batalkan lulus" di data mahasiswa itu di halaman Mahasiswa.${dialog.row.feePaidAt ? ' Biaya wisudanya sudah ditandai dibayar: tanda itu tetap tersimpan dan berlaku lagi bila ia kembali ikut wisuda.' : ''}`}
+          description={`Ia tidak akan ikut wisuda, misalnya karena sudah keluar dari SPI, dan tidak ikut gelombang berikutnya. Bila salah klik, "Batalkan keluar wisuda" di halaman mahasiswanya mengembalikannya ke tempat semula; mengunggah laporannya lagi juga mengembalikannya. Laporan yang terunggah untuk mahasiswa yang salah dibatalkan dengan "Batalkan lulus" di data mahasiswa itu di halaman Mahasiswa.${dialog.row.feePaidAt ? ' Biaya wisudanya sudah ditandai dibayar: tanda itu tetap tersimpan dan berlaku lagi bila ia kembali ikut wisuda.' : ''}`}
           pending={remove.isPending}
           onClose={() => setDialog(null)}
           onSubmit={(reason) => remove.mutate({ row: dialog.row, reason })}

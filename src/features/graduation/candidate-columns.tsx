@@ -18,7 +18,7 @@ export const GRADUATION_TONES: Record<GraduationStatus, string> = {
   dikeluarkan: 'bg-muted text-muted-foreground',
 }
 
-// `late`: the round is past its payment deadline, so students who haven't finished are flagged for staff to ask.
+// `late`: the round is past its payment deadline, so students who still haven't paid are flagged for staff to ask.
 // `menu` adds the row menu with the actions that need a reason for one student: Tidak ikut (where it fits) and Keluarkan.
 export type RowMenu = { onTidakIkut: (c: Candidate) => void; onRemove: (c: Candidate) => void }
 export const candidateColumns = (late: boolean, menu?: RowMenu): Column<Candidate, CandidateSort>[] => [
@@ -49,7 +49,7 @@ export const candidateColumns = (late: boolean, menu?: RowMenu): Column<Candidat
     cell: (c) => (
       <div>
         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${GRADUATION_TONES[c.status]}`}>{GRADUATION_STATUS_LABELS[c.status]}</span>
-        {late && (c.status === 'belum_bayar' || c.status === 'sudah_bayar') && <span className="ml-2 text-xs text-destructive">Lewat batas</span>}
+        {late && c.status === 'belum_bayar' && <span className="ml-2 text-xs text-destructive">Lewat batas</span>}
         {c.reason && <div className="mt-1 max-w-56 truncate text-xs text-muted-foreground" title={c.reason}>{c.reason}</div>}
       </div>
     ),
