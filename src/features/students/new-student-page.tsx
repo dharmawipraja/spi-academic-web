@@ -1,0 +1,164 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useRef } from 'react'
+import { FormProvider, type Path, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { UnsavedChangesGuard } from '@/components/unsaved-changes'
+import { Button } from '@/components/ui/button'
+import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field'
+import { api, unwrap } from '@/lib/api/client'
+import { currentYearWita, todayWita } from '@/lib/format'
+import { GENDER_LABELS } from '@/lib/labels'
+import { NO_COHORT, NO_ORIGIN, type NewStudentInput, type NewStudentValues, newStudentSchema, toPayment } from '@/lib/student-form'
+import { PaymentFields, ProgramFields, TextField } from './student-fields'
+import { SelectField } from './select-field'
+import { placeError } from './use-student-patch'
+
+// Today's defaults for a new student: blank totals mean belum diisi
+const defaults: NewStudentInput = {
+  nim: '',
+  nik: '',
+  name: '',
+  gender: '',
+  intakeYear: String(currentYearWita()),
+  angkatan: '',
+  level: '',
+  cameFromLevel: NO_ORIGIN,
+  jurusanId: '',
+  totalFee: '',
+  paidAmount: '',
+  email: '',
+  phone: '',
+  cohortId: NO_COHORT,
+}
+
+// The on-screen label of each field, in the order the summary lists them
+const SUMMARY: [Path<NewStudentInput>, string][] = [
+  ['name', 'Nama lengkap'],
+  ['nim', 'NIM'],
+  ['gender', 'Gender'],
+  ['phone', 'No HP'],
+  ['nik', 'NIK'],
+  ['email', 'Email'],
+  ['jurusanId', 'Jurusan'],
+  ['level', 'Program'],
+  ['intakeYear', 'Tahun masuk'],
+  ['angkatan', 'Angkatan'],
+  ['cohortId', 'Kelas'],
+  ['cameFromLevel', 'Asal'],
+  ['totalFee', 'Total bayar (Rp)'],
+  ['paidAmount', 'Sudah dibayar (Rp)'],
+]
+
+export function NewStudentPage() {
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const summaryRef = useRef<HTMLDivElement>(null)
+  // shouldFocusError is off: a failed Simpan focuses the summary, and its buttons focus a field
+  const form = useForm<NewStudentInput, unknown, NewStudentValues>({ resolver: zodResolver(newStudentSchema), defaultValues: defaults, shouldFocusError: false })
+  const save = useMutation({
+    mutationFn: async (v: NewStudentValues) =>
+      unwrap(
+        await api.POST('/api/students', {
+          body: {
+            nim: v.nim,
+            nik: v.nik || null,
+            name: v.name,
+            gender: v.gender,
+            status: 'in_house',
+            statusSince: todayWita(),
+            intakeYear: Number(v.intakeYear),
+            angkatan: Number(v.angkatan),
+            level: v.level,
+            cameFromLevel: v.cameFromLevel === NO_ORIGIN ? null : (v.cameFromLevel as 'd1' | 'd2'),
+            jurusanId: v.jurusanId,
+            ...toPayment(v.totalFee, v.paidAmount),
+            email: v.email || null,
+            phone: v.phone,
+            cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
+          },
+        }),
+      ),
+    onSuccess: (saved, v) => {
+      qc.invalidateQueries({ queryKey: ['students'] })
+      toast.success(`${v.name} ditambahkan`)
+      navigate({ to: '/manajemen/mahasiswa/$id', params: { id: saved.id }, search: true, ignoreBlocker: true })
+    },
+    onError: (e) => {
+      const message = placeError(e, form, Object.keys(newStudentSchema.shape))
+      if (message) toast.error(message)
+    },
+  })
+
+  const { errors, submitCount } = form.formState
+  const problems = SUMMARY.filter(([field]) => errors[field])
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      <UnsavedChangesGuard when={form.formState.isDirty && !save.isSuccess} />
+      <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+        ← Mahasiswa
+      </Link>
+      <div>
+        <h1 className="text-xl font-semibold">Tambah mahasiswa</h1>
+        <p className="text-sm text-muted-foreground">
+          Kolom bertanda <span className="text-destructive">*</span> wajib diisi. Mahasiswa baru tercatat In house mulai hari ini.
+        </p>
+      </div>
+      <FormProvider {...form}>
+        <form onSubmit={form.handleSubmit((v) => save.mutate(v), () => summaryRef.current?.focus())} noValidate className="space-y-4">
+          {submitCount > 0 && problems.length > 0 && (
+            <div ref={summaryRef} role="alert" tabIndex={-1} className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm">
+              <p className="font-medium text-destructive">Periksa isian berikut:</p>
+              <ul className="mt-1 space-y-0.5">
+                {problems.map(([field, label]) => (
+                  <li key={field}>
+                    <button type="button" onClick={() => form.setFocus(field)} className="text-left underline-offset-4 hover:underline">
+                      {label}: {errors[field]?.message as string}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="grid gap-6 sm:grid-cols-2">
+            <FieldSet>
+              <FieldLegend>Data diri</FieldLegend>
+              <FieldGroup>
+                <TextField name="name" label="Nama lengkap" required />
+                <TextField name="nim" label="NIM" required mono />
+                <SelectField control={form.control} name="gender" label="Gender" options={[{ value: 'l', label: GENDER_LABELS.l }, { value: 'p', label: GENDER_LABELS.p }]} required />
+                <TextField name="phone" label="No HP" required />
+                <TextField name="nik" label="NIK" mono numeric hint="16 angka sesuai KTP" />
+                <TextField name="email" label="Email" />
+              </FieldGroup>
+            </FieldSet>
+            <FieldSet>
+              <FieldLegend>Program</FieldLegend>
+              <FieldGroup>
+                <ProgramFields />
+              </FieldGroup>
+            </FieldSet>
+            <FieldSet>
+              <FieldLegend>Pembayaran</FieldLegend>
+              <FieldGroup>
+                <PaymentFields />
+              </FieldGroup>
+            </FieldSet>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button asChild variant="outline">
+              <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }}>
+                Batal
+              </Link>
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? 'Menyimpan…' : 'Simpan'}
+            </Button>
+          </div>
+        </form>
+      </FormProvider>
+    </div>
+  )
+}
