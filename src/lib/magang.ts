@@ -42,3 +42,9 @@ export function dateError(date: string, today = todayWita()): string | undefined
   if (date < '2000-01-01') return 'Tanggal paling awal 1 Januari 2000; periksa tahunnya.'
   if (date > today) return 'Tanggal tidak boleh melewati hari ini.'
 }
+
+/** The Mahasiswa list's Magang cell: the place under way, "Selesai · place" for a finished magang, else null. */
+export function magangColumn(status: string, magang: { endedOn: string | null }, partnerName?: string | null): string | null {
+  if (status === 'training') return partnerName ?? null
+  return magang.endedOn && partnerName ? `Selesai · ${partnerName}` : null
+}

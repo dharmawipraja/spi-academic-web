@@ -104,10 +104,10 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
                   {{
                     tidak_tersedia: 'Data pembayaran mahasiswa ini tidak ada di kasir, jadi belum bisa diluluskan.',
                     belum_diisi: 'Total bayar mahasiswa ini belum diisi di kasir, jadi belum bisa diluluskan.',
-                    belum_lunas: `Biaya kuliah mahasiswa ini belum lunas: sisa ${formatRupiah(student.outstandingBalance ?? 0)}, jadi belum bisa diluluskan.`,
+                    belum_lunas: `Menurut data kasir terakhir, biaya kuliah belum lunas (sisa ${formatRupiah(student.outstandingBalance ?? 0)}).`,
                     lunas: '',
                   }[paymentState(student)]}{' '}
-                  Pembayaran dicatat di kasir; angka di akademik diperbarui setiap 15 menit.
+                  Saat diunggah, sistem memeriksa kasir lagi.
                 </FieldDescription>
               )}
               {graduated && <FieldDescription className="text-amber-700 dark:text-amber-400">Mahasiswa ini sudah diwisuda. File baru hanya menggantikan laporannya, status wisudanya tidak berubah. File lama dipindah ke sampah Google Drive.</FieldDescription>}

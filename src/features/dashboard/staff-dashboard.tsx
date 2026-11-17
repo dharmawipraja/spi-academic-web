@@ -66,7 +66,7 @@ export function StaffDashboard() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Mahasiswa" value={totals.lunas + totals.belumLunas} />
           <Stat label="In house" value={counts.in_house ?? 0} />
-          <Stat label="Training" value={counts.training ?? 0} />
+          <Stat label="Sedang magang" value={counts.training ?? 0} />
           <Stat
             label="Belum lunas"
             value={totals.belumLunas}

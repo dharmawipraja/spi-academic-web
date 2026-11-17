@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { MapPinIcon } from 'lucide-react'
 import { useState } from 'react'
 import { api, unwrap } from '@/lib/api/client'
+import { formatTanggal } from '@/lib/format'
+import { lamaText } from '@/lib/magang'
 import type { components } from '@/lib/api/schema'
 import { useMagangOutcome } from './magang-dialog'
 import { MoveDialog } from './move-dialog'
@@ -35,6 +37,7 @@ export function SupervisedPage() {
             <MapPinIcon className="size-3.5 shrink-0 text-muted-foreground" />
             {s.ojtPartner ? <span className="break-words">{s.ojtPartner.name}</span> : <span className="text-muted-foreground">Tempat OJT belum diatur</span>}
           </span>
+          <span className="text-sm text-muted-foreground">Mulai {s.startedOn ? formatTanggal(s.startedOn) : '–'} · {lamaText(s.startedOn)}</span>
         </button>
       ))}
       {open && (
