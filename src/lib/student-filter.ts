@@ -4,7 +4,7 @@ import { ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, LEVEL_LABELS, LEV
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
-export const STUDENT_SORTS = ['nim', 'name', 'gender', 'intakeYear', 'angkatan', 'level', 'jurusan', 'status', 'ojtPartner', 'supervisor', 'balance', 'balanceUpdatedAt'] as const satisfies readonly SortKey[]
+export const STUDENT_SORTS = ['nim', 'name', 'gender', 'intakeYear', 'angkatan', 'level', 'jurusan', 'status', 'ojtPartner', 'supervisor', 'balance', 'balanceUpdatedAt', 'magangStartedOn', 'magangEndedOn'] as const satisfies readonly SortKey[]
 
 // The Mahasiswa list URL: ?q=ayu&status=["training"]&sort=name&page=2. Filter keys match the API's.
 export const studentSearch = z.object({
@@ -57,10 +57,10 @@ export function notLulus(p: NotLulusInput): number {
   return p.total - lulus
 }
 
-// The Magang page lists Training students, or In house ones (?view=in_house) to start their magang, so it has no status, payment or gender filter
+// The Magang page shows one of three lists (?list=belum; none means sedang), so it has no status, payment or gender filter
 export const magangSearch = studentSearch
   .pick({ q: true, page: true, dir: true, sort: true, intakeYear: true, level: true, jurusan: true, supervisor: true })
-  .extend({ view: z.literal('in_house').optional().catch(undefined) })
+  .extend({ list: z.enum(['belum', 'sedang', 'menunggu_laporan']).optional().catch(undefined) })
 export type MagangSearch = z.infer<typeof magangSearch>
 type MagangFacetKey = FacetKeys<MagangSearch>
 const MAGANG_KEYS: readonly string[] = ['intakeYear', 'level', 'jurusan', 'supervisor'] satisfies MagangFacetKey[]

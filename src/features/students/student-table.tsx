@@ -4,6 +4,7 @@ import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_STATUS_LABELS, WISUDA_TONES } from '@/lib/labels'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
+import { magangColumn } from '@/lib/magang'
 import { originLabel } from '@/lib/origin'
 import { SisaBayar } from './sisa-bayar'
 
@@ -84,15 +85,16 @@ export const LIST_COLUMNS: Column<Student, SortKey>[] = [
   {
     key: 'ojtPartner',
     label: 'Magang',
-    cell: (s) =>
-      s.ojtPartner || s.supervisor ? (
+    cell: (s) => {
+      const text = magangColumn(s.status, s.magang, s.ojtPartner?.name)
+      if (!text) return <Empty />
+      return (
         <>
-          {clipped(s.ojtPartner?.name)}
-          {s.supervisor && <div className={muted}>{clipped(s.supervisor.name)}</div>}
+          {clipped(text)}
+          {s.status === 'training' && s.supervisor && <div className={muted}>{clipped(s.supervisor.name)}</div>}
         </>
-      ) : (
-        <Empty />
-      ),
+      )
+    },
   },
   {
     key: 'balance',

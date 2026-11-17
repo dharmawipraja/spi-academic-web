@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 import { employeeSearch } from './employee-filter'
-import { FACETS, MAGANG_FACETS, MORE_FACETS, notLulus, studentSearch } from './student-filter'
+import { FACETS, MAGANG_FACETS, MORE_FACETS, magangSearch, notLulus, studentSearch } from './student-filter'
 
 test('filter options read as the screens show them', () => {
   const name = (k: string, v: string) => FACETS.find((x) => x.key === k)!.name(v)
@@ -31,6 +31,11 @@ test('the four filters in view come first, the rest sit under Filter lain', () =
   expect(FACETS.map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor'])
   expect(FACETS.filter((f) => !MORE_FACETS.includes(f.key)).map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear'])
   expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['intakeYear', 'level', 'jurusan', 'supervisor'])
+})
+
+test('the Magang URL keeps a known list and its sort, and drops an unknown list or the old view', () => {
+  expect(magangSearch.parse({ list: 'menunggu_laporan', sort: 'magangEndedOn' })).toEqual({ list: 'menunggu_laporan', sort: 'magangEndedOn' })
+  expect(magangSearch.parse({ list: 'lulus', view: 'in_house' })).toEqual({})
 })
 
 describe('notLulus', () => {

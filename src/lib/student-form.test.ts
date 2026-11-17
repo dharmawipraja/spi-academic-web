@@ -1,10 +1,9 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, magangSchema, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchemaFor, studentPatch } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchemaFor, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
   expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['email', 'gender', 'name', 'nik', 'nim', 'phone'])
   expect(Object.keys(programSchema.shape).sort()).toEqual(['angkatan', 'cameFromLevel', 'cohortId', 'intakeYear', 'jurusanId', 'level'])
-  expect(Object.keys(magangSchema.shape).sort()).toEqual(['ojtPartnerId', 'supervisorId'])
   for (const k of ['totalFee', 'paidAmount']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
   for (const k of ['status', 'statusSince', 'statusReason', 'ojtPartnerId', 'supervisorId']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
 })
@@ -12,14 +11,11 @@ it('each card validates only its own fields, and Tambah has no status or placeme
 describe('errorField', () => {
   const DATA_DIRI = Object.keys(dataDiriSchema.shape)
   const PROGRAM = Object.keys(programSchema.shape)
-  const MAGANG = Object.keys(magangSchema.shape)
   const STATUS = Object.keys(statusSchemaFor().shape)
   it('puts an API refusal under the field of the card that sent it', () => {
     expect(errorField({ code: 'NIM_TAKEN' }, DATA_DIRI)).toBe('nim')
     expect(errorField({ code: 'SAME_PROGRAM' }, PROGRAM)).toBe('level')
     expect(errorField({ code: 'SAME_PROGRAM' }, STATUS)).toBe('status')
-    expect(errorField({ code: 'PLACEMENT_REQUIRED' }, STATUS)).toBe('status')
-    expect(errorField({ code: 'PLACEMENT_REQUIRED' }, MAGANG)).toBe('ojtPartnerId')
     expect(errorField({ code: 'NIM_LOCKED' }, DATA_DIRI)).toBe('nim')
   })
   it('leaves a refusal about another card, or an unknown one, to the card error line', () => {
@@ -33,12 +29,12 @@ describe('errorField', () => {
 })
 
 describe('statusOptions', () => {
-  const placed = { ojtPartner: { id: 'p', name: 'P' }, supervisor: { id: 'd', name: 'D' } }
-  it('offers Training only with both a tempat OJT and a pembimbing, or when it is already the status', () => {
-    expect(statusOptions({ status: 'in_house', ojtPartner: null, supervisor: null })).toEqual(['in_house', 'cuti', 'keluar'])
-    expect(statusOptions({ status: 'in_house', ...placed, supervisor: null })).toEqual(['in_house', 'cuti', 'keluar'])
-    expect(statusOptions({ status: 'in_house', ...placed })).toEqual(['in_house', 'training', 'cuti', 'keluar'])
-    expect(statusOptions({ status: 'training', ojtPartner: null, supervisor: null })).toEqual(['in_house', 'training', 'cuti', 'keluar'])
+  it('never offers training', () => {
+    for (const status of ['in_house', 'cuti', 'keluar']) expect(statusOptions({ status })).not.toContain('training')
+    expect(statusOptions({ status: 'in_house' })).toEqual(['in_house', 'cuti', 'keluar'])
+  })
+  it('from training offers cuti and keluar only', () => {
+    expect(statusOptions({ status: 'training' })).toEqual(['cuti', 'keluar'])
   })
 })
 

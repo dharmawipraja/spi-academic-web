@@ -44,19 +44,11 @@ const LOOK: Record<SyaratItem['state'], { mark: string; tone: string }> = {
 
 function Syarat({ item }: { item: SyaratItem }) {
   const { mark, tone } = LOOK[item.state]
-  const next =
-    item.key === 'magang' && item.next ? (
-      <Link to="/manajemen/magang" search={{ view: 'in_house' }} className="underline">
-        {item.next}
-      </Link>
-    ) : (
-      item.next
-    )
   return (
     <li className={tone}>
       <span aria-hidden>{mark}</span> {item.label}
       <span className="sr-only">{item.state === 'met' ? ' (terpenuhi)' : ' (belum)'}</span>
-      {next && <> · {next}</>}
+      {item.next && <> · {item.next}</>}
     </li>
   )
 }
@@ -81,8 +73,8 @@ export function RecordSteps({ student: s, actions, locked }: { student: Student;
   const only = (list: (Btn | false | null | undefined)[]) => list.filter((b): b is Btn => !!b)
   const buttons: Record<RecordStep['key'], Btn[]> = {
     perkuliahan: only([
-      // Every program has a magang, so only a Training student can be given the laporan; a graduate with no wisuda record (old data) gets theirs here too
-      (s.status === 'training' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
+      // Every program has a magang, so only a student on one (Training) or back from it (Menunggu laporan) can be given the laporan; a graduate with no wisuda record (old data) gets theirs here too
+      (s.status === 'training' || s.magang.state === 'menunggu_laporan' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
       // The wrong PDF, or a file lost in Drive: also for a graduate. Not for Keluar wisuda, where a new laporan brings the student back in.
       g && g.wisudaStatus !== 'keluar_wisuda' && { label: 'Ganti laporan', onClick: actions.onUpload },
       s.status !== 'lulus' && s.status !== 'naik_program' && actions.onEditStatus && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },

@@ -26,11 +26,12 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   const search = text.trim()
   // Say before uploading that a laporan is replaced; for a graduate only the file changes
   const graduated = student?.graduation?.status === 'sudah_diwisuda'
-  // A first laporan makes the student Lulus, which takes a magang (Training) and biaya kuliah lunas
-  // (a graduate with no wisuda record, from old data, is past both)
+  // A first laporan makes the student Lulus, which takes a magang (under way, or finished and back In house) and biaya
+  // kuliah lunas (a graduate with no wisuda record, from old data, is past both)
   const first = !!student && !student.graduation && student.status !== 'lulus'
-  const notTraining = first && student.status !== 'training'
-  const unpaid = first && !notTraining && paymentState(student) !== 'lunas'
+  // Also a Cuti, Keluar or Naik program entry, which the API refuses as not studying rather than for the magang
+  const noMagang = first && !(student.status === 'training' || student.magang.state === 'menunggu_laporan')
+  const unpaid = first && !noMagang && paymentState(student) !== 'lunas'
   const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
   const done = (c: { name: string; status: string }) =>
     c.status === 'sudah_diwisuda'
@@ -98,16 +99,23 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
                   </span>
                 )}
               </div>
-              {notTraining && <FieldDescription className="text-destructive">Hanya mahasiswa Training yang bisa diluluskan: semua program wajib magang.</FieldDescription>}
+              {/* The API's own MAGANG_REQUIRED and NOT_STUDYING words */}
+              {noMagang && (
+                <FieldDescription className="text-destructive">
+                  {student.status === 'in_house'
+                    ? 'Mahasiswa ini belum magang, atau magangnya berhenti. Mulai magang dulu dengan tanggal Mulai yang sebenarnya, lalu catat Selesai magang.'
+                    : 'Hanya mahasiswa Training, atau In house yang magangnya sudah selesai, yang bisa diluluskan.'}
+                </FieldDescription>
+              )}
               {unpaid && (
                 <FieldDescription className="text-destructive">
                   {{
                     tidak_tersedia: 'Data pembayaran mahasiswa ini tidak ada di kasir, jadi belum bisa diluluskan.',
                     belum_diisi: 'Total bayar mahasiswa ini belum diisi di kasir, jadi belum bisa diluluskan.',
-                    belum_lunas: `Biaya kuliah mahasiswa ini belum lunas: sisa ${formatRupiah(student.outstandingBalance ?? 0)}, jadi belum bisa diluluskan.`,
+                    belum_lunas: `Menurut data kasir terakhir, biaya kuliah belum lunas (sisa ${formatRupiah(student.outstandingBalance ?? 0)}).`,
                     lunas: '',
                   }[paymentState(student)]}{' '}
-                  Pembayaran dicatat di kasir; angka di akademik diperbarui setiap 15 menit.
+                  Saat diunggah, sistem memeriksa kasir lagi.
                 </FieldDescription>
               )}
               {graduated && <FieldDescription className="text-amber-700 dark:text-amber-400">Mahasiswa ini sudah diwisuda. File baru hanya menggantikan laporannya, status wisudanya tidak berubah. File lama dipindah ke sampah Google Drive.</FieldDescription>}
@@ -153,7 +161,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
             Batal
           </Button>
           {/* Not held back by unpaid: the API reads kasir first, so a payment from the last 15 minutes still counts, and it refuses before Drive */}
-          <Button type="button" disabled={!student || !file || notTraining || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
+          <Button type="button" disabled={!student || !file || noMagang || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
             {upload.isPending ? 'Mengunggah…' : 'Unggah'}
           </Button>
         </DialogFooter>

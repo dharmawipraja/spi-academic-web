@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldGroup } from '@/components/ui/field'
+import type { StudentHistory } from '@/lib/magang'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { type StatusInput, type StatusValues, statusBody, statusOptions, statusSchemaFor } from '@/lib/student-form'
@@ -17,14 +17,13 @@ import { placeError, useStudentPatch } from './use-student-patch'
 const FIELDS = ['status', 'statusSince', 'statusReason'] as const
 
 const NOTES: Record<string, string> = {
-  in_house: 'Mahasiswa In house bisa mulai magang dari halaman Magang.',
-  training: 'Training selesai dengan unggah laporan akhir, setelah biaya kuliah lunas.',
+  training: 'Bila tinggal laporan akhirnya, Training bisa langsung berakhir dengan unggah laporan akhir (biaya kuliah harus sudah lunas).',
   cuti: 'Cuti disimpan dengan alasannya. Selama Cuti, mahasiswa tidak bisa mulai magang atau diluluskan.',
   keluar: 'Mahasiswa Keluar tidak bisa masuk aplikasi lagi.',
 }
 
 // Changes the status, or only corrects its Sejak and Alasan
-export function StatusDialog({ student, onDone, onClose }: { student: Student; onDone: () => void; onClose: () => void }) {
+export function StatusDialog({ student, magangUndo, onDone, onClose }: { student: Student; magangUndo: StudentHistory['magangUndo']; onDone: () => void; onClose: () => void }) {
   const [defaults] = useState<StatusInput>(() => ({ status: student.status as StatusInput['status'], statusSince: student.statusSince ?? '', statusReason: student.statusReason ?? '' }))
   const form = useForm<StatusInput, unknown, StatusValues>({
     resolver: zodResolver(statusSchemaFor({ status: student.status, statusSince: student.statusSince ?? '' })),
@@ -35,7 +34,9 @@ export function StatusDialog({ student, onDone, onClose }: { student: Student; o
   const watched = useWatch({ control: form.control })
   const status = watched.status ?? defaults.status
   const away = status === 'cuti' || status === 'keluar'
+  // The current status stays in the list so the select can show it, even when it can't be picked again (Training)
   const options = statusOptions(student)
+  const shown = options.includes(student.status as StatusInput['status']) ? options : [student.status as StatusInput['status'], ...options]
   const body = statusBody(defaults, { ...defaults, ...watched })
   const changed = 'status' in body
   const dirty = Object.keys(body).length > 0
@@ -79,16 +80,10 @@ export function StatusDialog({ student, onDone, onClose }: { student: Student; o
         <FormProvider {...form}>
           <form id="status-form" noValidate onSubmit={form.handleSubmit(submit)}>
             <FieldGroup>
-              <SelectField control={form.control} name="status" label="Status perkuliahan" options={options.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] }))} onChange={statusChanged} required />
-              {!options.includes('training') && (
-                <p className="text-sm text-muted-foreground">
-                  Training perlu tempat OJT dan dosen pembimbing. Isi di kartu Magang, atau mulai magang dari halaman{' '}
-                  <Link to="/manajemen/magang" search={{ view: 'in_house' }} className="underline underline-offset-4">
-                    Magang
-                  </Link>
-                  .
-                </p>
-              )}
+              <SelectField control={form.control} name="status" label="Status perkuliahan" options={shown.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] }))} onChange={statusChanged} required />
+              {student.status === 'in_house' && <p className="text-sm text-muted-foreground">Training dimulai dengan Mulai magang di kartu Magang.</p>}
+              {student.status === 'training' && <p className="text-sm text-muted-foreground">Kembali dari tempat magang? Pakai Selesai magang di kartu Magang.</p>}
+              {(student.status === 'cuti' || student.status === 'keluar') && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Kembali magang? Pakai Batalkan berhenti magang di kartu Magang.</p>}
               {away && <TextField name="statusReason" label={`Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`} required />}
               <TextField name="statusSince" label="Sejak" type="date" min="2000-01-01" max={todayWita()} hint="Hari ini atau sebelumnya: status dicatat pada hari mulainya" />
               {NOTES[status] && <p className="text-sm text-muted-foreground">{NOTES[status]}</p>}

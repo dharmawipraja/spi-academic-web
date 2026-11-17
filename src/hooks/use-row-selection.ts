@@ -23,6 +23,11 @@ export function useRowSelection<T>(filterKey: string, rows: T[], rowKey: (row: T
       if (!ids.delete(id)) ids.add(id)
       select({ ids })
     },
+    // Unticks one row, if ticked: a student acted on alone may leave the list, and must not ride along in the next bulk action
+    drop: (id: string) => {
+      const ids = new Set(selection.ids)
+      if (ids.delete(id)) select({ ids })
+    },
     togglePage: (checked: boolean) => {
       const ids = new Set(selection.ids)
       for (const r of rows) {

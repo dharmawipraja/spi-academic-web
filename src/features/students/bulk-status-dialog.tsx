@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { joinNames, todayWita } from '@/lib/format'
+import { todayWita } from '@/lib/format'
+import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -10,12 +11,17 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { type SkippedStudent, summarizeBulk } from '@/lib/bulk-result'
 import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 type Body = components['schemas']['BulkStatusBody']
 
-// Refusals that name the students in the way: a second current record, Training without tempat OJT and pembimbing, or a pembimbing who has left
-const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'SAME_PROGRAM' || e.code === 'PLACEMENT_REQUIRED' || e.code === 'NOT_A_LECTURER')
+// Refusals that name the students in the way (details.nims): a second current record, or a day before a Training
+// student's current place began
+const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'SAME_PROGRAM' || e.code === 'BEFORE_MAGANG_START')
+
+// Why a student was left as they were; a skip without a reason is a Lulus or Naik program entry
+const SKIP_TEXT = { SEDANG_MAGANG: 'sedang magang: pakai Selesai magang' }
 
 export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
@@ -24,6 +30,8 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   const status = picked || 'in_house'
   const [reason, setReason] = useState('')
   const [since, setSince] = useState(todayWita())
+  // Who was skipped, shown once the change is saved; closing it ends the dialog
+  const [result, setResult] = useState<{ done: string; skipped: SkippedStudent[] } | null>(null)
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
   const missingReason = !!picked && away && !reason.trim()
@@ -40,10 +48,12 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   })
   const apply = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),
-    onSuccess: ({ changed, skipped }) => {
-      const lewati = skipped.length > 0 ? ` · ${skipped.length} Lulus dilewati: ${joinNames(skipped.map((k) => k.name))}` : ''
-      toast.success(`${changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}${lewati}`)
+    onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['students'] })
+      const done = `${r.changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}`
+      const s = summarizeBulk(r, SKIP_TEXT, 'Lulus atau Naik program')
+      if (s.kind === 'dialog') return setResult({ done: `${done}.`, skipped: s.skipped })
+      toast.success(done)
       onDone()
     },
     onError: (e) => {
@@ -56,6 +66,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   const nims = (conflict?.details as { nims?: string[] } | undefined)?.nims ?? []
   const data = preview.data
 
+  if (result) return <BulkResultDialog title="Ubah status perkuliahan" done={result.done} skipped={result.skipped} onClose={onDone} />
   return (
     <Dialog open onOpenChange={(open) => !open && !apply.isPending && onClose()}>
       <DialogContent>
@@ -79,7 +90,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
                 <SelectValue placeholder="Pilih status" />
               </SelectTrigger>
               <SelectContent>
-                {MANUAL_STATUSES.map((s) => (
+                {MANUAL_STATUSES.filter((s) => s !== 'training').map((s) => (
                   <SelectItem key={s} value={s}>
                     {STUDENT_STATUS_LABELS[s]}
                   </SelectItem>
@@ -121,14 +132,22 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
               )}
             </>
           )}
-          {picked === 'training' && (
+          {picked === 'in_house' && (
             <p className="text-sm text-muted-foreground">
-              Training perlu tempat OJT dan dosen pembimbing. Untuk mulai magang beberapa mahasiswa sekaligus, pakai halaman Magang.{' '}
-              <Link to="/manajemen/magang" search={{ view: 'in_house' }} className="underline">
-                Buka halaman Magang
+              Mahasiswa Training dilewati; untuk yang sudah kembali dari tempat magang, pakai Selesai magang di halaman{' '}
+              <Link to="/manajemen/magang" className="underline">
+                Magang
               </Link>
+              .
             </p>
           )}
+          <p className="text-sm text-muted-foreground">
+            Training dimulai dengan Mulai magang di halaman{' '}
+            <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline">
+              Magang
+            </Link>
+            .
+          </p>
           {preview.isError && !conflict && <p className="text-sm text-destructive">Gagal memuat pratinjau.</p>}
           {conflict && (
             <div role="alert" className="text-sm text-destructive">
