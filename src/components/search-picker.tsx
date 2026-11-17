@@ -23,6 +23,7 @@ export function SearchPicker({
   onSearch,
   footer,
   disabled,
+  selectedLabel,
 }: {
   id: string
   value: string | null
@@ -33,11 +34,25 @@ export function SearchPicker({
   onSearch?: (text: string) => void
   footer?: ReactNode
   disabled?: boolean
+  // For a current value the caller knows but options (e.g. a server search result) may not hold.
+  selectedLabel?: string
 }) {
   const [open, setOpen] = useState(false)
-  const selected = options.find((o) => o.value === value)
+  // Remember the last pick: a server search can replace options so it no longer holds the value.
+  const [picked, setPicked] = useState<PickerOption | null>(null)
+  const label =
+    options.find((o) => o.value === value)?.label ??
+    (picked && picked.value === value ? picked.label : undefined) ??
+    selectedLabel
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        // Closing unmounts the input, so clear the parent's search too.
+        if (!next) onSearch?.('')
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           id={id}
@@ -48,8 +63,8 @@ export function SearchPicker({
           disabled={disabled}
           className="w-full justify-between font-normal"
         >
-          <span className={selected ? '' : 'text-muted-foreground'}>
-            {selected?.label ?? placeholder}
+          <span className={label ? '' : 'text-muted-foreground'}>
+            {label ?? placeholder}
           </span>
           <ChevronsUpDownIcon className="opacity-50" />
         </Button>
@@ -64,8 +79,10 @@ export function SearchPicker({
               {options.map((o) => (
                 <CommandItem
                   key={o.value}
-                  value={`${o.label} ${o.hint ?? ''}`}
+                  value={o.value}
+                  keywords={[o.label, o.hint ?? '']}
                   onSelect={() => {
+                    setPicked(o)
                     onChange(o.value)
                     setOpen(false)
                   }}
