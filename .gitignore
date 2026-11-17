@@ -27,3 +27,6 @@ dist-ssr
 !.env.example
 
 .tanstack/
+
+# Local-only Claude skill
+.claude/skills/apple-design/
