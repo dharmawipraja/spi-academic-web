@@ -61,7 +61,18 @@ export function MagangPage() {
     if (!open) return null
     const s = open.student
     if (open.action === 'upload')
-      return s && <UploadLaporanDialog student={s} onClose={() => setOpen(null)} onUploaded={() => qc.invalidateQueries({ queryKey: ['students'] })} />
+      return (
+        s && (
+          <UploadLaporanDialog
+            student={s}
+            onClose={() => setOpen(null)}
+            onUploaded={() => {
+              selection.drop(s.id)
+              qc.invalidateQueries({ queryKey: ['students'] })
+            }}
+          />
+        )
+      )
     const action = open.action
     const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }
     const Dialog = DIALOGS[action]
@@ -73,7 +84,11 @@ export function MagangPage() {
         current={s && { ojtPartner: s.ojtPartner, supervisor: s.supervisor }}
         onDone={(r) => {
           outcome.report(action, r, 'ids' in target ? target.ids : undefined)
-          if (!s) selection.clear()
+          // The ticks stay when nobody changed, so staff can retry; a row acted on alone leaves them
+          if (r.changed > 0) {
+            if (s) selection.drop(s.id)
+            else selection.clear()
+          }
           setOpen(null)
         }}
         onClose={() => setOpen(null)}
@@ -141,8 +156,9 @@ export function MagangPage() {
         )}
         <SelectionBar selection={selection} total={total}>
           {bulkActions.map((a) => (
+            // Every row of the list is in the action's state, so each ticked row is one the action changes
             <Button key={a.action} size="sm" onClick={() => setOpen({ action: a.action })}>
-              {a.label}
+              {a.label} ({selection.count})
             </Button>
           ))}
         </SelectionBar>
