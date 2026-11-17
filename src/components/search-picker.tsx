@@ -44,15 +44,14 @@ export function SearchPicker({
     options.find((o) => o.value === value)?.label ??
     (picked && picked.value === value ? picked.label : undefined) ??
     selectedLabel
+  // Every close goes through here: Radix skips onOpenChange for our own setOpen(false).
+  // Closing unmounts the input, so the parent's search is cleared too.
+  const setOpenAndReset = (next: boolean) => {
+    setOpen(next)
+    if (!next) onSearch?.('')
+  }
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        // Closing unmounts the input, so clear the parent's search too.
-        if (!next) onSearch?.('')
-      }}
-    >
+    <Popover open={open} onOpenChange={setOpenAndReset}>
       <PopoverTrigger asChild>
         <Button
           id={id}
@@ -84,7 +83,7 @@ export function SearchPicker({
                   onSelect={() => {
                     setPicked(o)
                     onChange(o.value)
-                    setOpen(false)
+                    setOpenAndReset(false)
                   }}
                 >
                   {o.label}
