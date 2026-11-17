@@ -116,8 +116,10 @@ export function SupervisorField({ value, current, onChange }: { value: string | 
 }
 
 /** A Mulai, Selesai or Pindah date, today by default; never later, as the API refuses it. */
-export function DateField({ id, label, value, note, onChange }: { id: string; label: string; value: string; note?: string; onChange: (date: string) => void }) {
-  const error = dateError(value)
+export function DateField({ id, label, value, note, unchangedBlank, onChange }: { id: string; label: string; value: string; note?: string; unchangedBlank?: boolean; onChange: (date: string) => void }) {
+  // An imported magang may have no Mulai; left as it is, that is not an error
+  const error = unchangedBlank && !value ? undefined : dateError(value)
+  if (unchangedBlank && !value) note = 'Belum diketahui; isi bila tahu.'
   return (
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>

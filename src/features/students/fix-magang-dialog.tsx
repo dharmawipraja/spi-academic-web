@@ -29,7 +29,7 @@ export function FixMagangDialog({ place, magang, isFirst, isLast, onClose }: { p
   const save = useMutation({
     mutationFn: async () => unwrap(await api.PATCH('/api/magang/places/{id}', { params: { path: { id: place.id } }, body })),
     onSuccess: () => {
-      for (const key of ['students', 'supervised-students']) qc.invalidateQueries({ queryKey: [key] })
+      for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
       toast.success('Magang diperbaiki')
       onClose()
     },
@@ -53,7 +53,8 @@ export function FixMagangDialog({ place, magang, isFirst, isLast, onClose }: { p
           <FieldGroup>
             <PartnerField value={partner} current={place.partner} addLink onChange={setPartner} />
             <SupervisorField value={supervisor} current={magang.supervisor} onChange={setSupervisor} />
-            <DateField id="fix-from" label={isFirst ? 'Mulai magang' : 'Pindah sejak'} value={from} onChange={setFrom} />
+            <p className="-mt-2 text-sm text-muted-foreground">Berlaku untuk seluruh magang ini.</p>
+            <DateField id="fix-from" label={isFirst ? 'Mulai magang' : 'Pindah sejak'} value={from} unchangedBlank={!place.from} onChange={setFrom} />
             {showEnd && <DateField id="fix-ended" label="Selesai" value={endedOn} onChange={setEndedOn} />}
           </FieldGroup>
           <DialogFooter>

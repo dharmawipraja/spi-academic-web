@@ -49,7 +49,7 @@ export function MagangCard({ student: s, history, undo, locked }: { student: Stu
   const undoMutation = useMutation({
     mutationFn: async (step: Undo) => unwrap(await api.POST('/api/magang/undo', { body: { ids: [s.id], step } })),
     onSuccess: (r, step) => {
-      for (const key of ['students', 'supervised-students']) qc.invalidateQueries({ queryKey: [key] })
+      for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
       setAsking(false)
       const sum = summarizeBulk(r, MAGANG_SKIP_TEXT)
       if (sum.kind === 'dialog') setSkipped({ title: UNDO[step].title, done: `${sum.changed} mahasiswa diubah.`, list: sum.skipped })
@@ -91,7 +91,7 @@ export function MagangCard({ student: s, history, undo, locked }: { student: Stu
         </>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{s.magang.state === 'menunggu_laporan' ? 'Magang selesai, menunggu laporan akhir' : 'Belum magang'}</p>
+          <p className="text-sm text-muted-foreground">{s.magang.state === 'menunggu_laporan' ? 'Magang selesai, menunggu laporan akhir' : s.status === 'in_house' ? 'Belum magang' : 'Tidak sedang magang'}</p>
           {s.status === 'in_house' && s.magang.state === 'belum' && <div className="flex">{button('start', 'Mulai magang', 'default')}</div>}
         </>
       )}
