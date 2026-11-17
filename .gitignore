@@ -29,4 +29,4 @@ dist-ssr
 .tanstack/
 
 # Local-only Claude skill
-.claude/skills/apple-design/
+.claude/skills
