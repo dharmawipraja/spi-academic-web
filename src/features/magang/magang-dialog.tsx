@@ -129,12 +129,18 @@ export function DateField({ id, label, value, note, onChange }: { id: string; la
 
 export type MagangAction = 'start' | 'finish' | 'move' | 'supervisor'
 
+type UndoStep = 'mulai' | 'selesai'
+type Said = { title: string; done: (n: number) => string }
 // Each action's name, what a toast says it did, and the step that undoes it (Mulai and Selesai only)
-const ACTIONS: Record<MagangAction, { title: string; done: (n: number) => string; undo?: { step: 'mulai' | 'selesai'; title: string; done: (n: number) => string } }> = {
-  start: { title: 'Mulai magang', done: (n) => `${n} mahasiswa mulai magang`, undo: { step: 'mulai', title: 'Batalkan mulai magang', done: (n) => `Mulai magang ${n} mahasiswa dibatalkan` } },
-  finish: { title: 'Selesai magang', done: (n) => `${n} mahasiswa selesai magang`, undo: { step: 'selesai', title: 'Batalkan selesai magang', done: (n) => `Selesai magang ${n} mahasiswa dibatalkan` } },
+const ACTIONS: Record<MagangAction, Said & { undo?: UndoStep }> = {
+  start: { title: 'Mulai magang', done: (n) => `${n} mahasiswa mulai magang`, undo: 'mulai' },
+  finish: { title: 'Selesai magang', done: (n) => `${n} mahasiswa selesai magang`, undo: 'selesai' },
   move: { title: 'Pindah tempat', done: (n) => `${n} mahasiswa pindah tempat` },
   supervisor: { title: 'Ganti pembimbing', done: (n) => `Pembimbing ${n} mahasiswa diganti` },
+}
+const UNDONE: Record<UndoStep, Said> = {
+  mulai: { title: 'Batalkan mulai magang', done: (n) => `Mulai magang ${n} mahasiswa dibatalkan` },
+  selesai: { title: 'Batalkan selesai magang', done: (n) => `Selesai magang ${n} mahasiswa dibatalkan` },
 }
 
 /**
@@ -144,34 +150,26 @@ const ACTIONS: Record<MagangAction, { title: string; done: (n: number) => string
 export function useMagangOutcome() {
   const qc = useQueryClient()
   const [shown, setShown] = useState<{ title: string; done: string; skipped: SkippedStudent[] } | null>(null)
-  const show = (title: string, done: (n: number) => string, r: MagangBulkResult, onUndo?: () => void) => {
+  const show = ({ title, done }: Said, r: MagangBulkResult, onUndo?: () => void) => {
     const s = summarizeBulk(r, MAGANG_SKIP_TEXT)
     if (s.kind === 'dialog') return setShown({ title, done: `${done(s.changed)}.`, skipped: s.skipped })
     if (!s.changed) return toast.info('Tidak ada yang berubah')
     toast.success(done(s.changed), onUndo && { action: { label: 'Urungkan', onClick: onUndo } })
   }
+  // The toast outlives the page, so the refetch and the result sit on the mutation itself, which runs after an unmount too
   const undo = useMutation({
-    mutationFn: async (p: { ids: string[]; step: 'mulai' | 'selesai' }) => unwrap(await api.POST('/api/magang/undo', { body: p })),
+    mutationFn: async (p: { ids: string[]; step: UndoStep }) => unwrap(await api.POST('/api/magang/undo', { body: p })),
+    onSuccess: (r, p) => {
+      invalidateMagang(qc)
+      show(UNDONE[p.step], r)
+    },
     onError: (e) => toast.error(e.message),
   })
   /** `ids` are the students the action was sent for; without them (a whole filter result) there is no Urungkan. */
   const report = (action: MagangAction, r: MagangBulkResult, ids?: string[]) => {
-    const a = ACTIONS[action]
-    const back = a.undo
+    const step = ACTIONS[action].undo
     // shortcut: Urungkan only for ticked ids; the API returns no ids for a filter target, so a whole-filter Mulai or Selesai is undone per student on the student page
-    const onUndo = back && ids?.length
-      ? () =>
-          undo.mutate(
-            { ids, step: back.step },
-            {
-              onSuccess: (u) => {
-                invalidateMagang(qc)
-                show(back.title, back.done, u)
-              },
-            },
-          )
-      : undefined
-    show(a.title, a.done, r, onUndo)
+    show(ACTIONS[action], r, step && ids?.length ? () => undo.mutate({ ids, step }) : undefined)
   }
   return { report, dialog: shown && <BulkResultDialog title={shown.title} done={shown.done} skipped={shown.skipped} onClose={() => setShown(null)} /> }
 }

@@ -45,7 +45,7 @@ export function MagangPage() {
   const outcome = useMagangOutcome()
   const qc = useQueryClient()
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isPlaceholderData } = useQuery({
     queryKey: ['students', query],
     queryFn: async () => unwrap(await api.GET('/api/students', { params: { query } })),
     placeholderData: keepPreviousData,
@@ -104,7 +104,8 @@ export function MagangPage() {
       </Tabs>
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <FilterBar facets={MAGANG_FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(MAGANG_FACETS.map((f) => f.key))} />
-      <div className="relative flex min-h-0 flex-col md:flex-1">
+      {/* While another list or filter loads, the rows shown are the old one's: no ticking or row action on them */}
+      <div className="relative flex min-h-0 flex-col md:flex-1" inert={isPlaceholderData}>
         {isError && !data ? (
           <p className="text-sm text-destructive">Gagal memuat mahasiswa.</p>
         ) : isLoading ? (
