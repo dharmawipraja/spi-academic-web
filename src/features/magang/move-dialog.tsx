@@ -18,9 +18,7 @@ export function MoveDialog({ dosen = false, ...p }: MagangDialogProps & { dosen?
   const min = moveMinDate(since)
   // A place begun today can't be left until tomorrow; a wrong pick is fixed instead (a dosen asks Staf Akademik)
   const startedToday = !!min && min > todayWita()
-  const note = since && (startedToday
-    ? `Baru mulai hari ini: untuk salah pilih tempat, ${dosen ? 'minta Staf Akademik memperbaikinya' : 'pakai Perbaiki di kartu Magang'}.`
-    : `Tempat sekarang sejak ${formatTanggal(since)}.`)
+  const note = since && `Tempat sekarang sejak ${formatTanggal(since)}.${startedToday ? ` Baru mulai hari ini: untuk salah pilih tempat, ${dosen ? 'minta Staf Akademik memperbaikinya' : 'pakai Perbaiki di kartu Magang'}.` : ''}`
   const send = async () => {
     const ojtPartnerId = partner!
     if (dosen) return unwrap(await api.POST('/api/me/supervised-students/move', { body: { ids: 'ids' in p.target ? p.target.ids : [], ojtPartnerId, on } }))
