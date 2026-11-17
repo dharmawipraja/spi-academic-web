@@ -53,8 +53,6 @@ const studentFields = z.object({
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   phone: z.string().trim().min(1, 'No HP wajib diisi').refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
   cohortId: z.string(),
-  ojtPartnerId: z.string(),
-  supervisorId: z.string(),
 })
 
 // The date a status was saved with, for an edit
@@ -72,7 +70,7 @@ const sinceRule = (kept?: KeptStatus) => (v: { status: string; statusSince: stri
 export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
 export const programSchema = studentFields.pick({ intakeYear: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
 export const statusSchemaFor = (kept?: KeptStatus) => studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule(kept))
-export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true, ojtPartnerId: true, supervisorId: true })
+export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true })
 export type DataDiriInput = z.input<typeof dataDiriSchema>
 export type DataDiriValues = z.output<typeof dataDiriSchema>
 export type ProgramInput = z.input<typeof programSchema>
@@ -106,10 +104,7 @@ const ERROR_FIELDS: Record<string, string[]> = {
   COHORT_MISMATCH: ['cohortId'],
   NO_ACTIVE_TERM: ['cohortId'],
   SAME_PROGRAM: ['level', 'status'],
-  PLACEMENT_REQUIRED: ['status', 'ojtPartnerId'],
   STATUS_REASON_REQUIRED: ['statusReason'],
-  PARTNER_NOT_FOUND: ['ojtPartnerId'],
-  NOT_A_LECTURER: ['supervisorId'],
   NIM_LOCKED: ['nim'],
 }
 export function errorField(e: { code: string; details?: unknown }, fields: readonly string[]): string | undefined {
@@ -120,9 +115,8 @@ export function errorField(e: { code: string; details?: unknown }, fields: reado
   return ERROR_FIELDS[e.code]?.find((f) => fields.includes(f))
 }
 
-// Training needs a tempat OJT and a pembimbing (the API's PLACEMENT_REQUIRED), unless it is already the status
-export const statusOptions = (s: { status: string; ojtPartner: unknown; supervisor: unknown }) =>
-  MANUAL_STATUSES.filter((x) => x !== 'training' || s.status === 'training' || (s.ojtPartner && s.supervisor))
+// Training starts with Mulai magang and ends with Selesai magang, so Ubah status never offers it, and from Training only leaves
+export const statusOptions = (s: { status: string }) => MANUAL_STATUSES.filter((x) => x !== 'training' && (s.status !== 'training' || x !== 'in_house'))
 
 // Lanjut program: only what the next program needs; the person, NIM and NIK carry over
 export const continueFormSchema = z.object({

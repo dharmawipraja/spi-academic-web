@@ -2,6 +2,7 @@ import type { components } from '@/lib/api/schema'
 import { todayWita } from '@/lib/format'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
+export type StudentHistory = components['schemas']['StudentHistory']
 export type MagangBulkResult = components['schemas']['MagangBulkResult']
 
 // The Magang page's lists, in tab order; no `list` in the URL means Sedang magang

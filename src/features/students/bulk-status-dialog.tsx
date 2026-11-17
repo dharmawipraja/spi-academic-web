@@ -79,7 +79,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
                 <SelectValue placeholder="Pilih status" />
               </SelectTrigger>
               <SelectContent>
-                {MANUAL_STATUSES.map((s) => (
+                {MANUAL_STATUSES.filter((s) => s !== 'training').map((s) => (
                   <SelectItem key={s} value={s}>
                     {STUDENT_STATUS_LABELS[s]}
                   </SelectItem>
@@ -121,14 +121,13 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
               )}
             </>
           )}
-          {picked === 'training' && (
-            <p className="text-sm text-muted-foreground">
-              Training perlu tempat OJT dan dosen pembimbing. Untuk mulai magang beberapa mahasiswa sekaligus, pakai halaman Magang.{' '}
-              <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline">
-                Buka halaman Magang
-              </Link>
-            </p>
-          )}
+          <p className="text-sm text-muted-foreground">
+            Training dimulai dengan Mulai magang di halaman{' '}
+            <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline">
+              Magang
+            </Link>
+            .
+          </p>
           {preview.isError && !conflict && <p className="text-sm text-destructive">Gagal memuat pratinjau.</p>}
           {conflict && (
             <div role="alert" className="text-sm text-destructive">

@@ -44,19 +44,11 @@ const LOOK: Record<SyaratItem['state'], { mark: string; tone: string }> = {
 
 function Syarat({ item }: { item: SyaratItem }) {
   const { mark, tone } = LOOK[item.state]
-  const next =
-    item.key === 'magang' && item.next ? (
-      <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline">
-        {item.next}
-      </Link>
-    ) : (
-      item.next
-    )
   return (
     <li className={tone}>
       <span aria-hidden>{mark}</span> {item.label}
       <span className="sr-only">{item.state === 'met' ? ' (terpenuhi)' : ' (belum)'}</span>
-      {next && <> · {next}</>}
+      {item.next && <> · {item.next}</>}
     </li>
   )
 }

@@ -3,7 +3,7 @@ import type { Student } from '@/features/students/student-table'
 import { formatRupiah, formatTanggal, formatTanggalWita } from './format'
 import { levelsLabel, recordSteps } from './student-record'
 
-const base = { status: 'training', statusSince: '2026-02-02', statusReason: null, totalFee: 20_000_000, paidAmount: 20_000_000, outstandingBalance: 0, graduation: null, alumni: null } as unknown as Student
+const base = { status: 'training', statusSince: '2026-02-02', statusReason: null, totalFee: 20_000_000, paidAmount: 20_000_000, outstandingBalance: 0, graduation: null, alumni: null, magang: { state: 'sedang' } } as unknown as Student
 
 test('a finished student reads: Lulus, Wisuda in their gelombang, working on land', () => {
   const [kuliah, wisuda, alumni] = recordSteps({
@@ -43,8 +43,8 @@ test('Syarat lulus shows only while In house or Training', () => {
   for (const status of ['lulus', 'cuti', 'keluar', 'naik_program']) expect(items({ status }), status).toEqual([])
 })
 test('In house: unmet items are open, each with its next step', () => {
-  expect(items({ status: 'in_house', outstandingBalance: 500_000 })).toEqual([
-    { key: 'magang', label: 'Magang', state: 'open', next: 'mulai dari halaman Magang' },
+  expect(items({ status: 'in_house', magang: { state: 'belum' }, outstandingBalance: 500_000 })).toEqual([
+    { key: 'magang', label: 'Magang', state: 'open', next: 'mulai di kartu Magang' },
     { key: 'biaya', label: 'Biaya kuliah lunas', state: 'open', next: `sisa ${formatRupiah(500_000)}` },
     { key: 'laporan', label: 'Laporan akhir', state: 'open', next: 'diunggah saat Training' },
   ])
@@ -70,4 +70,11 @@ test('levelsLabel names the programs a person holds', () => {
   expect(levelsLabel(['d1'])).toBe('D1')
   expect(levelsLabel(['d1', 'd2'])).toBe('D1 dan D2')
   expect(levelsLabel(['d1', 'd2', 'd3'])).toBe('D1, D2 dan D3')
+})
+
+test('magang syarat met for a returned In house student', () => {
+  expect(items({ status: 'in_house', magang: { state: 'menunggu_laporan' } })![0]).toEqual({ key: 'magang', label: 'Magang', state: 'met' })
+})
+test('magang syarat open for a fresh In house student', () => {
+  expect(items({ status: 'in_house', magang: { state: 'belum' } })![0]).toMatchObject({ key: 'magang', state: 'open', next: 'mulai di kartu Magang' })
 })

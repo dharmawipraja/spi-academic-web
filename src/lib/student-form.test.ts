@@ -16,7 +16,6 @@ describe('errorField', () => {
     expect(errorField({ code: 'NIM_TAKEN' }, DATA_DIRI)).toBe('nim')
     expect(errorField({ code: 'SAME_PROGRAM' }, PROGRAM)).toBe('level')
     expect(errorField({ code: 'SAME_PROGRAM' }, STATUS)).toBe('status')
-    expect(errorField({ code: 'PLACEMENT_REQUIRED' }, STATUS)).toBe('status')
     expect(errorField({ code: 'NIM_LOCKED' }, DATA_DIRI)).toBe('nim')
   })
   it('leaves a refusal about another card, or an unknown one, to the card error line', () => {
@@ -30,12 +29,12 @@ describe('errorField', () => {
 })
 
 describe('statusOptions', () => {
-  const placed = { ojtPartner: { id: 'p', name: 'P' }, supervisor: { id: 'd', name: 'D' } }
-  it('offers Training only with both a tempat OJT and a pembimbing, or when it is already the status', () => {
-    expect(statusOptions({ status: 'in_house', ojtPartner: null, supervisor: null })).toEqual(['in_house', 'cuti', 'keluar'])
-    expect(statusOptions({ status: 'in_house', ...placed, supervisor: null })).toEqual(['in_house', 'cuti', 'keluar'])
-    expect(statusOptions({ status: 'in_house', ...placed })).toEqual(['in_house', 'training', 'cuti', 'keluar'])
-    expect(statusOptions({ status: 'training', ojtPartner: null, supervisor: null })).toEqual(['in_house', 'training', 'cuti', 'keluar'])
+  it('never offers training', () => {
+    for (const status of ['in_house', 'cuti', 'keluar']) expect(statusOptions({ status })).not.toContain('training')
+    expect(statusOptions({ status: 'in_house' })).toEqual(['in_house', 'cuti', 'keluar'])
+  })
+  it('from training offers cuti and keluar only', () => {
+    expect(statusOptions({ status: 'training' })).toEqual(['cuti', 'keluar'])
   })
 })
 

@@ -19,7 +19,7 @@ export type RecordStep = {
 
 // What a student needs before Lulus, in the order it happens; the API checks the first two before it takes a laporan
 export const SYARAT_LULUS: { key: SyaratItem['key']; label: string; met: (s: Student) => boolean }[] = [
-  { key: 'magang', label: 'Magang', met: (s) => s.status === 'training' || s.status === 'lulus' },
+  { key: 'magang', label: 'Magang', met: (s) => s.status === 'lulus' || s.magang.state === 'sedang' || s.magang.state === 'menunggu_laporan' },
   { key: 'biaya', label: 'Biaya kuliah lunas', met: (s) => paymentState(s) === 'lunas' },
   // The API gives a graduation record only to a student with a laporan
   { key: 'laporan', label: 'Laporan akhir', met: (s) => s.graduation !== null },
@@ -41,7 +41,7 @@ function syaratItem(s: Student, y: (typeof SYARAT_LULUS)[number]): SyaratItem {
   const inHouse = s.status === 'in_house'
   if (key === 'biaya') return { key, label, state: s.status === 'training' ? 'blocking' : 'open', next: BIAYA_NEXT[paymentState(s)](s) }
   if (!inHouse) return { key, label, state: 'open' }
-  return { key, label, state: 'open', next: key === 'magang' ? 'mulai dari halaman Magang' : 'diunggah saat Training' }
+  return { key, label, state: 'open', next: key === 'magang' ? 'mulai di kartu Magang' : 'diunggah saat Training' }
 }
 
 function perkuliahan(s: Student): RecordStep {
