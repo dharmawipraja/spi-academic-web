@@ -83,7 +83,7 @@ export function StatusDialog({ student, onDone, onClose }: { student: Student; o
               {!options.includes('training') && (
                 <p className="text-sm text-muted-foreground">
                   Training perlu tempat OJT dan dosen pembimbing. Isi di kartu Magang, atau mulai magang dari halaman{' '}
-                  <Link to="/manajemen/magang" search={{ view: 'in_house' }} className="underline underline-offset-4">
+                  <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline underline-offset-4">
                     Magang
                   </Link>
                   .

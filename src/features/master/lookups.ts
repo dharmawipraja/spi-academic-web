@@ -7,7 +7,8 @@ export const useJurusan = () =>
     queryFn: async () => unwrap(await api.GET('/api/jurusan', { params: { query: { pageSize: 100 } } })),
   })
 
-// Active dosen only; a student's inactive pembimbing is added to the options by the form
+// Active dosen only, each with `supervising`: how many Training students they supervise. A student's inactive pembimbing
+// is added to the options by the picker.
 // Off for roles that may not list lecturers, so they don't fetch a 403
 export const useLecturers = (enabled = true) =>
   useQuery({

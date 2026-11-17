@@ -124,7 +124,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
           {picked === 'training' && (
             <p className="text-sm text-muted-foreground">
               Training perlu tempat OJT dan dosen pembimbing. Untuk mulai magang beberapa mahasiswa sekaligus, pakai halaman Magang.{' '}
-              <Link to="/manajemen/magang" search={{ view: 'in_house' }} className="underline">
+              <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline">
                 Buka halaman Magang
               </Link>
             </p>

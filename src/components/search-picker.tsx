@@ -51,7 +51,8 @@ export function SearchPicker({
     if (!next) onSearch?.('')
   }
   return (
-    <Popover open={open} onOpenChange={setOpenAndReset}>
+    // Modal: inside a Dialog, the dialog's scroll lock would otherwise block the wheel on this portaled list
+    <Popover modal open={open} onOpenChange={setOpenAndReset}>
       <PopoverTrigger asChild>
         <Button
           id={id}

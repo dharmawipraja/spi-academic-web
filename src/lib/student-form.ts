@@ -71,15 +71,12 @@ const sinceRule = (kept?: KeptStatus) => (v: { status: string; statusSince: stri
 // One small form per card on the student record, and one for Tambah
 export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
 export const programSchema = studentFields.pick({ intakeYear: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
-export const magangSchema = studentFields.pick({ ojtPartnerId: true, supervisorId: true })
 export const statusSchemaFor = (kept?: KeptStatus) => studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule(kept))
 export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true, ojtPartnerId: true, supervisorId: true })
 export type DataDiriInput = z.input<typeof dataDiriSchema>
 export type DataDiriValues = z.output<typeof dataDiriSchema>
 export type ProgramInput = z.input<typeof programSchema>
 export type ProgramValues = z.output<typeof programSchema>
-export type MagangInput = z.input<typeof magangSchema>
-export type MagangValues = z.output<typeof magangSchema>
 export type StatusInput = z.input<ReturnType<typeof statusSchemaFor>>
 export type StatusValues = z.output<ReturnType<typeof statusSchemaFor>>
 

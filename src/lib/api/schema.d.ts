@@ -3076,14 +3076,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa kembali ke Training, data wisudanya dihapus dan laporannya dibuang dari Drive */
+                /** @description Mahasiswa kembali ke tempatnya semula dengan tanggal sejaknya: Training dengan magang yang dibuka lagi, atau In house bila magangnya sudah selesai sebelum laporan. Data wisudanya dihapus dan laporannya dibuang dari Drive */
                 204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                /** @description Pembimbing magang yang dibuka lagi sudah bukan dosen aktif (NOT_A_LECTURER) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3275,7 +3275,7 @@ export interface paths {
                         "application/json": components["schemas"]["GraduationCandidate"];
                     };
                 };
-                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                /** @description Magangnya akan berakhir sebelum tempat magang terakhirnya dimulai (BEFORE_MAGANG_START) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3311,7 +3311,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa ini sudah diwisuda, statusnya bukan Training (NOT_STUDYING), atau biaya kuliahnya belum lunas (TUITION_UNPAID) */
+                /** @description Mahasiswa ini sudah diwisuda, statusnya bukan Training atau In house (NOT_STUDYING), magangnya belum selesai (MAGANG_REQUIRED), atau biaya kuliahnya belum lunas (TUITION_UNPAID) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4338,6 +4338,492 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/magang/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MagangStartBody"];
+                };
+            };
+            responses: {
+                /** @description Mahasiswa In house mulai magang dan menjadi Training sejak hari Mulai; yang lain dilewati dan disebut di skipped (BUKAN_IN_HOUSE) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MagangBulkResult"];
+                    };
+                };
+                /** @description Dosen pembimbing bukan dosen aktif (NOT_A_LECTURER) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mitra (tempat OJT) tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/magang/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MagangFinishBody"];
+                };
+            };
+            responses: {
+                /** @description Mahasiswa Training selesai magang (Selesai) dan kembali In house pada hari itu; yang lain dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG, atau TANGGAL_SELESAI bila sebelum Mulai) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MagangBulkResult"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/magang/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MagangMoveBody"];
+                };
+            };
+            responses: {
+                /** @description Mahasiswa Training pindah ke tempat OJT baru pada hari itu dan tetap Training dengan pembimbing yang sama; yang lain dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG, TEMPAT_SAMA, TANGGAL_PINDAH bila tidak setelah awal tempat sekarang) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MagangBulkResult"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mitra (tempat OJT) tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/magang/supervisor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MagangSupervisorBody"];
+                };
+            };
+            responses: {
+                /** @description Dosen pembimbing magang yang berjalan diganti; mahasiswa yang bukan Training dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MagangBulkResult"];
+                    };
+                };
+                /** @description Dosen pembimbing bukan dosen aktif (NOT_A_LECTURER) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/magang/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MagangUndoBody"];
+                };
+            };
+            responses: {
+                /** @description Langkah magang terakhir dibatalkan: mulai (magangnya dihapus, kembali In house dengan sejak sebelumnya), pindah (tempat terbaru dihapus), selesai atau berhenti (magangnya dibuka lagi, kembali Training sejak Mulai). Mahasiswa yang langkah terakhirnya lain dilewati dan disebut di skipped (LANGKAH_BERUBAH) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MagangBulkResult"];
+                    };
+                };
+                /** @description Pembimbing magang yang dibuka lagi bukan dosen aktif (NOT_A_LECTURER); tidak ada yang diubah */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/magang/places/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MagangPlaceFix"];
+                };
+            };
+            responses: {
+                /** @description Data magang diperbaiki; tanggal status yang bersumber dari tanggal itu ikut berubah */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tanggal tempat tidak setelah tempat sebelumnya atau tidak sebelum tempat berikutnya (PLACE_DATE_ORDER), magang berakhir sebelum tempat terakhirnya dimulai (BEFORE_MAGANG_START), tanggal selesai pada tempat yang tidak punya (NO_END_DATE), atau pembimbing bukan dosen aktif (NOT_A_LECTURER) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tempat magang atau mitra (tempat OJT) tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa sudah Lulus atau Naik program (MAGANG_LOCKED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/me/krs": {
         parameters: {
             query?: never;
@@ -4550,7 +5036,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/me/supervised-students/bulk-placement": {
+    "/api/me/supervised-students/move": {
         parameters: {
             query?: never;
             header?: never;
@@ -4568,17 +5054,17 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["SupervisedPlacementBody"];
+                    "application/json": components["schemas"]["SupervisedMoveBody"];
                 };
             };
             responses: {
-                /** @description Tempat OJT diatur; mahasiswa yang bukan bimbingan dosen ini atau tidak berstatus Training dilewati */
+                /** @description Mahasiswa Training bimbingan dosen ini pindah ke tempat OJT baru; mahasiswa lain (bukan bimbingannya atau bukan Training) dilewati tanpa disebut, kecuali tempat sama atau tanggal tidak setelah awal tempat sekarang */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BulkPlacementResult"];
+                        "application/json": components["schemas"]["MagangBulkResult"];
                     };
                 };
                 /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
@@ -5071,7 +5557,8 @@ export interface paths {
                     wisuda?: ("bisa_wisuda" | "wisuda" | "tidak_ikut" | "keluar_wisuda")[];
                     alumni?: ("alumni" | "landbase" | "on_board")[];
                     origin?: ("baru" | "lanjut")[];
-                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt";
+                    magang?: components["schemas"]["MagangState"][];
+                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt" | "magangStartedOn" | "magangEndedOn";
                     dir?: "asc" | "desc";
                     page?: number;
                     pageSize?: number;
@@ -5170,7 +5657,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), atau Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), tempat OJT atau dosen pembimbing untuk status selain Training (PLACEMENT_FIELDS_GONE: diatur lewat Mulai magang), atau Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5253,7 +5740,8 @@ export interface paths {
                     wisuda?: ("bisa_wisuda" | "wisuda" | "tidak_ikut" | "keluar_wisuda")[];
                     alumni?: ("alumni" | "landbase" | "on_board")[];
                     origin?: ("baru" | "lanjut")[];
-                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt";
+                    magang?: components["schemas"]["MagangState"][];
+                    sort?: "nim" | "name" | "gender" | "intakeYear" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt" | "magangStartedOn" | "magangEndedOn";
                     dir?: "asc" | "desc";
                 };
                 header?: never;
@@ -5405,7 +5893,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Status mahasiswa diubah */
+                /** @description Status mahasiswa diubah; yang Lulus atau Naik program, dan yang Training bila tujuannya In house (SEDANG_MAGANG), dilewati dan disebut di skipped. Training ke Cuti atau Keluar mengakhiri magangnya (Berhenti) pada tanggal status. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5414,7 +5902,7 @@ export interface paths {
                         "application/json": components["schemas"]["BulkStatusResult"];
                     };
                 };
-                /** @description Ada mahasiswa yang akan menjadi Training tanpa tempat OJT atau dosen pembimbing (PLACEMENT_REQUIRED); details.nims berisi NIM-nya dan tidak ada yang diubah */
+                /** @description Status Training dipilih (USE_MULAI_MAGANG: Training dimulai dengan Mulai magang), atau tanggal status sebelum tempat OJT terakhir seorang mahasiswa Training dimulai (BEFORE_MAGANG_START); tidak ada yang diubah */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5527,90 +6015,6 @@ export interface paths {
                 };
                 /** @description Status alumni tidak bisa dihapus setelah gelombang wisuda mahasiswa ditutup (ALUMNI_LOCKED); details.nims berisi NIM-nya dan tidak ada yang diubah */
                 409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Data tidak valid */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/students/bulk-placement": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["BulkPlacementBody"];
-                };
-            };
-            responses: {
-                /** @description Tempat OJT dan/atau dosen pembimbing diatur; dengan startTraining, mahasiswa In house juga menjadi Training (yang lain dilewati) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BulkPlacementResult"];
-                    };
-                };
-                /** @description Dosen pembimbing bukan dosen aktif */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Belum masuk */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Tidak memiliki akses */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Mitra (tempat OJT) tidak ditemukan */
-                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5756,7 +6160,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, dosen pembimbing bukan dosen aktif, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), Training tanpa tempat OJT dan dosen pembimbing (PLACEMENT_REQUIRED), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER), Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED), atau NIM yang sudah cocok dengan data kasir diganti ke NIM yang tidak ada di kasir atau saat kasir tidak bisa dihubungi (NIM_LOCKED) */
+                /** @description Kelas harus sesuai jurusan, program dan tahun masuk mahasiswa, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), status Training dipilih (USE_MULAI_MAGANG), Training diubah ke In house (USE_SELESAI_MAGANG), tanggal Cuti atau Keluar sebelum tempat OJT terakhirnya dimulai, atau Sejak saja yang diubah sehingga melewati tanggal magang yang mengikutinya: Sejak Training tidak lagi sebelum pindah tempat pertamanya, atau Sejak In house, Cuti atau Keluar (hari magangnya selesai atau berhenti) sebelum tempat OJT terakhirnya dimulai (BEFORE_MAGANG_START), tempat OJT atau dosen pembimbing dikirim (PLACEMENT_FIELDS_GONE: diatur lewat Magang), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER), Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED), atau NIM yang sudah cocok dengan data kasir diganti ke NIM yang tidak ada di kasir atau saat kasir tidak bisa dihubungi (NIM_LOCKED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5783,7 +6187,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa, jurusan, kelas atau mitra (tempat OJT) tidak ditemukan */
+                /** @description Mahasiswa, jurusan atau kelas tidak ditemukan */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -5965,7 +6369,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Data ini bukan hasil Lanjut program atau sudah lanjut lagi (NOT_CONTINUED), atau program baru sudah dipakai: bukan In house, sudah punya kelas kuliah, tempat OJT, dosen pembimbing atau data kelulusan (CONTINUE_IN_USE) */
+                /** @description Data ini bukan hasil Lanjut program atau sudah lanjut lagi (NOT_CONTINUED), atau program baru sudah dipakai: bukan In house, sudah punya kelas kuliah, catatan magang atau data kelulusan (CONTINUE_IN_USE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -7356,6 +7760,90 @@ export interface components {
             id: string;
             name: string;
             email: string | null;
+            supervising: number;
+        };
+        MagangBulkResult: {
+            changed: number;
+            skipped: {
+                nim: string;
+                name: string;
+                /** @enum {string} */
+                reason: "BUKAN_IN_HOUSE" | "TIDAK_SEDANG_MAGANG" | "TANGGAL_PINDAH" | "TEMPAT_SAMA" | "TANGGAL_SELESAI" | "LANGKAH_BERUBAH";
+            }[];
+        };
+        MagangStartBody: {
+            target: {
+                ids: string[];
+            } | {
+                filter: components["schemas"]["StudentFilter"];
+            };
+            /** Format: uuid */
+            ojtPartnerId: string;
+            /** Format: uuid */
+            supervisorId: string;
+            /** Format: date */
+            since?: string;
+        };
+        StudentFilter: {
+            search?: string;
+            intakeYear?: string[];
+            level?: ("d1" | "d2" | "d3")[];
+            jurusan?: string[];
+            status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program")[];
+            payment?: ("lunas" | "belum" | "belum_diisi")[];
+            gender?: ("l" | "p")[];
+            supervisor?: (string | "none")[];
+            wisuda?: ("bisa_wisuda" | "wisuda" | "tidak_ikut" | "keluar_wisuda")[];
+            alumni?: ("alumni" | "landbase" | "on_board")[];
+            origin?: ("baru" | "lanjut")[];
+            magang?: components["schemas"]["MagangState"][];
+        };
+        /** @enum {string} */
+        MagangState: "belum" | "sedang" | "menunggu_laporan";
+        MagangFinishBody: {
+            target: {
+                ids: string[];
+            } | {
+                filter: components["schemas"]["StudentFilter"];
+            };
+            /** Format: date */
+            on?: string;
+        };
+        MagangMoveBody: {
+            target: {
+                ids: string[];
+            } | {
+                filter: components["schemas"]["StudentFilter"];
+            };
+            /** Format: uuid */
+            ojtPartnerId: string;
+            /** Format: date */
+            on?: string;
+        };
+        MagangSupervisorBody: {
+            target: {
+                ids: string[];
+            } | {
+                filter: components["schemas"]["StudentFilter"];
+            };
+            /** Format: uuid */
+            supervisorId: string;
+        };
+        MagangUndoBody: {
+            ids: string[];
+            step: components["schemas"]["MagangUndoStep"];
+        };
+        /** @enum {string} */
+        MagangUndoStep: "mulai" | "pindah" | "selesai" | "berhenti";
+        MagangPlaceFix: {
+            /** Format: uuid */
+            ojtPartnerId?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            endedOn?: string;
+            /** Format: uuid */
+            supervisorId?: string;
         };
         MyKrs: {
             term: {
@@ -7413,15 +7901,16 @@ export interface components {
                     id: string;
                     name: string;
                 } | null;
+                startedOn: string | null;
+                placeSince: string | null;
             }[];
         };
-        BulkPlacementResult: {
-            changed: number;
-        };
-        SupervisedPlacementBody: {
+        SupervisedMoveBody: {
             ids: string[];
             /** Format: uuid */
-            ojtPartnerId: string | null;
+            ojtPartnerId: string;
+            /** Format: date */
+            on?: string;
         };
         PartnerPage: {
             items: components["schemas"]["Partner"][];
@@ -7476,6 +7965,7 @@ export interface components {
                 wisuda: components["schemas"]["FacetCount"][];
                 alumni: components["schemas"]["FacetCount"][];
                 origin: components["schemas"]["FacetCount"][];
+                magang: components["schemas"]["FacetCount"][];
             };
         };
         StudentSummary: {
@@ -7518,6 +8008,11 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            magang: {
+                state: components["schemas"]["MagangState"] & (string | null);
+                startedOn: string | null;
+                endedOn: string | null;
+            };
             isActive: boolean;
             origin: {
                 /** @enum {string} */
@@ -7574,24 +8069,13 @@ export interface components {
             /** @enum {string} */
             status: "in_house" | "training" | "cuti" | "keluar";
         };
-        StudentFilter: {
-            search?: string;
-            intakeYear?: string[];
-            level?: ("d1" | "d2" | "d3")[];
-            jurusan?: string[];
-            status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program")[];
-            payment?: ("lunas" | "belum" | "belum_diisi")[];
-            gender?: ("l" | "p")[];
-            supervisor?: (string | "none")[];
-            wisuda?: ("bisa_wisuda" | "wisuda" | "tidak_ikut" | "keluar_wisuda")[];
-            alumni?: ("alumni" | "landbase" | "on_board")[];
-            origin?: ("baru" | "lanjut")[];
-        };
         BulkStatusResult: {
             changed: number;
             skipped: {
                 nim: string;
                 name: string;
+                /** @enum {string} */
+                reason?: "SEDANG_MAGANG";
             }[];
         };
         BulkStatusBody: components["schemas"]["BulkStatusPreviewBody"] & {
@@ -7617,20 +8101,6 @@ export interface components {
             workplace: string | null;
             /** Format: date */
             since: string | null;
-        };
-        BulkPlacementBody: {
-            target: {
-                ids: string[];
-            } | {
-                filter: components["schemas"]["StudentFilter"];
-            };
-            /** Format: uuid */
-            ojtPartnerId?: string | null;
-            /** Format: uuid */
-            supervisorId?: string | null;
-            startTraining?: boolean;
-            /** Format: date */
-            since?: string;
         };
         ContinueStudentBody: {
             /** @enum {string} */
@@ -7674,6 +8144,27 @@ export interface components {
                 };
                 kelas: string | null;
             }[];
+            magang: {
+                id: string;
+                /** @enum {string|null} */
+                endedAs: "selesai" | "berhenti" | null;
+                startedOn: string | null;
+                endedOn: string | null;
+                supervisor: {
+                    id: string;
+                    name: string;
+                };
+                places: {
+                    id: string;
+                    partner: {
+                        id: string;
+                        name: string;
+                    };
+                    from: string | null;
+                    to: string | null;
+                }[];
+            }[];
+            magangUndo: components["schemas"]["MagangUndoStep"] & (string | null);
         };
         TermPage: {
             items: components["schemas"]["Term"][];

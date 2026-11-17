@@ -46,7 +46,7 @@ function Syarat({ item }: { item: SyaratItem }) {
   const { mark, tone } = LOOK[item.state]
   const next =
     item.key === 'magang' && item.next ? (
-      <Link to="/manajemen/magang" search={{ view: 'in_house' }} className="underline">
+      <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline">
         {item.next}
       </Link>
     ) : (

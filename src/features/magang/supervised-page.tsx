@@ -3,17 +3,19 @@ import { MapPinIcon } from 'lucide-react'
 import { useState } from 'react'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { PlacementDialog } from './placement-dialog'
+import { useMagangOutcome } from './magang-dialog'
+import { MoveDialog } from './move-dialog'
 
 type Supervised = components['schemas']['SupervisedStudents']['items'][number]
 
-// A dosen's own Training students; tapping one sets its tempat OJT
+// A dosen's own Training students; tapping one opens Pindah tempat
 export function SupervisedPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['supervised-students'],
     queryFn: async () => unwrap(await api.GET('/api/me/supervised-students')),
   })
   const [open, setOpen] = useState<Supervised | null>(null)
+  const outcome = useMagangOutcome()
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat mahasiswa bimbingan.</p>
   return (
@@ -36,16 +38,20 @@ export function SupervisedPage() {
         </button>
       ))}
       {open && (
-        <PlacementDialog
+        <MoveDialog
+          dosen
           target={{ ids: [open.id] }}
           count={1}
           name={open.name}
           current={{ ojtPartner: open.ojtPartner }}
-          pickSupervisor={false}
-          onDone={() => setOpen(null)}
+          onDone={(r) => {
+            outcome.report('move', r)
+            setOpen(null)
+          }}
           onClose={() => setOpen(null)}
         />
       )}
+      {outcome.dialog}
     </div>
   )
 }
