@@ -46,7 +46,7 @@ test('In house: unmet items are open, each with its next step', () => {
   expect(items({ status: 'in_house', magang: { state: 'belum' }, outstandingBalance: 500_000 })).toEqual([
     { key: 'magang', label: 'Magang', state: 'open', next: 'mulai di kartu Magang' },
     { key: 'biaya', label: 'Biaya kuliah lunas', state: 'open', next: `sisa ${formatRupiah(500_000)}` },
-    { key: 'laporan', label: 'Laporan akhir', state: 'open', next: 'diunggah saat Training' },
+    { key: 'laporan', label: 'Laporan akhir', state: 'open', next: 'diunggah setelah magang' },
   ])
   expect(items({ status: 'in_house', totalFee: null, paidAmount: 100, outstandingBalance: null })![1]).toMatchObject({ state: 'open', next: 'Total bayar belum diisi di kasir' })
   expect(items({ status: 'in_house', totalFee: null, paidAmount: null, outstandingBalance: null })![1]).toMatchObject({ state: 'open', next: 'Data pembayaran tidak ada di kasir' })
@@ -56,7 +56,7 @@ test('Overpaid (negative sisa) meets Biaya kuliah lunas', () => {
 })
 test('Training: only an unpaid Biaya kuliah lunas blocks, Laporan akhir is the next step itself', () => {
   expect(items({ status: 'training', outstandingBalance: 500_000 })).toEqual([
-    { key: 'magang', label: 'Magang', state: 'met' },
+    { key: 'magang', label: 'Magang · sedang berjalan', state: 'met' },
     { key: 'biaya', label: 'Biaya kuliah lunas', state: 'blocking', next: `sisa ${formatRupiah(500_000)}` },
     { key: 'laporan', label: 'Laporan akhir', state: 'open' },
   ])
@@ -77,4 +77,12 @@ test('magang syarat met for a returned In house student', () => {
 })
 test('magang syarat open for a fresh In house student', () => {
   expect(items({ status: 'in_house', magang: { state: 'belum' } })![0]).toMatchObject({ key: 'magang', state: 'open', next: 'mulai di kartu Magang' })
+})
+test('Menunggu laporan is ready for the laporan like Training: unpaid biaya blocks, the laporan has no other step', () => {
+  expect(items({ status: 'in_house', magang: { state: 'menunggu_laporan' }, outstandingBalance: 500_000 })).toEqual([
+    { key: 'magang', label: 'Magang', state: 'met' },
+    { key: 'biaya', label: 'Biaya kuliah lunas', state: 'blocking', next: `sisa ${formatRupiah(500_000)}` },
+    { key: 'laporan', label: 'Laporan akhir', state: 'open' },
+  ])
+  expect(items({ status: 'in_house', magang: { state: 'menunggu_laporan' } })!.some((i) => i.state === 'blocking')).toBe(false)
 })

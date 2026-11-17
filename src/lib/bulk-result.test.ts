@@ -27,4 +27,9 @@ describe('summarizeBulk', () => {
       skipped: [{ why: 'tidak bisa diubah' }, { why: 'tidak bisa diubah' }],
     })
   })
+
+  it('a caller can name what a skip without a known reason means', () => {
+    const r = summarizeBulk({ changed: 0, skipped: [{ nim: '2', name: 'Budi' }, { nim: '3', name: 'Cici', reason: 'not_training' }] }, why, 'Lulus atau Naik program')
+    expect(r).toMatchObject({ skipped: [{ why: 'Lulus atau Naik program' }, { why: 'tidak sedang magang' }] })
+  })
 })

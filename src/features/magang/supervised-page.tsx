@@ -37,7 +37,7 @@ export function SupervisedPage() {
             <MapPinIcon className="size-3.5 shrink-0 text-muted-foreground" />
             {s.ojtPartner ? <span className="break-words">{s.ojtPartner.name}</span> : <span className="text-muted-foreground">Tempat OJT belum diatur</span>}
           </span>
-          <span className="text-sm text-muted-foreground">Mulai {s.startedOn ? formatTanggal(s.startedOn) : '–'} · {lamaText(s.startedOn)}</span>
+          <span className="text-sm text-muted-foreground">{s.startedOn ? `Mulai ${formatTanggal(s.startedOn)} · ${lamaText(s.startedOn)}` : 'Mulai belum diketahui'}</span>
         </button>
       ))}
       {open && (
@@ -46,7 +46,8 @@ export function SupervisedPage() {
           target={{ ids: [open.id] }}
           count={1}
           name={open.name}
-          current={{ ojtPartner: open.ojtPartner }}
+          // This list's placeSince is null for the first place, which began on Mulai
+          current={{ ojtPartner: open.ojtPartner, placeSince: open.placeSince ?? open.startedOn }}
           onDone={(r) => {
             outcome.report('move', r)
             setOpen(null)

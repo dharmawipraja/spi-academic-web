@@ -81,7 +81,7 @@ export function MagangPage() {
         target={target}
         count={s ? 1 : selection.count}
         name={s?.name}
-        current={s && { ojtPartner: s.ojtPartner, supervisor: s.supervisor }}
+        current={s && { ojtPartner: s.ojtPartner, supervisor: s.supervisor, placeSince: s.magang.placeSince }}
         onDone={(r) => {
           outcome.report(action, r, 'ids' in target ? target.ids : undefined)
           // The ticks stay when nobody changed, so staff can retry; a row acted on alone leaves them

@@ -5902,7 +5902,7 @@ export interface paths {
                         "application/json": components["schemas"]["BulkStatusResult"];
                     };
                 };
-                /** @description Status Training dipilih (USE_MULAI_MAGANG: Training dimulai dengan Mulai magang), atau tanggal status sebelum tempat OJT terakhir seorang mahasiswa Training dimulai (BEFORE_MAGANG_START); tidak ada yang diubah */
+                /** @description Status Training dipilih (USE_MULAI_MAGANG: Training dimulai dengan Mulai magang), atau tanggal status sebelum tempat OJT terakhir seorang mahasiswa Training dimulai (BEFORE_MAGANG_START; details.nims berisi NIM-nya); tidak ada yang diubah */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -8012,6 +8012,9 @@ export interface components {
                 state: components["schemas"]["MagangState"] & (string | null);
                 startedOn: string | null;
                 endedOn: string | null;
+                /** @enum {string|null} */
+                endedAs: "selesai" | "berhenti" | null;
+                placeSince: string | null;
             };
             isActive: boolean;
             origin: {

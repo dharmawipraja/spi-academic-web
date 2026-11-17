@@ -17,12 +17,13 @@ import { dateError, MAGANG_SKIP_TEXT, type MagangBulkResult, type MagangTarget }
 export type Named = { id: string; name: string }
 
 // What the four magang dialogs share. `current` is one student's place and pembimbing: the picker starts on it, and keeps
-// it as an option when the list lacks it (an inactive dosen, a partner beyond the first 100).
+// it as an option when the list lacks it (an inactive dosen, a partner beyond the first 100). `placeSince` is the day
+// that place began (Mulai for the first place), null when unknown.
 export type MagangDialogProps = {
   target: MagangTarget
   count: number
   name?: string
-  current?: { ojtPartner?: Named | null; supervisor?: Named | null }
+  current?: { ojtPartner?: Named | null; supervisor?: Named | null; placeSince?: string | null }
   onDone: (r: MagangBulkResult) => void
   onClose: () => void
 }
@@ -115,15 +116,15 @@ export function SupervisorField({ value, current, onChange }: { value: string | 
   )
 }
 
-/** A Mulai, Selesai or Pindah date, today by default; never later, as the API refuses it. */
-export function DateField({ id, label, value, note, unchangedBlank, onChange }: { id: string; label: string; value: string; note?: string; unchangedBlank?: boolean; onChange: (date: string) => void }) {
+/** A Mulai, Selesai or Pindah date, today by default; never later, as the API refuses it, and not before `min` when given. */
+export function DateField({ id, label, value, min, note, unchangedBlank, onChange }: { id: string; label: string; value: string; min?: string; note?: string; unchangedBlank?: boolean; onChange: (date: string) => void }) {
   // An imported magang may have no Mulai; left as it is, that is not an error
-  const error = unchangedBlank && !value ? undefined : dateError(value)
+  const error = unchangedBlank && !value ? undefined : dateError(value, undefined, min)
   if (unchangedBlank && !value) note = 'Belum diketahui; isi bila tahu.'
   return (
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input id={id} type="date" className="w-48" min="2000-01-01" max={todayWita()} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
+      <Input id={id} type="date" className="w-48" min={min ?? '2000-01-01'} max={todayWita()} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
       {(error || note) && <FieldDescription className={error ? 'text-destructive' : undefined}>{error ?? note}</FieldDescription>}
     </Field>
   )

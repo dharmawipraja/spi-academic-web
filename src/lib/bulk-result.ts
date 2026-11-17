@@ -8,6 +8,8 @@ export type BulkSummary =
 export function summarizeBulk(
   result: { changed: number; skipped: { nim: string; name: string; reason?: string }[] },
   why: Record<string, string>,
+  // What a skip with no known reason means to the caller
+  fallback = 'tidak bisa diubah',
 ): BulkSummary {
   if (result.skipped.length === 0) return { kind: 'toast', changed: result.changed }
   return {
@@ -16,7 +18,7 @@ export function summarizeBulk(
     skipped: result.skipped.map((s) => ({
       nim: s.nim,
       name: s.name,
-      why: (s.reason && why[s.reason]) || 'tidak bisa diubah',
+      why: (s.reason && why[s.reason]) || fallback,
     })),
   }
 }

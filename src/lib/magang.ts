@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { todayWita } from '@/lib/format'
+import { formatTanggal, todayWita } from '@/lib/format'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
 export type StudentHistory = components['schemas']['StudentHistory']
@@ -36,15 +36,24 @@ export function lamaText(startedOn: string | null, today = todayWita()): string 
   return days < 7 ? '< 1 mgg' : `${Math.floor(days / 7)} mgg`
 }
 
-/** A Mulai, Selesai or Pindah date: filled, from 2000 on, and not after today WITA, as the API checks. */
-export function dateError(date: string, today = todayWita()): string | undefined {
+/** A Mulai, Selesai or Pindah date: filled, from 2000 on (and from `min` when given), and not after today WITA, as the API checks. */
+export function dateError(date: string, today = todayWita(), min?: string): string | undefined {
   if (!date) return 'Isi tanggalnya.'
   if (date < '2000-01-01') return 'Tanggal paling awal 1 Januari 2000; periksa tahunnya.'
   if (date > today) return 'Tanggal tidak boleh melewati hari ini.'
+  if (min && date < min) return `Tanggal paling awal ${formatTanggal(min)}.`
 }
 
-/** The Mahasiswa list's Magang cell: the place under way, "Selesai · place" for a finished magang, else null. */
-export function magangColumn(status: string, magang: { endedOn: string | null }, partnerName?: string | null): string | null {
+/** The first day Pindah tempat takes: the day after the current place began (Mulai for the first); none when unknown. */
+export function moveMinDate(placeSince: string | null): string | undefined {
+  if (!placeSince) return undefined
+  const [y, m, d] = parts(placeSince)
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+}
+
+/** The Mahasiswa list's Magang cell: the place under way, "Selesai · place" for a magang that ended Selesai, else null. */
+export function magangColumn(status: string, magang: { endedAs: 'selesai' | 'berhenti' | null }, partnerName?: string | null): string | null {
   if (status === 'training') return partnerName ?? null
-  return magang.endedOn && partnerName ? `Selesai · ${partnerName}` : null
+  // A Berhenti magang doesn't count as done (spec §4)
+  return magang.endedAs === 'selesai' && partnerName ? `Selesai · ${partnerName}` : null
 }

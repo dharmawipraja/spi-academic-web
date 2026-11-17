@@ -29,6 +29,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   // A first laporan makes the student Lulus, which takes a magang (under way, or finished and back In house) and biaya
   // kuliah lunas (a graduate with no wisuda record, from old data, is past both)
   const first = !!student && !student.graduation && student.status !== 'lulus'
+  // Also a Cuti, Keluar or Naik program entry, which the API refuses as not studying rather than for the magang
   const noMagang = first && !(student.status === 'training' || student.magang.state === 'menunggu_laporan')
   const unpaid = first && !noMagang && paymentState(student) !== 'lunas'
   const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
@@ -98,7 +99,14 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
                   </span>
                 )}
               </div>
-              {noMagang && <FieldDescription className="text-destructive">Mahasiswa ini belum menyelesaikan magang: mulai magang dulu, atau catat Selesai magang bila ia sudah kembali.</FieldDescription>}
+              {/* The API's own MAGANG_REQUIRED and NOT_STUDYING words */}
+              {noMagang && (
+                <FieldDescription className="text-destructive">
+                  {student.status === 'in_house'
+                    ? 'Mahasiswa ini belum magang, atau magangnya berhenti. Mulai magang dulu dengan tanggal Mulai yang sebenarnya, lalu catat Selesai magang.'
+                    : 'Hanya mahasiswa Training, atau In house yang magangnya sudah selesai, yang bisa diluluskan.'}
+                </FieldDescription>
+              )}
               {unpaid && (
                 <FieldDescription className="text-destructive">
                   {{

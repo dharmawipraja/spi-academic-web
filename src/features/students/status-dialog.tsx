@@ -17,7 +17,7 @@ import { placeError, useStudentPatch } from './use-student-patch'
 const FIELDS = ['status', 'statusSince', 'statusReason'] as const
 
 const NOTES: Record<string, string> = {
-  training: 'Training selesai dengan unggah laporan akhir, setelah biaya kuliah lunas.',
+  training: 'Bila tinggal laporan akhirnya, Training bisa langsung berakhir dengan unggah laporan akhir (biaya kuliah harus sudah lunas).',
   cuti: 'Cuti disimpan dengan alasannya. Selama Cuti, mahasiswa tidak bisa mulai magang atau diluluskan.',
   keluar: 'Mahasiswa Keluar tidak bisa masuk aplikasi lagi.',
 }

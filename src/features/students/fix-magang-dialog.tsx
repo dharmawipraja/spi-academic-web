@@ -6,18 +6,26 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FieldGroup } from '@/components/ui/field'
 import { DateField, PartnerField, SupervisorField } from '@/features/magang/magang-dialog'
 import { api, unwrap } from '@/lib/api/client'
+import { STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { type StudentHistory, dateError } from '@/lib/magang'
+import type { Student } from './student-table'
 
 type Magang = StudentHistory['magang'][number]
 
 // Perbaiki: corrects one place line of a magang (typo in Tempat OJT, a wrong day). The API checks the order of the dates.
-export function FixMagangDialog({ place, magang, isFirst, isLast, onClose }: { place: Magang['places'][number]; magang: Magang; isFirst: boolean; isLast: boolean; onClose: () => void }) {
+// `isLatest`: the student's latest magang, whose end the current status's Sejak may stand for.
+export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLatest, onClose }: { student: Pick<Student, 'status' | 'statusSince'>; place: Magang['places'][number]; magang: Magang; isFirst: boolean; isLast: boolean; isLatest: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const [partner, setPartner] = useState<string | null>(place.partner.id)
   const [supervisor, setSupervisor] = useState<string | null>(magang.supervisor.id)
   const [from, setFrom] = useState(place.from ?? '')
   const [endedOn, setEndedOn] = useState(magang.endedOn ?? '')
   const showEnd = isLast && !!magang.endedOn
+  // The status day follows the fixed date where the API moves it too (fixMagangPlace): Training's Sejak is its Mulai, and an
+  // In house (after Selesai), Cuti or Keluar (after Berhenti) that began on the latest magang's end follows that end
+  const sinceNote = `Tanggal Sejak status ${STUDENT_STATUS_LABELS[student.status]} ikut berubah.`
+  const fromMoves = isFirst && magang.endedAs === null && student.status === 'training'
+  const endMoves = isLatest && student.statusSince === magang.endedOn && (magang.endedAs === 'selesai' ? student.status === 'in_house' : student.status === 'cuti' || student.status === 'keluar')
   // Only what changed is sent; an unchanged date isn't checked, as an imported one may be blank
   const body = {
     ...(partner && partner !== place.partner.id && { ojtPartnerId: partner }),
@@ -54,8 +62,8 @@ export function FixMagangDialog({ place, magang, isFirst, isLast, onClose }: { p
             <PartnerField value={partner} current={place.partner} addLink onChange={setPartner} />
             <SupervisorField value={supervisor} current={magang.supervisor} onChange={setSupervisor} />
             <p className="-mt-2 text-sm text-muted-foreground">Berlaku untuk seluruh magang ini.</p>
-            <DateField id="fix-from" label={isFirst ? 'Mulai magang' : 'Pindah sejak'} value={from} unchangedBlank={!place.from} onChange={setFrom} />
-            {showEnd && <DateField id="fix-ended" label="Selesai" value={endedOn} onChange={setEndedOn} />}
+            <DateField id="fix-from" label={isFirst ? 'Mulai magang' : 'Pindah sejak'} value={from} unchangedBlank={!place.from} note={fromMoves ? sinceNote : undefined} onChange={setFrom} />
+            {showEnd && <DateField id="fix-ended" label={magang.endedAs === 'berhenti' ? 'Berhenti' : 'Selesai'} value={endedOn} note={endMoves ? sinceNote : undefined} onChange={setEndedOn} />}
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>

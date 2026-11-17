@@ -63,7 +63,7 @@ export function SearchPicker({
           disabled={disabled}
           className="w-full justify-between font-normal"
         >
-          <span className={label ? '' : 'text-muted-foreground'}>
+          <span className={`min-w-0 truncate ${label ? '' : 'text-muted-foreground'}`}>
             {label ?? placeholder}
           </span>
           <ChevronsUpDownIcon className="opacity-50" />

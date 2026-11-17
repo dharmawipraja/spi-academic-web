@@ -34,14 +34,18 @@ const BIAYA_NEXT: Record<ReturnType<typeof paymentState>, (s: Student) => string
   belum_lunas: (s) => `sisa ${formatRupiah(s.outstandingBalance ?? 0)}`,
 }
 
-// Where an unmet item points; Biaya is a blocker only while Training, when the laporan step is waiting on it
+// The laporan can come next: Training (it ends the magang) or back from the magang and waiting for it (Menunggu laporan)
+const readyForLaporan = (s: Student) => s.status === 'training' || s.magang.state === 'menunggu_laporan'
+
+// Where an unmet item points; Biaya is a blocker only once the laporan step is waiting on it
 function syaratItem(s: Student, y: (typeof SYARAT_LULUS)[number]): SyaratItem {
   const { key, label } = y
-  if (y.met(s)) return { key, label, state: 'met' }
-  const inHouse = s.status === 'in_house'
-  if (key === 'biaya') return { key, label, state: s.status === 'training' ? 'blocking' : 'open', next: BIAYA_NEXT[paymentState(s)](s) }
-  if (!inHouse) return { key, label, state: 'open' }
-  return { key, label, state: 'open', next: key === 'magang' ? 'mulai di kartu Magang' : 'diunggah saat Training' }
+  // Met as soon as it starts (spec §4), but said to be still under way
+  if (y.met(s)) return { key, label: key === 'magang' && s.magang.state === 'sedang' ? 'Magang · sedang berjalan' : label, state: 'met' }
+  const ready = readyForLaporan(s)
+  if (key === 'biaya') return { key, label, state: ready ? 'blocking' : 'open', next: BIAYA_NEXT[paymentState(s)](s) }
+  if (key === 'laporan') return ready ? { key, label, state: 'open' } : { key, label, state: 'open', next: 'diunggah setelah magang' }
+  return s.status === 'in_house' ? { key, label, state: 'open', next: 'mulai di kartu Magang' } : { key, label, state: 'open' }
 }
 
 function perkuliahan(s: Student): RecordStep {
