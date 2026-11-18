@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, lamaText, magangColumn, MAGANG_LISTS, moveMinDate } from './magang'
+import { dateError, kasirText, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
-  expect(lamaText(null)).toBe('–')
+  expect(lamaText(null, '2026-11-17')).toBe('–')
+  expect(lamaText('2026-11-17', '2026-11-17')).toBe('< 1 mgg')
   expect(lamaText('2026-11-14', '2026-11-17')).toBe('< 1 mgg')
   expect(lamaText('2026-10-27', '2026-11-17')).toBe('3 mgg')
   expect(lamaText('2026-03-03', '2026-11-17')).toBe('8 bln')
@@ -51,4 +52,23 @@ test('magangColumn: the place while Training, "Kembali · place" once it ended K
   expect(magangColumn('cuti', m('berhenti'), 'Hotel A')).toBeNull()
   expect(magangColumn('keluar', m('berhenti'), 'Hotel A')).toBeNull()
   expect(magangColumn('in_house', m('berhenti'), 'Hotel A')).toBeNull()
+})
+
+test('the confirm names the first five and counts the rest', () => {
+  expect(namesLine(['Ayu', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi'])).toBe('Ayu, Budi, Citra, Dewi, Eka +3 lainnya')
+  expect(namesLine(['Ayu', 'Budi'])).toBe('Ayu, Budi')
+  // Ticked rows on other pages are counted though their names are not known
+  expect(namesLine(['Ayu', 'Budi'], 10)).toBe('Ayu, Budi +8 lainnya')
+})
+
+test('kasirText: the WITA time the kasir data was read, as HH.mm; nothing when never read', () => {
+  expect(kasirText('2026-11-18T06:05:00Z')).toBe('Data kasir 14.05')
+  expect(kasirText(null)).toBe('')
+})
+
+test('changing the list clears the filters that do not apply to it', () => {
+  const s = { q: 'ayu', supervisor: ['x'], lama6: true, kelas: ['k'] }
+  expect(searchForList(s, 'belum')).toEqual({ q: 'ayu', kelas: ['k'] })
+  expect(searchForList(s, 'menunggu_laporan')).toEqual({ q: 'ayu', supervisor: ['x'], kelas: ['k'] })
+  expect(searchForList(s, 'sedang')).toEqual(s)
 })

@@ -57,12 +57,27 @@ export function notLulus(p: NotLulusInput): number {
   return p.total - lulus
 }
 
-// The Magang page shows one of four lists (?list=belum; none means sedang), so it has no status, payment or gender filter
+// The Magang page shows one of four lists (?list=belum; none means sedang), so it has no status, payment or gender filter.
+// Partner and kelas are ids (the API sends each one's name with its counts), angkatan a digit string.
 export const magangSearch = studentSearch
-  .pick({ q: true, page: true, dir: true, sort: true, intakeYear: true, level: true, jurusan: true, supervisor: true })
-  .extend({ list: z.enum(MAGANG_STATES).optional().catch(undefined) })
+  .pick({ q: true, page: true, dir: true, sort: true, level: true, jurusan: true, supervisor: true })
+  .extend({
+    list: z.enum(MAGANG_STATES).optional().catch(undefined),
+    angkatan: facetParam(z.string().regex(/^\d{1,3}$/)),
+    kelas: facetParam(z.uuid()),
+    partner: facetParam(z.uuid()),
+    // "Lebih dari 6 bulan": a running magang begun over six months ago, or with no known Mulai
+    lama6: z.literal(true).optional().catch(undefined),
+  })
 export type MagangSearch = z.infer<typeof magangSearch>
 type MagangFacetKey = FacetKeys<MagangSearch>
-const MAGANG_KEYS: readonly string[] = ['intakeYear', 'level', 'jurusan', 'supervisor'] satisfies MagangFacetKey[]
-// Built in MAGANG_KEYS order, not FACETS order, so the Magang filters keep their place
-export const MAGANG_FACETS = MAGANG_KEYS.map((k) => FACETS.find((f) => f.key === k)! as Facet<MagangFacetKey>)
+// The order of the filter buttons: Jurusan, Angkatan, Kelas, Tempat magang, Dosen pembimbing (spec 5.3)
+const MAGANG_FACET_DEFS: Facet<MagangFacetKey>[] = [
+  { key: 'jurusan', label: 'Jurusan', name: (v) => v },
+  { key: 'level', label: 'Program', name: lookup(LEVEL_LABELS) },
+  { key: 'angkatan', label: 'Angkatan', name: (v) => v },
+  { key: 'kelas', label: 'Kelas', name: () => 'Kelas' },
+  { key: 'partner', label: 'Tempat magang', name: () => 'Tempat magang' },
+  { key: 'supervisor', label: 'Dosen pembimbing', name: () => 'Dosen' },
+]
+export const MAGANG_FACETS = MAGANG_FACET_DEFS

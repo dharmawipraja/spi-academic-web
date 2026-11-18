@@ -30,13 +30,16 @@ test('the three statuses are three filters', () => {
 test('the four filters in view come first, the rest sit under Filter lain', () => {
   expect(FACETS.map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor'])
   expect(FACETS.filter((f) => !MORE_FACETS.includes(f.key)).map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear'])
-  expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['intakeYear', 'level', 'jurusan', 'supervisor'])
+  expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['jurusan', 'level', 'angkatan', 'kelas', 'partner', 'supervisor'])
 })
 
 test('the Magang URL keeps a known list and its sort, and drops an unknown list', () => {
   expect(magangSearch.parse({ list: 'menunggu_laporan', sort: 'magangEndedOn' })).toEqual({ list: 'menunggu_laporan', sort: 'magangEndedOn' })
   expect(magangSearch.parse({ list: 'menunggu_lunas' })).toEqual({ list: 'menunggu_lunas' })
   expect(magangSearch.parse({ list: 'lulus' })).toEqual({})
+  // A stale or hand-edited value is dropped, not an error
+  expect(magangSearch.parse({ lama6: 'ya', partner: ['bukan-id'], angkatan: ['25'], kelas: 3 })).toEqual({ angkatan: ['25'] })
+  expect(magangSearch.parse({ lama6: true })).toEqual({ lama6: true })
 })
 
 describe('notLulus', () => {

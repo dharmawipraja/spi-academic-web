@@ -4,7 +4,8 @@ import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
 export type StudentHistory = components['schemas']['StudentHistory']
-export type MagangBulkResult = components['schemas']['MagangBulkResult']
+// Luluskan's answer also says when the kasir data was read
+export type MagangBulkResult = components['schemas']['MagangBulkResult'] & { kasirSyncedAt?: string | null }
 
 // The Magang page's lists, in tab order; no `list` in the URL means Sedang magang
 export const MAGANG_LISTS = MAGANG_STATES.map((key) => ({ key, label: MAGANG_LIST_LABELS[key] }))
@@ -13,7 +14,7 @@ export type MagangList = (typeof MAGANG_STATES)[number]
 const parts = (d: string) => d.split('-').map(Number)
 
 /** How long since a WITA day: "< 1 mgg", "3 mgg", then whole calendar months ("8 bln"); a dash when unknown. */
-export function lamaText(startedOn: string | null, today = todayWita()): string {
+export function lamaText(startedOn: string | null, today: string = todayWita()): string {
   if (!startedOn) return '–'
   const [sy, sm, sd] = parts(startedOn)
   const [ty, tm, td] = parts(today)
@@ -43,4 +44,23 @@ export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'ber
   if (status === 'training') return partnerName ?? null
   // A Berhenti magang doesn't count as done (spec §4)
   return magang.endedAs === 'kembali' && partnerName ? `Kembali · ${partnerName}` : null
+}
+
+/** A confirm's names: the first five, then how many more. `total` counts ticked students whose names are not known here. */
+export function namesLine(names: string[], total = names.length): string {
+  const shown = names.slice(0, 5).join(', ')
+  return total > Math.min(names.length, 5) ? `${shown} +${total - Math.min(names.length, 5)} lainnya` : shown
+}
+
+/** "Data kasir 14.05": the WITA time kasir was last read, or nothing when it never was. */
+export function kasirText(syncedAt: string | null | undefined): string {
+  if (!syncedAt) return ''
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(syncedAt))
+  return `Data kasir ${time.replace(':', '.')}`
+}
+
+/** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang, so Belum magang has none, and "Lebih dari 6 bulan" is Sedang magang's. */
+export function searchForList<S extends { supervisor?: unknown; lama6?: unknown }>(s: S, list: MagangList): S {
+  const { supervisor, lama6, ...rest } = s
+  return { ...rest, ...(list === 'belum' ? {} : { supervisor }), ...(list === 'sedang' ? { lama6 } : {}) } as S
 }

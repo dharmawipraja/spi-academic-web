@@ -12,19 +12,22 @@ import { useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
 import { formatTanggal, todayWita } from '@/lib/format'
-import { dateError, type MagangBulkResult, type MagangTarget } from '@/lib/magang'
+import { dateError, kasirText, type MagangBulkResult, type MagangTarget, namesLine } from '@/lib/magang'
 import { undoToast } from '@/lib/undo-toast'
 
 export type Named = { id: string; name: string }
 
 // What the four magang dialogs share. `current` is one student's place and pembimbing: the picker starts on it, and keeps
 // it as an option when the list lacks it (an inactive dosen, a Mitra the search doesn't show). `placeSince` is the day
-// that place began (Mulai for the first place), null when unknown.
+// that place began (Mulai for the first place), null when unknown. `names` are the ticked students known to the page,
+// for a bulk confirm; `kelas` is one student's kelas, for Kembali; `again` makes Mulai magang "Mulai magang lagi".
 export type MagangDialogProps = {
   target: MagangTarget
   count: number
   name?: string
-  current?: { ojtPartner?: Named | null; supervisor?: Named | null; placeSince?: string | null }
+  names?: string[]
+  again?: boolean
+  current?: { ojtPartner?: Named | null; supervisor?: Named | null; placeSince?: string | null; kelas?: string | null }
   onDone: (r: MagangBulkResult) => void
   onClose: () => void
 }
@@ -37,7 +40,7 @@ const invalidateMagang = (qc: QueryClient) => {
 }
 
 /** The frame of a magang dialog: who it is for, the fields, and a submit that names the action and how many students. */
-export function MagangDialog({ title, count, name, canSave, send, onDone, onClose, children }: Pick<MagangDialogProps, 'count' | 'name' | 'onDone' | 'onClose'> & { title: string; canSave: boolean; send: () => Promise<MagangBulkResult>; children: ReactNode }) {
+export function MagangDialog({ title, count, name, names, canSave, send, onDone, onClose, children }: Pick<MagangDialogProps, 'count' | 'name' | 'names' | 'onDone' | 'onClose'> & { title: string; canSave: boolean; send: () => Promise<MagangBulkResult>; children: ReactNode }) {
   const qc = useQueryClient()
   const save = useMutation({
     mutationFn: send,
@@ -59,7 +62,7 @@ export function MagangDialog({ title, count, name, canSave, send, onDone, onClos
         >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{name ?? `${count} mahasiswa dipilih`}</DialogDescription>
+            <DialogDescription className="break-words">{name ?? (names?.length ? `${count} mahasiswa: ${namesLine(names, count)}` : `${count} mahasiswa dipilih`)}</DialogDescription>
           </DialogHeader>
           <FieldGroup>{children}</FieldGroup>
           <DialogFooter>
@@ -80,14 +83,14 @@ const withCurrent = (options: PickerOption[], current?: Named | null): PickerOpt
   current && !options.some((o) => o.value === current.id) ? [...options, { value: current.id, label: current.name }] : options
 
 /** Tempat magang from the Mitra, searched on the server. `addLink` points staff to the Mitra page for one that is missing (a dosen can't open it). */
-export function PartnerField({ value, current, addLink, onChange }: { value: string | null; current?: Named | null; addLink: boolean; onChange: (id: string) => void }) {
+export function PartnerField({ value, current, addLink, label = 'Tempat magang', onChange }: { value: string | null; current?: Named | null; addLink: boolean; label?: string; onChange: (id: string) => void }) {
   const [search, setSearch] = useState('')
   const partners = usePartnerOptions(search)
   // A Mitra whose MoU has ended is a warning, not a refusal
   const options = withCurrent((partners.data?.items ?? []).map((p) => ({ value: p.id, label: p.name, hint: p.mouEndedOn ? `MoU berakhir ${formatTanggal(p.mouEndedOn)}` : undefined })), current)
   return (
     <Field>
-      <FieldLabel htmlFor="ojtPartner">Tempat magang</FieldLabel>
+      <FieldLabel htmlFor="ojtPartner">{label}</FieldLabel>
       <SearchPicker
         id="ojtPartner"
         value={value}
@@ -136,15 +139,18 @@ export function DateField({ id, label, value, min, note, unchangedBlank, onChang
 }
 
 export type MagangAction = 'start' | 'finish' | 'move' | 'supervisor'
+// Luluskan is the Magang page's alone (Menunggu lunas); the student page's card has no use for it here
+type Reported = MagangAction | 'luluskan'
 
 type UndoStep = 'mulai' | 'kembali'
 type Said = { title: string; done: (n: number) => string }
 // Each action's name, what a toast says it did, and the step that undoes it (Mulai and Kembali only)
-const ACTIONS: Record<MagangAction, Said & { undo?: UndoStep }> = {
+const ACTIONS: Record<Reported, Said & { undo?: UndoStep }> = {
   start: { title: 'Mulai magang', done: (n) => `${n} mahasiswa mulai magang`, undo: 'mulai' },
   finish: { title: 'Kembali dari tempat magang', done: (n) => `${n} mahasiswa kembali dari tempat magang`, undo: 'kembali' },
   move: { title: 'Pindah tempat', done: (n) => `${n} mahasiswa pindah tempat` },
   supervisor: { title: 'Ganti dosen pembimbing', done: (n) => `Dosen pembimbing ${n} mahasiswa diganti` },
+  luluskan: { title: 'Luluskan', done: (n) => `${n} mahasiswa diluluskan` },
 }
 const UNDONE: Record<UndoStep, Said> = {
   mulai: { title: 'Urungkan mulai magang', done: (n) => `Mulai magang ${n} mahasiswa diurungkan` },
@@ -160,10 +166,14 @@ export function useMagangOutcome(onPickSkipped?: (ids: string[]) => void) {
   const qc = useQueryClient()
   const [shown, setShown] = useState<{ heading: string; summary: ReturnType<typeof summarizeBulk>; skippedIds: string[] } | null>(null)
   const show = ({ title, done }: Said, r: MagangBulkResult, onUndo?: () => Promise<void>) => {
-    if (r.skipped.length) return setShown({ heading: title, summary: summarizeBulk(r, title), skippedIds: selectionAfter(r) })
+    // Luluskan's answer says when kasir was read; the toast and the result both carry it
+    const kasir = kasirText(r.kasirSyncedAt)
+    const sum = summarizeBulk(r, title)
+    if (r.skipped.length) return setShown({ heading: title, summary: kasir ? { ...sum, title: `${sum.title} · ${kasir}` } : sum, skippedIds: selectionAfter(r) })
     if (!r.changed) return toast.info('Tidak ada yang berubah')
-    if (onUndo) undoToast(done(r.changed), onUndo)
-    else toast.success(done(r.changed))
+    const text = kasir ? `${done(r.changed)} · ${kasir}` : done(r.changed)
+    if (onUndo) undoToast(text, onUndo)
+    else toast.success(text)
   }
   // The toast outlives the page, so the refetch and the result sit on the mutation itself, which runs after an unmount too
   const undo = useMutation({
@@ -174,7 +184,7 @@ export function useMagangOutcome(onPickSkipped?: (ids: string[]) => void) {
     },
   })
   /** Urungkan undoes exactly the students the API says it changed, also after a whole-filter action. */
-  const report = (action: MagangAction, r: MagangBulkResult) => {
+  const report = (action: Reported, r: MagangBulkResult) => {
     const step = ACTIONS[action].undo
     show(ACTIONS[action], r, step && r.changedIds.length ? () => undo.mutateAsync({ ids: r.changedIds, step }).then(() => undefined) : undefined)
   }

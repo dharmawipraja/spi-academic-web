@@ -1,23 +1,29 @@
 import { useState } from 'react'
+import { FieldDescription } from '@/components/ui/field'
 import { api, unwrap } from '@/lib/api/client'
 import { dateError } from '@/lib/magang'
 import { todayWita } from '@/lib/format'
 import { DateField, MagangDialog, type MagangDialogProps, PartnerField, SupervisorField } from './magang-dialog'
 
-/** Mulai magang for In house students: Tempat magang, dosen pembimbing and the first day; they become Training from that day. */
+/**
+ * Mulai magang for In house students: Tempat magang, dosen pembimbing and the first day; they become Training from that day.
+ * With `again` (one student whose last magang ended Berhenti; `current` is that magang's tempat and dosen) it is "Mulai magang lagi", prefilled with that tempat and dosen.
+ */
 export function StartDialog(p: MagangDialogProps) {
-  const [partner, setPartner] = useState<string | null>(null)
-  const [supervisor, setSupervisor] = useState<string | null>(null)
+  const again = p.again && p.count === 1 ? p.current : undefined
+  const [partner, setPartner] = useState<string | null>(again?.ojtPartner?.id ?? null)
+  const [supervisor, setSupervisor] = useState<string | null>(again?.supervisor?.id ?? null)
   const [since, setSince] = useState(todayWita())
   return (
     <MagangDialog
       {...p}
-      title="Mulai magang"
+      title={again ? 'Mulai magang lagi' : 'Mulai magang'}
       canSave={!!partner && !!supervisor && !dateError(since)}
       send={async () => unwrap(await api.POST('/api/magang/start', { body: { target: p.target, ojtPartnerId: partner!, supervisorId: supervisor!, since } }))}
     >
-      <PartnerField value={partner} addLink onChange={setPartner} />
-      <SupervisorField value={supervisor} onChange={setSupervisor} />
+      {again && <FieldDescription>Berhenti di {again.ojtPartner?.name}. Tempat dan dosen pembimbingnya diisi dari magang itu; ganti bila perlu.</FieldDescription>}
+      <PartnerField value={partner} current={again?.ojtPartner} addLink onChange={setPartner} />
+      <SupervisorField value={supervisor} current={again?.supervisor} onChange={setSupervisor} />
       <DateField id="magang-since" label="Mulai" value={since} note="Hari ini, atau tanggal magang yang sudah berjalan." onChange={setSince} />
     </MagangDialog>
   )

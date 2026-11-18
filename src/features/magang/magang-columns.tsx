@@ -4,17 +4,19 @@ import type { Column } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { SisaBayar } from '@/features/students/sisa-bayar'
 import { clipped, type Student } from '@/features/students/student-table'
-import { formatTanggal } from '@/lib/format'
+import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
 import { lamaText, type MagangList } from '@/lib/magang'
+import { paymentState } from '@/lib/payment'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
 import type { MagangAction } from './magang-dialog'
 
 type SortKey = (typeof STUDENT_SORTS)[number]
 type Col = Column<Student, SortKey>
-// A row's action: one of the four dialogs, or Unggah laporan akhir
-export type RowAction = MagangAction | 'upload'
+// A row's action: one of the four dialogs, Luluskan, or Unggah laporan akhir
+export type RowAction = MagangAction | 'luluskan' | 'upload'
 
 // Each list's row menu, in the order staff reach for them
 export const ROW_ACTIONS: Record<MagangList, { action: RowAction; label: string }[]> = {
@@ -25,10 +27,15 @@ export const ROW_ACTIONS: Record<MagangList, { action: RowAction; label: string 
     { action: 'supervisor', label: 'Ganti dosen pembimbing' },
     { action: 'upload', label: 'Unggah laporan akhir' },
   ],
-  menunggu_laporan: [{ action: 'upload', label: 'Unggah laporan akhir' }],
-  // Luluskan arrives with the rebuilt list
-  menunggu_lunas: [],
+  menunggu_laporan: [
+    { action: 'upload', label: 'Unggah laporan akhir' },
+    { action: 'start', label: 'Mulai magang' },
+  ],
+  menunggu_lunas: [{ action: 'luluskan', label: 'Luluskan' }],
 }
+
+/** A row's menu label: after Berhenti the same action reads "Mulai magang lagi". */
+export const rowLabel = (a: { action: RowAction; label: string }, s: Student) => (a.action === 'start' && s.magang.endedAs === 'berhenti' ? 'Mulai magang lagi' : a.label)
 
 const date = (d: string | null) => (d ? formatTanggal(d) : <Empty />)
 
@@ -38,14 +45,17 @@ const NAMA: Col = {
   key: 'name',
   label: 'Nama',
   cell: (s) => (
-    <Link to="/manajemen/mahasiswa/$id" params={{ id: s.id }} search={{}} onClick={(e) => e.stopPropagation()} className="text-left hover:underline">
-      {s.name}
-    </Link>
+    <>
+      <Link to="/manajemen/mahasiswa/$id" params={{ id: s.id }} search={{}} onClick={(e) => e.stopPropagation()} className="text-left hover:underline">
+        {s.name}
+      </Link>
+      {s.magang.endedAs === 'berhenti' && s.ojtPartner && <div className="max-w-56 truncate text-xs text-muted-foreground" title={s.ojtPartner.name}>Pernah berhenti di {s.ojtPartner.name}</div>}
+    </>
   ),
 }
 const PROGRAM: Col = {
   key: 'jurusan',
-  label: 'Jurusan',
+  label: 'Prodi',
   cell: (s) => (
     <span title={s.jurusan.name}>
       {s.jurusan.code} · {LEVEL_LABELS[s.level]}
@@ -54,36 +64,24 @@ const PROGRAM: Col = {
 }
 const TEMPAT: Col = { key: 'ojtPartner', label: 'Tempat magang', cell: (s) => clipped(s.ojtPartner?.name) }
 
-const BACK_COLUMNS: Col[] = [
-  NIM,
-  NAMA,
-  PROGRAM,
-  TEMPAT,
-  { key: 'magangEndedOn', label: 'Kembali', cell: (s) => date(s.magang.endedOn) },
-  { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn) },
-]
+// Biaya kuliah as staff read it here: Lunas, or what is still owed
+const BIAYA: Col = { key: 'balance', label: 'Biaya kuliah', cell: (s) => (paymentState(s) === 'belum_lunas' ? <>sisa <SisaBayar student={s} /></> : <SisaBayar student={s} />) }
+const KEMBALI: Col = { key: 'magangEndedOn', label: 'Kembali sejak', cell: (s) => date(s.magang.endedOn) }
 
 // Who, which kelas, then for those under way or back: where, with whom, since when and how long
 const LIST_COLUMNS: Record<MagangList, Col[]> = {
-  belum: [
-    NIM,
-    NAMA,
-    { key: 'jurusan', label: 'Jurusan', cell: (s) => <span title={s.jurusan.name}>{s.jurusan.code}</span> },
-    { key: 'level', label: 'Program', cell: (s) => LEVEL_LABELS[s.level] },
-    { key: 'intakeYear', label: 'Tahun masuk', cell: (s) => s.intakeYear },
-    { label: 'Kelas', cell: (s) => clipped(s.cohort?.name) },
-  ],
+  belum: [NIM, NAMA, PROGRAM, { key: 'angkatan', label: 'Angkatan', cell: (s) => s.angkatan }, { label: 'Kelas', cell: (s) => clipped(s.cohort?.name) }],
   sedang: [
     NIM,
     NAMA,
     PROGRAM,
     TEMPAT,
     { key: 'supervisor', label: 'Dosen pembimbing', cell: (s) => clipped(s.supervisor?.name) },
-    { key: 'magangStartedOn', label: 'Mulai', cell: (s) => date(s.magang.startedOn) },
-    { label: 'Lama', cell: (s) => lamaText(s.magang.startedOn) },
+    { key: 'magangStartedOn', label: 'Mulai magang', cell: (s) => date(s.magang.startedOn) },
+    { label: 'Lama', cell: (s) => lamaText(s.magang.startedOn, todayWita()) },
   ],
-  menunggu_laporan: BACK_COLUMNS,
-  menunggu_lunas: BACK_COLUMNS,
+  menunggu_laporan: [NIM, NAMA, PROGRAM, TEMPAT, KEMBALI, { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn, todayWita()) }, BIAYA],
+  menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) }, BIAYA],
 }
 
 /** The list's columns, and its row menu at the end. */
@@ -102,7 +100,7 @@ export const magangColumns = (list: MagangList, onAction: (action: RowAction, s:
         <DropdownMenuContent align="end" className="w-auto" onClick={(e) => e.stopPropagation()}>
           {ROW_ACTIONS[list].map((a) => (
             <DropdownMenuItem key={a.action} onSelect={() => onAction(a.action, s)}>
-              {a.label}
+              {rowLabel(a, s)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

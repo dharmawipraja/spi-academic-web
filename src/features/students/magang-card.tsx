@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Empty } from '@/components/detail-sections'
-import { FinishDialog } from '@/features/magang/finish-dialog'
+import { ReturnDialog } from '@/features/magang/return-dialog'
 import type { MagangAction, MagangDialogProps } from '@/features/magang/magang-dialog'
 import { useMagangOutcome } from '@/features/magang/magang-dialog'
 import { MoveDialog } from '@/features/magang/move-dialog'
@@ -22,7 +22,7 @@ import type { Student } from './student-table'
 type Magang = StudentHistory['magang'][number]
 type Undo = NonNullable<StudentHistory['magangUndo']>
 
-const DIALOGS: Record<MagangAction, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: FinishDialog, move: MoveDialog, supervisor: SupervisorDialog }
+const DIALOGS: Record<MagangAction, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog }
 
 const UNDO: Record<Undo, { link: string; title: string; text: (name: string) => string; done: string }> = {
   mulai: { link: 'Urungkan mulai magang…', title: 'Urungkan mulai magang', text: (n) => `Magang ${n} yang baru dimulai dihapus, dan ${n} kembali In house.`, done: 'Mulai magang diurungkan' },

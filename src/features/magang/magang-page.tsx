@@ -1,34 +1,38 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { type ComponentType, useState } from 'react'
+import { type ComponentType, useRef, useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
 import { Pager } from '@/components/pager'
 import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { downloadBlob } from '@/lib/download'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import type { Student } from '@/features/students/student-table'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { apiFilter, useListSearch } from '@/lib/list-search'
-import { MAGANG_LISTS, type MagangList, type MagangTarget } from '@/lib/magang'
+import { MAGANG_LISTS, type MagangList, type MagangTarget, searchForList } from '@/lib/magang'
 import { MAGANG_FACETS, type STUDENT_SORTS } from '@/lib/student-filter'
-import { FinishDialog } from './finish-dialog'
+import { LuluskanDialog } from './luluskan-dialog'
 import { magangColumns, ROW_ACTIONS, type RowAction } from './magang-columns'
 import { type MagangAction, type MagangDialogProps, useMagangOutcome } from './magang-dialog'
 import { MoveDialog } from './move-dialog'
+import { ReturnDialog } from './return-dialog'
 import { StartDialog } from './start-dialog'
 import { SupervisorDialog } from './supervisor-dialog'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/magang')
 
-// Belum: the oldest intake first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
-// earliest Kembali first, so the longest wait. An unknown date sorts last.
-const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'intakeYear', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
-const DIALOGS: Record<MagangAction, ComponentType<MagangDialogProps>> = { start: StartDialog, finish: FinishDialog, move: MoveDialog, supervisor: SupervisorDialog }
+// Belum: the oldest angkatan first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
+// earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
+const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
+const DIALOGS: Record<MagangAction | 'luluskan', ComponentType<MagangDialogProps>> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
 // pembimbing, or upload the laporan akhir
@@ -37,9 +41,11 @@ export function MagangPage() {
   const navigate = route.useNavigate()
   const current: MagangList = search.list ?? 'sedang'
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), DEFAULT_SORT[current])
-  const { list: _list, ...filters } = apiFilter(search)
-  // The list and a bulk action on its whole filter result share this, so the action never reaches another list's students
-  const filterQuery = { ...filters, magang: [current] }
+  const { list: _list, lama6, angkatan, ...filters } = apiFilter(search)
+  // The list and a bulk action on its whole filter result share these, so the action never reaches another list's students.
+  // The URL's lama6 and angkatan are typed for the API's query; a bulk action's filter takes a boolean and numbers.
+  const filterQuery = { ...filters, angkatan, ...(lama6 && { lama6: 'true' as const }), magang: [current] }
+  const bulkFilter = { ...filters, ...(angkatan && { angkatan: angkatan.map(Number) }), ...(lama6 && { lama6: true }), magang: [current] }
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [open, setOpen] = useState<{ action: RowAction; student?: Student } | null>(null)
   const outcome = useMagangOutcome((ids) => selection.pick(ids))
@@ -51,11 +57,24 @@ export function MagangPage() {
     placeholderData: keepPreviousData,
   })
   const items = data?.items ?? []
+  // Ticked rows can sit on other pages: remember every name seen, for the bulk confirm
+  const seen = useRef(new Map<string, string>())
+  for (const s of items) seen.current.set(s.id, s.name)
   const total = data?.total ?? 0
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, total)
-  const filtering = list.text !== '' || MAGANG_FACETS.some((f) => search[f.key]?.length)
+  const facets = MAGANG_FACETS.filter((f) => !(current === 'belum' && f.key === 'supervisor'))
+  const filtering = list.text !== '' || !!search.lama6 || facets.some((f) => search[f.key]?.length)
   // Unggah laporan akhir is one student at a time, so Menunggu laporan has no ticks
   const bulkActions = ROW_ACTIONS[current].filter((a) => a.action !== 'upload')
+  const download = useMutation({
+    mutationFn: async () => {
+      const { data, error, response } = await api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' })
+      // The export documents no error body type, so the error is narrowed to the standard shape unwrap reads.
+      return unwrap<Blob>({ data, error: error as Parameters<typeof unwrap>[0]['error'], response })
+    },
+    onSuccess: (blob) => downloadBlob(blob, `magang-${current}.xlsx`),
+    onError: (e) => toast.error(e.message),
+  })
 
   const dialog = () => {
     if (!open) return null
@@ -74,14 +93,17 @@ export function MagangPage() {
         )
       )
     const action = open.action
-    const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }
+    const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: bulkFilter } : { ids: [...selection.ids] }
+    const names = selection.all ? items.map((i) => i.name) : [...selection.ids].flatMap((id) => seen.current.get(id) ?? [])
     const Dialog = DIALOGS[action]
     return (
       <Dialog
         target={target}
         count={s ? 1 : selection.count}
         name={s?.name}
-        current={s && { ojtPartner: s.ojtPartner, supervisor: s.supervisor, placeSince: s.magang.placeSince }}
+        names={names}
+        again={action === 'start' && s?.magang.endedAs === 'berhenti'}
+        current={s && { ojtPartner: s.ojtPartner, supervisor: s.supervisor, placeSince: s.magang.placeSince, kelas: s.cohort?.name }}
         onDone={(r) => {
           outcome.report(action, r)
           // The ticks stay when nobody changed, so staff can retry; a row acted on alone leaves them
@@ -99,15 +121,28 @@ export function MagangPage() {
   return (
     // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.
     <div className="flex flex-col gap-4 md:h-[calc(100svh-5rem)]">
-      <div>
-        <h1 className="text-xl font-semibold">Magang</h1>
-        <p className="text-sm text-muted-foreground">Penempatan magang mahasiswa: mulai, pindah, kembali.</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-semibold">Magang</h1>
+          <p className="text-sm text-muted-foreground">Penempatan magang: mulai, pindah, kembali, laporan.</p>
+        </div>
+        <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+          Unduh Excel
+        </Button>
       </div>
-      <Tabs value={current} onValueChange={(v) => list.set({ list: v === 'sedang' ? undefined : (v as MagangList), sort: undefined, dir: undefined })}>
+      <Tabs
+        value={current}
+        onValueChange={(v) => {
+          const next = v as MagangList
+          // The filters that don't apply to the new list go
+          const kept = searchForList({ supervisor: search.supervisor, lama6: search.lama6 }, next)
+          list.set({ list: next === 'sedang' ? undefined : next, sort: undefined, dir: undefined, supervisor: kept.supervisor, lama6: kept.lama6 })
+        }}
+      >
         <TabsList>
           {MAGANG_LISTS.map((l) => {
             // The magang counts ignore the list filter, so every tab gets its count from whichever list is shown
-            const n = data?.facets.magang.find((f) => f.value === l.key)?.count
+            const n = data && (data.facets.magang.find((f) => f.value === l.key)?.count ?? 0)
             return (
               <TabsTrigger key={l.key} value={l.key}>
                 {l.label}
@@ -118,7 +153,16 @@ export function MagangPage() {
         </TabsList>
       </Tabs>
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
-      <FilterBar facets={MAGANG_FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(MAGANG_FACETS.map((f) => f.key))} />
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="flex-1">
+          <FilterBar facets={facets} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })} />
+        </div>
+        {current === 'sedang' && (
+          <Button variant={search.lama6 ? 'secondary' : 'outline'} size="sm" aria-pressed={!!search.lama6} className={search.lama6 ? 'border-primary text-primary' : undefined} onClick={() => list.set({ lama6: search.lama6 ? undefined : true })}>
+            Lebih dari 6 bulan
+          </Button>
+        )}
+      </div>
       {/* While another list or filter loads, the rows shown are the old one's: no ticking or row action on them */}
       <div className="relative flex min-h-0 flex-col md:flex-1" inert={isPlaceholderData}>
         {isError && !data ? (
@@ -134,7 +178,7 @@ export function MagangPage() {
                 variant="outline"
                 onClick={() => {
                   list.setText('')
-                  list.clearFilters(MAGANG_FACETS.map((f) => f.key))
+                  list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })
                 }}
               >
                 Hapus semua filter dan pencarian
