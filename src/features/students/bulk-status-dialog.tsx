@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { type SkippedStudent, summarizeBulk } from '@/lib/bulk-result'
+import { summarizeBulk } from '@/lib/bulk-result'
 import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 type Body = components['schemas']['BulkStatusBody']
@@ -19,9 +19,6 @@ type Body = components['schemas']['BulkStatusBody']
 // Refusals that name the students in the way (details.nims): a second current record, or a day before a Training
 // student's current place began
 const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'SAME_PROGRAM' || e.code === 'BEFORE_MAGANG_START')
-
-// Why a student was left as they were; a skip without a reason is a Lulus or Naik program entry
-const SKIP_TEXT = { SEDANG_MAGANG: 'sedang magang: pakai Selesai magang' }
 
 export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
@@ -31,7 +28,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   const [reason, setReason] = useState('')
   const [since, setSince] = useState(todayWita())
   // Who was skipped, shown once the change is saved; closing it ends the dialog
-  const [result, setResult] = useState<{ done: string; skipped: SkippedStudent[] } | null>(null)
+  const [result, setResult] = useState<ReturnType<typeof summarizeBulk> | null>(null)
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
   const missingReason = !!picked && away && !reason.trim()
@@ -50,10 +47,8 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['students'] })
-      const done = `${r.changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}`
-      const s = summarizeBulk(r, SKIP_TEXT, 'Lulus atau Naik program')
-      if (s.kind === 'dialog') return setResult({ done: `${done}.`, skipped: s.skipped })
-      toast.success(done)
+      if (r.skipped.length) return setResult(summarizeBulk(r, 'Ubah status perkuliahan'))
+      toast.success(`${r.changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}`)
       onDone()
     },
     onError: (e) => {
@@ -66,7 +61,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   const nims = (conflict?.details as { nims?: string[] } | undefined)?.nims ?? []
   const data = preview.data
 
-  if (result) return <BulkResultDialog title="Ubah status perkuliahan" done={result.done} skipped={result.skipped} onClose={onDone} />
+  if (result) return <BulkResultDialog heading="Ubah status perkuliahan" summary={result} onClose={onDone} />
   return (
     <Dialog open onOpenChange={(open) => !open && !apply.isPending && onClose()}>
       <DialogContent>
@@ -134,7 +129,7 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
           )}
           {picked === 'in_house' && (
             <p className="text-sm text-muted-foreground">
-              Mahasiswa Training dilewati; untuk yang sudah kembali dari tempat magang, pakai Selesai magang di halaman{' '}
+              Mahasiswa Training dilewati; untuk yang sudah kembali dari tempat magang, pakai Kembali dari tempat magang di halaman{' '}
               <Link to="/manajemen/magang" className="underline">
                 Magang
               </Link>

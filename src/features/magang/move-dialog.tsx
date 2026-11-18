@@ -5,7 +5,7 @@ import { formatTanggal, todayWita } from '@/lib/format'
 import { DateField, MagangDialog, type MagangDialogProps, PartnerField } from './magang-dialog'
 
 /**
- * Pindah tempat: a new Tempat OJT from a day after the current place began; the pembimbing stays.
+ * Pindah tempat: a new Tempat magang from a day after the current place began; the dosen pembimbing stays.
  * `dosen`: a dosen moves their own students, so `target` must be `{ ids }`.
  */
 export function MoveDialog({ dosen = false, ...p }: MagangDialogProps & { dosen?: boolean }) {
@@ -18,7 +18,7 @@ export function MoveDialog({ dosen = false, ...p }: MagangDialogProps & { dosen?
   const min = moveMinDate(since)
   // A place begun today can't be left until tomorrow; a wrong pick is fixed instead (a dosen asks Staf Akademik)
   const startedToday = !!min && min > todayWita()
-  const note = since && `Tempat sekarang sejak ${formatTanggal(since)}.${startedToday ? ` Baru mulai hari ini: untuk salah pilih tempat, ${dosen ? 'minta Staf Akademik memperbaikinya' : 'pakai Perbaiki di kartu Magang'}.` : ''}`
+  const note = since && `Tempat sekarang sejak ${formatTanggal(since)}.${startedToday ? ` Baru mulai hari ini: untuk salah pilih tempat, ${dosen ? 'minta Staf Akademik memperbaikinya' : 'pakai Perbaiki di bagian Magang'}.` : ''}`
   const send = async () => {
     const ojtPartnerId = partner!
     if (dosen) return unwrap(await api.POST('/api/me/supervised-students/move', { body: { ids: 'ids' in p.target ? p.target.ids : [], ojtPartnerId, on } }))

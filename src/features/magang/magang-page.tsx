@@ -26,8 +26,8 @@ const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/magang')
 
 // Belum: the oldest intake first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
-// earliest Selesai first, so the longest wait. An unknown date sorts last.
-const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'intakeYear', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn' }
+// earliest Kembali first, so the longest wait. An unknown date sorts last.
+const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'intakeYear', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
 const DIALOGS: Record<MagangAction, ComponentType<MagangDialogProps>> = { start: StartDialog, finish: FinishDialog, move: MoveDialog, supervisor: SupervisorDialog }
 
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
@@ -42,7 +42,7 @@ export function MagangPage() {
   const filterQuery = { ...filters, magang: [current] }
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [open, setOpen] = useState<{ action: RowAction; student?: Student } | null>(null)
-  const outcome = useMagangOutcome()
+  const outcome = useMagangOutcome((ids) => selection.pick(ids))
   const qc = useQueryClient()
 
   const { data, isLoading, isError, isPlaceholderData } = useQuery({
@@ -83,7 +83,7 @@ export function MagangPage() {
         name={s?.name}
         current={s && { ojtPartner: s.ojtPartner, supervisor: s.supervisor, placeSince: s.magang.placeSince }}
         onDone={(r) => {
-          outcome.report(action, r, 'ids' in target ? target.ids : undefined)
+          outcome.report(action, r)
           // The ticks stay when nobody changed, so staff can retry; a row acted on alone leaves them
           if (r.changed > 0) {
             if (s) selection.drop(s.id)
@@ -101,7 +101,7 @@ export function MagangPage() {
     <div className="flex flex-col gap-4 md:h-[calc(100svh-5rem)]">
       <div>
         <h1 className="text-xl font-semibold">Magang</h1>
-        <p className="text-sm text-muted-foreground">Penempatan magang mahasiswa: mulai, pindah, selesai.</p>
+        <p className="text-sm text-muted-foreground">Penempatan magang mahasiswa: mulai, pindah, kembali.</p>
       </div>
       <Tabs value={current} onValueChange={(v) => list.set({ list: v === 'sedang' ? undefined : (v as MagangList), sort: undefined, dir: undefined })}>
         <TabsList>

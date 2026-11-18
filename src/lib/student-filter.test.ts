@@ -22,9 +22,9 @@ test('a Mahasiswa or Pegawai link keeps what it can read and drops the rest', ()
 test('the three statuses are three filters', () => {
   const facet = (k: string) => FACETS.find((x) => x.key === k)!
   expect(['status', 'wisuda', 'alumni'].map((k) => facet(k).label)).toEqual(['Status perkuliahan', 'Status wisuda', 'Status alumni'])
-  expect([facet('status').name('lulus'), facet('wisuda').name('bisa_wisuda'), facet('wisuda').name('keluar_wisuda'), facet('alumni').name('on_board')]).toEqual(['Lulus', 'Bisa wisuda', 'Keluar wisuda', 'Onboard'])
+  expect([facet('status').name('lulus'), facet('wisuda').name('belum_lunas'), facet('wisuda').name('batal'), facet('alumni').name('on_board')]).toEqual(['Lulus', 'Biaya kuliah belum lunas', 'Batal wisuda', 'Onboard'])
   expect(studentSearch.parse({ status: ['lulus'], wisuda: ['tidak_ikut'], alumni: ['on_board'] })).toEqual({ status: ['lulus'], wisuda: ['tidak_ikut'], alumni: ['on_board'] })
-  expect(studentSearch.parse({ status: ['alumni'], wisuda: ['sudah_bayar'], alumni: ['pensiun'] })).toEqual({})
+  expect(studentSearch.parse({ status: ['alumni'], wisuda: ['sudah_bayar', 'bisa_wisuda'], alumni: ['pensiun'] })).toEqual({})
 })
 
 test('the four filters in view come first, the rest sit under Filter lain', () => {
@@ -33,9 +33,10 @@ test('the four filters in view come first, the rest sit under Filter lain', () =
   expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['intakeYear', 'level', 'jurusan', 'supervisor'])
 })
 
-test('the Magang URL keeps a known list and its sort, and drops an unknown list or the old view', () => {
+test('the Magang URL keeps a known list and its sort, and drops an unknown list', () => {
   expect(magangSearch.parse({ list: 'menunggu_laporan', sort: 'magangEndedOn' })).toEqual({ list: 'menunggu_laporan', sort: 'magangEndedOn' })
-  expect(magangSearch.parse({ list: 'lulus', view: 'in_house' })).toEqual({})
+  expect(magangSearch.parse({ list: 'menunggu_lunas' })).toEqual({ list: 'menunggu_lunas' })
+  expect(magangSearch.parse({ list: 'lulus' })).toEqual({})
 })
 
 describe('notLulus', () => {

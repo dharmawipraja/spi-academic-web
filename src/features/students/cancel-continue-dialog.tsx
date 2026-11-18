@@ -26,7 +26,7 @@ export function CancelContinueDialog({ student, onDone, onClose }: { student: St
     <Dialog open onOpenChange={(open) => !open && !cancel.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Batalkan lanjut program?</DialogTitle>
+          <DialogTitle>Urungkan lanjut program?</DialogTitle>
           <DialogDescription>
             Data {LEVEL_LABELS[student.level]} {student.jurusan.code} dihapus dan data {from}{student.jurusan.code} kembali {back === 'Lulus' ? 'berstatus Lulus' : back}. Jika Total bayar diubah saat Lanjut program, perbaiki sendiri.
           </DialogDescription>
@@ -41,7 +41,7 @@ export function CancelContinueDialog({ student, onDone, onClose }: { student: St
             Batal
           </Button>
           <Button type="button" variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
-            Batalkan lanjut program
+            Urungkan lanjut program
           </Button>
         </DialogFooter>
       </DialogContent>

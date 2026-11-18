@@ -55,13 +55,10 @@ const studentFields = z.object({
   cohortId: z.string(),
 })
 
-// The date a status was saved with, for an edit
-export type KeptStatus = { status: string; statusSince: string }
 // Sejak is today or earlier (a later day would change the status today anyway) and from 2000 on (a year like 0202 is a
-// typo), as the API checks. Older releases took any date, and a save that keeps the status and its Sejak doesn't send
-// them, so a stored date is only checked once one of the two changes.
-const sinceRule = (kept?: KeptStatus) => (v: { status: string; statusSince: string }, ctx: z.RefinementCtx) => {
-  if (v.statusSince === '' || (kept && v.status === kept.status && v.statusSince === kept.statusSince)) return
+// typo), as the API checks.
+const sinceRule = (v: { status: string; statusSince: string }, ctx: z.RefinementCtx) => {
+  if (v.statusSince === '') return
   const message = v.statusSince < '2000-01-01' ? 'Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya' : v.statusSince > todayWita() ? 'Tanggal Sejak tidak boleh melewati hari ini' : undefined
   if (message) ctx.addIssue({ code: 'custom', path: ['statusSince'], message })
 }
@@ -69,14 +66,14 @@ const sinceRule = (kept?: KeptStatus) => (v: { status: string; statusSince: stri
 // One small form per card on the student record, and one for Tambah
 export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
 export const programSchema = studentFields.pick({ intakeYear: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
-export const statusSchemaFor = (kept?: KeptStatus) => studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule(kept))
+export const statusSchema = studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule)
 export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true })
 export type DataDiriInput = z.input<typeof dataDiriSchema>
 export type DataDiriValues = z.output<typeof dataDiriSchema>
 export type ProgramInput = z.input<typeof programSchema>
 export type ProgramValues = z.output<typeof programSchema>
-export type StatusInput = z.input<ReturnType<typeof statusSchemaFor>>
-export type StatusValues = z.output<ReturnType<typeof statusSchemaFor>>
+export type StatusInput = z.input<typeof statusSchema>
+export type StatusValues = z.output<typeof statusSchema>
 
 // What the status dialog sends: only what changed. Cuti and Keluar keep their reason, the other statuses have none; a blank
 // Sejak or alasan is left out, so clearing one on an unchanged status changes nothing.
@@ -115,7 +112,7 @@ export function errorField(e: { code: string; details?: unknown }, fields: reado
   return ERROR_FIELDS[e.code]?.find((f) => fields.includes(f))
 }
 
-// Training starts with Mulai magang and ends with Selesai magang, so Ubah status never offers it, and from Training only leaves
+// Training starts with Mulai magang and ends with Kembali dari tempat magang, so Ubah status never offers it, and from Training only leaves
 export const statusOptions = (s: { status: string }) => MANUAL_STATUSES.filter((x) => x !== 'training' && (s.status !== 'training' || x !== 'in_house'))
 
 // Lanjut program: only what the next program needs; the person, NIM and NIK carry over
@@ -156,6 +153,6 @@ export const levelsAbove = (level: Level): Level[] => LEVELS.slice(LEVELS.indexO
 type Entry = { status: string; level: Level; hasLaterProgram: boolean; origin: { kind: string }; ojtPartner: unknown; supervisor: unknown; graduation: unknown }
 // Lanjut program: from In house, Cuti or Lulus, on the newest program entry, with a higher program to go to
 export const canContinue = (s: Entry): boolean => ['in_house', 'cuti', 'lulus'].includes(s.status) && !s.hasLaterProgram && levelsAbove(s.level).length > 0
-// Batalkan lanjut program: only a continued entry nobody has worked on yet (the API refuses the rest with CONTINUE_IN_USE)
+// Urungkan lanjut program: only a continued entry nobody has worked on yet (the API refuses the rest with CONTINUE_IN_USE)
 export const canCancelContinue = (s: Entry): boolean =>
   s.origin.kind === 'lanjut' && s.status === 'in_house' && !s.hasLaterProgram && !s.ojtPartner && !s.supervisor && !s.graduation

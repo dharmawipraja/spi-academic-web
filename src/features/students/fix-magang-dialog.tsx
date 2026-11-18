@@ -12,7 +12,7 @@ import type { Student } from './student-table'
 
 type Magang = StudentHistory['magang'][number]
 
-// Perbaiki: corrects one place line of a magang (typo in Tempat OJT, a wrong day). The API checks the order of the dates.
+// Perbaiki: corrects one place line of a magang (typo in Tempat magang, a wrong day). The API checks the order of the dates.
 // `isLatest`: the student's latest magang, whose end the current status's Sejak may stand for.
 export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLatest, onClose }: { student: Pick<Student, 'status' | 'statusSince'>; place: Magang['places'][number]; magang: Magang; isFirst: boolean; isLast: boolean; isLatest: boolean; onClose: () => void }) {
   const qc = useQueryClient()
@@ -22,20 +22,29 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
   const [endedOn, setEndedOn] = useState(magang.endedOn ?? '')
   const showEnd = isLast && !!magang.endedOn
   // The status day follows the fixed date where the API moves it too (fixMagangPlace): Training's Sejak is its Mulai, and an
-  // In house (after Selesai), Cuti or Keluar (after Berhenti) that began on the latest magang's end follows that end
+  // In house (after Kembali), Cuti or Keluar (after Berhenti) that began on the latest magang's end follows that end
   const sinceNote = `Tanggal Sejak status ${STUDENT_STATUS_LABELS[student.status]} ikut berubah.`
   const fromMoves = isFirst && magang.endedAs === null && student.status === 'training'
-  const endMoves = isLatest && student.statusSince === magang.endedOn && (magang.endedAs === 'selesai' ? student.status === 'in_house' : student.status === 'cuti' || student.status === 'keluar')
-  // Only what changed is sent; an unchanged date isn't checked, as an imported one may be blank
-  const body = {
-    ...(partner && partner !== place.partner.id && { ojtPartnerId: partner }),
-    ...(supervisor && supervisor !== magang.supervisor.id && { supervisorId: supervisor }),
-    ...(from !== (place.from ?? '') && { from }),
+  const endMoves = isLatest && student.statusSince === magang.endedOn && (magang.endedAs === 'kembali' ? student.status === 'in_house' : student.status === 'cuti' || student.status === 'keluar')
+  // Only what changed is sent; an unchanged date isn't checked, as an imported one may be blank. The place and the magang
+  // are two routes. A running magang changes its dosen with Ganti dosen pembimbing, so only an ended one offers it here.
+  const ended = magang.endedAs !== null
+  const placeBody = {
+    ...(partner && partner !== place.partner.id && { partnerId: partner }),
+    ...(from !== (place.from ?? '') && { startedOn: from }),
+  }
+  const magangBody = {
+    ...(ended && supervisor && supervisor !== magang.supervisor.id && { supervisorId: supervisor }),
     ...(showEnd && endedOn !== magang.endedOn && { endedOn }),
   }
-  const bad = ('from' in body && !!dateError(from)) || ('endedOn' in body && !!dateError(endedOn))
+  const changes = Object.keys(placeBody).length + Object.keys(magangBody).length
+  const bad = ('startedOn' in placeBody && !!dateError(from)) || ('endedOn' in magangBody && !!dateError(endedOn))
   const save = useMutation({
-    mutationFn: async () => unwrap(await api.PATCH('/api/magang/places/{id}', { params: { path: { id: place.id } }, body })),
+    mutationFn: async () => {
+      // The end first: a place day may only move up to it
+      if (Object.keys(magangBody).length) unwrap(await api.PATCH('/api/magang/{id}', { params: { path: { id: magang.id } }, body: magangBody }))
+      if (Object.keys(placeBody).length) unwrap(await api.PATCH('/api/magang/places/{id}', { params: { path: { id: place.id } }, body: placeBody }))
+    },
     onSuccess: () => {
       for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
       toast.success('Magang diperbaiki')
@@ -60,16 +69,20 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
           </DialogHeader>
           <FieldGroup>
             <PartnerField value={partner} current={place.partner} addLink onChange={setPartner} />
-            <SupervisorField value={supervisor} current={magang.supervisor} onChange={setSupervisor} />
-            <p className="-mt-2 text-sm text-muted-foreground">Berlaku untuk seluruh magang ini.</p>
+            {ended && (
+              <>
+                <SupervisorField all value={supervisor} current={magang.supervisor} onChange={setSupervisor} />
+                <p className="-mt-2 text-sm text-muted-foreground">Berlaku untuk seluruh magang ini.</p>
+              </>
+            )}
             <DateField id="fix-from" label={isFirst ? 'Mulai magang' : 'Pindah sejak'} value={from} unchangedBlank={!place.from} note={fromMoves ? sinceNote : undefined} onChange={setFrom} />
-            {showEnd && <DateField id="fix-ended" label={magang.endedAs === 'berhenti' ? 'Berhenti' : 'Selesai'} value={endedOn} note={endMoves ? sinceNote : undefined} onChange={setEndedOn} />}
+            {showEnd && <DateField id="fix-ended" label={magang.endedAs === 'berhenti' ? 'Berhenti' : 'Kembali'} value={endedOn} note={endMoves ? sinceNote : undefined} onChange={setEndedOn} />}
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
               Batal
             </Button>
-            <Button type="submit" disabled={!Object.keys(body).length || bad || save.isPending}>
+            <Button type="submit" disabled={!changes || bad || save.isPending}>
               Simpan
             </Button>
           </DialogFooter>

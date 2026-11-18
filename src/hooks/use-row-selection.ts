@@ -28,6 +28,8 @@ export function useRowSelection<T>(filterKey: string, rows: T[], rowKey: (row: T
       const ids = new Set(selection.ids)
       if (ids.delete(id)) select({ ids })
     },
+    // The selection becomes exactly these rows (the students a bulk action skipped)
+    pick: (ids: string[]) => select({ ids: new Set(ids), all: false }),
     togglePage: (checked: boolean) => {
       const ids = new Set(selection.ids)
       for (const r of rows) {

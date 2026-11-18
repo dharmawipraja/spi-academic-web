@@ -8,7 +8,7 @@ import { FieldGroup } from '@/components/ui/field'
 import type { StudentHistory } from '@/lib/magang'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { type StatusInput, type StatusValues, statusBody, statusOptions, statusSchemaFor } from '@/lib/student-form'
+import { type StatusInput, type StatusValues, statusBody, statusOptions, statusSchema } from '@/lib/student-form'
 import { SelectField } from './select-field'
 import { TextField } from './student-fields'
 import type { Student } from './student-table'
@@ -26,7 +26,7 @@ const NOTES: Record<string, string> = {
 export function StatusDialog({ student, magangUndo, onDone, onClose }: { student: Student; magangUndo: StudentHistory['magangUndo']; onDone: () => void; onClose: () => void }) {
   const [defaults] = useState<StatusInput>(() => ({ status: student.status as StatusInput['status'], statusSince: student.statusSince ?? '', statusReason: student.statusReason ?? '' }))
   const form = useForm<StatusInput, unknown, StatusValues>({
-    resolver: zodResolver(statusSchemaFor({ status: student.status, statusSince: student.statusSince ?? '' })),
+    resolver: zodResolver(statusSchema),
     defaultValues: defaults,
   })
   const patch = useStudentPatch(student.id)
@@ -81,9 +81,9 @@ export function StatusDialog({ student, magangUndo, onDone, onClose }: { student
           <form id="status-form" noValidate onSubmit={form.handleSubmit(submit)}>
             <FieldGroup>
               <SelectField control={form.control} name="status" label="Status perkuliahan" options={shown.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] }))} onChange={statusChanged} required />
-              {student.status === 'in_house' && <p className="text-sm text-muted-foreground">Training dimulai dengan Mulai magang di kartu Magang.</p>}
-              {student.status === 'training' && <p className="text-sm text-muted-foreground">Kembali dari tempat magang? Pakai Selesai magang di kartu Magang.</p>}
-              {(student.status === 'cuti' || student.status === 'keluar') && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Kembali magang? Pakai Batalkan berhenti magang di kartu Magang.</p>}
+              {student.status === 'in_house' && <p className="text-sm text-muted-foreground">Training dimulai dengan Mulai magang di bagian Magang.</p>}
+              {student.status === 'training' && <p className="text-sm text-muted-foreground">Sudah kembali? Pakai Kembali dari tempat magang di bagian Magang.</p>}
+              {(student.status === 'cuti' || student.status === 'keluar') && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Mau magang lagi? Pakai Urungkan berhenti di bagian Magang.</p>}
               {away && <TextField name="statusReason" label={`Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`} required />}
               <TextField name="statusSince" label="Sejak" type="date" min="2000-01-01" max={todayWita()} hint="Hari ini atau sebelumnya: status dicatat pada hari mulainya" />
               {NOTES[status] && <p className="text-sm text-muted-foreground">{NOTES[status]}</p>}

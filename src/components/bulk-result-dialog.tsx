@@ -1,38 +1,47 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import type { SkippedStudent } from '@/lib/bulk-result'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
+/** What a bulk action did: `summary` is "8 berhasil · 2 dilewati" and `lines` name each skipped student and what to do. */
 export function BulkResultDialog({
-  title,
-  done,
-  skipped,
+  heading,
+  summary,
   onClose,
+  onPickSkipped,
 }: {
-  title: string
-  done: string
-  skipped: SkippedStudent[]
+  heading: string
+  summary: { title: string; lines: string[] }
   onClose: () => void
+  // Makes the skipped students the selection; the dialog closes after it
+  onPickSkipped?: () => void
 }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{done}</DialogDescription>
+          <DialogTitle>{heading}</DialogTitle>
+          <DialogDescription>{summary.title}</DialogDescription>
         </DialogHeader>
-        <p className="text-sm font-medium">{skipped.length} dilewati:</p>
-        <ul className="max-h-60 space-y-1 overflow-y-auto text-sm">
-          {skipped.map((s) => (
-            <li key={s.nim}>
-              {s.nim} · {s.name}: {s.why}
+        <ul className="space-y-1 text-sm">
+          {summary.lines.map((l) => (
+            <li key={l} className="break-words">
+              {l}
             </li>
           ))}
         </ul>
+        <DialogFooter>
+          {onPickSkipped && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                onPickSkipped()
+                onClose()
+              }}
+            >
+              Pilih yang dilewati
+            </Button>
+          )}
+          <Button onClick={onClose}>Tutup</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

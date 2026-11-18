@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { paths } from '@/lib/api/schema'
-import { ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_STATUS_LABELS, WISUDA_STATUSES } from '@/lib/labels'
+import { MAGANG_STATES, ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_WORD_LABELS, WISUDA_WORDS } from '@/lib/labels'
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
@@ -14,7 +14,7 @@ export const studentSearch = z.object({
   level: facetParam(z.enum(LEVELS)),
   jurusan: facetParam(z.string().max(20)),
   status: facetParam(z.enum(STUDENT_STATUSES)),
-  wisuda: facetParam(z.enum(WISUDA_STATUSES)),
+  wisuda: facetParam(z.enum(WISUDA_WORDS)),
   alumni: facetParam(z.enum(ALUMNI_STATUSES)),
   payment: facetParam(z.enum(['lunas', 'belum', 'belum_diisi'])),
   gender: facetParam(z.enum(['l', 'p'])),
@@ -34,7 +34,7 @@ export const FACETS: Facet<StudentFacetKey>[] = [
   { key: 'level', label: 'Program', name: lookup(LEVEL_LABELS) },
   { key: 'intakeYear', label: 'Tahun masuk', name: (v) => v },
   { key: 'origin', label: 'Asal', name: lookup({ baru: 'Baru', lanjut: 'Lanjut program' }) },
-  { key: 'wisuda', label: 'Status wisuda', name: lookup(WISUDA_STATUS_LABELS) },
+  { key: 'wisuda', label: 'Status wisuda', name: lookup(WISUDA_WORD_LABELS) },
   { key: 'alumni', label: 'Status alumni', name: lookup(ALUMNI_STATUS_LABELS) },
   { key: 'payment', label: 'Pembayaran', name: lookup(PAYMENT_LABELS) },
   { key: 'gender', label: 'Gender', name: lookup(GENDER_LABELS) },
@@ -57,10 +57,10 @@ export function notLulus(p: NotLulusInput): number {
   return p.total - lulus
 }
 
-// The Magang page shows one of three lists (?list=belum; none means sedang), so it has no status, payment or gender filter
+// The Magang page shows one of four lists (?list=belum; none means sedang), so it has no status, payment or gender filter
 export const magangSearch = studentSearch
   .pick({ q: true, page: true, dir: true, sort: true, intakeYear: true, level: true, jurusan: true, supervisor: true })
-  .extend({ list: z.enum(['belum', 'sedang', 'menunggu_laporan']).optional().catch(undefined) })
+  .extend({ list: z.enum(MAGANG_STATES).optional().catch(undefined) })
 export type MagangSearch = z.infer<typeof magangSearch>
 type MagangFacetKey = FacetKeys<MagangSearch>
 const MAGANG_KEYS: readonly string[] = ['intakeYear', 'level', 'jurusan', 'supervisor'] satisfies MagangFacetKey[]

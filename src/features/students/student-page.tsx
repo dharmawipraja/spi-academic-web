@@ -1,9 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { z } from 'zod'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -26,7 +24,7 @@ import { StatusDialog } from './status-dialog'
 import type { CardProps } from './section-card'
 import type { Student } from './student-table'
 
-type Action = 'status' | 'upload' | 'cancelLulus' | 'continue' | 'cancelContinue' | 'restore' | 'alumni'
+type Action = 'status' | 'upload' | 'cancelLulus' | 'continue' | 'cancelContinue' | 'alumni'
 type Section = 'dataDiri' | 'program'
 
 // One program entry: its steps, program, magang and classes on the left; the person's data and payment on the right
@@ -35,7 +33,7 @@ export function StudentPage({ id }: { id: string }) {
   const navigate = useNavigate()
   // The API answers a non-uuid id with a 422, not a 404, so the page checks it itself
   const valid = z.uuid().safeParse(id).success
-  // Set once Batalkan lanjut program has removed this entry, so its queries don't run again before the page moves on
+  // Set once Urungkan lanjut program has removed this entry, so its queries don't run again before the page moves on
   const [leaving, setLeaving] = useState(false)
   const [action, setAction] = useState<Action | null>(null)
   const close = () => setAction(null)
@@ -53,19 +51,7 @@ export function StudentPage({ id }: { id: string }) {
     queryFn: async () => unwrap(await api.GET('/api/students/{id}/history', { params: { path: { id } } })),
     enabled,
   })
-  const restoreWisuda = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/graduation-candidates/cancel-removal', { body: { studentProfileId: id } })),
-    onSuccess: () => {
-      toast.success('Keluar wisuda dibatalkan: mahasiswa kembali Bisa wisuda')
-      qc.invalidateQueries({ queryKey: ['students'] })
-      close()
-    },
-    onError: (e) => {
-      toast.error(e.message)
-      close()
-    },
-  })
-  // Lanjut program and Batalkan lanjut program hand back the entry to open; replacing keeps Back off a removed one
+  // Lanjut program and Urungkan lanjut program hand back the entry to open; replacing keeps Back off a removed one
   const openEntry = (entry: Student) => navigate({ to: '/manajemen/mahasiswa/$id', params: { id: entry.id }, search: true, replace: true })
 
   if (!valid) return <NotFound />
@@ -153,7 +139,6 @@ export function StudentPage({ id }: { id: string }) {
               onCancelLulus: () => setAction('cancelLulus'),
               onContinue: () => setAction('continue'),
               onCancelContinue: () => setAction('cancelContinue'),
-              onRestoreWisuda: () => setAction('restore'),
               onAlumni: () => setAction('alumni'),
             }}
           />
@@ -180,16 +165,6 @@ export function StudentPage({ id }: { id: string }) {
             setLeaving(true)
             void openEntry(earlier)
           }}
-          onClose={close}
-        />
-      )}
-      {action === 'restore' && (
-        <ConfirmDialog
-          title="Batalkan keluar wisuda?"
-          description={`${s.name} kembali berstatus Bisa wisuda: masuk gelombang yang terbuka, atau menunggu gelombang berikutnya. Tanda bayar biaya wisudanya tetap.`}
-          confirmLabel="Batalkan keluar wisuda"
-          pending={restoreWisuda.isPending}
-          onConfirm={() => restoreWisuda.mutate()}
           onClose={close}
         />
       )}

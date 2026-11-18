@@ -4,7 +4,7 @@ import { dateError } from '@/lib/magang'
 import { todayWita } from '@/lib/format'
 import { DateField, MagangDialog, type MagangDialogProps, PartnerField, SupervisorField } from './magang-dialog'
 
-/** Mulai magang for In house students: Tempat OJT, pembimbing and the first day; they become Training from that day. */
+/** Mulai magang for In house students: Tempat magang, dosen pembimbing and the first day; they become Training from that day. */
 export function StartDialog(p: MagangDialogProps) {
   const [partner, setPartner] = useState<string | null>(null)
   const [supervisor, setSupervisor] = useState<string | null>(null)

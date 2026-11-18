@@ -20,12 +20,14 @@ export type RowAction = MagangAction | 'upload'
 export const ROW_ACTIONS: Record<MagangList, { action: RowAction; label: string }[]> = {
   belum: [{ action: 'start', label: 'Mulai magang' }],
   sedang: [
-    { action: 'finish', label: 'Selesai magang' },
+    { action: 'finish', label: 'Kembali dari tempat magang' },
     { action: 'move', label: 'Pindah tempat' },
-    { action: 'supervisor', label: 'Ganti pembimbing' },
+    { action: 'supervisor', label: 'Ganti dosen pembimbing' },
     { action: 'upload', label: 'Unggah laporan akhir' },
   ],
   menunggu_laporan: [{ action: 'upload', label: 'Unggah laporan akhir' }],
+  // Luluskan arrives with the rebuilt list
+  menunggu_lunas: [],
 }
 
 const date = (d: string | null) => (d ? formatTanggal(d) : <Empty />)
@@ -50,7 +52,16 @@ const PROGRAM: Col = {
     </span>
   ),
 }
-const TEMPAT: Col = { key: 'ojtPartner', label: 'Tempat OJT', cell: (s) => clipped(s.ojtPartner?.name) }
+const TEMPAT: Col = { key: 'ojtPartner', label: 'Tempat magang', cell: (s) => clipped(s.ojtPartner?.name) }
+
+const BACK_COLUMNS: Col[] = [
+  NIM,
+  NAMA,
+  PROGRAM,
+  TEMPAT,
+  { key: 'magangEndedOn', label: 'Kembali', cell: (s) => date(s.magang.endedOn) },
+  { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn) },
+]
 
 // Who, which kelas, then for those under way or back: where, with whom, since when and how long
 const LIST_COLUMNS: Record<MagangList, Col[]> = {
@@ -67,18 +78,12 @@ const LIST_COLUMNS: Record<MagangList, Col[]> = {
     NAMA,
     PROGRAM,
     TEMPAT,
-    { key: 'supervisor', label: 'Pembimbing', title: 'Dosen pembimbing', cell: (s) => clipped(s.supervisor?.name) },
+    { key: 'supervisor', label: 'Dosen pembimbing', cell: (s) => clipped(s.supervisor?.name) },
     { key: 'magangStartedOn', label: 'Mulai', cell: (s) => date(s.magang.startedOn) },
     { label: 'Lama', cell: (s) => lamaText(s.magang.startedOn) },
   ],
-  menunggu_laporan: [
-    NIM,
-    NAMA,
-    PROGRAM,
-    TEMPAT,
-    { key: 'magangEndedOn', label: 'Selesai magang', cell: (s) => date(s.magang.endedOn) },
-    { label: 'Menunggu', title: 'Lama menunggu laporan sejak selesai magang', cell: (s) => lamaText(s.magang.endedOn) },
-  ],
+  menunggu_laporan: BACK_COLUMNS,
+  menunggu_lunas: BACK_COLUMNS,
 }
 
 /** The list's columns, and its row menu at the end. */

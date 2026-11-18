@@ -1,24 +1,14 @@
-export type SkippedStudent = { nim: string; name: string; why: string }
+import type { components } from '@/lib/api/schema'
 
-export type BulkSummary =
-  | { kind: 'toast'; changed: number }
-  | { kind: 'dialog'; changed: number; skipped: SkippedStudent[] }
+export type Skip = components['schemas']['Skip']
 
-// Accepts MagangBulkResult and BulkStatusResult (reason optional).
-export function summarizeBulk(
-  result: { changed: number; skipped: { nim: string; name: string; reason?: string }[] },
-  why: Record<string, string>,
-  // What a skip with no known reason means to the caller
-  fallback = 'tidak bisa diubah',
-): BulkSummary {
-  if (result.skipped.length === 0) return { kind: 'toast', changed: result.changed }
+/** "8 berhasil · 2 dilewati" and one "NIM · Nama: message" line per skip; the message is the API's own words. `verb` names the action for the caller's toast and dialog heading. */
+export function summarizeBulk(r: { changed: number; skipped: Skip[] }, _verb: string): { title: string; lines: string[] } {
   return {
-    kind: 'dialog',
-    changed: result.changed,
-    skipped: result.skipped.map((s) => ({
-      nim: s.nim,
-      name: s.name,
-      why: (s.reason && why[s.reason]) || fallback,
-    })),
+    title: r.skipped.length ? `${r.changed} berhasil · ${r.skipped.length} dilewati` : `${r.changed} berhasil`,
+    lines: r.skipped.map((s) => `${s.nim} · ${s.name}: ${s.message}`),
   }
 }
+
+/** After a bulk action the selection is exactly the skipped ones, so the next try reaches them. */
+export const selectionAfter = (r: { skipped: Skip[] }): string[] => r.skipped.map((s) => s.id)

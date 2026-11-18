@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchemaFor, studentPatch } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
   expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['email', 'gender', 'name', 'nik', 'nim', 'phone'])
@@ -11,7 +11,7 @@ it('each card validates only its own fields, and Tambah has no status or placeme
 describe('errorField', () => {
   const DATA_DIRI = Object.keys(dataDiriSchema.shape)
   const PROGRAM = Object.keys(programSchema.shape)
-  const STATUS = Object.keys(statusSchemaFor().shape)
+  const STATUS = Object.keys(statusSchema.shape)
   it('puts an API refusal under the field of the card that sent it', () => {
     expect(errorField({ code: 'NIM_TAKEN' }, DATA_DIRI)).toBe('nim')
     expect(errorField({ code: 'SAME_PROGRAM' }, PROGRAM)).toBe('level')
@@ -142,17 +142,9 @@ describe('Sejak', () => {
   const messages = (r: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) => r.error?.issues.filter((i) => i.path[0] === 'statusSince').map((i) => i.message)
 
   it('refuses a day after today, or before 2000, on a new student', () => {
-    expect(messages(statusSchemaFor().safeParse({ ...ok, statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
-    expect(messages(statusSchemaFor().safeParse({ ...ok, statusSince: '0202-08-01' }))).toEqual(['Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya'])
-    expect(statusSchemaFor().safeParse({ ...ok, statusSince: '' }).success).toBe(true)
-  })
-
-  // Older releases took any date; a save that doesn't touch the status or its Sejak doesn't send it, so it may stay
-  it('keeps a stored Sejak the old release allowed while the status and the date stay as they were', () => {
-    const kept = statusSchemaFor({ status: 'cuti', statusSince: tomorrow })
-    expect(kept.safeParse({ ...ok, statusSince: tomorrow }).success).toBe(true)
-    expect(messages(kept.safeParse({ ...ok, status: 'keluar', statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
-    expect(statusSchemaFor({ status: 'cuti', statusSince: '0202-08-01' }).safeParse({ ...ok, statusSince: '0202-08-01' }).success).toBe(true)
+    expect(messages(statusSchema.safeParse({ ...ok, statusSince: tomorrow }))).toEqual(['Tanggal Sejak tidak boleh melewati hari ini'])
+    expect(messages(statusSchema.safeParse({ ...ok, statusSince: '0202-08-01' }))).toEqual(['Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya'])
+    expect(statusSchema.safeParse({ ...ok, statusSince: '' }).success).toBe(true)
   })
 })
 

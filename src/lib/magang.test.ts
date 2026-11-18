@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, lamaText, magangColumn, MAGANG_LISTS, MAGANG_SKIP_TEXT, moveMinDate } from './magang'
+import { dateError, lamaText, magangColumn, MAGANG_LISTS, moveMinDate } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
   expect(lamaText(null)).toBe('–')
@@ -15,9 +15,8 @@ test('lamaText counts calendar months between the two days', () => {
   expect(lamaText('2025-11-17', '2026-11-17')).toBe('12 bln')
 })
 
-test('the three lists and the skip reasons, in the words staff see', () => {
-  expect(MAGANG_LISTS.map((l) => l.label)).toEqual(['Belum magang', 'Sedang magang', 'Menunggu laporan'])
-  expect(MAGANG_SKIP_TEXT.TANGGAL_PINDAH).toBe('tanggal pindah harus setelah mulai di tempat sekarang')
+test('the four lists, in the words staff see', () => {
+  expect(MAGANG_LISTS.map((l) => l.label)).toEqual(['Belum magang', 'Sedang magang', 'Menunggu laporan', 'Menunggu lunas'])
 })
 
 test('dateError: filled, from 2000 on, not after today WITA', () => {
@@ -41,13 +40,13 @@ test('moveMinDate: the day after the current place began, across month and year 
   expect(moveMinDate(null)).toBeUndefined()
 })
 
-test('magangColumn: the place while Training, "Selesai · place" once it ended Selesai, else nothing', () => {
-  const m = (endedAs: 'selesai' | 'berhenti' | null) => ({ endedAs })
+test('magangColumn: the place while Training, "Kembali · place" once it ended Kembali, else nothing', () => {
+  const m = (endedAs: 'kembali' | 'berhenti' | null) => ({ endedAs })
   expect(magangColumn('training', m(null), 'Hotel A')).toBe('Hotel A')
-  expect(magangColumn('in_house', m('selesai'), 'Hotel A')).toBe('Selesai · Hotel A')
-  expect(magangColumn('lulus', m('selesai'), 'Hotel A')).toBe('Selesai · Hotel A')
+  expect(magangColumn('in_house', m('kembali'), 'Hotel A')).toBe('Kembali · Hotel A')
+  expect(magangColumn('lulus', m('kembali'), 'Hotel A')).toBe('Kembali · Hotel A')
   expect(magangColumn('in_house', m(null), 'Hotel A')).toBeNull()
-  expect(magangColumn('in_house', m('selesai'), undefined)).toBeNull()
+  expect(magangColumn('in_house', m('kembali'), undefined)).toBeNull()
   // Berhenti doesn't count as a magang done (spec §4): Cuti, Keluar, or back In house from Cuti
   expect(magangColumn('cuti', m('berhenti'), 'Hotel A')).toBeNull()
   expect(magangColumn('keluar', m('berhenti'), 'Hotel A')).toBeNull()

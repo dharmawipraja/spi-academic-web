@@ -31,7 +31,7 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
     mutationFn: async (v: AlumniFormValues) => unwrap(await api.POST('/api/students/alumni-status', { body: alumniBody(v, target) })),
     onSuccess: ({ changed, skipped }) => {
       const lewati = skipped.length > 0 ? ` · ${skipped.length} dilewati karena belum Lulus: ${joinNames(skipped.map((k) => k.name))}` : ''
-      // One student is saved, skipped (no longer Lulus, say after a Batalkan lulus elsewhere) or already had these values
+      // One student is saved, skipped (no longer Lulus, say after a Urungkan lulus elsewhere) or already had these values
       if (!student) toast.success(`Status alumni ${changed} mahasiswa disimpan${lewati}`)
       else if (changed) toast.success(`Status alumni ${student.name} disimpan`)
       else if (skipped.length) toast.error(`Status alumni ${student.name} tidak disimpan: mahasiswa ini tidak berstatus Lulus`)
@@ -56,7 +56,7 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
   })
   const [confirming, setConfirming] = useState(false)
   // A graduate of a closed gelombang keeps the status: the API always refuses, so the button is not offered
-  const locked = !!student?.graduation && (student.graduation.status === 'sudah_diwisuda' || student.graduation.skipped.length > 0)
+  const locked = student?.graduation?.word === 'sudah_diwisuda'
   const busy = save.isPending || clear.isPending
   const skipping = !student && notLulus > 0
   const allSkipped = skipping && notLulus >= (count ?? 0)

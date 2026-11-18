@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
+import { ChevronsUpDownIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -21,6 +21,7 @@ export function SearchPicker({
   emptyText,
   onChange,
   onSearch,
+  searchPlaceholder = 'Cari…',
   footer,
   disabled,
   selectedLabel,
@@ -31,7 +32,8 @@ export function SearchPicker({
   placeholder: string
   emptyText: string
   onChange: (value: string) => void
-  onSearch?: (text: string) => void
+  onSearch?: (q: string) => void
+  searchPlaceholder?: string
   footer?: ReactNode
   disabled?: boolean
   // For a current value the caller knows but options (e.g. a server search result) may not hold.
@@ -51,8 +53,9 @@ export function SearchPicker({
     if (!next) onSearch?.('')
   }
   return (
-    // Modal: inside a Dialog, the dialog's scroll lock would otherwise block the wheel on this portaled list
-    <Popover modal open={open} onOpenChange={setOpenAndReset}>
+    // Not modal: a modal popover keeps pointer-events off the rest of the page until it unmounts, after its fade-out,
+    // which swallowed the first click on the next control. The wheel handler below keeps the list scrollable inside a Dialog.
+    <Popover open={open} onOpenChange={setOpenAndReset}>
       <PopoverTrigger asChild>
         <Button
           id={id}
@@ -69,10 +72,11 @@ export function SearchPicker({
           <ChevronsUpDownIcon className="opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+      {/* A Dialog's scroll lock blocks the wheel on this portaled list; stopping it here, before it reaches the document, lets the list scroll */}
+      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start" onWheel={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}>
         {/* With onSearch the server filters, so cmdk's own filter is off. */}
         <Command shouldFilter={!onSearch}>
-          <CommandInput placeholder={placeholder} onValueChange={onSearch} />
+          <CommandInput placeholder={searchPlaceholder} onValueChange={onSearch} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>
@@ -81,6 +85,8 @@ export function SearchPicker({
                   key={o.value}
                   value={o.value}
                   keywords={[o.label, o.hint ?? '']}
+                  // The one check mark is CommandItem's own, shown for data-checked
+                  data-checked={o.value === value}
                   onSelect={() => {
                     setPicked(o)
                     onChange(o.value)
@@ -89,7 +95,6 @@ export function SearchPicker({
                 >
                   {o.label}
                   {o.hint && <span className="ml-auto text-xs text-muted-foreground">{o.hint}</span>}
-                  {o.value === value && <CheckIcon />}
                 </CommandItem>
               ))}
             </CommandGroup>

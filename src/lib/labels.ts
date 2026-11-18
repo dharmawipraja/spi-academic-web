@@ -25,19 +25,39 @@ export const STATUS_TONES: Record<StudentStatus, string> = {
   naik_program: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 }
 
-export const WISUDA_STATUSES = ['bisa_wisuda', 'wisuda', 'tidak_ikut', 'keluar_wisuda'] as const
-export type WisudaStatus = (typeof WISUDA_STATUSES)[number]
-export const WISUDA_STATUS_LABELS: Record<WisudaStatus, string> = {
-  bisa_wisuda: 'Bisa wisuda',
-  wisuda: 'Wisuda',
+// The wisuda word the API works out (spec §6.2); shown with a dot and the word, never colour alone
+export const WISUDA_WORDS = ['belum_bayar', 'belum_lunas', 'terdaftar', 'tidak_ikut', 'menunggu', 'sudah_diwisuda', 'batal'] as const
+export type WisudaWord = (typeof WISUDA_WORDS)[number]
+export const WISUDA_WORD_LABELS: Record<WisudaWord, string> = {
+  belum_bayar: 'Belum bayar',
+  belum_lunas: 'Biaya kuliah belum lunas',
+  terdaftar: 'Terdaftar',
   tidak_ikut: 'Tidak ikut',
-  keluar_wisuda: 'Keluar wisuda',
+  menunggu: 'Menunggu gelombang berikutnya',
+  sudah_diwisuda: 'Sudah diwisuda',
+  batal: 'Batal wisuda',
 }
-export const WISUDA_TONES: Record<WisudaStatus, string> = {
-  bisa_wisuda: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
-  wisuda: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200',
-  tidak_ikut: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
-  keluar_wisuda: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
+const AMBER = 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+const EMERALD = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+const SKY = 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200'
+export const WISUDA_WORD_TONES: Record<WisudaWord, string> = {
+  belum_bayar: AMBER,
+  belum_lunas: AMBER,
+  terdaftar: EMERALD,
+  sudah_diwisuda: EMERALD,
+  tidak_ikut: SKY,
+  menunggu: SKY,
+  batal: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
+}
+
+// The Magang page's lists, one per magang state
+export const MAGANG_STATES = ['belum', 'sedang', 'menunggu_laporan', 'menunggu_lunas'] as const
+export type MagangState = (typeof MAGANG_STATES)[number]
+export const MAGANG_LIST_LABELS: Record<MagangState, string> = {
+  belum: 'Belum magang',
+  sedang: 'Sedang magang',
+  menunggu_laporan: 'Menunggu laporan',
+  menunggu_lunas: 'Menunggu lunas',
 }
 
 export const ALUMNI_STATUSES = ['alumni', 'landbase', 'on_board'] as const

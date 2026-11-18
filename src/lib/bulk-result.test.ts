@@ -1,35 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { summarizeBulk } from './bulk-result'
+import { selectionAfter, summarizeBulk } from './bulk-result'
 
-const why = { not_training: 'tidak sedang magang' }
+const skip = (id: string, nim: string, name: string, message: string) => ({ id, nim, name, reason: 'X', message })
+const two = [skip('a', '24A1', 'Ayu', 'Sudah magang di Hotel A.'), skip('b', '24B2', 'Budi', 'Catat Kembali dulu.')]
 
-describe('summarizeBulk', () => {
-  it('toast when nothing skipped', () => {
-    expect(summarizeBulk({ changed: 3, skipped: [] }, why)).toEqual({ kind: 'toast', changed: 3 })
-  })
-
-  it('dialog lists each skipped student with its reason text', () => {
-    const r = summarizeBulk(
-      { changed: 1, skipped: [{ nim: '1', name: 'Ayu', reason: 'not_training' }] },
-      why,
-    )
-    expect(r).toEqual({
-      kind: 'dialog',
-      changed: 1,
-      skipped: [{ nim: '1', name: 'Ayu', why: 'tidak sedang magang' }],
+describe('bulk results', () => {
+  it('summarizeBulk titles "8 berhasil · 2 dilewati" and lists NIM · Nama: message', () => {
+    expect(summarizeBulk({ changed: 8, skipped: two }, 'Mulai magang')).toEqual({
+      title: '8 berhasil · 2 dilewati',
+      lines: ['24A1 · Ayu: Sudah magang di Hotel A.', '24B2 · Budi: Catat Kembali dulu.'],
     })
   })
 
-  it('unknown reason falls back', () => {
-    const r = summarizeBulk({ changed: 0, skipped: [{ nim: '2', name: 'Budi' }, { nim: '3', name: 'Cici', reason: 'x' }] }, why)
-    expect(r).toMatchObject({
-      kind: 'dialog',
-      skipped: [{ why: 'tidak bisa diubah' }, { why: 'tidak bisa diubah' }],
-    })
+  it('titles only the successes when nothing was skipped', () => {
+    expect(summarizeBulk({ changed: 3, skipped: [] }, 'Mulai magang')).toEqual({ title: '3 berhasil', lines: [] })
   })
 
-  it('a caller can name what a skip without a known reason means', () => {
-    const r = summarizeBulk({ changed: 0, skipped: [{ nim: '2', name: 'Budi' }, { nim: '3', name: 'Cici', reason: 'not_training' }] }, why, 'Lulus atau Naik program')
-    expect(r).toMatchObject({ skipped: [{ why: 'Lulus atau Naik program' }, { why: 'tidak sedang magang' }] })
+  it('selectionAfter keeps only the skipped', () => {
+    expect(selectionAfter({ skipped: two })).toEqual(['a', 'b'])
+    expect(selectionAfter({ skipped: [] })).toEqual([])
   })
 })

@@ -13,7 +13,7 @@ import { changedFields } from '@/lib/student-form'
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Nama gelombang wajib diisi').max(100),
-  paymentDeadline: z.string().min(1, 'Batas bayar wajib diisi'),
+  registrationClosesOn: z.string().min(1, 'Pendaftaran tutup wajib diisi'),
   paymentInstructions: z.string().trim().min(1, 'Cara bayar wajib diisi').max(2000),
   ceremonyAt: z.string(),
   location: z.string().trim().max(200),
@@ -24,7 +24,7 @@ const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-
 
 /**
  * "+ Gelombang baru" without `round`; Ubah with one. The date and location can stay empty (TBA). A closed round keeps its
- * batas bayar and cara bayar. `waiting`: how many students wait for the next round, who all join when the batas bayar moves.
+ * Pendaftaran tutup and cara bayar. `waiting`: how many students wait for the next round, who all join when the Pendaftaran tutup moves.
  */
 export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { round?: Round; waiting?: number; onClose: () => void; onSaved: (round: Round) => void }) {
   const qc = useQueryClient()
@@ -32,7 +32,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
     resolver: zodResolver(schema),
     defaultValues: {
       name: round?.name ?? '',
-      paymentDeadline: round?.paymentDeadline ?? '',
+      registrationClosesOn: round?.registrationClosesOn ?? '',
       paymentInstructions: round?.paymentInstructions ?? '',
       ceremonyAt: toWitaInput(round?.ceremonyAt ?? null),
       location: round?.location ?? '',
@@ -40,14 +40,14 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
   })
   const save = useMutation({
     mutationFn: async (v: Values) => {
-      const body = { name: v.name, paymentDeadline: v.paymentDeadline, paymentInstructions: v.paymentInstructions, ceremonyAt: fromWitaInput(v.ceremonyAt), location: v.location || null }
+      const body = { name: v.name, registrationClosesOn: v.registrationClosesOn, paymentInstructions: v.paymentInstructions, ceremonyAt: fromWitaInput(v.ceremonyAt), location: v.location || null }
       if (!round) return unwrap(await api.POST('/api/graduation-rounds', { body }))
-      const original = { name: round.name, paymentDeadline: round.paymentDeadline, paymentInstructions: round.paymentInstructions, ceremonyAt: fromWitaInput(toWitaInput(round.ceremonyAt)), location: round.location }
+      const original = { name: round.name, registrationClosesOn: round.registrationClosesOn, paymentInstructions: round.paymentInstructions, ceremonyAt: fromWitaInput(toWitaInput(round.ceremonyAt)), location: round.location }
       return unwrap(await api.PATCH('/api/graduation-rounds/{id}', { params: { path: { id: round.id } }, body: changedFields(original, body) }))
     },
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['graduation'] })
-      // An edit says how many waiting students a later batas bayar took in, so nobody is surprised to find them there
+      // An edit says how many waiting students a later Pendaftaran tutup took in, so nobody is surprised to find them there
       const n = (saved as { joined?: number }).joined ?? 0 // only an edit (PATCH) answers with joined
       const joined = n > 0 ? ` · ${n} mahasiswa yang menunggu masuk gelombang ini` : ''
       toast.success(round ? `${saved.name} disimpan${joined}` : `${saved.name} dibuka`)
@@ -57,10 +57,10 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
     onError: (e) => toast.error(e.message),
   })
   const closed = !!round?.closedAt
-  const deadline = useWatch({ control: form.control, name: 'paymentDeadline' })
-  // The API takes everyone waiting into the open round when its batas bayar changes to a day that hasn't passed
-  const joining = !!round && !closed && waiting > 0 && !!deadline && deadline !== round.paymentDeadline && !isPastDeadline(deadline)
-  const text = (name: 'name' | 'paymentDeadline' | 'ceremonyAt' | 'location', label: string, type = 'text', hint?: string, disabled = false) => (
+  const deadline = useWatch({ control: form.control, name: 'registrationClosesOn' })
+  // The API takes everyone waiting into the open round when its Pendaftaran tutup changes to a day that hasn't passed
+  const joining = !!round && !closed && waiting > 0 && !!deadline && deadline !== round.registrationClosesOn && !isPastDeadline(deadline)
+  const text = (name: 'name' | 'registrationClosesOn' | 'ceremonyAt' | 'location', label: string, type = 'text', hint?: string, disabled = false) => (
     <Controller
       name={name}
       control={form.control}
@@ -83,7 +83,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
             {text('name', 'Nama gelombang', 'text', 'Contoh: Gelombang 1 · 2027')}
-            {text('paymentDeadline', 'Batas bayar', 'date', closed ? 'Gelombang sudah ditutup: batas bayar dan cara bayar tidak bisa diubah lagi' : 'Laporan yang diunggah setelah tanggal ini masuk gelombang berikutnya', closed)}
+            {text('registrationClosesOn', 'Pendaftaran tutup', 'date', closed ? 'Gelombang sudah ditutup: Pendaftaran tutup dan cara bayar tidak bisa diubah lagi' : 'Laporan yang diunggah setelah tanggal ini masuk gelombang berikutnya', closed)}
             {joining && (
               <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
                 {waiting} mahasiswa yang menunggu gelombang berikutnya akan masuk gelombang ini saat disimpan.

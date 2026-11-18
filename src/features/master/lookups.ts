@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/lib/api/client'
+import { useDebounced } from '@/lib/use-debounced'
 
 export const useJurusan = () =>
   useQuery({
@@ -7,24 +8,23 @@ export const useJurusan = () =>
     queryFn: async () => unwrap(await api.GET('/api/jurusan', { params: { query: { pageSize: 100 } } })),
   })
 
-// Active dosen only, each with `supervising`: how many Training students they supervise. A student's inactive pembimbing
-// is added to the options by the picker.
-// Off for roles that may not list lecturers, so they don't fetch a 403
-export const useLecturers = (enabled = true) =>
+// Active dosen, each with `supervising`: how many students they supervise now. `all` adds the inactive ones (an ended
+// magang's Perbaiki), each marked `active: false`.
+export const useLecturers = ({ all }: { all?: boolean } = {}) =>
   useQuery({
-    queryKey: ['lecturers', 'all'],
-    enabled,
-    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { pageSize: 100 } } })),
+    queryKey: ['lecturers', all ? 'all' : 'active'],
+    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { pageSize: 100, ...(all ? { all: '1' as const } : {}) } } })),
   })
 
-// Partner names for a Tempat OJT picker. Off for roles that may not list them, so they don't fetch a 403.
-// shortcut: the first 100 partners by name; give the pickers a search box if SPI ever has more
-export const usePartnerOptions = (enabled = true) =>
-  useQuery({
-    queryKey: ['partners', 'options'],
-    enabled,
-    queryFn: async () => unwrap(await api.GET('/api/partners/options', { params: { query: { pageSize: 100 } } })),
+// Mitra for a Tempat magang picker; the server searches by name, so there is no cap on the list. Typing is debounced here.
+export const usePartnerOptions = (search: string) => {
+  const q = useDebounced(search.trim())
+  return useQuery({
+    queryKey: ['partners', 'options', q],
+    placeholderData: keepPreviousData,
+    queryFn: async () => unwrap(await api.GET('/api/partners/options', { params: { query: { pageSize: 50, ...(q ? { search: q } : {}) } } })),
   })
+}
 
 export type CohortFilter = { jurusanId?: string; level?: 'd1' | 'd2' | 'd3' }
 

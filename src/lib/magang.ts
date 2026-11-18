@@ -1,27 +1,14 @@
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, todayWita } from '@/lib/format'
+import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
 export type StudentHistory = components['schemas']['StudentHistory']
 export type MagangBulkResult = components['schemas']['MagangBulkResult']
 
 // The Magang page's lists, in tab order; no `list` in the URL means Sedang magang
-export const MAGANG_LISTS = [
-  { key: 'belum', label: 'Belum magang' },
-  { key: 'sedang', label: 'Sedang magang' },
-  { key: 'menunggu_laporan', label: 'Menunggu laporan' },
-] as const
-export type MagangList = (typeof MAGANG_LISTS)[number]['key']
-
-// Why a bulk magang action left a student out, after "NIM · Nama: "
-export const MAGANG_SKIP_TEXT: Record<string, string> = {
-  BUKAN_IN_HOUSE: 'bukan In house',
-  TIDAK_SEDANG_MAGANG: 'tidak sedang magang',
-  TANGGAL_PINDAH: 'tanggal pindah harus setelah mulai di tempat sekarang',
-  TEMPAT_SAMA: 'sudah di tempat itu',
-  TANGGAL_SELESAI: 'tanggal selesai sebelum mulai magang',
-  LANGKAH_BERUBAH: 'data magangnya sudah berubah',
-}
+export const MAGANG_LISTS = MAGANG_STATES.map((key) => ({ key, label: MAGANG_LIST_LABELS[key] }))
+export type MagangList = (typeof MAGANG_STATES)[number]
 
 const parts = (d: string) => d.split('-').map(Number)
 
@@ -36,7 +23,7 @@ export function lamaText(startedOn: string | null, today = todayWita()): string 
   return days < 7 ? '< 1 mgg' : `${Math.floor(days / 7)} mgg`
 }
 
-/** A Mulai, Selesai or Pindah date: filled, from 2000 on (and from `min` when given), and not after today WITA, as the API checks. */
+/** A Mulai, Kembali or Pindah date: filled, from 2000 on (and from `min` when given), and not after today WITA, as the API checks. */
 export function dateError(date: string, today = todayWita(), min?: string): string | undefined {
   if (!date) return 'Isi tanggalnya.'
   if (date < '2000-01-01') return 'Tanggal paling awal 1 Januari 2000; periksa tahunnya.'
@@ -51,9 +38,9 @@ export function moveMinDate(placeSince: string | null): string | undefined {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
-/** The Mahasiswa list's Magang cell: the place under way, "Selesai · place" for a magang that ended Selesai, else null. */
-export function magangColumn(status: string, magang: { endedAs: 'selesai' | 'berhenti' | null }, partnerName?: string | null): string | null {
+/** The Mahasiswa list's Magang cell: the place under way, "Kembali · place" for a magang that ended Kembali, else null. */
+export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'berhenti' | null }, partnerName?: string | null): string | null {
   if (status === 'training') return partnerName ?? null
   // A Berhenti magang doesn't count as done (spec §4)
-  return magang.endedAs === 'selesai' && partnerName ? `Selesai · ${partnerName}` : null
+  return magang.endedAs === 'kembali' && partnerName ? `Kembali · ${partnerName}` : null
 }

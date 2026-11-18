@@ -25,20 +25,15 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   const [error, setError] = useState<string>()
   const search = text.trim()
   // Say before uploading that a laporan is replaced; for a graduate only the file changes
-  const graduated = student?.graduation?.status === 'sudah_diwisuda'
+  const graduated = student?.graduation?.word === 'sudah_diwisuda'
   // A first laporan makes the student Lulus, which takes a magang (under way, or finished and back In house) and biaya
   // kuliah lunas (a graduate with no wisuda record, from old data, is past both)
   const first = !!student && !student.graduation && student.status !== 'lulus'
   // Also a Cuti, Keluar or Naik program entry, which the API refuses as not studying rather than for the magang
   const noMagang = first && !(student.status === 'training' || student.magang.state === 'menunggu_laporan')
   const unpaid = first && !noMagang && paymentState(student) !== 'lunas'
-  const replacing = !!student?.graduation && !graduated && student.graduation.status !== 'dikeluarkan'
-  const done = (c: { name: string; status: string }) =>
-    c.status === 'sudah_diwisuda'
-      ? `Laporan ${c.name} diganti`
-      : c.status === 'menunggu'
-        ? `Laporan ${c.name} diunggah; menunggu gelombang berikutnya`
-        : `Laporan ${c.name} diunggah; masuk ${openRoundName === undefined ? 'gelombang yang terbuka' : (openRoundName ?? 'gelombang ini')}`
+  const replacing = !!student?.graduation && !graduated && student.graduation.word !== 'batal'
+  const done = (name: string, roundName: string | null) => `Laporan ${name} diunggah${roundName ? `; masuk ${roundName}` : '; menunggu gelombang berikutnya'}`
   const found = useQuery({
     queryKey: ['students', 'laporan-search', search],
     enabled: search.length >= 2 && !student,
@@ -47,7 +42,7 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
   const upload = useMutation({
     mutationFn: async ({ s, f }: { s: Student; f: File }) =>
       unwrap(
-        await api.POST('/api/graduation-candidates', {
+        await api.POST('/api/magang/laporan', {
           body: { studentProfileId: s.id, file: f as unknown as string },
           bodySerializer: () => {
             const fd = new FormData()
@@ -57,8 +52,8 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
           },
         }),
       ),
-    onSuccess: (c) => {
-      toast.success(done(c))
+    onSuccess: (c, { s }) => {
+      toast.success(done(s.name, c.roundName))
       onUploaded()
       onClose()
     },
@@ -103,8 +98,8 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
               {noMagang && (
                 <FieldDescription className="text-destructive">
                   {student.status === 'in_house'
-                    ? 'Mahasiswa ini belum magang, atau magangnya berhenti. Mulai magang dulu dengan tanggal Mulai yang sebenarnya, lalu catat Selesai magang.'
-                    : 'Hanya mahasiswa Training, atau In house yang magangnya sudah selesai, yang bisa diluluskan.'}
+                    ? 'Mahasiswa ini belum magang, atau magangnya berhenti. Mulai magang dulu dengan tanggal Mulai yang sebenarnya, lalu catat Kembali dari tempat magang.'
+                    : 'Hanya mahasiswa Training, atau In house yang sudah kembali dari tempat magang, yang bisa diluluskan.'}
                 </FieldDescription>
               )}
               {unpaid && (

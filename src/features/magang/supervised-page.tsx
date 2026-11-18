@@ -35,7 +35,7 @@ export function SupervisedPage() {
           </span>
           <span className="flex items-center gap-1.5 text-sm">
             <MapPinIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            {s.ojtPartner ? <span className="break-words">{s.ojtPartner.name}</span> : <span className="text-muted-foreground">Tempat OJT belum diatur</span>}
+            {s.ojtPartner ? <span className="break-words">{s.ojtPartner.name}</span> : <span className="text-muted-foreground">Tempat magang belum diatur</span>}
           </span>
           <span className="text-sm text-muted-foreground">{s.startedOn ? `Mulai ${formatTanggal(s.startedOn)} · ${lamaText(s.startedOn)}` : 'Mulai belum diketahui'}</span>
         </button>

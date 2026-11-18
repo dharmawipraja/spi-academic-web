@@ -7,7 +7,7 @@ import { type RecordStep, type SyaratItem, recordSteps } from '@/lib/student-rec
 import { cn } from '@/lib/utils'
 import type { Student } from './student-table'
 
-export type StepActions = { onEditStatus?: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onCancelContinue: () => void; onRestoreWisuda: () => void; onAlumni: () => void }
+export type StepActions = { onEditStatus?: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onCancelContinue: () => void; onAlumni: () => void }
 type Btn = { label: string; onClick: () => void }
 // At md with the sidebar open a card is about 150px wide, so a long label wraps instead of spilling out.
 // Outline buttons also set their text colour, or a not-started (muted) card would make them look disabled.
@@ -57,37 +57,37 @@ function Syarat({ item }: { item: SyaratItem }) {
 export function RecordSteps({ student: s, actions, locked }: { student: Student; actions: StepActions; locked: boolean }) {
   const g = s.graduation
   const links: Partial<Record<RecordStep['key'], ReactNode>> = {
-    perkuliahan: g && (
-      <a href={g.laporan.url} target="_blank" rel="noreferrer" className="underline">
+    perkuliahan: s.magang.laporan && (
+      <a href={s.magang.laporan.url} target="_blank" rel="noreferrer" className="underline">
         Buka laporan di Drive
       </a>
     ),
-    wisuda: g && g.wisudaStatus !== 'keluar_wisuda' && (
-      <Link to="/manajemen/wisuda" search={{ round: g.roundId ?? 'menunggu' }} className="underline">
+    wisuda: g && g.word !== 'batal' && (
+      <Link to="/manajemen/wisuda" search={{}} className="underline">
         Buka di halaman Wisuda
       </Link>
     ),
   }
-  // Batalkan lulus only while nothing downstream has happened: still Bisa wisuda, fee unpaid, no Status alumni, no later program
-  const cancellable = s.status === 'lulus' && g?.wisudaStatus === 'bisa_wisuda' && !g.feePaid && !s.alumni && !s.hasLaterProgram
+  // Urungkan only while nothing downstream has happened: not in a gelombang's result, fee unpaid, no Status alumni, no later program
+  const cancellable = s.status === 'lulus' && !!g && ['belum_bayar', 'belum_lunas', 'menunggu'].includes(g.word) && !g.feePaid && !s.alumni && !s.hasLaterProgram
   const only = (list: (Btn | false | null | undefined)[]) => list.filter((b): b is Btn => !!b)
   const buttons: Record<RecordStep['key'], Btn[]> = {
     perkuliahan: only([
       // Every program has a magang, so only a student on one (Training) or back from it (Menunggu laporan) can be given the laporan; a graduate with no wisuda record (old data) gets theirs here too
       (s.status === 'training' || s.magang.state === 'menunggu_laporan' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
       // The wrong PDF, or a file lost in Drive: also for a graduate. Not for Keluar wisuda, where a new laporan brings the student back in.
-      g && g.wisudaStatus !== 'keluar_wisuda' && { label: 'Ganti laporan', onClick: actions.onUpload },
+      g && g.word !== 'batal' && { label: 'Ganti laporan', onClick: actions.onUpload },
       s.status !== 'lulus' && s.status !== 'naik_program' && actions.onEditStatus && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },
       canContinue(s) && { label: 'Lanjut program', onClick: actions.onContinue },
     ]),
-    wisuda: g?.wisudaStatus === 'keluar_wisuda' ? [{ label: 'Batalkan keluar wisuda', onClick: actions.onRestoreWisuda }] : [],
+    wisuda: [],
     alumni: s.status === 'lulus' ? [{ label: 'Ubah status alumni', onClick: actions.onAlumni }] : [],
   }
   // Undo actions are quiet links; their confirm dialog keeps the red button
   const undo: Partial<Record<RecordStep['key'], Btn[]>> = {
     perkuliahan: only([
-      canCancelContinue(s) && { label: 'Batalkan lanjut program…', onClick: actions.onCancelContinue },
-      cancellable && { label: 'Batalkan lulus…', onClick: actions.onCancelLulus },
+      canCancelContinue(s) && { label: 'Urungkan lanjut program…', onClick: actions.onCancelContinue },
+      cancellable && { label: g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…', onClick: actions.onCancelLulus },
     ]),
   }
 
@@ -98,7 +98,10 @@ export function RecordSteps({ student: s, actions, locked }: { student: Student;
           <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{step.title}</h2>
           {step.status && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${step.tone}`}>{step.status}</span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${step.tone}`}>
+                {step.key === 'wisuda' && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
+                {step.status}
+              </span>
               {step.date && <span>{step.date}</span>}
             </div>
           )}

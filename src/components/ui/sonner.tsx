@@ -1,8 +1,12 @@
 "use client"
 
 import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { toast, Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+
+// Errors stay until closed (sonner has no per-type default); every toast.error in the app goes through this.
+const showError = toast.error
+toast.error = (message, data) => showError(message, { duration: Infinity, closeButton: true, ...data })
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
@@ -11,6 +15,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // Other successes stay 6 s; undoToast asks for 10 s
+      duration={6000}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />

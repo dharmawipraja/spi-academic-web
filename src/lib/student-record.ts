@@ -1,7 +1,7 @@
 import type { Student } from '@/features/students/student-table'
-import { formatRupiah, formatTanggal, formatTanggalWita } from './format'
+import { formatRupiah, formatTanggal } from './format'
 import { paymentState } from './payment'
-import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_STATUS_LABELS, WISUDA_TONES, type Level } from './labels'
+import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level } from './labels'
 
 export type SyaratItem = { key: 'magang' | 'biaya' | 'laporan'; label: string; state: 'met' | 'open' | 'blocking'; next?: string }
 
@@ -19,10 +19,9 @@ export type RecordStep = {
 
 // What a student needs before Lulus, in the order it happens; the API checks the first two before it takes a laporan
 export const SYARAT_LULUS: { key: SyaratItem['key']; label: string; met: (s: Student) => boolean }[] = [
-  { key: 'magang', label: 'Magang', met: (s) => s.status === 'lulus' || s.magang.state === 'sedang' || s.magang.state === 'menunggu_laporan' },
+  { key: 'magang', label: 'Magang', met: (s) => s.status === 'lulus' || s.magang.state === 'sedang' || s.magang.state === 'menunggu_laporan' || s.magang.state === 'menunggu_lunas' },
   { key: 'biaya', label: 'Biaya kuliah lunas', met: (s) => paymentState(s) === 'lunas' },
-  // The API gives a graduation record only to a student with a laporan
-  { key: 'laporan', label: 'Laporan akhir', met: (s) => s.graduation !== null },
+  { key: 'laporan', label: 'Laporan akhir', met: (s) => !!s.magang.laporan },
 ]
 
 const sejak = (date: string | null) => (date ? `sejak ${formatTanggal(date)}` : undefined)
@@ -45,7 +44,7 @@ function syaratItem(s: Student, y: (typeof SYARAT_LULUS)[number]): SyaratItem {
   const ready = readyForLaporan(s)
   if (key === 'biaya') return { key, label, state: ready ? 'blocking' : 'open', next: BIAYA_NEXT[paymentState(s)](s) }
   if (key === 'laporan') return ready ? { key, label, state: 'open' } : { key, label, state: 'open', next: 'diunggah setelah magang' }
-  return s.status === 'in_house' ? { key, label, state: 'open', next: 'mulai di kartu Magang' } : { key, label, state: 'open' }
+  return s.status === 'in_house' ? { key, label, state: 'open', next: 'mulai di bagian Magang' } : { key, label, state: 'open' }
 }
 
 function perkuliahan(s: Student): RecordStep {
@@ -69,22 +68,13 @@ function wisuda(s: Student): RecordStep {
   if (!g) {
     return { key: 'wisuda', title: 'Wisuda', started: false, status: undefined, lines: [s.status === 'lulus' ? 'Tidak ada data wisuda' : 'Belum — dimulai setelah Lulus'] }
   }
-  const skipped = g.skipped.map((k) => `Tidak ikut di ${k.roundName}${k.reason ? `: ${k.reason}` : ''}`)
-  const lines: Record<typeof g.wisudaStatus, (string | null)[]> = {
-    bisa_wisuda: [g.roundName ?? 'Menunggu gelombang berikutnya', g.feePaid ? 'Biaya wisuda sudah dibayar' : 'Biaya wisuda belum dibayar'],
-    wisuda: [g.roundName, g.ceremonyAt ? null : 'Tanggal upacara menyusul'],
-    tidak_ikut: [g.roundName, g.reason],
-    // The tick is kept while the student is out, and counts again if they come back
-    keluar_wisuda: [g.reason, g.feePaid ? 'Biaya wisuda sudah dibayar' : null],
-  }
   return {
     key: 'wisuda',
     title: 'Wisuda',
     started: true,
-    status: WISUDA_STATUS_LABELS[g.wisudaStatus],
-    tone: WISUDA_TONES[g.wisudaStatus],
-    date: g.wisudaStatus === 'wisuda' && g.ceremonyAt ? formatTanggalWita(g.ceremonyAt) : undefined,
-    lines: [...lines[g.wisudaStatus], ...skipped].filter((l): l is string => !!l),
+    status: WISUDA_WORD_LABELS[g.word],
+    tone: WISUDA_WORD_TONES[g.word],
+    lines: [g.roundName, g.feePaid ? 'Biaya wisuda sudah dibayar' : g.word === 'belum_bayar' ? 'Biaya wisuda belum dibayar' : null].filter((l): l is string => !!l),
   }
 }
 
