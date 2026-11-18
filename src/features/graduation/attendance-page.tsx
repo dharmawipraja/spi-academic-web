@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api, unwrap } from '@/lib/api/client'
-import { type AttendanceRow, attendanceCounts, attendanceNote, closeSentence } from '@/lib/graduation'
+import { ApiError, api, unwrap } from '@/lib/api/client'
+import { type AttendanceRow, attendanceCounts, attendanceNote, closeSentence, withoutRefused } from '@/lib/graduation'
 import { kasirText } from '@/lib/magang'
 
 // The whole gelombang (about 200 rows) is one page: Staf Akademik tick who came, then close (spec §6.4).
@@ -18,6 +18,8 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   const [q, setQ] = useState('')
   const [edited, setEdited] = useState<Set<string>>()
   const [confirming, setConfirming] = useState(false)
+  // Students the API refused as Hadir: unticked, and not tickable again on this page
+  const [refused, setRefused] = useState<Set<string>>(new Set())
 
   const rounds = useQuery({ queryKey: ['graduation', 'rounds'], queryFn: async () => unwrap(await api.GET('/api/graduation-rounds')) })
   const round = rounds.data?.rounds.find((r) => r.id === roundId)
@@ -30,7 +32,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
     refetchOnWindowFocus: false,
     retry: false,
   })
-  const rows = sheet.data?.rows ?? []
+  const rows = (sheet.data?.rows ?? []).map((r) => (refused.has(r.id) ? { ...r, canAttend: false } : r))
   const ticked = edited ?? new Set(rows.filter((r) => r.preTicked).map((r) => r.id))
   const counts = attendanceCounts(rows, ticked)
   const byWord = (note: AttendanceRow['note']) => rows.filter((r) => !r.canAttend && r.note === note).length
@@ -44,13 +46,20 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   const close = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/graduation-rounds/{id}/close', { params: { path: { id: roundId } }, body: { hadir: rows.filter((r) => r.canAttend && ticked.has(r.id)).map((r) => r.id) } })),
     onSuccess: (r) => {
-      void qc.invalidateQueries({ queryKey: ['graduation'] })
+      // Not ['graduation'] as a whole: the mounted attendance query must not refetch for a closed gelombang
+      void qc.invalidateQueries({ queryKey: ['graduation', 'rounds'] })
+      void qc.invalidateQueries({ queryKey: ['graduation', 'candidates'] })
       void qc.invalidateQueries({ queryKey: ['students'] })
       toast.success(`${round?.name ?? 'Gelombang'} ditutup: ${r.diwisuda} diwisuda, ${r.menunggu} menunggu gelombang berikutnya, ${r.alumni + r.alumniBatal} menjadi Alumni.`, { duration: 6000, description: kasirText(r.kasirSyncedAt) || undefined })
       void navigate({ to: '/manajemen/wisuda', search: { round: roundId } })
     },
     onError: (e) => {
       setConfirming(false)
+      if (e instanceof ApiError && e.code === 'HADIR_NOT_ALLOWED') {
+        const r = withoutRefused(ticked, e.details)
+        setEdited(r.ticked)
+        setRefused((prev) => new Set([...prev, ...r.refused]))
+      }
       toast.error(e.message)
     },
   })
@@ -82,6 +91,11 @@ export function AttendancePage({ roundId }: { roundId: string }) {
       <p className="text-sm" aria-live="polite">
         <span className="font-medium">Hadir {counts.hadir}</span> · Tidak hadir {counts.tidakHadir} · Tidak ikut {counts.tidakIkut} ({alasan} dengan alasan, {byWord('belum_bayar')} belum bayar, {byWord('belum_lunas')} belum lunas)
       </p>
+      {refused.size > 0 && (
+        <p className="text-sm text-destructive" role="alert">
+          {refused.size} mahasiswa tidak bisa ditandai hadir dan sudah dihapus centangnya. Periksa lagi, lalu simpan.
+        </p>
+      )}
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.length === 0 ? (
         <p className="rounded-md border py-10 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'Belum ada mahasiswa di gelombang ini' : 'Tidak ada mahasiswa yang cocok'}</p>
@@ -101,7 +115,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
                 <TableCell>{r.canAttend ? <Checkbox checked={ticked.has(r.id)} onCheckedChange={() => toggle(r.id)} aria-label={`Hadir: ${r.name}`} /> : <span aria-label="Tidak bisa ditandai hadir">—</span>}</TableCell>
                 <TableCell className="font-mono">{r.nim}</TableCell>
                 <TableCell>{r.name}</TableCell>
-                <TableCell className="whitespace-normal break-words text-muted-foreground">{attendanceNote(r)}</TableCell>
+                <TableCell className="whitespace-normal break-words text-muted-foreground">{attendanceNote(r)}{refused.has(r.id) ? ' · tidak bisa ditandai hadir' : ''}</TableCell>
               </TableRow>
             ))}
           </TableBody>

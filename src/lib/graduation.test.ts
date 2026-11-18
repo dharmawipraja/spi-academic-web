@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type Round, actionFits, attendanceCounts, attendanceNote, canFixAttendance, ceremonyPassed, closeSentence, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type Round, actionFits, attendanceCounts, attendanceNote, canFixAttendance, ceremonyPassed, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
 
 test('Pendaftaran tutup is a WITA date', () => {
   expect(isPastDeadline('2027-03-31', new Date('2027-03-31T15:59:00Z'))).toBe(false) // 23:59 WITA
@@ -125,4 +125,11 @@ test('closeSentence names the no-shows and counts the two Alumni groups apart', 
 
 test('Koreksi kehadiran is offered to Hadir, Tidak hadir and the automatic belum lunas Tidak ikut', () => {
   expect([{ outcome: 'hadir' }, { outcome: 'tidak_hadir' }, { outcome: 'tidak_ikut', tidakIkutReason: 'biaya kuliah belum lunas' }, { outcome: 'tidak_ikut', tidakIkutReason: 'sudah bekerja' }, { outcome: 'tidak_ikut', tidakIkutReason: 'belum bayar biaya wisuda' }, { outcome: null }].map((c) => canFixAttendance(c as Candidate))).toEqual([true, true, true, false, false, false])
+})
+
+test('withoutRefused takes the refused ids out of the ticks and keeps the rest', () => {
+  const ticked = new Set(['1', '2', '3'])
+  expect(withoutRefused(ticked, { ids: ['2', '9'] })).toEqual({ ticked: new Set(['1', '3']), refused: ['2', '9'] })
+  for (const bad of [undefined, null, 'x', {}, { ids: 'a' }, { ids: [1, null] }]) expect(withoutRefused(ticked, bad)).toEqual({ ticked, refused: [] })
+  expect(ticked.size).toBe(3)
 })

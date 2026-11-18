@@ -186,3 +186,10 @@ export function closeSentence(o: { diwisuda: number; tidakHadir: string[]; menun
   const batal = o.alumniBatal > 0 ? `, dan ${o.alumniBatal} yang Batal wisuda` : ''
   return `${o.diwisuda} diwisuda.${noShow} ${o.menunggu} menunggu gelombang berikutnya. ${o.alumni + o.alumniBatal} menjadi Alumni: ${o.alumni} yang lulus di gelombang ini, hadir atau tidak${batal}.`
 }
+
+/** HADIR_NOT_ALLOWED carries `details.ids`: the ticked students who cannot be Hadir. Returns the ticks without them, and who was refused. A missing or odd `details` refuses nobody. */
+export function withoutRefused(ticked: Set<string>, details: unknown): { ticked: Set<string>; refused: string[] } {
+  const ids = (details as { ids?: unknown } | null | undefined)?.ids
+  const refused = Array.isArray(ids) ? ids.filter((i): i is string => typeof i === 'string') : []
+  return { ticked: new Set([...ticked].filter((id) => !refused.includes(id))), refused }
+}
