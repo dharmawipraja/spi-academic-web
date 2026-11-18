@@ -121,8 +121,14 @@ export const laporanButton = (name: string, outcome: LaporanOutcome): string =>
   outcome === 'ganti_file' ? 'Ganti laporan' : outcome === 'belum_lunas' ? 'Unggah laporan' : `Unggah dan luluskan ${name}`
 
 /** Which field an upload refusal is about, so its message sits next to it. */
-export const laporanErrorField = (code: string): 'student' | 'file' | 'returnedOn' =>
-  code === 'BEFORE_MAGANG_START' || code === 'TANGGAL_KEMBALI_BUKAN_TRAINING' ? 'returnedOn' : code === 'FILE_TOO_LARGE' || code === 'FILE_TYPE_NOT_ALLOWED' ? 'file' : 'student'
+export const laporanErrorField = (code: string): 'student' | 'file' | 'returnedOn' | 'general' =>
+  code === 'BEFORE_MAGANG_START' || code === 'TANGGAL_KEMBALI_BUKAN_TRAINING'
+    ? 'returnedOn'
+    : code === 'FILE_TOO_LARGE' || code === 'FILE_TYPE_NOT_ALLOWED'
+      ? 'file'
+      : ['MAGANG_REQUIRED', 'NOT_STUDYING', 'STUDENT_NOT_FOUND'].includes(code)
+        ? 'student'
+        : 'general' // unknown, network and 500 errors: shown above the buttons, never a block
 
 export const CANDIDATE_SORTS = ['nim', 'name', 'status'] as const
 export type CandidateSort = (typeof CANDIDATE_SORTS)[number]

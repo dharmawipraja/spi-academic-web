@@ -126,7 +126,7 @@ export function WisudaPage() {
     else act.mutate({ action, rows: fit })
   }
 
-  const exportWord = chipped && search.word && (kind === 'open' || CLOSED_CHIPS.some((c) => c.word === search.word)) ? search.word : undefined
+  const exportWord = chipped && search.word && (kind === 'open' ? (OPEN_CHIPS as readonly string[]).includes(search.word) : CLOSED_CHIPS.some((c) => c.word === search.word)) ? search.word : undefined
   const download = useMutation({
     mutationFn: async () => {
       const { data, error, response } =
@@ -303,7 +303,7 @@ export function WisudaPage() {
             })}
           </SelectionBar>
         </div>
-        {panelRow && <CandidatePanel c={panelRow} canAct pending={act.isPending} onAct={(a, c) => request(a, [c])} onClose={() => setOpenId(undefined)} />}
+        {panelRow && <CandidatePanel c={panelRow} pending={act.isPending} onAct={(a, c) => request(a, [c])} onClose={() => setOpenId(undefined)} />}
       </div>
 
       {kind !== 'menunggu' && kind !== 'batal' && (
@@ -320,7 +320,7 @@ export function WisudaPage() {
       {asking?.step === 'reason' && (
         <ReasonDialog
           title={label}
-          description={REASON_TEXT[asking.action as 'tidak_ikut' | 'batal'](who)}
+          description={REASON_TEXT[asking.action as 'tidak_ikut' | 'batal'](asking.rows.length === 1 ? who : `${who} (${namesLine(names)})`)}
           confirmLabel={confirmLabel}
           pending={act.isPending}
           onSubmit={(reason) => act.mutate({ action: asking.action, rows: asking.rows, reason })}

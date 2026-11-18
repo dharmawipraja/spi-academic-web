@@ -8,8 +8,9 @@ import { WISUDA_ACTION_LABELS, type WisudaAction } from '@/lib/student-record'
 import { WordBadge, Phone } from './candidate-columns'
 
 // The next step comes first and is the main button; the rest sit beside it as outline buttons
-const ORDER: WisudaAction[] = ['tandai_bayar', 'ikutkan_gelombang', 'ikutkan_wisuda', 'hapus_tanda_bayar', 'tidak_ikut', 'batal']
-const NEXT: WisudaAction[] = ['tandai_bayar', 'ikutkan_gelombang', 'ikutkan_wisuda']
+const ORDER: WisudaAction[] = ['ikutkan_gelombang', 'ikutkan_wisuda', 'tandai_bayar', 'hapus_tanda_bayar', 'tidak_ikut', 'batal']
+// The next step follows the word: a Tidak ikut student comes back before anything else
+const nextStep = (c: Candidate): WisudaAction | undefined => (c.word === 'tidak_ikut' ? 'ikutkan_gelombang' : c.word === 'batal' ? 'ikutkan_wisuda' : 'tandai_bayar')
 
 type Need = { ok: boolean; text: string; who: string }
 
@@ -21,9 +22,9 @@ const needs = (c: Candidate): Need[] => [
 ]
 
 /** One student's side panel: the word, what is missing and who fixes it, the gelombang and why, No HP, and the actions that fit (one rule: `actionFits`). */
-export function CandidatePanel({ c, canAct, pending, onAct, onClose }: { c: Candidate; canAct: boolean; pending: boolean; onAct: (action: WisudaAction, c: Candidate) => void; onClose: () => void }) {
-  const fits = canAct ? ORDER.filter((a) => actionFits(a, c)) : []
-  const next = fits.find((a) => NEXT.includes(a))
+export function CandidatePanel({ c, pending, onAct, onClose }: { c: Candidate; pending: boolean; onAct: (action: WisudaAction, c: Candidate) => void; onClose: () => void }) {
+  const fits = ORDER.filter((a) => actionFits(a, c))
+  const next = fits.find((a) => a === nextStep(c))
   const why = c.word === 'menunggu' ? waitingText(c) : c.word === 'tidak_ikut' ? `Alasan: ${c.tidakIkutReason ?? '–'}` : c.word === 'batal' ? `Alasan: ${c.batalReason ?? '–'}` : ''
   return (
     <aside aria-label={`Wisuda ${c.name}`} className="flex flex-col gap-3 rounded-lg border p-4 text-sm lg:w-80 lg:shrink-0 lg:self-start">

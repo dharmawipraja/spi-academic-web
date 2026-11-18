@@ -74,6 +74,8 @@ test('an upload error goes next to its field', () => {
   expect(laporanErrorField('FILE_TOO_LARGE')).toBe('file')
   expect(laporanErrorField('FILE_TYPE_NOT_ALLOWED')).toBe('file')
   expect(laporanErrorField('MAGANG_REQUIRED')).toBe('student')
+  expect(laporanErrorField('NETWORK_ERROR')).toBe('general')
+  expect(laporanErrorField('')).toBe('general')
 })
 
 test('a closed gelombang filters and exports by the API words: Hadir is sudah_diwisuda', () => {

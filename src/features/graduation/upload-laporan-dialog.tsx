@@ -16,7 +16,7 @@ import { dateError, kasirText } from '@/lib/magang'
 import { useDebounced } from '@/lib/use-debounced'
 
 type Student = components['schemas']['StudentSummary']
-type Errors = Partial<Record<'student' | 'file' | 'returnedOn', string>>
+type Errors = Partial<Record<'student' | 'file' | 'returnedOn' | 'general', string>>
 
 const studentHint = (s: Student) => `${s.jurusan.code} ${LEVEL_LABELS[s.level]} · ${s.angkatan} · ${STUDENT_STATUS_LABELS[s.status]}`
 
@@ -32,7 +32,8 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
   const [file, setFile] = useState<File | null>(null)
   const [returnedOn, setReturnedOn] = useState('')
   const [errors, setErrors] = useState<Errors>({})
-  const clear = (k: keyof Errors) => setErrors((e) => ({ ...e, [k]: undefined }))
+  // Any change to the form clears the last refusal, so a retry is never blocked
+  const clear = () => setErrors({})
   const search = useDebounced(text.trim())
   const today = todayWita()
 
@@ -75,7 +76,8 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
     onError: (e) => setErrors({ [laporanErrorField(e instanceof ApiError ? e.code : '')]: e.message }),
   })
   const studentError = errors.student ?? (preview.error ? preview.error.message : undefined)
-  const canSend = !!student && !!file && !!p && !studentError && !dateProblem && !upload.isPending
+  // Only the preview's own refusal blocks; an upload error never does
+  const canSend = !!student && !!file && !!p && !preview.error && !dateProblem && !upload.isPending
 
   return (
     // Closing would not stop an upload under way, and the student would still become Lulus
@@ -132,7 +134,7 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
               aria-invalid={!!(errors.returnedOn ?? dateProblem)}
               onChange={(e) => {
                 setReturnedOn(e.target.value)
-                clear('returnedOn')
+                clear()
               }}
             />
             <FieldDescription>Hari mahasiswa kembali dari tempat magang. Kosongkan bila kembali hari ini.</FieldDescription>
@@ -148,11 +150,16 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
             disabled={upload.isPending}
             onChange={(f) => {
               setFile(f)
-              clear('file')
+              clear()
             }}
           />
           <FieldError errors={errors.file ? [{ message: errors.file }] : []} />
         </Field>
+        {errors.general && (
+          <p role="alert" className="text-sm break-words text-destructive">
+            {errors.general}
+          </p>
+        )}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={upload.isPending} onClick={onClose}>
             Batal
