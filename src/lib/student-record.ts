@@ -30,12 +30,15 @@ const BIAYA_TODO: Record<ReturnType<typeof paymentState>, (s: Student) => string
 /** What a student needs before Lulus, in the order it happens (spec §5.5). Magang is a running dot, not a tick, until it is back; the laporan comes last. */
 export function syaratLulus(s: Student): SyaratLine[] {
   const laporan = s.magang.laporan
+  // Magang counts once the laporan is in (spec §5.5); until then, also after Kembali, it is a neutral dot
   const magang: SyaratLine =
-    s.magang.state === 'sedang'
-      ? { key: 'magang', mark: 'running', text: `Sedang magang${s.ojtPartner ? ` di ${s.ojtPartner.name}` : ''}` }
-      : s.status === 'lulus' || s.magang.state === 'menunggu_laporan' || s.magang.state === 'menunggu_lunas' || laporan
-        ? { key: 'magang', mark: 'done', text: 'Magang' }
-        : { key: 'magang', mark: 'todo', text: 'Belum magang' }
+    s.status === 'lulus' || laporan
+      ? { key: 'magang', mark: 'done', text: 'Magang' }
+      : s.magang.state === 'sedang'
+        ? { key: 'magang', mark: 'running', text: `Sedang magang${s.ojtPartner ? ` di ${s.ojtPartner.name}` : ''}` }
+        : s.magang.state === 'menunggu_laporan'
+          ? { key: 'magang', mark: 'running', text: `Kembali${s.magang.endedOn ? ` ${formatTanggal(s.magang.endedOn)}` : ''} · menunggu laporan akhir` }
+          : { key: 'magang', mark: 'todo', text: 'Belum magang' }
   return [magang, biayaKuliah(s), laporanLine(s)]
 }
 

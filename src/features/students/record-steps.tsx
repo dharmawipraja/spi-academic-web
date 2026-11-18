@@ -44,7 +44,8 @@ const LOOK: Record<SyaratLine['mark'], { mark: string; tone: string; sr: string 
 
 // `act`: the line's own action, a link that does it (not a pointer to another card)
 function Syarat({ item, act, locked }: { item: SyaratLine; act?: Btn; locked: boolean }) {
-  const { mark, tone, sr } = LOOK[item.mark]
+  // An unmet Biaya kuliah is a cross with its sisa; ○ is for steps that have not started
+  const { mark, tone, sr } = item.key === 'biaya_kuliah' && item.mark === 'todo' ? { mark: '✗', tone: 'font-medium text-destructive', sr: ' (belum)' } : LOOK[item.mark]
   return (
     <li className={tone}>
       <span aria-hidden>{mark}</span> {item.text}

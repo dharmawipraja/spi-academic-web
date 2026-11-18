@@ -66,6 +66,11 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
   const again = !ongoing && latest?.endedAs === 'berhenti' && s.status === 'in_house'
   const biaya = syaratLulus(s)[1]
 
+  const closeUndo = () => {
+    setAsking(false)
+    setReplace(null)
+    setSupervisor(null)
+  }
   const invalidate = () => {
     for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
   }
@@ -75,14 +80,13 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
       invalidate()
       const needsDosen = r.skipped.find((k) => k.reason === 'PEMBIMBING_TIDAK_AKTIF')
       if (needsDosen) return setReplace(needsDosen.message)
-      setAsking(false)
-      setReplace(null)
+      closeUndo()
       if (r.skipped.length) setSkipped({ heading: UNDO[step].title, summary: summarizeBulk(r, UNDO[step].title) })
       else if (!r.changed) toast.info('Tidak ada yang berubah')
       else toast.success(UNDO[step].done)
     },
     onError: (e) => {
-      setAsking(false)
+      closeUndo()
       toast.error(e.message)
     },
   })
@@ -210,8 +214,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           open
           onOpenChange={(o) => {
             if (o || undoMutation.isPending) return
-            setAsking(false)
-            setReplace(null)
+            closeUndo()
           }}
         >
           <DialogContent>
@@ -232,10 +235,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
                 type="button"
                 variant="outline"
                 disabled={undoMutation.isPending}
-                onClick={() => {
-                  setAsking(false)
-                  setReplace(null)
-                }}
+                onClick={closeUndo}
               >
                 Batal
               </Button>

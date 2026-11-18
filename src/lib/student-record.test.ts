@@ -48,8 +48,10 @@ test('In house with no magang: each unmet line is todo', () => {
 test('Overpaid (negative sisa) meets Biaya kuliah lunas', () => {
   expect(items({ status: 'training', outstandingBalance: -500 })![1]).toMatchObject({ mark: 'done' })
 })
-test('a returned student has the magang done and the laporan still to come', () => {
-  expect(items({ status: 'in_house', magang: { state: 'menunggu_laporan', laporan: null } })!.map((i) => `${i.key}:${i.mark}`)).toEqual(['magang:done', 'biaya_kuliah:done', 'laporan:todo'])
+test('a returned student has no tick for the magang until the laporan is in', () => {
+  const rows = items({ status: 'in_house', magang: { state: 'menunggu_laporan', laporan: null, endedOn: '2026-11-03' } })!
+  expect(rows.map((i) => `${i.key}:${i.mark}`)).toEqual(['magang:running', 'biaya_kuliah:done', 'laporan:todo'])
+  expect(rows[0].text).toBe(`Kembali ${formatTanggal('2026-11-03')} · menunggu laporan akhir`)
 })
 test('an Alumni step not started says why, unless the student is already Lulus', () => {
   expect(recordSteps({ ...base, status: 'in_house' })[2].lines).toEqual(['Belum — dimulai setelah Lulus'])
