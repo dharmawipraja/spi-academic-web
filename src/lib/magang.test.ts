@@ -69,6 +69,7 @@ test('kasirText: the WITA time the kasir data was read, as HH.mm; nothing when n
 test('changing the list clears the filters that do not apply to it', () => {
   const s = { q: 'ayu', supervisor: ['x'], lama6: true, kelas: ['k'] }
   expect(searchForList(s, 'belum')).toEqual({ q: 'ayu', kelas: ['k'] })
-  expect(searchForList(s, 'menunggu_laporan')).toEqual({ q: 'ayu', supervisor: ['x'], kelas: ['k'] })
+  expect(searchForList(s, 'menunggu_laporan')).toEqual({ q: 'ayu', kelas: ['k'] })
+  expect(searchForList(s, 'menunggu_lunas')).toEqual({ q: 'ayu', kelas: ['k'] })
   expect(searchForList(s, 'sedang')).toEqual(s)
 })

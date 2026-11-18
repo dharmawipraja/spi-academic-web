@@ -59,8 +59,8 @@ export function kasirText(syncedAt: string | null | undefined): string {
   return `Data kasir ${time.replace(':', '.')}`
 }
 
-/** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang, so Belum magang has none, and "Lebih dari 6 bulan" is Sedang magang's. */
+/** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang and "Lebih dari 6 bulan" is about one, so both belong to Sedang magang alone (R21); the other lists would match nothing. */
 export function searchForList<S extends { supervisor?: unknown; lama6?: unknown }>(s: S, list: MagangList): S {
   const { supervisor, lama6, ...rest } = s
-  return { ...rest, ...(list === 'belum' ? {} : { supervisor }), ...(list === 'sedang' ? { lama6 } : {}) } as S
+  return { ...rest, ...(list === 'sedang' ? { supervisor, lama6 } : {}) } as S
 }

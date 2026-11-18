@@ -1,7 +1,6 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { type ComponentType, useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
@@ -62,7 +61,9 @@ export function MagangPage() {
   for (const s of items) seen.current.set(s.id, s.name)
   const total = data?.total ?? 0
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, total)
-  const facets = MAGANG_FACETS.filter((f) => !(current === 'belum' && f.key === 'supervisor'))
+  // Not list.clearAll: it would also drop the list. lama6 is no facet, so it goes by name.
+  const clearFilters = () => list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })
+  const facets = MAGANG_FACETS.filter((f) => !(current !== 'sedang' && f.key === 'supervisor'))
   const filtering = list.text !== '' || !!search.lama6 || facets.some((f) => search[f.key]?.length)
   // Unggah laporan akhir is one student at a time, so Menunggu laporan has no ticks
   const bulkActions = ROW_ACTIONS[current].filter((a) => a.action !== 'upload')
@@ -155,7 +156,7 @@ export function MagangPage() {
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <div className="flex flex-wrap items-start gap-2">
         <div className="flex-1">
-          <FilterBar facets={facets} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })} />
+          <FilterBar facets={facets} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={clearFilters} />
         </div>
         {current === 'sedang' && (
           <Button variant={search.lama6 ? 'secondary' : 'outline'} size="sm" aria-pressed={!!search.lama6} className={search.lama6 ? 'border-primary text-primary' : undefined} onClick={() => list.set({ lama6: search.lama6 ? undefined : true })}>
@@ -173,12 +174,11 @@ export function MagangPage() {
           <div className="flex flex-col items-center gap-3 rounded-md border py-10 text-sm text-muted-foreground">
             <p>{filtering ? 'Tidak ada mahasiswa yang cocok' : `Tidak ada mahasiswa di daftar ${MAGANG_LISTS.find((l) => l.key === current)!.label}`}</p>
             {filtering && (
-              // Not list.clearAll: it would also drop the list and land on Sedang magang
               <Button
                 variant="outline"
                 onClick={() => {
                   list.setText('')
-                  list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })
+                  clearFilters()
                 }}
               >
                 Hapus semua filter dan pencarian
