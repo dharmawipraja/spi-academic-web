@@ -15,7 +15,7 @@ export function CancelContinueDialog({ student, onDone, onClose }: { student: St
   const cancel = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/{id}/cancel-continue', { params: { path: { id: student.id } } })),
     onSuccess: (earlier) => {
-      toast.success(`Lanjut program ${student.name} dibatalkan`)
+      toast.success(`Lanjut program ${student.name} diurungkan`)
       // The cancelled entry is gone: refresh everything else, and drop its own queries so nothing asks the API for its id
       qc.invalidateQueries({ queryKey: ['students'], predicate: (q) => q.queryKey[1] !== student.id })
       qc.removeQueries({ queryKey: ['students', student.id] })

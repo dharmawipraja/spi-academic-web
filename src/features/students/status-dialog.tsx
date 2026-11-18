@@ -23,7 +23,7 @@ const NOTES: Record<string, string> = {
 }
 
 // Changes the status, or only corrects its Sejak and Alasan
-export function StatusDialog({ student, magangUndo, onDone, onClose }: { student: Student; magangUndo: StudentHistory['magangUndo']; onDone: () => void; onClose: () => void }) {
+export function StatusDialog({ student, magangUndo, period, onDone, onClose }: { student: Student; magangUndo: StudentHistory['magangUndo']; period?: Pick<StudentHistory['periods'][number], 'editable'>; onDone: () => void; onClose: () => void }) {
   const [defaults] = useState<StatusInput>(() => ({ status: student.status as StatusInput['status'], statusSince: student.statusSince ?? '', statusReason: student.statusReason ?? '' }))
   const form = useForm<StatusInput, unknown, StatusValues>({
     resolver: zodResolver(statusSchema),
@@ -39,6 +39,9 @@ export function StatusDialog({ student, magangUndo, onDone, onClose }: { student
   const shown = options.includes(student.status as StatusInput['status']) ? options : [student.status as StatusInput['status'], ...options]
   const body = statusBody(defaults, { ...defaults, ...watched })
   const changed = 'status' in body
+  // A day a magang step set (Training from Mulai magang, In house from Kembali) has one owner: Perbaiki under Magang
+  const sinceOwnedByMagang = !changed && period?.editable === false
+  const tempat = student.ojtPartner?.name ?? 'tempat magang'
   const dirty = Object.keys(body).length > 0
 
   // A new status begins today with its own reason; picking the old one again puts its day and reason back
@@ -84,8 +87,17 @@ export function StatusDialog({ student, magangUndo, onDone, onClose }: { student
               {student.status === 'in_house' && <p className="text-sm text-muted-foreground">Training dimulai dengan Mulai magang di bagian Magang.</p>}
               {student.status === 'training' && <p className="text-sm text-muted-foreground">Sudah kembali? Pakai Kembali dari tempat magang di bagian Magang.</p>}
               {(student.status === 'cuti' || student.status === 'keluar') && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Mau magang lagi? Pakai Urungkan berhenti di bagian Magang.</p>}
+              {student.status === 'training' && away && <p className="text-sm font-medium">Magang di {tempat} ikut berhenti pada tanggal ini.</p>}
               {away && <TextField name="statusReason" label={`Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`} required />}
-              <TextField name="statusSince" label="Sejak" type="date" min="2000-01-01" max={todayWita()} hint="Hari ini atau sebelumnya: status dicatat pada hari mulainya" />
+              {sinceOwnedByMagang ? (
+                <div className="text-sm">
+                  <div className="text-muted-foreground">Sejak</div>
+                  <div>{student.statusSince ? formatTanggal(student.statusSince) : '–'}</div>
+                  <p className="text-muted-foreground">Ubah lewat Perbaiki di bagian Magang.</p>
+                </div>
+              ) : (
+                <TextField name="statusSince" label="Sejak" type="date" min="2000-01-01" max={todayWita()} hint="Hari ini atau sebelumnya: status dicatat pada hari mulainya" />
+              )}
               {NOTES[status] && <p className="text-sm text-muted-foreground">{NOTES[status]}</p>}
             </FieldGroup>
           </form>

@@ -1,9 +1,10 @@
 import type { Student } from '@/features/students/student-table'
+import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
 import { paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level } from './labels'
 
-export type SyaratItem = { key: 'magang' | 'biaya' | 'laporan'; label: string; state: 'met' | 'open' | 'blocking'; next?: string }
+export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
 
 export type RecordStep = {
   key: 'perkuliahan' | 'wisuda' | 'alumni'
@@ -13,42 +14,37 @@ export type RecordStep = {
   tone?: string
   date?: string
   lines: string[]
-  // Syarat lulus, only while In house or Training; the screen makes a blocking one stand out
-  checklist?: SyaratItem[]
+  // Syarat lulus (only while In house or Training) or, on the Wisuda step, what a gelombang needs
+  checklist?: SyaratLine[]
 }
-
-// What a student needs before Lulus, in the order it happens; the API checks the first two before it takes a laporan
-export const SYARAT_LULUS: { key: SyaratItem['key']; label: string; met: (s: Student) => boolean }[] = [
-  { key: 'magang', label: 'Magang', met: (s) => s.status === 'lulus' || s.magang.state === 'sedang' || s.magang.state === 'menunggu_laporan' || s.magang.state === 'menunggu_lunas' },
-  { key: 'biaya', label: 'Biaya kuliah lunas', met: (s) => paymentState(s) === 'lunas' },
-  { key: 'laporan', label: 'Laporan akhir', met: (s) => !!s.magang.laporan },
-]
 
 const sejak = (date: string | null) => (date ? `sejak ${formatTanggal(date)}` : undefined)
 
-const BIAYA_NEXT: Record<ReturnType<typeof paymentState>, (s: Student) => string> = {
-  tidak_tersedia: () => 'Data pembayaran tidak ada di kasir',
-  belum_diisi: () => 'Total bayar belum diisi di kasir',
-  lunas: () => '',
-  belum_lunas: (s) => `sisa ${formatRupiah(s.outstandingBalance ?? 0)}`,
+const BIAYA_TODO: Record<ReturnType<typeof paymentState>, (s: Student) => string> = {
+  tidak_tersedia: () => 'Biaya kuliah · data pembayaran tidak ada di kasir',
+  belum_diisi: () => 'Biaya kuliah · total bayar belum diisi di kasir',
+  lunas: () => 'Biaya kuliah lunas',
+  belum_lunas: (s) => `Biaya kuliah belum lunas · sisa ${formatRupiah(s.outstandingBalance ?? 0)}`,
 }
 
-// The laporan can come next: Training (it ends the magang) or back from the magang and waiting for it (Menunggu laporan)
-const readyForLaporan = (s: Student) => s.status === 'training' || s.magang.state === 'menunggu_laporan'
-
-// Where an unmet item points; Biaya is a blocker only once the laporan step is waiting on it
-function syaratItem(s: Student, y: (typeof SYARAT_LULUS)[number]): SyaratItem {
-  const { key, label } = y
-  // Met as soon as it starts (spec §4), but said to be still under way
-  if (y.met(s)) return { key, label: key === 'magang' && s.magang.state === 'sedang' ? 'Magang · sedang berjalan' : label, state: 'met' }
-  const ready = readyForLaporan(s)
-  if (key === 'biaya') return { key, label, state: ready ? 'blocking' : 'open', next: BIAYA_NEXT[paymentState(s)](s) }
-  if (key === 'laporan') return ready ? { key, label, state: 'open' } : { key, label, state: 'open', next: 'diunggah setelah magang' }
-  return s.status === 'in_house' ? { key, label, state: 'open', next: 'mulai di bagian Magang' } : { key, label, state: 'open' }
+/** What a student needs before Lulus, in the order it happens (spec §5.5). Magang is a running dot, not a tick, until it is back; the laporan comes last. */
+export function syaratLulus(s: Student): SyaratLine[] {
+  const laporan = s.magang.laporan
+  const magang: SyaratLine =
+    s.magang.state === 'sedang'
+      ? { key: 'magang', mark: 'running', text: `Sedang magang${s.ojtPartner ? ` di ${s.ojtPartner.name}` : ''}` }
+      : s.status === 'lulus' || s.magang.state === 'menunggu_laporan' || s.magang.state === 'menunggu_lunas' || laporan
+        ? { key: 'magang', mark: 'done', text: 'Magang' }
+        : { key: 'magang', mark: 'todo', text: 'Belum magang' }
+  return [magang, biayaKuliah(s), laporanLine(s)]
 }
+
+const biayaKuliah = (s: Student): SyaratLine => ({ key: 'biaya_kuliah', mark: paymentState(s) === 'lunas' ? 'done' : 'todo', text: BIAYA_TODO[paymentState(s)](s) })
+const laporanLine = (s: Student): SyaratLine =>
+  s.magang.laporan ? { key: 'laporan', mark: 'done', text: `Laporan akhir diterima ${formatTanggal(s.magang.laporan.receivedOn)}` } : { key: 'laporan', mark: 'todo', text: 'Laporan akhir belum diunggah' }
 
 function perkuliahan(s: Student): RecordStep {
-  const checklist = s.status === 'in_house' || s.status === 'training' ? SYARAT_LULUS.map((y) => syaratItem(s, y)) : []
+  const checklist = s.status === 'in_house' || s.status === 'training' ? syaratLulus(s) : []
   return {
     key: 'perkuliahan',
     title: 'Perkuliahan',
@@ -63,18 +59,25 @@ function perkuliahan(s: Student): RecordStep {
   }
 }
 
+const WAITING_WHY: Record<NonNullable<NonNullable<Student['graduation']>['waitingBecause']>, string> = {
+  lulus_setelah_tutup: 'Lulus setelah pendaftaran tutup',
+  tidak_ikut: 'Tidak ikut gelombang sebelumnya',
+  tidak_hadir: 'Tidak hadir di gelombang sebelumnya',
+  belum_ada_gelombang: 'Belum ada gelombang yang dibuka',
+}
+
 function wisuda(s: Student): RecordStep {
   const g = s.graduation
-  if (!g) {
-    return { key: 'wisuda', title: 'Wisuda', started: false, status: undefined, lines: [s.status === 'lulus' ? 'Tidak ada data wisuda' : 'Belum — dimulai setelah Lulus'] }
-  }
+  if (!g) return { key: 'wisuda', title: 'Wisuda', started: false, status: undefined, lines: ['Belum — dimulai setelah Lulus'] }
   return {
     key: 'wisuda',
     title: 'Wisuda',
     started: true,
     status: WISUDA_WORD_LABELS[g.word],
     tone: WISUDA_WORD_TONES[g.word],
-    lines: [g.roundName, g.feePaid ? 'Biaya wisuda sudah dibayar' : g.word === 'belum_bayar' ? 'Biaya wisuda belum dibayar' : null].filter((l): l is string => !!l),
+    lines: [g.roundName, g.waitingBecause && WAITING_WHY[g.waitingBecause]].filter((l): l is string => !!l),
+    // The three things a gelombang asks for (spec §6.6)
+    checklist: [laporanLine(s), { key: 'biaya_wisuda', mark: g.feePaid ? 'done' : 'todo', text: g.feePaid ? 'Biaya wisuda sudah dibayar' : 'Biaya wisuda belum dibayar' }, biayaKuliah(s)],
   }
 }
 
@@ -96,6 +99,38 @@ function alumni(s: Student): RecordStep {
 export const levelsLabel = (levels: readonly Level[]): string => {
   const names = levels.map((l) => LEVEL_LABELS[l])
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} dan ${names[names.length - 1]}`
+}
+
+type Period = components['schemas']['StudentHistory']['periods'][number]
+
+/** One Riwayat status line: "Cuti · 3 Mar 2026 · alasan: sakit · dicatat Bu Ayu". An imported first period may have no day. */
+export const periodLine = (p: Pick<Period, 'status' | 'startedOn' | 'reason' | 'by'>): string =>
+  [STUDENT_STATUS_LABELS[p.status], p.startedOn ? formatTanggal(p.startedOn) : 'tanggal belum diketahui', p.reason && `alasan: ${p.reason}`, p.by && `dicatat ${p.by}`].filter(Boolean).join(' · ')
+
+export type WisudaAction = 'tandai_bayar' | 'hapus_tanda_bayar' | 'tidak_ikut' | 'ikutkan_gelombang' | 'batal' | 'ikutkan_wisuda'
+export const WISUDA_ACTION_LABELS: Record<WisudaAction, string> = {
+  tandai_bayar: 'Tandai sudah bayar',
+  hapus_tanda_bayar: 'Hapus tanda bayar',
+  tidak_ikut: 'Tidak ikut',
+  ikutkan_gelombang: 'Ikutkan gelombang ini',
+  batal: 'Batal wisuda',
+  ikutkan_wisuda: 'Ikutkan wisuda lagi',
+}
+
+/** The wisuda actions that fit this student: the same rule the API applies (spec §6.3). Sudah diwisuda is changed only by Koreksi kehadiran. */
+export function wisudaActions(g: Pick<NonNullable<Student['graduation']>, 'word' | 'feePaid'>): WisudaAction[] {
+  const { word, feePaid } = g
+  if (word === 'sudah_diwisuda') return []
+  // Belum bayar and Tidak ikut are words of the open gelombang, the only place a tick can be added
+  const inRound = word === 'belum_bayar' || word === 'belum_lunas' || word === 'terdaftar'
+  return [
+    !feePaid && (inRound || word === 'tidak_ikut') && 'tandai_bayar',
+    feePaid && 'hapus_tanda_bayar',
+    inRound && 'tidak_ikut',
+    word === 'tidak_ikut' && 'ikutkan_gelombang',
+    word !== 'batal' && 'batal',
+    word === 'batal' && 'ikutkan_wisuda',
+  ].filter((a): a is WisudaAction => !!a)
 }
 
 export const recordSteps = (s: Student): [RecordStep, RecordStep, RecordStep] => [perkuliahan(s), wisuda(s), alumni(s)]

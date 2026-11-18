@@ -2,6 +2,8 @@ import { Empty } from '@/components/detail-sections'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, TERM_KIND_LABELS, type Level } from '@/lib/labels'
+import { AddToClassesButton } from './add-to-classes-button'
+import type { Student } from './student-table'
 
 type Classes = components['schemas']['StudentHistory']['classes']
 
@@ -9,7 +11,7 @@ type Classes = components['schemas']['StudentHistory']['classes']
 const termName = (t: { academicYear: number; kind: 'ganjil' | 'genap' }) => `${TERM_KIND_LABELS[t.kind]} ${t.academicYear}/${t.academicYear + 1}`
 
 // Kelas kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program
-export function ClassList({ classes, level }: { classes: Classes; level: Level }) {
+export function ClassList({ classes, level, student, locked }: { classes: Classes; level: Level; student: Student; locked: boolean }) {
   // Newest term first already; group consecutive rows of one term
   const terms: { name: string; rows: Classes }[] = []
   for (const c of classes) {
@@ -25,6 +27,7 @@ export function ClassList({ classes, level }: { classes: Classes; level: Level }
         Kelas kuliah
       </h2>
       {terms.length === 0 && <Empty />}
+      <AddToClassesButton student={student} locked={locked} />
       {terms.map((t) => (
         <div key={t.name} className="flex flex-col gap-1">
           <h3 className="text-sm text-muted-foreground">{t.name}</h3>

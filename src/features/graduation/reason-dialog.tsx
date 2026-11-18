@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 
-/** Asks for the reason before Tidak ikut or Keluarkan dari wisuda; the reason is required */
-export function ReasonDialog({ title, description, pending, onSubmit, onClose }: { title: string; description: string; pending: boolean; onSubmit: (reason: string) => void; onClose: () => void }) {
+/** Asks for the reason before Tidak ikut or Batal wisuda; the reason is required. The confirm button names the action (`confirmLabel`). */
+export function ReasonDialog({ title, description, confirmLabel, pending, onSubmit, onClose }: { title: string; description: string; confirmLabel: string; pending: boolean; onSubmit: (reason: string) => void; onClose: () => void }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string>()
   const submit = (e: React.FormEvent) => {
@@ -42,7 +42,7 @@ export function ReasonDialog({ title, description, pending, onSubmit, onClose }:
               Batal
             </Button>
             <Button type="submit" disabled={pending}>
-              Simpan
+              {confirmLabel}
             </Button>
           </DialogFooter>
         </form>

@@ -8843,6 +8843,7 @@ export interface components {
                 workplace: string | null;
             } | null;
             graduation: {
+                recordId: string;
                 word: components["schemas"]["WisudaWord"];
                 roundName: string | null;
                 waitingBecause: components["schemas"]["WaitingBecause"];

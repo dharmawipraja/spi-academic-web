@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { todayWita } from '@/lib/format'
+import { useDebounced } from '@/lib/use-debounced'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { summarizeBulk } from '@/lib/bulk-result'
+import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
 import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 
 type Body = components['schemas']['BulkStatusBody']
@@ -20,7 +21,8 @@ type Body = components['schemas']['BulkStatusBody']
 // student's current place began
 const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'SAME_PROGRAM' || e.code === 'BEFORE_MAGANG_START')
 
-export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['target']; onDone: () => void; onClose: () => void }) {
+// onPickSkipped: "Pilih yang dilewati" makes those students the page's selection; the dialog then closes without clearing it
+export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { target: Body['target']; onDone: () => void; onPickSkipped?: (ids: string[]) => void; onClose: () => void }) {
   const qc = useQueryClient()
   // Nothing picked at first: starting on the students' own status would say "0 akan berubah"
   const [picked, setStatus] = useState<(typeof MANUAL_STATUSES)[number] | ''>('')
@@ -28,26 +30,29 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   const [reason, setReason] = useState('')
   const [since, setSince] = useState(todayWita())
   // Who was skipped, shown once the change is saved; closing it ends the dialog
-  const [result, setResult] = useState<ReturnType<typeof summarizeBulk> | null>(null)
+  const [result, setResult] = useState<{ summary: ReturnType<typeof summarizeBulk>; skippedIds: string[] } | null>(null)
+  const pickedSkipped = useRef(false)
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
   const missingReason = !!picked && away && !reason.trim()
   // Today or earlier (a later day would change the status today anyway), and from 2000 on (0202 is a typo), as the API checks
   const sinceError = !since ? undefined : since < '2000-01-01' ? 'Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya.' : since > todayWita() ? 'Tanggal Sejak tidak boleh melewati hari ini.' : undefined
   const sinceOk = !sinceError
-  const counted = { target, status }
-  const body: Body = { ...counted, ...(away ? { reason: reason.trim() } : {}), ...(since ? { since } : {}) }
+  // The preview gets exactly what the apply will get, so its count and its skipped list are the apply's
+  const body: Body = { target, status, ...(away && reason.trim() ? { reason: reason.trim() } : {}), ...(since ? { since } : {}) }
+  const counted = useDebounced(body)
 
   const preview = useQuery({
     queryKey: ['students-bulk-preview', counted],
     queryFn: async () => unwrap(await api.POST('/api/students/bulk-status/preview', { body: counted })),
+    enabled: sinceOk,
     gcTime: 0,
   })
   const apply = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['students'] })
-      if (r.skipped.length) return setResult(summarizeBulk(r, 'Ubah status perkuliahan'))
+      if (r.skipped.length) return setResult({ summary: summarizeBulk(r, 'Ubah status perkuliahan'), skippedIds: selectionAfter(r) })
       toast.success(`${r.changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}`)
       onDone()
     },
@@ -61,7 +66,19 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
   const nims = (conflict?.details as { nims?: string[] } | undefined)?.nims ?? []
   const data = preview.data
 
-  if (result) return <BulkResultDialog heading="Ubah status perkuliahan" summary={result} onClose={onDone} />
+  if (result) {
+    return (
+      <BulkResultDialog
+        heading="Ubah status perkuliahan"
+        summary={result.summary}
+        onPickSkipped={onPickSkipped && (() => {
+          pickedSkipped.current = true
+          onPickSkipped(result.skippedIds)
+        })}
+        onClose={() => (pickedSkipped.current ? onClose() : onDone())}
+      />
+    )
+  }
   return (
     <Dialog open onOpenChange={(open) => !open && !apply.isPending && onClose()}>
       <DialogContent>
@@ -119,6 +136,18 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
                   {data.changing} mahasiswa akan berubah menjadi {STUDENT_STATUS_LABELS[status]}
                 </p>
               )}
+              {data.skipped.length > 0 && (
+                <div className="text-sm">
+                  <p>{data.skipped.length} mahasiswa dilewati:</p>
+                  <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto text-muted-foreground">
+                    {data.skipped.map((s) => (
+                      <li key={s.id} className="break-words">
+                        {s.nim} · {s.name}: {s.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {/* Only the status changes here; a reason or day of someone already in it is changed on their own record */}
               {picked && data.byStatus.some((b) => b.status === status) && (
                 <p className="text-sm text-muted-foreground">
@@ -155,8 +184,8 @@ export function BulkStatusDialog({ target, onDone, onClose }: { target: Body['ta
           <Button variant="outline" disabled={apply.isPending} onClick={onClose}>
             Batal
           </Button>
-          <Button disabled={!picked || !data || data.changing === 0 || apply.isPending || missingReason || !sinceOk} onClick={() => apply.mutate()}>
-            {picked ? `Ubah ${data?.changing ?? 0} mahasiswa` : 'Ubah status'}
+          <Button disabled={!picked || !data || JSON.stringify(counted) !== JSON.stringify(body) || data.changing === 0 || apply.isPending || missingReason || !sinceOk} onClick={() => apply.mutate()}>
+            {picked ? `Ubah ke ${STUDENT_STATUS_LABELS[status]} untuk ${data?.changing ?? 0} mahasiswa` : 'Ubah status'}
           </Button>
         </DialogFooter>
       </DialogContent>

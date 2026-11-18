@@ -155,6 +155,7 @@ export function StudentsPage() {
       {dialog?.kind === 'bulk' && (
         <BulkStatusDialog
           target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
+          onPickSkipped={selection.pick}
           onDone={() => {
             selection.clear()
             setDialog(null)

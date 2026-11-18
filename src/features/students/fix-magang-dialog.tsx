@@ -83,7 +83,7 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
               Batal
             </Button>
             <Button type="submit" disabled={!changes || bad || save.isPending}>
-              Simpan
+              Perbaiki magang
             </Button>
           </DialogFooter>
         </form>

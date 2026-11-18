@@ -3,11 +3,11 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { canCancelContinue, canContinue } from '@/lib/student-form'
-import { type RecordStep, type SyaratItem, recordSteps } from '@/lib/student-record'
+import { type RecordStep, type SyaratLine, WISUDA_ACTION_LABELS, type WisudaAction, recordSteps, wisudaActions } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import type { Student } from './student-table'
 
-export type StepActions = { onEditStatus?: () => void; onUpload: () => void; onCancelLulus: () => void; onContinue: () => void; onCancelContinue: () => void; onAlumni: () => void }
+export type StepActions = { onEditStatus?: () => void; onMulai: () => void; onUpload: () => void; onUndoLulus: () => void; onContinue: () => void; onCancelContinue: () => void; onAlumni: () => void; onWisuda: (action: WisudaAction) => void }
 type Btn = { label: string; onClick: () => void }
 // At md with the sidebar open a card is about 150px wide, so a long label wraps instead of spilling out.
 // Outline buttons also set their text colour, or a not-started (muted) card would make them look disabled.
@@ -35,20 +35,28 @@ export function GuardedButton({ locked, onClick, className, ...props }: Componen
   )
 }
 
-const LOOK: Record<SyaratItem['state'], { mark: string; tone: string }> = {
-  met: { mark: '✓', tone: 'text-green-700 dark:text-green-400' },
-  open: { mark: '○', tone: 'text-amber-700 dark:text-amber-400' },
-  // Only what blocks the next step is red, so it stands out
-  blocking: { mark: '✗', tone: 'font-medium text-destructive' },
+// A running magang is a neutral dot, not a tick: it counts once the laporan is in (spec §5.5)
+const LOOK: Record<SyaratLine['mark'], { mark: string; tone: string; sr: string }> = {
+  done: { mark: '✓', tone: 'text-green-700 dark:text-green-400', sr: ' (terpenuhi)' },
+  todo: { mark: '○', tone: 'text-amber-700 dark:text-amber-400', sr: ' (belum)' },
+  running: { mark: '●', tone: 'text-muted-foreground', sr: ' (sedang berjalan)' },
 }
 
-function Syarat({ item }: { item: SyaratItem }) {
-  const { mark, tone } = LOOK[item.state]
+// `act`: the line's own action, a link that does it (not a pointer to another card)
+function Syarat({ item, act, locked }: { item: SyaratLine; act?: Btn; locked: boolean }) {
+  const { mark, tone, sr } = LOOK[item.mark]
   return (
     <li className={tone}>
-      <span aria-hidden>{mark}</span> {item.label}
-      <span className="sr-only">{item.state === 'met' ? ' (terpenuhi)' : ' (belum)'}</span>
-      {item.next && <> · {item.next}</>}
+      <span aria-hidden>{mark}</span> {item.text}
+      <span className="sr-only">{sr}</span>
+      {act && (
+        <>
+          {' · '}
+          <GuardedButton locked={locked} type="button" variant="link" className="h-auto p-0 align-baseline text-inherit" onClick={act.onClick}>
+            {act.label}
+          </GuardedButton>
+        </>
+      )}
     </li>
   )
 }
@@ -73,21 +81,27 @@ export function RecordSteps({ student: s, actions, locked }: { student: Student;
   const only = (list: (Btn | false | null | undefined)[]) => list.filter((b): b is Btn => !!b)
   const buttons: Record<RecordStep['key'], Btn[]> = {
     perkuliahan: only([
-      // Every program has a magang, so only a student on one (Training) or back from it (Menunggu laporan) can be given the laporan; a graduate with no wisuda record (old data) gets theirs here too
-      (s.status === 'training' || s.magang.state === 'menunggu_laporan' || (s.status === 'lulus' && !g)) && { label: 'Unggah laporan akhir', onClick: actions.onUpload },
-      // The wrong PDF, or a file lost in Drive: also for a graduate. Not for Keluar wisuda, where a new laporan brings the student back in.
+      // The laporan itself is given on the Magang card; here only a file replaced for a graduate (the wrong PDF, or one lost in Drive).
+      // Not for Batal wisuda, where Ikutkan wisuda lagi brings the student back.
       g && g.word !== 'batal' && { label: 'Ganti laporan', onClick: actions.onUpload },
       s.status !== 'lulus' && s.status !== 'naik_program' && actions.onEditStatus && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },
       canContinue(s) && { label: 'Lanjut program', onClick: actions.onContinue },
     ]),
-    wisuda: [],
+    wisuda: g ? wisudaActions(g).map((a) => ({ label: WISUDA_ACTION_LABELS[a], onClick: () => actions.onWisuda(a) })) : [],
     alumni: s.status === 'lulus' ? [{ label: 'Ubah status alumni', onClick: actions.onAlumni }] : [],
+  }
+  // The action each unmet Syarat line points to
+  const syaratAct = (item: SyaratLine): Btn | undefined => {
+    if (item.mark === 'done' || item.mark === 'running') return undefined
+    if (item.key === 'magang' && s.status === 'in_house') return { label: 'Mulai magang', onClick: actions.onMulai }
+    if (item.key === 'laporan' && (s.status === 'training' || s.magang.state === 'menunggu_laporan')) return { label: 'Unggah laporan akhir', onClick: actions.onUpload }
+    return undefined
   }
   // Undo actions are quiet links; their confirm dialog keeps the red button
   const undo: Partial<Record<RecordStep['key'], Btn[]>> = {
     perkuliahan: only([
       canCancelContinue(s) && { label: 'Urungkan lanjut program…', onClick: actions.onCancelContinue },
-      cancellable && { label: g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…', onClick: actions.onCancelLulus },
+      cancellable && { label: g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…', onClick: actions.onUndoLulus },
     ]),
   }
 
@@ -112,10 +126,10 @@ export function RecordSteps({ student: s, actions, locked }: { student: Student;
           ))}
           {step.checklist && step.checklist.length > 0 && (
             <div className="mt-1">
-              <div className="text-muted-foreground">Syarat lulus:</div>
+              <div className="text-muted-foreground">{step.key === 'wisuda' ? 'Syarat wisuda:' : 'Syarat lulus:'}</div>
               <ul>
                 {step.checklist.map((c) => (
-                  <Syarat key={c.key} item={c} />
+                  <Syarat key={c.key} item={c} locked={locked} act={step.key === 'perkuliahan' ? syaratAct(c) : undefined} />
                 ))}
               </ul>
             </div>
