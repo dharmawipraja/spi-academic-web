@@ -2,6 +2,8 @@ import { useRef } from 'react'
 import { type FocusRef, returnTarget } from '@/lib/return-focus'
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+// A bulk bar's button, or a row that left the list, leaves nothing to return to: the list's search box is the next best place
+const SEARCH = 'input[aria-label^="Cari"]'
 const INTERACTIVE = 'button, a[href], input, select, textarea, [role="button"], [role="combobox"]'
 
 const refFor = (el: HTMLElement | null): FocusRef<HTMLElement> => {
@@ -31,22 +33,39 @@ if (typeof document !== 'undefined') {
  * find the opener itself. Spread the result on the Radix content; it reads the opener as the dialog opens.
  */
 export function useReturnFocus(own: { onOpenAutoFocus?: (e: Event) => void; onCloseAutoFocus?: (e: Event) => void }) {
-  const from = useRef<FocusRef<HTMLElement>>({ el: null, neighbour: null })
+  // Read while the dialog first renders: Radix skips onOpenAutoFocus when a field inside (autoFocus) already took focus,
+  // and by then the opener is no longer the active element
+  const from = useRef<FocusRef<HTMLElement> | null>(null)
+  if (from.current === null && typeof document !== 'undefined') {
+    const active = document.activeElement as HTMLElement | null
+    // body, something inside a menu, or inside a dialog is no opener: use the last control pressed
+    const usable = active && active !== document.body && !active.closest('[role="menu"], [role="dialog"], [role="alertdialog"]')
+    from.current = usable ? refFor(active) : last
+  }
   return {
-    onOpenAutoFocus: (e: Event) => {
-      const active = document.activeElement as HTMLElement | null
-      // body, or something inside a menu, is no opener: use the last control pressed
-      const usable = active && active !== document.body && !active.closest('[role="menu"]')
-      from.current = usable ? refFor(active) : last
-      own.onOpenAutoFocus?.(e)
-    },
+    onOpenAutoFocus: (e: Event) => own.onOpenAutoFocus?.(e),
     onCloseAutoFocus: (e: Event) => {
       own.onCloseAutoFocus?.(e)
       if (e.defaultPrevented) return
-      const target = returnTarget(from.current, (x) => x.isConnected, (row) => row.querySelector<HTMLElement>(FOCUSABLE) ?? row)
+      const opener = from.current ?? { el: null, neighbour: null }
+      const within = (row: HTMLElement) => row.querySelector<HTMLElement>(FOCUSABLE) ?? row
+      const target = returnTarget(opener, (x) => x.isConnected, within, () => document.querySelector<HTMLElement>(SEARCH))
       if (!target) return
       e.preventDefault()
       target.focus()
+      // The list often refetches after the dialog closes and drops the opener's row: then focus moves to the next row, not to body
+      if (target === opener.el && opener.neighbour) {
+        const stop = setTimeout(() => watch.disconnect(), 5000)
+        const watch = new MutationObserver(() => {
+          if (opener.el?.isConnected) return
+          watch.disconnect()
+          clearTimeout(stop)
+          if (document.activeElement && document.activeElement !== document.body) return
+          const next = returnTarget({ el: null, neighbour: opener.neighbour }, (x) => x.isConnected, within, () => document.querySelector<HTMLElement>(SEARCH))
+          next?.focus()
+        })
+        watch.observe(document.body, { childList: true, subtree: true })
+      }
     },
   }
 }

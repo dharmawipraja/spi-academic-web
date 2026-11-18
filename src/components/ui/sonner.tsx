@@ -1,6 +1,5 @@
 "use client"
 
-import { useTheme } from "next-themes"
 import { toast, Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
@@ -9,11 +8,10 @@ const showError = toast.error
 toast.error = (message, data) => showError(message, { duration: Infinity, closeButton: true, ...data })
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      // The app has no dark mode (nothing sets .dark), so a toast must not follow the OS: its description turned pale grey on the light card
+      theme="light"
       className="toaster group"
       // Other successes stay 6 s; undoToast asks for 10 s
       duration={6000}

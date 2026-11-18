@@ -36,7 +36,9 @@ const DIALOGS: Record<MagangAction | 'luluskan', ComponentType<MagangDialogProps
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
 // pembimbing, or upload the laporan akhir
 export function MagangPage() {
-  const search = route.useSearch()
+  // The router keeps the URL's own keys next to the validated ones, so a typed ?supervisor= must be dropped here too (R21)
+  const raw = route.useSearch()
+  const search = searchForList(raw, raw.list ?? 'sedang')
   const navigate = route.useNavigate()
   const current: MagangList = search.list ?? 'sedang'
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), DEFAULT_SORT[current])

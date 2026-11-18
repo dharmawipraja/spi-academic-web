@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -7,9 +7,14 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 export function ReasonDialog({ title, description, confirmLabel, placeholder = 'Contoh: sudah bekerja di luar daerah', pending, onSubmit, onClose }: { title: string; description: string; confirmLabel: string; placeholder?: string; pending: boolean; onSubmit: (reason: string) => void; onClose: () => void }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string>()
+  const field = useRef<HTMLTextAreaElement>(null)
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!reason.trim()) return setError('Alasan wajib diisi')
+    if (!reason.trim()) {
+      setError('Tulis alasannya dulu.')
+      field.current?.focus()
+      return
+    }
     onSubmit(reason.trim())
   }
   return (
@@ -24,6 +29,7 @@ export function ReasonDialog({ title, description, confirmLabel, placeholder = '
             <FieldLabel htmlFor="reason">Alasan</FieldLabel>
             <textarea
               id="reason"
+              ref={field}
               autoFocus
               value={reason}
               maxLength={300}
