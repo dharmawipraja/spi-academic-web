@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type Candidate, type Round, actionFits, ceremonyPassed, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type Round, actionFits, attendanceCounts, attendanceNote, canFixAttendance, ceremonyPassed, closeSentence, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
 
 test('Pendaftaran tutup is a WITA date', () => {
   expect(isPastDeadline('2027-03-31', new Date('2027-03-31T15:59:00Z'))).toBe(false) // 23:59 WITA
@@ -95,4 +95,34 @@ test('the list is searched by name or NIM, narrowed by the chip and sorted', () 
   expect(visibleCandidates(rows, { q: '2' }).map((r) => r.name)).toEqual(['Budi'])
   const closed = [c('1', 'A', 'sudah_diwisuda', 'hadir'), c('2', 'B', 'menunggu', 'tidak_hadir')]
   expect(visibleCandidates(closed, { closed: true, word: 'sudah_diwisuda' }).map((r) => r.nim)).toEqual(['1'])
+})
+
+const att = (o: Partial<AttendanceRow>): AttendanceRow => ({ id: 'a', nim: '24FBS1', name: 'A', word: 'terdaftar', preTicked: true, canAttend: true, note: null, reason: null, sisa: null, ...o })
+
+test('attendanceCounts counts unticked Terdaftar as tidak hadir and every non-attending row as tidak ikut', () => {
+  const rows = [att({ id: '1' }), att({ id: '2' }), att({ id: '3', preTicked: false, note: 'gabung_setelah_upacara' }), att({ id: '4', word: 'belum_bayar', canAttend: false, note: 'belum_bayar' }), att({ id: '5', word: 'tidak_ikut', canAttend: false, note: 'tidak_ikut' })]
+  expect(attendanceCounts(rows, new Set(['1', '2']))).toEqual({ hadir: 2, tidakHadir: 1, tidakIkut: 2 })
+  expect(attendanceCounts(rows, new Set(['1']))).toEqual({ hadir: 1, tidakHadir: 2, tidakIkut: 2 })
+  // A tick on a row that cannot attend is not counted
+  expect(attendanceCounts(rows, new Set(['4']))).toEqual({ hadir: 0, tidakHadir: 3, tidakIkut: 2 })
+})
+
+test('attendanceNote says why a row is unticked or cannot be ticked', () => {
+  expect(attendanceNote(att({}))).toBe('Terdaftar')
+  expect(attendanceNote(att({ note: 'bayar_setelah_upacara', preTicked: false }))).toBe('Terdaftar · dicatat bayar setelah upacara')
+  expect(attendanceNote(att({ note: 'gabung_setelah_upacara', preTicked: false }))).toBe('Terdaftar · masuk gelombang setelah upacara')
+  expect(attendanceNote(att({ note: 'belum_lunas', canAttend: false, sisa: 500000 }))).toBe('Biaya kuliah belum lunas (sisa Rp 500.000) · tidak bisa ditandai hadir. Menjadi Tidak ikut.')
+  expect(attendanceNote(att({ note: 'belum_bayar', canAttend: false }))).toBe('Belum bayar · menjadi Tidak ikut (belum bayar biaya wisuda)')
+  expect(attendanceNote(att({ note: 'tidak_ikut', canAttend: false, reason: 'sudah bekerja' }))).toBe('Tidak ikut: sudah bekerja')
+})
+
+test('closeSentence names the no-shows and counts the two Alumni groups apart', () => {
+  expect(closeSentence({ diwisuda: 148, tidakHadir: ['Eka Putri', 'Gede'], menunggu: 32, alumni: 180, alumniBatal: 2 })).toBe(
+    '148 diwisuda. Tidak hadir: Eka Putri, Gede (2). 32 menunggu gelombang berikutnya. 182 menjadi Alumni: 180 yang lulus di gelombang ini, hadir atau tidak, dan 2 yang Batal wisuda.',
+  )
+  expect(closeSentence({ diwisuda: 10, tidakHadir: [], menunggu: 0, alumni: 10, alumniBatal: 0 })).toBe('10 diwisuda. 0 menunggu gelombang berikutnya. 10 menjadi Alumni: 10 yang lulus di gelombang ini, hadir atau tidak.')
+})
+
+test('Koreksi kehadiran is offered to Hadir, Tidak hadir and the automatic belum lunas Tidak ikut', () => {
+  expect([{ outcome: 'hadir' }, { outcome: 'tidak_hadir' }, { outcome: 'tidak_ikut', tidakIkutReason: 'biaya kuliah belum lunas' }, { outcome: 'tidak_ikut', tidakIkutReason: 'sudah bekerja' }, { outcome: 'tidak_ikut', tidakIkutReason: 'belum bayar biaya wisuda' }, { outcome: null }].map((c) => canFixAttendance(c as Candidate))).toEqual([true, true, true, false, false, false])
 })

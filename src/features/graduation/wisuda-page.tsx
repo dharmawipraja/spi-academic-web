@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -14,12 +14,13 @@ import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { summarizeBulk } from '@/lib/bulk-result'
 import { fileNameOf, downloadBlob } from '@/lib/download'
-import { type Candidate, CLOSED_CHIPS, type Round, actionFits, phaseLine, visibleCandidates } from '@/lib/graduation'
+import { type Candidate, CLOSED_CHIPS, type Round, actionFits, canFixAttendance, phaseLine, visibleCandidates } from '@/lib/graduation'
 import { type ListSearch, useListSearch } from '@/lib/list-search'
 import { WISUDA_WORD_LABELS } from '@/lib/labels'
 import { namesLine, kasirText } from '@/lib/magang'
 import { WISUDA_ACTION_LABELS, WISUDA_DONE, type WisudaAction } from '@/lib/student-record'
 import { undoToast } from '@/lib/undo-toast'
+import { AttendanceFixDialog } from './attendance-fix-dialog'
 import { type CandidateList, candidateColumns } from './candidate-columns'
 import { CandidatePanel } from './candidate-panel'
 import { ReasonDialog } from './reason-dialog'
@@ -58,6 +59,7 @@ export function WisudaPage() {
   const [asking, setAsking] = useState<Asking | null>(null)
   const [result, setResult] = useState<{ summary: ReturnType<typeof summarizeBulk>; ids: string[] } | null>(null)
   const [openId, setOpenId] = useState<string>()
+  const [fixing, setFixing] = useState<Candidate | null>(null)
 
   const rounds = useQuery({ queryKey: ['graduation', 'rounds'], queryFn: async () => unwrap(await api.GET('/api/graduation-rounds')) })
   const all = rounds.data?.rounds ?? []
@@ -145,6 +147,8 @@ export function WisudaPage() {
     setOpenId(undefined)
     list.set({ round, word: undefined })
   }
+  // Koreksi kehadiran is allowed only until a later gelombang has closed, so only the newest closed one offers it
+  const latestClosed = !!current?.closedAt && current.id === history[0]?.id
   const waitingCount = rounds.data?.waiting ?? 0
   const batalCount = batal.data?.length ?? 0
   const title = kind === 'menunggu' ? 'Menunggu gelombang berikutnya' : kind === 'batal' ? 'Batal wisuda' : (current?.name ?? 'Pilih gelombang')
@@ -214,9 +218,10 @@ export function WisudaPage() {
           <p className="text-sm break-words">{phaseLine(current).text}</p>
           <div className="flex flex-wrap items-center gap-2">
             {phaseLine(current).action === 'tutup' && (
-              // TODO(W5): /manajemen/wisuda/$id/tutup is built in W5; until then this link has no page.
               <Button asChild>
-                <a href={`/manajemen/wisuda/${current.id}/tutup`}>Catat kehadiran dan tutup</a>
+                <Link to="/manajemen/wisuda/$roundId/tutup" params={{ roundId: current.id }}>
+                  Catat kehadiran dan tutup
+                </Link>
               </Button>
             )}
             <Button variant="outline" onClick={() => setForm({ round: current })}>
@@ -254,6 +259,7 @@ export function WisudaPage() {
       )}
 
       {current && chips(current)}
+      {kind === 'closed' && !latestClosed && <p className="text-sm text-muted-foreground">Gelombang berikutnya sudah ditutup, jadi Koreksi kehadiran tidak bisa lagi dipakai di sini.</p>}
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -281,7 +287,7 @@ export function WisudaPage() {
             <DataTable
               rows={rows}
               rowKey={(c) => c.id}
-              columns={candidateColumns(kind, (c) => request('ikutkan_wisuda', [c]))}
+              columns={candidateColumns(kind, (c) => request('ikutkan_wisuda', [c]), setFixing, (c) => latestClosed && canFixAttendance(c))}
               sort={list.sort}
               dir={list.dir}
               onSort={list.sortBy}
@@ -345,6 +351,7 @@ export function WisudaPage() {
           onPickSkipped={() => selection.pick(result.ids)}
         />
       )}
+      {fixing && current && <AttendanceFixDialog c={fixing} roundId={current.id} onClose={() => setFixing(null)} />}
       {form && <RoundFormDialog round={form.round} waiting={waitingCount} onClose={() => setForm(null)} onSaved={(r) => go(r.closedAt ? r.id : undefined)} onDeleted={() => go(undefined)} />}
       {uploading && <UploadLaporanDialog onClose={() => setUploading(false)} onUploaded={refresh} />}
     </div>

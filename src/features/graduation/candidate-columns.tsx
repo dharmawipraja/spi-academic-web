@@ -30,7 +30,7 @@ const NAMA: Col = { key: 'name', label: 'Nama', cell: (c, open) => <OpenButton o
 const PRODI: Col = { label: 'Prodi', cell: (c) => `${c.jurusan} · ${LEVEL_LABELS[c.level]}` }
 const HP: Col = { label: 'No HP', cell: (c) => <Phone phone={c.phone} /> }
 
-export const candidateColumns = (list: CandidateList, onIkutkanLagi: (c: Candidate) => void): Col[] => {
+export const candidateColumns = (list: CandidateList, onIkutkanLagi: (c: Candidate) => void, onKoreksi: (c: Candidate) => void = () => {}, canKoreksi: (c: Candidate) => boolean = () => false): Col[] => {
   switch (list) {
     case 'open':
       return [
@@ -66,6 +66,27 @@ export const candidateColumns = (list: CandidateList, onIkutkanLagi: (c: Candida
       ]
     case 'closed':
       // No payment figures: they are today's, not the gelombang's
-      return [NIM, NAMA, PRODI, { label: 'Hasil', className: 'whitespace-normal break-words', cell: (c) => closedOutcomeText(c) }]
+      return [
+        NIM,
+        NAMA,
+        PRODI,
+        { label: 'Hasil', className: 'whitespace-normal break-words', cell: (c) => closedOutcomeText(c) },
+        {
+          label: 'Tindakan',
+          cell: (c) =>
+            canKoreksi(c) ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onKoreksi(c)
+                }}
+              >
+                Koreksi kehadiran
+              </Button>
+            ) : null,
+        },
+      ]
   }
 }

@@ -1,10 +1,14 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { WISUDA_WORDS } from '@/lib/labels'
+import { namesLine } from '@/lib/magang'
 import { type WisudaAction, wisudaActions } from '@/lib/student-record'
 
 export type Candidate = components['schemas']['GraduationCandidate']
 export type Round = components['schemas']['RoundSummary']
+export type AttendanceRow = components['schemas']['AttendanceRow']
+export type AttendanceSheet = components['schemas']['AttendanceSheet']
+export type CloseResult = components['schemas']['RoundCloseResult']
 export type MyGraduation = NonNullable<components['schemas']['MyGraduation']>
 
 // en-CA formats as YYYY-MM-DD, so the WITA calendar date compares as text against the API's date
@@ -143,4 +147,42 @@ export function visibleCandidates(rows: Candidate[], o: { q?: string; word?: str
     const [x, y] = [key(a), key(b)]
     return (x < y ? -1 : x > y ? 1 : 0) * sign
   })
+}
+
+/** The reason the API writes when closing turns a Biaya kuliah belum lunas student into Tidak ikut; Koreksi kehadiran matches on it. */
+const BELUM_LUNAS_REASON = 'biaya kuliah belum lunas'
+
+/** Koreksi kehadiran applies to Hadir, Tidak hadir and that automatic Tidak ikut; the API refuses the rest. */
+export const canFixAttendance = (c: Pick<Candidate, 'outcome' | 'tidakIkutReason'>): boolean => c.outcome === 'hadir' || c.outcome === 'tidak_hadir' || (c.outcome === 'tidak_ikut' && c.tidakIkutReason === BELUM_LUNAS_REASON)
+
+/** The live numbers of the attendance page: Terdaftar rows are Hadir when ticked and Tidak hadir when not; every row that cannot attend is Tidak ikut. */
+export function attendanceCounts(rows: AttendanceRow[], ticked: Set<string>): { hadir: number; tidakHadir: number; tidakIkut: number } {
+  const n = { hadir: 0, tidakHadir: 0, tidakIkut: 0 }
+  for (const r of rows) r.canAttend ? (ticked.has(r.id) ? n.hadir++ : n.tidakHadir++) : n.tidakIkut++
+  return n
+}
+
+/** What a row of the attendance page says besides the name (spec §6.4). */
+export function attendanceNote(r: Pick<AttendanceRow, 'note' | 'reason' | 'sisa'>): string {
+  switch (r.note) {
+    case 'bayar_setelah_upacara':
+      return 'Terdaftar · dicatat bayar setelah upacara'
+    case 'gabung_setelah_upacara':
+      return 'Terdaftar · masuk gelombang setelah upacara'
+    case 'belum_lunas':
+      return `Biaya kuliah belum lunas${r.sisa === null ? '' : ` (sisa ${formatRupiah(r.sisa)})`} · tidak bisa ditandai hadir. Menjadi Tidak ikut.`
+    case 'belum_bayar':
+      return 'Belum bayar · menjadi Tidak ikut (belum bayar biaya wisuda)'
+    case 'tidak_ikut':
+      return r.reason ? `Tidak ikut: ${r.reason}` : 'Tidak ikut'
+    default:
+      return 'Terdaftar'
+  }
+}
+
+/** The confirm's sentence (spec §6.4): the no-shows by name, and the two Alumni groups counted apart. */
+export function closeSentence(o: { diwisuda: number; tidakHadir: string[]; menunggu: number; alumni: number; alumniBatal: number }): string {
+  const noShow = o.tidakHadir.length ? ` Tidak hadir: ${namesLine(o.tidakHadir)} (${o.tidakHadir.length}).` : ''
+  const batal = o.alumniBatal > 0 ? `, dan ${o.alumniBatal} yang Batal wisuda` : ''
+  return `${o.diwisuda} diwisuda.${noShow} ${o.menunggu} menunggu gelombang berikutnya. ${o.alumni + o.alumniBatal} menjadi Alumni: ${o.alumni} yang lulus di gelombang ini, hadir atau tidak${batal}.`
 }
