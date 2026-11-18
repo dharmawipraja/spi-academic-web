@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import { type Round, fromWitaInput, isPastDeadline, toWitaInput } from '@/lib/graduation'
 import { changedFields } from '@/lib/student-form'
 
@@ -23,11 +25,12 @@ type Values = z.infer<typeof schema>
 const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
- * "+ Gelombang baru" without `round`; Ubah with one. The date and location can stay empty (TBA). A closed round keeps its
+ * "Buka gelombang baru" without `round`; Ubah gelombang with one. The date and location can stay empty (TBA). A closed round keeps its
  * Pendaftaran tutup and cara bayar. `waiting`: how many students wait for the next round, who all join when the Pendaftaran tutup moves.
  */
-export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { round?: Round; waiting?: number; onClose: () => void; onSaved: (round: Round) => void }) {
+export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDeleted }: { round?: Round; waiting?: number; onClose: () => void; onSaved: (round: Round) => void; onDeleted: () => void }) {
   const qc = useQueryClient()
+  const [deleting, setDeleting] = useState(false)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -54,9 +57,27 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
       onSaved(saved)
       onClose()
     },
-    onError: (e) => toast.error(e.message),
+    // The ceremony's refusals (before Pendaftaran tutup, or moved to the future once it has passed) sit under their field
+    onError: (e) => (e instanceof ApiError && e.code.startsWith('CEREMONY_') ? form.setError('ceremonyAt', { message: e.message }) : toast.error(e.message)),
+  })
+  const remove = useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/graduation-rounds/{id}', { params: { path: { id: round!.id } } })),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['graduation'] })
+      qc.invalidateQueries({ queryKey: ['students'] })
+      toast.success(`${round!.name} dihapus. ${r.returned} mahasiswa kembali menunggu gelombang berikutnya${r.tidakIkutDropped ? `; ${r.tidakIkutDropped} alasan Tidak ikut dihapus` : ''}.`)
+      onDeleted()
+      onClose()
+    },
+    onError: (e) => {
+      setDeleting(false)
+      toast.error(e.message)
+    },
   })
   const closed = !!round?.closedAt
+  // Hapus gelombang: only before the ceremony; everyone in it goes back to waiting (its numbers come from the counts)
+  const canDelete = !!round && (round.phase === 'pendaftaran_dibuka' || round.phase === 'pendaftaran_ditutup')
+  const inRound = round ? round.counts.belum_bayar + round.counts.belum_lunas + round.counts.terdaftar + round.counts.tidak_ikut : 0
   const deadline = useWatch({ control: form.control, name: 'registrationClosesOn' })
   // The API takes everyone waiting into the open round when its Pendaftaran tutup changes to a day that hasn't passed
   const joining = !!round && !closed && waiting > 0 && !!deadline && deadline !== round.registrationClosesOn && !isPastDeadline(deadline)
@@ -75,15 +96,16 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
     />
   )
   return (
-    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
+    <>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && !remove.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{round ? `Ubah ${round.name}` : 'Gelombang wisuda baru'}</DialogTitle>
+          <DialogTitle>{round ? `Ubah ${round.name}` : 'Buka gelombang baru'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
             {text('name', 'Nama gelombang', 'text', 'Contoh: Gelombang 1 · 2027')}
-            {text('registrationClosesOn', 'Pendaftaran tutup', 'date', closed ? 'Gelombang sudah ditutup: Pendaftaran tutup dan cara bayar tidak bisa diubah lagi' : 'Laporan yang diunggah setelah tanggal ini masuk gelombang berikutnya', closed)}
+            {text('registrationClosesOn', 'Pendaftaran tutup', 'date', closed ? 'Gelombang sudah ditutup: Pendaftaran tutup dan cara bayar tidak bisa diubah lagi' : 'Laporan yang masuk sampai tanggal ini ikut gelombang ini. Yang masuk setelahnya menunggu gelombang berikutnya.', closed)}
             {joining && (
               <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
                 {waiting} mahasiswa yang menunggu gelombang berikutnya akan masuk gelombang ini saat disimpan.
@@ -104,16 +126,32 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved }: { roun
             {text('ceremonyAt', 'Tanggal dan jam wisuda (WITA)', 'datetime-local', 'Boleh kosong dulu; mahasiswa melihat "diumumkan menyusul"')}
             {text('location', 'Lokasi', 'text', 'Boleh kosong dulu')}
           </FieldGroup>
-          <DialogFooter className="mt-4">
+          <DialogFooter className="mt-4 gap-2">
+            {canDelete && (
+              <Button type="button" variant="outline" className="text-destructive sm:mr-auto" disabled={save.isPending} onClick={() => setDeleting(true)}>
+                Hapus gelombang
+              </Button>
+            )}
             <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>
-              Simpan
+              {round ? 'Ubah gelombang' : 'Buka gelombang baru'}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+      {deleting && round && (
+        <ConfirmDialog
+          title={`Hapus ${round.name}`}
+          description={`${inRound} mahasiswa kembali menunggu gelombang berikutnya. ${round.counts.tidak_ikut} alasan Tidak ikut yang tercatat di gelombang ini dihapus. Tanda bayar tidak hilang.`}
+          confirmLabel="Hapus gelombang"
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate()}
+          onClose={() => setDeleting(false)}
+        />
+      )}
+    </>
   )
 }

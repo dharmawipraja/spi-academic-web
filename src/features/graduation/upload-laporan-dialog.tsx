@@ -1,44 +1,58 @@
-import { Link } from '@tanstack/react-router'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { FileInput } from '@/components/file-input'
+import { SearchPicker } from '@/components/search-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { FileInput } from '@/components/file-input'
-import { formatRupiah } from '@/lib/format'
-import { api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { todayWita } from '@/lib/format'
+import { laporanButton, laporanErrorField, laporanPreviewLine } from '@/lib/graduation'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { paymentState } from '@/lib/payment'
+import { dateError, kasirText } from '@/lib/magang'
+import { useDebounced } from '@/lib/use-debounced'
 
 type Student = components['schemas']['StudentSummary']
+type Errors = Partial<Record<'student' | 'file' | 'returnedOn', string>>
 
-/** "+ Unggah laporan": pick the student (jurusan, program and tahun masuk tell namesakes apart), then the approved PDF.
- * With `student` (opened from the record) the student is fixed; without `openRoundName` the round is not known here. */
-export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, onUploaded }: { openRoundName?: string | null; student?: Student; onClose: () => void; onUploaded: () => void }) {
+const studentHint = (s: Student) => `${s.jurusan.code} ${LEVEL_LABELS[s.level]} · ${s.angkatan} · ${STUDENT_STATUS_LABELS[s.status]}`
+
+/**
+ * Unggah laporan akhir (spec §6.8): pick the student by a server search (or `student` fixed, opened from a row), read what the
+ * upload will do from the API's preview, add the PDF and, for a Training student, Tanggal kembali. For a Lulus student it is
+ * "Ganti laporan": only the file changes. A refusal sits next to the field it is about.
+ */
+export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { student?: Student; onClose: () => void; onUploaded: () => void }) {
   const [text, setText] = useState('')
-  const [picked, setStudent] = useState<Student | null>(null)
+  const [picked, setPicked] = useState<Student | null>(null)
   const student = fixed ?? picked
   const [file, setFile] = useState<File | null>(null)
-  const [error, setError] = useState<string>()
-  const search = text.trim()
-  // Say before uploading that a laporan is replaced; for a graduate only the file changes
-  const graduated = student?.graduation?.word === 'sudah_diwisuda'
-  // A first laporan makes the student Lulus, which takes a magang (under way, or finished and back In house) and biaya
-  // kuliah lunas (a graduate with no wisuda record, from old data, is past both)
-  const first = !!student && !student.graduation && student.status !== 'lulus'
-  // Also a Cuti, Keluar or Naik program entry, which the API refuses as not studying rather than for the magang
-  const noMagang = first && !(student.status === 'training' || student.magang.state === 'menunggu_laporan')
-  const unpaid = first && !noMagang && paymentState(student) !== 'lunas'
-  const replacing = !!student?.graduation && !graduated && student.graduation.word !== 'batal'
-  const done = (name: string, roundName: string | null) => `Laporan ${name} diunggah${roundName ? `; masuk ${roundName}` : '; menunggu gelombang berikutnya'}`
+  const [returnedOn, setReturnedOn] = useState('')
+  const [errors, setErrors] = useState<Errors>({})
+  const clear = (k: keyof Errors) => setErrors((e) => ({ ...e, [k]: undefined }))
+  const search = useDebounced(text.trim())
+  const today = todayWita()
+
   const found = useQuery({
     queryKey: ['students', 'laporan-search', search],
-    enabled: search.length >= 2 && !student,
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search, pageSize: 8 } } })),
+    enabled: search.length >= 2 && !fixed,
+    placeholderData: keepPreviousData,
+    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search, pageSize: 20 } } })),
   })
+  // The preview reads kasir again and gives the upload's own refusals, so the line below is what the upload will do
+  const preview = useQuery({
+    queryKey: ['laporan-preview', student?.id],
+    enabled: !!student,
+    gcTime: 0,
+    queryFn: async () => unwrap(await api.GET('/api/magang/laporan/preview', { params: { query: { studentProfileId: student!.id } } })),
+  })
+  const p = preview.data
+  const replacing = p?.outcome === 'ganti_file'
+  const dateProblem = returnedOn ? dateError(returnedOn, today) : undefined
+
   const upload = useMutation({
     mutationFn: async ({ s, f }: { s: Student; f: File }) =>
       unwrap(
@@ -48,96 +62,84 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
             const fd = new FormData()
             fd.append('studentProfileId', s.id)
             fd.append('file', f)
+            if (p?.needsReturnDate && returnedOn) fd.append('returnedOn', returnedOn)
             return fd
           },
         }),
       ),
-    onSuccess: (c, { s }) => {
-      toast.success(done(s.name, c.roundName))
+    onSuccess: (r, { s }) => {
+      toast.success(laporanPreviewLine(s.name, r))
       onUploaded()
       onClose()
     },
-    onError: (e) => setError(e.message),
+    onError: (e) => setErrors({ [laporanErrorField(e instanceof ApiError ? e.code : '')]: e.message }),
   })
+  const studentError = errors.student ?? (preview.error ? preview.error.message : undefined)
+  const canSend = !!student && !!file && !!p && !studentError && !dateProblem && !upload.isPending
+
   return (
     // Closing would not stop an upload under way, and the student would still become Lulus
     <Dialog open onOpenChange={(open) => !open && !upload.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Unggah laporan akhir</DialogTitle>
+          <DialogTitle>{replacing ? 'Ganti laporan' : 'Unggah laporan akhir'}</DialogTitle>
           <DialogDescription>
-            {/* The upload's main effect, said first: it is what makes the student Lulus */}
-            {(!student || first) && 'Mengunggah laporan akhir menjadikan mahasiswa Lulus dan Bisa wisuda. '}
-            Laporan yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive. {openRoundName === undefined
-              ? 'Mahasiswa masuk gelombang yang terbuka bila batas bayarnya belum lewat, atau menunggu gelombang berikutnya.'
-              : openRoundName
-                ? `Mahasiswa masuk ${openRoundName} bila batas bayarnya belum lewat.`
-                : 'Belum ada gelombang terbuka, jadi mahasiswa menunggu gelombang berikutnya.'}
+            {replacing && student
+              ? `File baru menggantikan laporan ${student.name}; statusnya tidak berubah dan file lama dipindah ke sampah Google Drive.`
+              : 'Laporan yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive.'}
           </DialogDescription>
         </DialogHeader>
-        <Field>
+        <Field data-invalid={!!studentError}>
           <FieldLabel htmlFor="student">Mahasiswa</FieldLabel>
-          {student ? (
-            <>
-              <div className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
-                <span>
-                  <span className="font-mono">{student.nim}</span> · {student.name} · {student.jurusan.code} {LEVEL_LABELS[student.level]}
-                </span>
-                {!fixed && (
-                  <span className="flex items-center">
-                    <Link to="/manajemen/mahasiswa/$id" params={{ id: student.id }} search={{}} className="text-xs underline">
-                      Buka halaman mahasiswa
-                    </Link>
-                    <Button type="button" variant="link" size="sm" onClick={() => setStudent(null)}>
-                      Ganti
-                    </Button>
-                  </span>
-                )}
-              </div>
-              {/* The API's own MAGANG_REQUIRED and NOT_STUDYING words */}
-              {noMagang && (
-                <FieldDescription className="text-destructive">
-                  {student.status === 'in_house'
-                    ? 'Mahasiswa ini belum magang, atau magangnya berhenti. Mulai magang dulu dengan tanggal Mulai yang sebenarnya, lalu catat Kembali dari tempat magang.'
-                    : 'Hanya mahasiswa Training, atau In house yang sudah kembali dari tempat magang, yang bisa diluluskan.'}
-                </FieldDescription>
-              )}
-              {unpaid && (
-                <FieldDescription className="text-destructive">
-                  {{
-                    tidak_tersedia: 'Data pembayaran mahasiswa ini tidak ada di kasir, jadi belum bisa diluluskan.',
-                    belum_diisi: 'Total bayar mahasiswa ini belum diisi di kasir, jadi belum bisa diluluskan.',
-                    belum_lunas: `Menurut data kasir terakhir, biaya kuliah belum lunas (sisa ${formatRupiah(student.outstandingBalance ?? 0)}).`,
-                    lunas: '',
-                  }[paymentState(student)]}{' '}
-                  Saat diunggah, sistem memeriksa kasir lagi.
-                </FieldDescription>
-              )}
-              {graduated && <FieldDescription className="text-amber-700 dark:text-amber-400">Mahasiswa ini sudah diwisuda. File baru hanya menggantikan laporannya, status wisudanya tidak berubah. File lama dipindah ke sampah Google Drive.</FieldDescription>}
-              {replacing && <FieldDescription className="text-amber-700 dark:text-amber-400">Sudah ada laporan. File baru menggantikannya, dan yang lama dipindah ke sampah Google Drive.</FieldDescription>}
-            </>
+          {fixed ? (
+            <div id="student" className="rounded-md border px-3 py-2 text-sm break-words">
+              <span className="font-mono">{fixed.nim}</span> · {fixed.name}
+              <div className="text-xs text-muted-foreground">{studentHint(fixed)}</div>
+            </div>
           ) : (
-            <>
-              <Input id="student" autoFocus placeholder="Cari NIM atau nama" value={text} onChange={(e) => setText(e.target.value)} />
-              {found.data && (
-                <ul className="max-h-56 overflow-y-auto rounded-md border text-sm">
-                  {found.data.items.length === 0 && <li className="px-3 py-2 text-muted-foreground">Tidak ada mahasiswa yang cocok</li>}
-                  {found.data.items.map((s) => (
-                    <li key={s.id}>
-                      <button type="button" className="w-full px-3 py-2 text-left hover:bg-muted" onClick={() => setStudent(s)}>
-                        <span className="font-mono">{s.nim}</span> · {s.name}
-                        <div className="text-xs text-muted-foreground">
-                          {s.jurusan.code} {LEVEL_LABELS[s.level]} · {s.intakeYear} · {STUDENT_STATUS_LABELS[s.status]}
-                        </div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+            <SearchPicker
+              id="student"
+              value={picked?.id ?? null}
+              options={(found.data?.items ?? []).map((s) => ({ value: s.id, label: `${s.nim} · ${s.name}`, hint: studentHint(s) }))}
+              placeholder="Cari NIM atau nama"
+              searchPlaceholder="Ketik NIM atau nama"
+              emptyText={search.length < 2 ? 'Ketik minimal 2 huruf' : 'Tidak ada mahasiswa yang cocok'}
+              onSearch={setText}
+              onChange={(id) => {
+                setPicked(found.data?.items.find((s) => s.id === id) ?? null)
+                setErrors({})
+              }}
+            />
           )}
+          <FieldError errors={studentError ? [{ message: studentError }] : []} />
+          {student && p && !studentError && (
+            <p role="status" className="text-sm font-medium break-words">
+              {laporanPreviewLine(student.name, p)}
+            </p>
+          )}
+          {student && p && <FieldDescription>{kasirText(p.kasirSyncedAt)}</FieldDescription>}
         </Field>
-        <Field data-invalid={!!error}>
+        {p?.needsReturnDate && (
+          <Field data-invalid={!!(errors.returnedOn ?? dateProblem)}>
+            <FieldLabel htmlFor="returnedOn">Tanggal kembali</FieldLabel>
+            <Input
+              id="returnedOn"
+              type="date"
+              min="2000-01-01"
+              max={today}
+              value={returnedOn}
+              disabled={upload.isPending}
+              aria-invalid={!!(errors.returnedOn ?? dateProblem)}
+              onChange={(e) => {
+                setReturnedOn(e.target.value)
+                clear('returnedOn')
+              }}
+            />
+            <FieldDescription>Hari mahasiswa kembali dari tempat magang. Kosongkan bila kembali hari ini.</FieldDescription>
+            <FieldError errors={errors.returnedOn ?? dateProblem ? [{ message: errors.returnedOn ?? dateProblem }] : []} />
+          </Field>
+        )}
+        <Field data-invalid={!!errors.file}>
           <FieldLabel htmlFor="laporan">File laporan (PDF)</FieldLabel>
           <FileInput
             id="laporan"
@@ -146,18 +148,17 @@ export function UploadLaporanDialog({ openRoundName, student: fixed, onClose, on
             disabled={upload.isPending}
             onChange={(f) => {
               setFile(f)
-              setError(undefined)
+              clear('file')
             }}
           />
-          {error && <FieldDescription className="text-destructive">{error}</FieldDescription>}
+          <FieldError errors={errors.file ? [{ message: errors.file }] : []} />
         </Field>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={upload.isPending} onClick={onClose}>
             Batal
           </Button>
-          {/* Not held back by unpaid: the API reads kasir first, so a payment from the last 15 minutes still counts, and it refuses before Drive */}
-          <Button type="button" disabled={!student || !file || noMagang || upload.isPending} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
-            {upload.isPending ? 'Mengunggah…' : 'Unggah'}
+          <Button type="button" disabled={!canSend} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
+            {upload.isPending ? 'Mengunggah…' : student ? laporanButton(student.name, p?.outcome ?? 'belum_lunas') : 'Unggah laporan'}
           </Button>
         </DialogFooter>
       </DialogContent>

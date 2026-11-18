@@ -120,6 +120,15 @@ export const WISUDA_ACTION_LABELS: Record<WisudaAction, string> = {
   ikutkan_wisuda: 'Ikutkan wisuda lagi',
 }
 
+// What a wisuda action says it did, for the toast that carries its Urungkan; `n` is a name or "3 mahasiswa"
+export const WISUDA_DONE: Record<WisudaAction, (name: string) => string> = {
+  tandai_bayar: (n) => `Biaya wisuda ${n} ditandai sudah dibayar`,
+  hapus_tanda_bayar: (n) => `Tanda bayar wisuda ${n} dihapus`,
+  tidak_ikut: (n) => `${n} tidak ikut gelombang ini`,
+  ikutkan_gelombang: (n) => `${n} ikut gelombang ini lagi`,
+  batal: (n) => `Wisuda ${n} dibatalkan`,
+  ikutkan_wisuda: (n) => `${n} diikutkan wisuda lagi`,
+}
 /** The wisuda actions that fit this student: the same rule the API applies (spec §6.3). Sudah diwisuda is changed only by Koreksi kehadiran. */
 export function wisudaActions(g: Pick<NonNullable<Student['graduation']>, 'word' | 'feePaid'>): WisudaAction[] {
   const { word, feePaid } = g

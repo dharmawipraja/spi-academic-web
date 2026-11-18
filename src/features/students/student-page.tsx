@@ -11,7 +11,7 @@ import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { GENDER_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { undoToast } from '@/lib/undo-toast'
-import { type WisudaAction, levelsLabel } from '@/lib/student-record'
+import { type WisudaAction, WISUDA_DONE, levelsLabel } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelContinueDialog } from './cancel-continue-dialog'
@@ -31,15 +31,6 @@ import type { Student } from './student-table'
 type Action = 'status' | 'upload' | 'undoLulus' | 'continue' | 'cancelContinue' | 'alumni'
 type Section = 'dataDiri' | 'program'
 
-// What a wisuda action says it did, for the toast that carries its Urungkan
-const WISUDA_DONE: Record<WisudaAction, (name: string) => string> = {
-  tandai_bayar: (n) => `Biaya wisuda ${n} ditandai sudah dibayar`,
-  hapus_tanda_bayar: (n) => `Tanda bayar wisuda ${n} dihapus`,
-  tidak_ikut: (n) => `${n} tidak ikut gelombang ini`,
-  ikutkan_gelombang: (n) => `${n} ikut gelombang ini lagi`,
-  batal: (n) => `Wisuda ${n} dibatalkan`,
-  ikutkan_wisuda: (n) => `${n} diikutkan wisuda lagi`,
-}
 // Tidak ikut and Batal wisuda keep a reason
 const NEEDS_REASON = { tidak_ikut: 'Tidak ikut', batal: 'Batal wisuda' } as const
 
