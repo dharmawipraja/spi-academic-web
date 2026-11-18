@@ -6,13 +6,15 @@ import { CheckCircle2Icon, ChevronRightIcon } from 'lucide-react'
 
 const total = (q: { data?: { total: number } }) => q.data?.total ?? 0
 
-function Stat({ label, value, danger, extra }: { label: string; value: number; danger?: boolean; extra?: React.ReactNode }) {
+type StatProps = { label: string; value: number; danger?: boolean; extra?: React.ReactNode }
+const statClass = 'flex flex-col rounded-md border px-4 py-3 transition-colors hover:bg-muted/50'
+function StatBody({ label, value, danger, extra }: StatProps) {
   return (
-    <div className="flex flex-col rounded-md border px-4 py-3">
+    <>
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className={`text-lg font-semibold tabular-nums ${danger ? 'text-destructive' : ''}`}>{value}</span>
       {extra}
-    </div>
+    </>
   )
 }
 
@@ -47,6 +49,7 @@ export function StaffDashboard() {
   if (!staf) return greeting
 
   const counts = Object.fromEntries((students.data?.facets.status ?? []).map((f) => [f.value, f.count]))
+  const magang = Object.fromEntries((students.data?.facets.magang ?? []).map((f) => [f.value, f.count]))
   const totals = students.data?.totals
   const steps = [
     { label: 'Mata Kuliah', to: '/manajemen/mata-kuliah', done: total(courses) > 0, note: 'Daftar mata kuliah dengan SKS dan bobot nilai' },
@@ -63,20 +66,35 @@ export function StaffDashboard() {
     <div className="flex flex-col gap-6">
       {greeting}
       {totals && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="Mahasiswa" value={totals.lunas + totals.belumLunas} />
-          <Stat label="In house" value={counts.in_house ?? 0} />
-          <Stat label="Sedang magang" value={counts.training ?? 0} />
-          <Stat
-            label="Belum lunas"
-            value={totals.belumLunas}
-            danger={totals.belumLunas > 0}
-            extra={
-              <span className={`text-xs tabular-nums ${totals.outstanding > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-                Total sisa bayar {formatRupiah(totals.outstanding)}
-              </span>
-            }
-          />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {/* The same number as the Mahasiswa list's Semua */}
+          <Link to="/manajemen/mahasiswa" className={statClass}>
+            <StatBody label="Mahasiswa" value={students.data?.total ?? 0} />
+          </Link>
+          <Link to="/manajemen/mahasiswa" search={{ status: ['in_house'] }} className={statClass}>
+            <StatBody label="In house" value={counts.in_house ?? 0} />
+          </Link>
+          <Link to="/manajemen/magang" className={statClass}>
+            <StatBody label="Sedang magang" value={magang.sedang ?? 0} />
+          </Link>
+          <Link to="/manajemen/magang" search={{ list: 'menunggu_laporan' }} className={statClass}>
+            <StatBody label="Menunggu laporan" value={magang.menunggu_laporan ?? 0} />
+          </Link>
+          <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas' }} className={statClass}>
+            <StatBody label="Menunggu lunas" value={magang.menunggu_lunas ?? 0} />
+          </Link>
+          <Link to="/manajemen/mahasiswa" search={{ payment: ['belum'] }} className={statClass}>
+            <StatBody
+              label="Belum lunas"
+              value={totals.belumLunas}
+              danger={totals.belumLunas > 0}
+              extra={
+                <span className={`text-xs tabular-nums ${totals.outstanding > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  Total sisa bayar {formatRupiah(totals.outstanding)}
+                </span>
+              }
+            />
+          </Link>
         </div>
       )}
       {!loading && doneCount < steps.length && (

@@ -193,3 +193,64 @@ export function withoutRefused(ticked: Set<string>, details: unknown): { ticked:
   const refused = Array.isArray(ids) ? ids.filter((i): i is string => typeof i === 'string') : []
   return { ticked: new Set([...ticked].filter((id) => !refused.includes(id))), refused }
 }
+
+/** "Sabtu, 24 Apr 2027 · 09.00 WITA · Nusa Dua", or that the day is still to come (spec §6.7). */
+export function ceremonyLine(r: { ceremonyAt: string | null; location: string | null }): string {
+  if (!r.ceremonyAt) return 'Tanggal upacara diumumkan menyusul'
+  const p = parts(r.ceremonyAt, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
+  return `${p.weekday}, ${p.day} ${p.month} ${p.year} · ${clock(r.ceremonyAt)} WITA${r.location ? ` · ${r.location}` : ''}`
+}
+
+const shortDay = (d: string) => dayMonth(`${d}T00:00:00+08:00`)
+
+/** The student portal's Wisuda card in words (spec §6.7): a headline, the steps still to do or done, and one sentence for the states without steps. */
+export function portalLines(g: MyGraduation): { headline: string | null; steps: { mark: 'done' | 'todo'; text: string; detail?: string }[]; sentence: string | null } {
+  const none = { headline: null, steps: [], sentence: null }
+  const paid = g.feePaidOn ? ' Biaya wisuda sudah dibayar.' : ''
+  const next = 'Kamu otomatis ikut gelombang berikutnya.'
+  const reason = g.reason ? ` (${g.reason})` : ''
+  const lastRound = g.lastRoundName ?? g.round?.name ?? 'gelombang sebelumnya'
+  if (g.word === null) {
+    // Luluskan refuses a Cuti student, so waiting for lunas would not help
+    if (g.status === 'cuti') return { ...none, sentence: 'Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.' }
+    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''} dan dicatat Staf Akademik.` }
+  }
+  if (g.word === 'batal') return { ...none, sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' }
+  const headline = `Selamat, kamu sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`
+  const laporan = { mark: 'done' as const, text: `Laporan akhir diterima${g.laporanReceivedOn ? ` · ${shortDay(g.laporanReceivedOn)}` : ''}` }
+  const feeDone = { mark: 'done' as const, text: `Biaya wisuda dibayar${g.feePaidOn ? ` · ${shortDay(g.feePaidOn)}` : ''}` }
+  switch (g.word) {
+    case 'belum_bayar':
+      return {
+        headline,
+        steps: [
+          laporan,
+          { mark: 'done', text: 'Biaya kuliah lunas' },
+          { mark: 'todo', text: `Bayar biaya wisuda${g.round ? ` sebelum ${shortDay(g.round.registrationClosesOn)}` : ''}`, ...(g.round?.paymentInstructions && { detail: g.round.paymentInstructions }) },
+          { mark: 'todo', text: 'Terdaftar setelah pembayaranmu dicatat Staf Akademik' },
+        ],
+        sentence: null,
+      }
+    case 'belum_lunas':
+      return {
+        headline,
+        steps: [laporan, { mark: 'todo', text: `Biaya kuliah belum lunas${g.sisa ? ` · sisa ${formatRupiah(g.sisa)}` : ''}` }, feeDone, { mark: 'todo', text: 'Terdaftar setelah biaya kuliah lunas' }],
+        sentence: null,
+      }
+    case 'terdaftar':
+      return { headline, steps: [laporan, { mark: 'done', text: 'Biaya kuliah lunas' }, feeDone, { mark: 'done', text: 'Terdaftar' }], sentence: null }
+    case 'tidak_ikut':
+      return { headline, steps: [], sentence: `Kamu tidak ikut ${g.round?.name ?? lastRound}${reason}. ${next}` }
+    case 'menunggu': {
+      const why: Record<string, string> = {
+        lulus_setelah_tutup: `Kamu Lulus setelah Pendaftaran tutup. ${next}`,
+        tidak_ikut: `Kamu tidak ikut ${lastRound}${reason}. ${next}`,
+        tidak_hadir: `Kamu tidak hadir di ${lastRound}. ${next}`,
+        belum_ada_gelombang: 'Belum ada gelombang wisuda. Kamu otomatis ikut gelombang yang dibuka berikutnya.',
+      }
+      return { headline, steps: [], sentence: (why[g.waitingBecause ?? ''] ?? next) + paid }
+    }
+    case 'sudah_diwisuda':
+      return { headline, steps: [], sentence: `Kamu sudah diwisuda di ${g.round?.name ?? lastRound}.` }
+  }
+}

@@ -12,10 +12,11 @@ import { Input } from '@/components/ui/input'
 import { FileInput } from '@/components/file-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, formatTanggalWita } from '@/lib/format'
 import { PARTNER_TYPE_LABELS } from '@/lib/labels'
+import { useDebounced } from '@/lib/use-debounced'
 import { type PartnerFormInput, type PartnerFormValues, partnerFormSchema } from '@/lib/partner-form'
 
 type Partner = components['schemas']['Partner']
@@ -35,7 +36,8 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
       toast.success(partner ? `Data ${saved.name} disimpan` : `${saved.name} ditambahkan`)
       onClose()
     },
-    onError: (e) => toast.error(e.message),
+    // A duplicate name says which Mitra already has it, next to the name field
+    onError: (e) => (e instanceof ApiError && e.code === 'PARTNER_NAME_TAKEN' ? form.setError('name', { message: e.message }) : toast.error(e.message)),
   })
   const input = (name: 'name' | 'startDate' | 'endDate', label: string, type = 'text') => (
     <Controller
@@ -93,7 +95,7 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>
-              Simpan
+              {partner ? 'Ubah Mitra' : 'Tambah Mitra'}
             </Button>
           </DialogFooter>
         </form>
@@ -164,9 +166,11 @@ function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () =
 
 export function PartnersPage() {
   const [page, setPage] = useState(1)
+  const [typed, setTyped] = useState('')
+  const search = useDebounced(typed.trim())
   const { data, isLoading } = useQuery({
-    queryKey: ['partners', page],
-    queryFn: async () => unwrap(await api.GET('/api/partners', { params: { query: { page } } })),
+    queryKey: ['partners', page, search],
+    queryFn: async () => unwrap(await api.GET('/api/partners', { params: { query: { page, ...(search && { search }) } } })),
   })
   const [open, setOpen] = useState<Open | null>(null)
 
@@ -176,6 +180,16 @@ export function PartnersPage() {
         <h1 className="text-xl font-semibold">Mitra</h1>
         <Button onClick={() => setOpen({ kind: 'form' })}>Tambah Mitra</Button>
       </div>
+      <Input
+        className="max-w-xs"
+        aria-label="Cari nama Mitra"
+        placeholder="Cari nama Mitra"
+        value={typed}
+        onChange={(e) => {
+          setTyped(e.target.value)
+          setPage(1)
+        }}
+      />
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
@@ -184,6 +198,7 @@ export function PartnersPage() {
               <TableHead>Jenis</TableHead>
               <TableHead>Tanggal mulai</TableHead>
               <TableHead>Tanggal berakhir</TableHead>
+              <TableHead>Sedang magang di sini</TableHead>
               <TableHead>Dokumen MoU</TableHead>
               <TableHead>Aksi</TableHead>
             </TableRow>
@@ -191,10 +206,11 @@ export function PartnersPage() {
           <TableBody>
             {data?.items.map((p) => (
               <TableRow key={p.id}>
-                <TableCell>{p.name}</TableCell>
+                <TableCell className="whitespace-normal break-words">{p.name}</TableCell>
                 <TableCell>{PARTNER_TYPE_LABELS[p.type]}</TableCell>
                 <TableCell>{formatTanggal(p.startDate)}</TableCell>
                 <TableCell>{formatTanggal(p.endDate)}</TableCell>
+                <TableCell className="tabular-nums">{p.activeMagang > 0 ? `${p.activeMagang} mahasiswa` : <Empty />}</TableCell>
                 <TableCell>
                   {p.mou ? (
                     <>
@@ -221,8 +237,8 @@ export function PartnersPage() {
             ))}
             {(isLoading || data?.items.length === 0) && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : 'Belum ada mitra.'}
+                <TableCell colSpan={7} className="text-center text-muted-foreground">
+                  {isLoading ? 'Memuat...' : search ? `Tidak ada Mitra bernama "${search}".` : 'Belum ada mitra.'}
                 </TableCell>
               </TableRow>
             )}

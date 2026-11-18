@@ -39,9 +39,10 @@ export function moveMinDate(placeSince: string | null): string | undefined {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
-/** The Mahasiswa list's Magang cell: the place under way, "Kembali · place" for a magang that ended Kembali, else null. */
-export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'berhenti' | null }, partnerName?: string | null): string | null {
+/** The Mahasiswa list's Magang cell: the place under way, "Menunggu lunas" once the laporan is in, "Kembali · place" for a magang that ended Kembali, else null. */
+export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'berhenti' | null; state?: string | null }, partnerName?: string | null): string | null {
   if (status === 'training') return partnerName ?? null
+  if (magang.state === 'menunggu_lunas') return 'Menunggu lunas'
   // A Berhenti magang doesn't count as done (spec §4)
   return magang.endedAs === 'kembali' && partnerName ? `Kembali · ${partnerName}` : null
 }

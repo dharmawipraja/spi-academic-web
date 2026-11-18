@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type Round, actionFits, attendanceCounts, attendanceNote, canFixAttendance, ceremonyPassed, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, actionFits, attendanceCounts, attendanceNote, canFixAttendance, ceremonyPassed, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
 
 test('Pendaftaran tutup is a WITA date', () => {
   expect(isPastDeadline('2027-03-31', new Date('2027-03-31T15:59:00Z'))).toBe(false) // 23:59 WITA
@@ -132,4 +132,78 @@ test('withoutRefused takes the refused ids out of the ticks and keeps the rest',
   expect(withoutRefused(ticked, { ids: ['2', '9'] })).toEqual({ ticked: new Set(['1', '3']), refused: ['2', '9'] })
   for (const bad of [undefined, null, 'x', {}, { ids: 'a' }, { ids: [1, null] }]) expect(withoutRefused(ticked, bad)).toEqual({ ticked, refused: [] })
   expect(ticked.size).toBe(3)
+})
+
+const mine = (o: Partial<MyGraduation>): MyGraduation => ({
+  status: 'lulus', lulusOn: '2026-10-12', laporanReceivedOn: '2026-03-03', sisa: 0, word: 'belum_bayar', reason: null, waitingBecause: null, lastRoundName: null, feePaidOn: null,
+  round: { name: 'Gelombang 1 · 2027', ceremonyAt: '2027-04-24T01:00:00.000Z', location: 'Nusa Dua', registrationClosesOn: '2027-03-31', paymentInstructions: 'Rp 1.500.000 ke BCA 123' },
+  ...o,
+})
+const HEAD = 'Selamat, kamu sudah Lulus (12 Okt 2026).'
+const LAPORAN = { mark: 'done', text: 'Laporan akhir diterima · 3 Mar' }
+
+test('portalLines: laporan in but not lunas says what Lulus waits for', () => {
+  expect(portalLines(mine({ status: 'in_house', word: null as never, lulusOn: null, sisa: 2500000, round: null }))).toEqual({
+    headline: null,
+    steps: [],
+    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah biaya kuliah lunas (sisa Rp 2.500.000) dan dicatat Staf Akademik.',
+  })
+})
+
+test('portalLines: a Cuti student is told to call Staf Akademik, not to wait for lunas', () => {
+  const l = portalLines(mine({ status: 'cuti', word: null as never, lulusOn: null, sisa: 0, round: null }))
+  expect(l.sentence).toBe('Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.')
+  expect(l.steps).toEqual([])
+})
+
+test('portalLines: belum_bayar gives the three steps with the payment instructions', () => {
+  expect(portalLines(mine({}))).toEqual({
+    headline: HEAD,
+    steps: [
+      LAPORAN,
+      { mark: 'done', text: 'Biaya kuliah lunas' },
+      { mark: 'todo', text: 'Bayar biaya wisuda sebelum 31 Mar', detail: 'Rp 1.500.000 ke BCA 123' },
+      { mark: 'todo', text: 'Terdaftar setelah pembayaranmu dicatat Staf Akademik' },
+    ],
+    sentence: null,
+  })
+})
+
+test('portalLines: belum_lunas asks for the kuliah fee, terdaftar is all done', () => {
+  const bl = portalLines(mine({ word: 'belum_lunas', sisa: 500000, feePaidOn: '2027-03-10' }))
+  expect(bl.steps.map((s) => [s.mark, s.text])).toEqual([
+    ['done', LAPORAN.text],
+    ['todo', 'Biaya kuliah belum lunas · sisa Rp 500.000'],
+    ['done', 'Biaya wisuda dibayar · 10 Mar'],
+    ['todo', 'Terdaftar setelah biaya kuliah lunas'],
+  ])
+  const t = portalLines(mine({ word: 'terdaftar', feePaidOn: '2027-03-10' }))
+  expect(t.steps.every((s) => s.mark === 'done')).toBe(true)
+  expect(t.steps.at(-1)?.text).toBe('Terdaftar')
+})
+
+test('portalLines: Tidak ikut names the reason and says the next gelombang follows', () => {
+  expect(portalLines(mine({ word: 'tidak_ikut', reason: 'sakit' })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang berikutnya.')
+  expect(portalLines(mine({ word: 'tidak_ikut', reason: null })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027. Kamu otomatis ikut gelombang berikutnya.')
+})
+
+test('portalLines: Menunggu has one sentence per reason, and mentions a carried fee', () => {
+  const w = (waitingBecause: MyGraduation['waitingBecause'], o: Partial<MyGraduation> = {}) => portalLines(mine({ word: 'menunggu', round: null, waitingBecause, lastRoundName: 'Gelombang 1 · 2027', ...o }))
+  expect(w('lulus_setelah_tutup').sentence).toBe('Kamu Lulus setelah Pendaftaran tutup. Kamu otomatis ikut gelombang berikutnya.')
+  expect(w('tidak_ikut', { reason: 'sakit' }).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang berikutnya.')
+  expect(w('tidak_hadir').sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang berikutnya.')
+  expect(w('belum_ada_gelombang').sentence).toBe('Belum ada gelombang wisuda. Kamu otomatis ikut gelombang yang dibuka berikutnya.')
+  expect(w('tidak_hadir', { feePaidOn: '2027-03-10' }).sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang berikutnya. Biaya wisuda sudah dibayar.')
+  expect(w('belum_ada_gelombang').steps).toEqual([])
+})
+
+test('portalLines: Batal wisuda and Sudah diwisuda', () => {
+  expect(portalLines(mine({ word: 'batal', round: null, reason: 'pindah' }))).toEqual({ headline: null, steps: [], sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' })
+  expect(portalLines(mine({ word: 'sudah_diwisuda' })).sentence).toBe('Kamu sudah diwisuda di Gelombang 1 · 2027.')
+})
+
+test('ceremonyLine: the day in WITA, or that it is still to be announced', () => {
+  expect(ceremonyLine({ ceremonyAt: '2027-04-24T01:00:00.000Z', location: 'Nusa Dua' })).toBe('Sabtu, 24 Apr 2027 · 09.00 WITA · Nusa Dua')
+  expect(ceremonyLine({ ceremonyAt: '2027-04-24T01:00:00.000Z', location: null })).toBe('Sabtu, 24 Apr 2027 · 09.00 WITA')
+  expect(ceremonyLine({ ceremonyAt: null, location: 'Nusa Dua' })).toBe('Tanggal upacara diumumkan menyusul')
 })

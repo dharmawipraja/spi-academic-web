@@ -54,6 +54,12 @@ test('magangColumn: the place while Training, "Kembali · place" once it ended K
   expect(magangColumn('in_house', m('berhenti'), 'Hotel A')).toBeNull()
 })
 
+test('magangColumn: laporan in but not lunas reads "Menunggu lunas", with or without a place', () => {
+  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, 'Hotel A')).toBe('Menunggu lunas')
+  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_laporan' }, 'Hotel A')).toBe('Kembali · Hotel A')
+  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, undefined)).toBe('Menunggu lunas')
+})
+
 test('the confirm names the first five and counts the rest', () => {
   expect(namesLine(['Ayu', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi'])).toBe('Ayu, Budi, Citra, Dewi, Eka +3 lainnya')
   expect(namesLine(['Ayu', 'Budi'])).toBe('Ayu, Budi')
