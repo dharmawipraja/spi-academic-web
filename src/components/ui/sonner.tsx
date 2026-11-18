@@ -13,6 +13,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // The app has no dark mode (nothing sets .dark), so a toast must not follow the OS: its description turned pale grey on the light card
       theme="light"
       className="toaster group"
+      // Top right, so the undo toast never covers the bulk bar's buttons at the bottom
+      position="top-right"
       // Other successes stay 6 s; undoToast asks for 10 s
       duration={6000}
       icons={{

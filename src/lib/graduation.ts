@@ -17,9 +17,6 @@ const witaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' })
 /** Past Pendaftaran tutup, a WITA calendar date: the same rule as the API's */
 export const isPastDeadline = (registrationClosesOn: string, now = new Date()): boolean => witaDay.format(now) > registrationClosesOn
 
-/** A round can only be closed once its ceremony has taken place (the API holds the same rule) */
-export const ceremonyPassed = (ceremonyAt: string | null, now = new Date()): boolean => !!ceremonyAt && new Date(ceremonyAt).getTime() <= now.getTime()
-
 // A datetime-local input holds WITA wall time (YYYY-MM-DDTHH:mm); the API stores an instant
 const witaParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 export const toWitaInput = (iso: string | null): string => {
@@ -28,9 +25,6 @@ export const toWitaInput = (iso: string | null): string => {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
 }
 export const fromWitaInput = (v: string): string | null => (v ? `${v}:00+08:00` : null)
-
-/** A WITA calendar date (Pendaftaran tutup) as people read it */
-export const deadlineText = formatTanggal
 
 /** One rule decides which wisuda actions fit a student, for the panel, the bulk bar and the student page: `wisudaActions` (spec §6.3). */
 export const actionFits = (action: WisudaAction, c: Pick<Candidate, 'word' | 'feePaidAt'>): boolean => wisudaActions({ word: c.word, feePaid: !!c.feePaidAt }).includes(action)
@@ -243,7 +237,7 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
       return { headline, steps: [], sentence: `Kamu tidak ikut ${g.round?.name ?? lastRound}${reason}. ${next}` }
     case 'menunggu': {
       const why: Record<string, string> = {
-        lulus_setelah_tutup: `Kamu Lulus setelah Pendaftaran tutup. ${next}`,
+        lulus_setelah_tutup: `Pendaftaran gelombang sebelumnya sudah tutup ketika kamu Lulus. ${next}`,
         tidak_ikut: `Kamu tidak ikut ${lastRound}${reason}. ${next}`,
         tidak_hadir: `Kamu tidak hadir di ${lastRound}. ${next}`,
         belum_ada_gelombang: 'Belum ada gelombang wisuda. Kamu otomatis ikut gelombang yang dibuka berikutnya.',

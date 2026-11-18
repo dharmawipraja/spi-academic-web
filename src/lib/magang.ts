@@ -4,8 +4,9 @@ import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
 export type StudentHistory = components['schemas']['StudentHistory']
+export type MagangBulkResult = components['schemas']['MagangBulkResult']
 // Luluskan's answer also says when the kasir data was read
-export type MagangBulkResult = components['schemas']['MagangBulkResult'] & { kasirSyncedAt?: string | null }
+export type LuluskanResult = components['schemas']['LuluskanResult']
 
 // The Magang page's lists, in tab order; no `list` in the URL means Sedang magang
 export const MAGANG_LISTS = MAGANG_STATES.map((key) => ({ key, label: MAGANG_LIST_LABELS[key] }))

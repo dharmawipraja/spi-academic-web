@@ -38,12 +38,12 @@ export function SupervisedPage() {
             <span className="font-mono">{s.nim}</span> · <span title={s.jurusan.name}>{s.jurusan.code}</span>
           </span>
           <span className="flex items-center gap-1.5 text-sm">
-            <MapPinIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <MapPinIcon role="img" aria-label="Tempat magang" className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="break-words">{s.ojtPartner.name}</span>
           </span>
           <span className="text-sm text-muted-foreground">{s.startedOn ? `Mulai ${formatTanggal(s.startedOn)} · Lama ${lamaText(s.startedOn)}` : 'Mulai belum diketahui'}</span>
           <span className="flex items-center gap-1.5 text-sm">
-            <PhoneIcon className="size-3.5 shrink-0 text-muted-foreground" />
+            <PhoneIcon role="img" aria-label="No HP" className="size-3.5 shrink-0 text-muted-foreground" />
             {wa ? (
               <a href={wa} target="_blank" rel="noreferrer" className="underline break-all">
                 {s.phone} · WhatsApp
@@ -52,7 +52,7 @@ export function SupervisedPage() {
               <span className="text-muted-foreground">No HP belum diisi</span>
             )}
           </span>
-          <Button variant="outline" size="sm" className="mt-1 self-start" onClick={() => setOpen(s)}>
+          <Button variant="outline" size="sm" className="mt-1 min-h-11 self-start md:min-h-8" onClick={() => setOpen(s)}>
             Pindah tempat
           </Button>
         </div>

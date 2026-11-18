@@ -81,7 +81,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
       const needsDosen = r.skipped.find((k) => k.reason === 'PEMBIMBING_TIDAK_AKTIF')
       if (needsDosen) return setReplace(needsDosen.message)
       closeUndo()
-      if (r.skipped.length) setSkipped({ heading: UNDO[step].title, summary: summarizeBulk(r, UNDO[step].title) })
+      if (r.skipped.length) setSkipped({ heading: UNDO[step].title, summary: summarizeBulk(r) })
       else if (!r.changed) toast.info('Tidak ada yang berubah')
       else toast.success(UNDO[step].done)
     },
@@ -179,6 +179,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-2">
                     <span className="min-w-0 break-words">
                       {p.partner.name} · {p.from ? formatTanggal(p.from) : 'Mulai belum diketahui'} – {p.to ? formatTanggal(p.to) : m.endedAs === null && isLast ? 'sekarang' : '–'}
+                      {p.movedBy && ` · Dipindah oleh ${p.movedBy.name}`}
                     </span>
                     {fixable && (
                       <GuardedButton locked={locked} type="button" size="sm" variant="link" className="h-auto px-0" aria-label={`Perbaiki ${p.partner.name}`} onClick={() => setFixing({ place: p, magang: m, isFirst, isLast, isLatest })}>

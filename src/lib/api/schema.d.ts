@@ -4690,12 +4690,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Urungkan lulus: Lulus dan data wisudanya dihapus; laporannya tetap, jadi mahasiswa kembali menunggu lunas */
-                204: {
+                /** @description Urungkan lulus: Lulus dan data wisudanya dihapus; laporannya tetap, jadi mahasiswa kembali menunggu lunas. Yang tidak bisa diurungkan dilewati dan disebut di skipped, dengan satu penyebab: UNDO_ATTENDED, UNDO_LATER_PROGRAM, UNDO_ALUMNI, UNDO_FEE_PAID, UNDO_TIDAK_IKUT; bukan Lulus (LANGKAH_BERUBAH); Lulus ini dari unggah laporan (USE_URUNGKAN_LAPORAN); atau mahasiswa tidak ditemukan (TIDAK_DITEMUKAN) */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["MagangBulkResult"];
+                    };
                 };
                 /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
                 400: {
@@ -4717,24 +4719,6 @@ export interface paths {
                 };
                 /** @description Tidak memiliki akses */
                 403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Mahasiswa tidak ditemukan */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Tidak bisa diurungkan, dengan satu penyebab: UNDO_ATTENDED, UNDO_LATER_PROGRAM, UNDO_ALUMNI, UNDO_FEE_PAID, UNDO_TIDAK_IKUT; bukan Lulus (LANGKAH_BERUBAH); atau Lulus ini dari unggah laporan (USE_URUNGKAN_LAPORAN) */
-                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8575,8 +8559,7 @@ export interface components {
             supervisorId?: string;
         };
         LulusUndoBody: {
-            /** Format: uuid */
-            studentProfileId: string;
+            ids: string[];
         };
         MagangStartBody: {
             target: {
@@ -8846,6 +8829,9 @@ export interface components {
                 recordId: string;
                 word: components["schemas"]["WisudaWord"];
                 roundName: string | null;
+                lastRoundName: string | null;
+                reason: string | null;
+                batalReason: string | null;
                 waitingBecause: components["schemas"]["WaitingBecause"];
                 feePaid: boolean;
                 /** @enum {string} */
@@ -8978,6 +8964,9 @@ export interface components {
                     };
                     from: string | null;
                     to: string | null;
+                    movedBy: {
+                        name: string;
+                    } | null;
                 }[];
             }[];
             magangUndo: components["schemas"]["MagangUndoStep"] & (string | null);

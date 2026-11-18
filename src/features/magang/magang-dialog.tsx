@@ -12,7 +12,7 @@ import { useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
 import { formatTanggal, todayWita } from '@/lib/format'
-import { dateError, kasirText, type MagangBulkResult, type MagangTarget, namesLine } from '@/lib/magang'
+import { dateError, kasirText, type LuluskanResult, type MagangBulkResult, type MagangTarget, namesLine } from '@/lib/magang'
 import { undoToast } from '@/lib/undo-toast'
 
 export type Named = { id: string; name: string }
@@ -28,7 +28,7 @@ export type MagangDialogProps = {
   names?: string[]
   again?: boolean
   current?: { ojtPartner?: Named | null; supervisor?: Named | null; placeSince?: string | null; kelas?: string | null }
-  onDone: (r: MagangBulkResult) => void
+  onDone: (r: MagangBulkResult | LuluskanResult) => void
   onClose: () => void
 }
 
@@ -40,7 +40,7 @@ const invalidateMagang = (qc: QueryClient) => {
 }
 
 /** The frame of a magang dialog: who it is for, the fields, and a submit that names the action and how many students. */
-export function MagangDialog({ title, count, name, names, canSave, send, onDone, onClose, children }: Pick<MagangDialogProps, 'count' | 'name' | 'names' | 'onDone' | 'onClose'> & { title: string; canSave: boolean; send: () => Promise<MagangBulkResult>; children: ReactNode }) {
+export function MagangDialog({ title, count, name, names, canSave, send, onDone, onClose, children }: Pick<MagangDialogProps, 'count' | 'name' | 'names' | 'onDone' | 'onClose'> & { title: string; canSave: boolean; send: () => Promise<MagangBulkResult | LuluskanResult>; children: ReactNode }) {
   const qc = useQueryClient()
   const save = useMutation({
     mutationFn: send,
@@ -142,7 +142,7 @@ export type MagangAction = 'start' | 'finish' | 'move' | 'supervisor'
 // Luluskan is the Magang page's alone (Menunggu lunas); the student page's card has no use for it here
 type Reported = MagangAction | 'luluskan'
 
-type UndoStep = 'mulai' | 'kembali'
+type UndoStep = 'mulai' | 'kembali' | 'lulus'
 type Said = { title: string; done: (n: number) => string }
 // Each action's name, what a toast says it did, and the step that undoes it (Mulai and Kembali only)
 const ACTIONS: Record<Reported, Said & { undo?: UndoStep }> = {
@@ -150,41 +150,44 @@ const ACTIONS: Record<Reported, Said & { undo?: UndoStep }> = {
   finish: { title: 'Kembali dari tempat magang', done: (n) => `${n} mahasiswa kembali dari tempat magang`, undo: 'kembali' },
   move: { title: 'Pindah tempat', done: (n) => `${n} mahasiswa pindah tempat` },
   supervisor: { title: 'Ganti dosen pembimbing', done: (n) => `Dosen pembimbing ${n} mahasiswa diganti` },
-  luluskan: { title: 'Luluskan', done: (n) => `${n} mahasiswa diluluskan` },
+  luluskan: { title: 'Luluskan', done: (n) => `${n} mahasiswa diluluskan`, undo: 'lulus' },
 }
 const UNDONE: Record<UndoStep, Said> = {
   mulai: { title: 'Urungkan mulai magang', done: (n) => `Mulai magang ${n} mahasiswa diurungkan` },
   kembali: { title: 'Urungkan kembali dari tempat magang', done: (n) => `Kembali dari tempat magang ${n} mahasiswa diurungkan` },
+  lulus: { title: 'Urungkan lulus', done: (n) => `Lulus ${n} mahasiswa diurungkan` },
 }
 
 /**
- * Shows what a magang action did: a toast when every student changed, with "Urungkan" after Mulai or Kembali, or a dialog
- * naming the students left out and why. `dialog` must be rendered by the caller. `onPickSkipped` makes the skipped
- * students the page's selection.
+ * Shows what a magang action did, the same way whether or not anyone was skipped (spec §8): a toast for the students
+ * changed, with "Urungkan" after Mulai, Kembali or Luluskan, then a dialog naming the students left out and why when there
+ * are any. `dialog` must be rendered by the caller. `onPickSkipped` makes the skipped students the page's selection.
  */
 export function useMagangOutcome(onPickSkipped?: (ids: string[]) => void) {
   const qc = useQueryClient()
   const [shown, setShown] = useState<{ heading: string; summary: ReturnType<typeof summarizeBulk>; skippedIds: string[] } | null>(null)
-  const show = ({ title, done }: Said, r: MagangBulkResult, onUndo?: () => Promise<void>) => {
+  const show = ({ title, done }: Said, r: MagangBulkResult | LuluskanResult, onUndo?: () => Promise<void>) => {
     // Luluskan's answer says when kasir was read; the toast and the result both carry it
-    const kasir = kasirText(r.kasirSyncedAt)
-    const sum = summarizeBulk(r, title)
+    const kasir = 'kasirSyncedAt' in r ? kasirText(r.kasirSyncedAt) : ''
+    const sum = summarizeBulk(r)
+    const text = r.changed ? (kasir ? `${done(r.changed)} · ${kasir}` : done(r.changed)) : ''
+    // Urungkan reaches exactly the students changed, so it is offered when some were skipped too
+    if (r.changed && onUndo) undoToast(text, onUndo)
     if (r.skipped.length) return setShown({ heading: title, summary: kasir ? { ...sum, title: `${sum.title} · ${kasir}` } : sum, skippedIds: selectionAfter(r) })
     if (!r.changed) return toast.info('Tidak ada yang berubah')
-    const text = kasir ? `${done(r.changed)} · ${kasir}` : done(r.changed)
-    if (onUndo) undoToast(text, onUndo)
-    else toast.success(text)
+    if (!onUndo) toast.success(text)
   }
   // The toast outlives the page, so the refetch and the result sit on the mutation itself, which runs after an unmount too
   const undo = useMutation({
-    mutationFn: async (p: { ids: string[]; step: UndoStep }) => unwrap(await api.POST('/api/magang/undo', { body: p })),
+    mutationFn: async (p: { ids: string[]; step: UndoStep }) =>
+      p.step === 'lulus' ? unwrap(await api.POST('/api/magang/lulus/undo', { body: { ids: p.ids } })) : unwrap(await api.POST('/api/magang/undo', { body: { ids: p.ids, step: p.step } })),
     onSuccess: (r, p) => {
       invalidateMagang(qc)
       show(UNDONE[p.step], r)
     },
   })
   /** Urungkan undoes exactly the students the API says it changed, also after a whole-filter action. */
-  const report = (action: Reported, r: MagangBulkResult) => {
+  const report = (action: Reported, r: MagangBulkResult | LuluskanResult) => {
     const step = ACTIONS[action].undo
     show(ACTIONS[action], r, step && r.changedIds.length ? () => undo.mutateAsync({ ids: r.changedIds, step }).then(() => undefined) : undefined)
   }

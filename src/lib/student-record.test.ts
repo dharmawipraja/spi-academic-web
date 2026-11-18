@@ -28,8 +28,13 @@ test('each wisuda word shows in its own words, and unknown dates are left out', 
   expect(w({ word: 'belum_bayar' })[0].date).toBeUndefined() // imported
   expect(w({ word: 'belum_bayar' })[1]).toMatchObject({ status: 'Belum bayar', lines: [], checklist: [{ key: 'laporan' }, { key: 'biaya_wisuda', mark: 'todo', text: 'Biaya wisuda belum dibayar' }, { key: 'biaya_kuliah' }] })
   expect(w({ word: 'belum_lunas', roundName: 'Gelombang 3', feePaid: true })[1]).toMatchObject({ status: 'Biaya kuliah belum lunas', lines: ['Gelombang 3'] })
-  expect(w({ word: 'menunggu', waitingBecause: 'lulus_setelah_tutup' })[1]).toMatchObject({ status: 'Menunggu gelombang berikutnya', lines: ['Lulus setelah pendaftaran tutup'] })
+  expect(w({ word: 'menunggu', waitingBecause: 'lulus_setelah_tutup' })[1]).toMatchObject({ status: 'Menunggu gelombang berikutnya', lines: ['Lulus setelah Pendaftaran tutup'] })
   expect(w({ word: 'batal', feePaid: true })[1]).toMatchObject({ status: 'Batal wisuda', lines: [] })
+  // The why is shown: the waiting sentence is the staff panel's (waitingText), and the Tidak ikut and Batal reasons are named
+  expect(w({ word: 'menunggu', roundName: 'Gelombang 2', lastRoundName: 'Gelombang 2', waitingBecause: 'tidak_ikut', reason: 'Sakit' })[1]).toMatchObject({ lines: ['Tidak ikut Gelombang 2 (Sakit)'] })
+  expect(w({ word: 'menunggu', roundName: 'Gelombang 2', lastRoundName: 'Gelombang 2', waitingBecause: 'tidak_hadir' })[1]).toMatchObject({ lines: ['Tidak hadir di Gelombang 2'] })
+  expect(w({ word: 'tidak_ikut', roundName: 'Gelombang 3', reason: 'Kerja' })[1]).toMatchObject({ lines: ['Gelombang 3', 'Alasan: Kerja'] })
+  expect(w({ word: 'batal', batalReason: 'Laporan salah orang' })[1]).toMatchObject({ lines: ['Alasan: Laporan salah orang'] })
     expect(recordSteps({ ...base, status: 'cuti' })[0]).toMatchObject({ lines: [], checklist: [] }) // no checklist while Cuti or Keluar
   expect(recordSteps({ ...base, status: 'naik_program' })[0].checklist).toEqual([]) // a closed entry has nothing left to meet
   expect(recordSteps({ ...base, status: 'keluar', statusReason: 'Pindah kampus' })[0].lines).toEqual(['Pindah kampus'])

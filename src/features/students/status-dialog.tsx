@@ -112,7 +112,7 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
             Batal
           </Button>
           <Button type="submit" form="status-form" disabled={patch.isPending || !dirty}>
-            {changed ? `Ubah ke ${STUDENT_STATUS_LABELS[status]}` : 'Simpan'}
+            {changed ? `Ubah ke ${STUDENT_STATUS_LABELS[status]}` : 'Perbaiki status'}
           </Button>
         </DialogFooter>
       </DialogContent>

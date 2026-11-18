@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Input } from '@/components/ui/input'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
-import { summarizeBulk } from '@/lib/bulk-result'
+import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
 import { fileNameOf, downloadBlob } from '@/lib/download'
 import { type Candidate, CLOSED_CHIPS, type Round, actionFits, canFixAttendance, phaseLine, visibleCandidates } from '@/lib/graduation'
 import { type ListSearch, useListSearch } from '@/lib/list-search'
@@ -44,7 +44,8 @@ const REASON_TEXT = {
   batal: (who: string) => `${who} tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan.`,
 }
 
-type Asking = { action: WisudaAction; rows: Candidate[]; step: 'reason' | 'confirm' }
+// dropped: how many of the ticked rows the action does not fit, left out of `rows`
+type Asking = { action: WisudaAction; rows: Candidate[]; step: 'reason' | 'confirm'; dropped: number }
 type Search = ListSearch & { round?: string; word?: string }
 
 // Staf Akademik's Wisuda page: each student's word and what is missing, acted on one at a time (the panel) or ticked in bulk.
@@ -93,11 +94,11 @@ export function WisudaPage() {
     void qc.invalidateQueries({ queryKey: ['students'] })
   }
   const act = useMutation({
-    mutationFn: async ({ action, rows: picked, reason }: { action: WisudaAction; rows: Candidate[]; reason?: string }) => {
+    mutationFn: async ({ action, rows: picked, reason }: { action: WisudaAction; rows: Candidate[]; reason?: string; ticked: boolean }) => {
       const ids = picked.map((c) => c.id)
       return unwrap(await api.POST('/api/graduation-candidates/actions', { body: action === 'tidak_ikut' || action === 'batal' ? { action, ids, reason: reason ?? '' } : { action, ids } }))
     },
-    onSuccess: (r, { action, rows: picked }) => {
+    onSuccess: (r, { action, rows: picked, ticked: fromTicks }) => {
       refresh()
       setAsking(null)
       const bulk = picked.length > 1
@@ -109,10 +110,11 @@ export function WisudaPage() {
           if (undone.skipped.length) throw new Error(undone.skipped.map((s) => s.message).join(' '))
         })
       if (r.skipped.length) {
-        if (bulk) setResult({ summary: summarizeBulk(r, WISUDA_ACTION_LABELS[action]), ids: r.skipped.map((s) => s.id) })
+        if (bulk) setResult({ summary: summarizeBulk(r), ids: selectionAfter(r) })
         else toast.error(r.skipped[0].message)
       }
-      if (bulk) r.skipped.length ? selection.pick(r.skipped.map((s) => s.id)) : selection.clear()
+      // Run from ticked rows (even when only one fit), the ticks become exactly the skipped ones; from the panel there are none
+      if (fromTicks) selection.pick(selectionAfter(r))
     },
     onError: (e) => {
       setAsking(null)
@@ -123,9 +125,11 @@ export function WisudaPage() {
   const request = (action: WisudaAction, picked: Candidate[]) => {
     const fit = picked.filter((c) => actionFits(action, c))
     if (fit.length === 0) return
-    if (action === 'tidak_ikut' || action === 'batal') setAsking({ action, rows: fit, step: 'reason' })
-    else if (fit.length > 1) setAsking({ action, rows: fit, step: 'confirm' })
-    else act.mutate({ action, rows: fit })
+    const dropped = picked.length - fit.length
+    if (action === 'tidak_ikut' || action === 'batal') setAsking({ action, rows: fit, step: 'reason', dropped })
+    // Rows left out are named in the confirm, so a single fit with others ticked asks too
+    else if (fit.length > 1 || dropped > 0) setAsking({ action, rows: fit, step: 'confirm', dropped })
+    else act.mutate({ action, rows: fit, ticked: selection.count > 0 })
   }
 
   const exportWord = chipped && search.word && (kind === 'open' ? (OPEN_CHIPS as readonly string[]).includes(search.word) : CLOSED_CHIPS.some((c) => c.word === search.word)) ? search.word : undefined
@@ -173,6 +177,7 @@ export function WisudaPage() {
 
   const names = asking?.rows.map((c) => c.name) ?? []
   const label = asking ? WISUDA_ACTION_LABELS[asking.action] : ''
+  const notFit = asking?.dropped ? ` ${asking.dropped} tidak cocok untuk tindakan ini.` : ''
   const who = asking ? (asking.rows.length === 1 ? asking.rows[0].name : `${asking.rows.length} mahasiswa`) : ''
   const confirmLabel = asking && asking.rows.length > 1 ? `${label} untuk ${asking.rows.length} mahasiswa` : label
 
@@ -326,20 +331,20 @@ export function WisudaPage() {
       {asking?.step === 'reason' && (
         <ReasonDialog
           title={label}
-          description={REASON_TEXT[asking.action as 'tidak_ikut' | 'batal'](asking.rows.length === 1 ? who : `${who} (${namesLine(names)})`)}
+          description={REASON_TEXT[asking.action as 'tidak_ikut' | 'batal'](asking.rows.length === 1 ? who : `${who} (${namesLine(names)})`) + notFit}
           confirmLabel={confirmLabel}
           pending={act.isPending}
-          onSubmit={(reason) => act.mutate({ action: asking.action, rows: asking.rows, reason })}
+          onSubmit={(reason) => act.mutate({ action: asking.action, rows: asking.rows, reason, ticked: selection.count > 0 })}
           onClose={() => setAsking(null)}
         />
       )}
       {asking?.step === 'confirm' && (
         <ConfirmDialog
           title={label}
-          description={`${asking.rows.length} mahasiswa: ${namesLine(names)}. ${EFFECT[asking.action] ?? ''}`}
+          description={`${asking.rows.length} mahasiswa: ${namesLine(names)}. ${EFFECT[asking.action] ?? ''}${notFit}`}
           confirmLabel={confirmLabel}
           pending={act.isPending}
-          onConfirm={() => act.mutate({ action: asking.action, rows: asking.rows })}
+          onConfirm={() => act.mutate({ action: asking.action, rows: asking.rows, ticked: selection.count > 0 })}
           onClose={() => setAsking(null)}
         />
       )}

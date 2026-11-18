@@ -12,6 +12,9 @@ import type { Student } from './student-table'
 
 type Magang = StudentHistory['magang'][number]
 
+// What the magang's own request saved, for the message when the place's request fails after it
+const saved = (body: { supervisorId?: string; endedOn?: string }) => (body.endedOn && body.supervisorId ? 'Tanggal kembali dan dosen pembimbing' : body.endedOn ? 'Tanggal kembali' : 'Dosen pembimbing')
+
 // Perbaiki: corrects one place line of a magang (typo in Tempat magang, a wrong day). The API checks the order of the dates.
 // `isLatest`: the student's latest magang, whose end the current status's Sejak may stand for.
 export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLatest, onClose }: { student: Pick<Student, 'status' | 'statusSince'>; place: Magang['places'][number]; magang: Magang; isFirst: boolean; isLast: boolean; isLatest: boolean; onClose: () => void }) {
@@ -42,16 +45,28 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
   const save = useMutation({
     mutationFn: async () => {
       // The end first: a place day may only move up to it
-      if (Object.keys(magangBody).length) unwrap(await api.PATCH('/api/magang/{id}', { params: { path: { id: magang.id } }, body: magangBody }))
-      if (Object.keys(placeBody).length) unwrap(await api.PATCH('/api/magang/places/{id}', { params: { path: { id: place.id } }, body: placeBody }))
+      const first = Object.keys(magangBody).length > 0
+      if (first) unwrap(await api.PATCH('/api/magang/{id}', { params: { path: { id: magang.id } }, body: magangBody }))
+      if (Object.keys(placeBody).length) {
+        try {
+          unwrap(await api.PATCH('/api/magang/places/{id}', { params: { path: { id: place.id } }, body: placeBody }))
+        } catch (e) {
+          // Two requests: when the second fails the first is already saved, and the screen must not look unchanged
+          if (first && e instanceof Error) throw new Error(`${saved(magangBody)} sudah disimpan; tempat belum. ${e.message}`)
+          throw e
+        }
+      }
     },
     onSuccess: () => {
-      for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
       toast.success('Magang diperbaiki')
       onClose()
     },
     // The API's own message says which date order or lock refused it
     onError: (e) => toast.error(e.message),
+    // Also after a failure: the first request may have saved
+    onSettled: () => {
+      for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
+    },
   })
   return (
     <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>

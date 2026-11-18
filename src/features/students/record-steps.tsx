@@ -29,7 +29,7 @@ export function GuardedButton({ locked, onClick, className, ...props }: Componen
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent>Selesaikan atau batalkan perubahan dulu</TooltipContent>
+        <TooltipContent>Selesaikan atau tutup perubahan dulu</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   )

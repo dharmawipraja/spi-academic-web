@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -51,7 +52,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
       void qc.invalidateQueries({ queryKey: ['graduation', 'candidates'] })
       void qc.invalidateQueries({ queryKey: ['students'] })
       toast.success(`${round?.name ?? 'Gelombang'} ditutup: ${r.diwisuda} diwisuda, ${r.menunggu} menunggu gelombang berikutnya, ${r.alumni + r.alumniBatal} menjadi Alumni.`, { duration: 6000, description: kasirText(r.kasirSyncedAt) || undefined })
-      void navigate({ to: '/manajemen/wisuda', search: { round: roundId } })
+      void navigate({ to: '/manajemen/wisuda', search: { round: roundId }, ignoreBlocker: true })
     },
     onError: (e) => {
       setConfirming(false)
@@ -86,6 +87,8 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   const alasan = byWord('tidak_ikut')
   return (
     <div className="flex flex-col gap-4">
+      {/* Edited ticks are lost by leaving; the preset ones are not an edit */}
+      <UnsavedChangesGuard when={!!edited} />
       {back}
       <h1 className="text-xl font-semibold break-words">Catat kehadiran: {round?.name ?? ''}</h1>
       <p className="text-sm" aria-live="polite">

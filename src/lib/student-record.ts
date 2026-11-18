@@ -1,6 +1,7 @@
 import type { Student } from '@/features/students/student-table'
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
+import { waitingText } from './graduation'
 import { paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level } from './labels'
 
@@ -62,13 +63,6 @@ function perkuliahan(s: Student): RecordStep {
   }
 }
 
-const WAITING_WHY: Record<NonNullable<NonNullable<Student['graduation']>['waitingBecause']>, string> = {
-  lulus_setelah_tutup: 'Lulus setelah pendaftaran tutup',
-  tidak_ikut: 'Tidak ikut gelombang sebelumnya',
-  tidak_hadir: 'Tidak hadir di gelombang sebelumnya',
-  belum_ada_gelombang: 'Belum ada gelombang yang dibuka',
-}
-
 function wisuda(s: Student): RecordStep {
   const g = s.graduation
   if (!g) return { key: 'wisuda', title: 'Wisuda', started: false, status: undefined, lines: ['Belum — dimulai setelah Lulus'] }
@@ -78,7 +72,11 @@ function wisuda(s: Student): RecordStep {
     started: true,
     status: WISUDA_WORD_LABELS[g.word],
     tone: WISUDA_WORD_TONES[g.word],
-    lines: [g.roundName, g.waitingBecause && WAITING_WHY[g.waitingBecause]].filter((l): l is string => !!l),
+    // A waiting student's sentence is the one the staff panel reads (it names the gelombang); the others name their gelombang and the reason staff wrote
+    lines: (g.word === 'menunggu'
+      ? [waitingText({ waitingBecause: g.waitingBecause, lastRoundName: g.lastRoundName, tidakIkutReason: g.reason })]
+      : [g.roundName, g.word === 'tidak_ikut' && g.reason && `Alasan: ${g.reason}`, g.word === 'batal' && g.batalReason && `Alasan: ${g.batalReason}`]
+    ).filter((l): l is string => !!l),
     // The three things a gelombang asks for (spec §6.6)
     checklist: [laporanLine(s), { key: 'biaya_wisuda', mark: g.feePaid ? 'done' : 'todo', text: g.feePaid ? 'Biaya wisuda sudah dibayar' : 'Biaya wisuda belum dibayar' }, biayaKuliah(s)],
   }

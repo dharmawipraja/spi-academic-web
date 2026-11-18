@@ -16,10 +16,14 @@ export function UndoLulusDialog({ student, onDone, onClose }: { student: Student
   const title = viaUnggah ? 'Urungkan unggah laporan' : 'Urungkan lulus'
   const [supervisor, setSupervisor] = useState<string | null>(null)
   const undo = useMutation({
-    mutationFn: async () =>
-      unwrap(await (viaUnggah ? api.POST('/api/magang/laporan/undo', { body: { studentProfileId: student.id, ...(supervisor && { supervisorId: supervisor }) } }) : api.POST('/api/magang/lulus/undo', { body: { studentProfileId: student.id } }))),
+    mutationFn: async () => {
+      if (viaUnggah) return unwrap(await api.POST('/api/magang/laporan/undo', { body: { studentProfileId: student.id, ...(supervisor && { supervisorId: supervisor }) } }))
+      // One student: a skip is the refusal, with its one cause
+      const r = unwrap(await api.POST('/api/magang/lulus/undo', { body: { ids: [student.id] } }))
+      if (r.skipped.length) throw new Error(r.skipped[0].message)
+    },
     onSuccess: () => {
-      toast.success(`${title} ${student.name} berhasil`)
+      toast.success(viaUnggah ? `Unggah laporan ${student.name} diurungkan` : `Lulus ${student.name} diurungkan`)
       qc.invalidateQueries({ queryKey: ['students'] })
       onDone()
     },

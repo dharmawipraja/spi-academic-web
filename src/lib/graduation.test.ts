@@ -1,11 +1,9 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, actionFits, attendanceCounts, attendanceNote, canFixAttendance, ceremonyPassed, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, actionFits, attendanceCounts, attendanceNote, canFixAttendance, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
 
 test('Pendaftaran tutup is a WITA date', () => {
   expect(isPastDeadline('2027-03-31', new Date('2027-03-31T15:59:00Z'))).toBe(false) // 23:59 WITA
   expect(isPastDeadline('2027-03-31', new Date('2027-03-31T16:00:00Z'))).toBe(true) // 00:00 WITA, the next day
-  // A round can be closed from the moment its ceremony starts; with no date, never
-  expect([ceremonyPassed(null), ceremonyPassed('2027-06-12T01:00:00.000Z', new Date('2027-06-12T00:59:00Z')), ceremonyPassed('2027-06-12T01:00:00.000Z', new Date('2027-06-12T01:00:00Z'))]).toEqual([false, false, true])
 })
 
 test('the ceremony time is typed and shown in WITA', () => {
@@ -189,7 +187,7 @@ test('portalLines: Tidak ikut names the reason and says the next gelombang follo
 
 test('portalLines: Menunggu has one sentence per reason, and mentions a carried fee', () => {
   const w = (waitingBecause: MyGraduation['waitingBecause'], o: Partial<MyGraduation> = {}) => portalLines(mine({ word: 'menunggu', round: null, waitingBecause, lastRoundName: 'Gelombang 1 · 2027', ...o }))
-  expect(w('lulus_setelah_tutup').sentence).toBe('Kamu Lulus setelah Pendaftaran tutup. Kamu otomatis ikut gelombang berikutnya.')
+  expect(w('lulus_setelah_tutup').sentence).toBe('Pendaftaran gelombang sebelumnya sudah tutup ketika kamu Lulus. Kamu otomatis ikut gelombang berikutnya.')
   expect(w('tidak_ikut', { reason: 'sakit' }).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang berikutnya.')
   expect(w('tidak_hadir').sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang berikutnya.')
   expect(w('belum_ada_gelombang').sentence).toBe('Belum ada gelombang wisuda. Kamu otomatis ikut gelombang yang dibuka berikutnya.')

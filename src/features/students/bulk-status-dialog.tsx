@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { todayWita } from '@/lib/format'
 import { useDebounced } from '@/lib/use-debounced'
@@ -21,7 +21,7 @@ type Body = components['schemas']['BulkStatusBody']
 // student's current place began
 const isConflict = (e: unknown) => e instanceof ApiError && (e.code === 'ANOTHER_PROFILE_ACTIVE' || e.code === 'SAME_PROGRAM' || e.code === 'BEFORE_MAGANG_START')
 
-// onPickSkipped: "Pilih yang dilewati" makes those students the page's selection; the dialog then closes without clearing it
+// onPickSkipped: when some are skipped, those students become the page's selection; the dialog then closes without clearing it
 export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { target: Body['target']; onDone: () => void; onPickSkipped?: (ids: string[]) => void; onClose: () => void }) {
   const qc = useQueryClient()
   // Nothing picked at first: starting on the students' own status would say "0 akan berubah"
@@ -30,8 +30,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
   const [reason, setReason] = useState('')
   const [since, setSince] = useState(todayWita())
   // Who was skipped, shown once the change is saved; closing it ends the dialog
-  const [result, setResult] = useState<{ summary: ReturnType<typeof summarizeBulk>; skippedIds: string[] } | null>(null)
-  const pickedSkipped = useRef(false)
+  const [result, setResult] = useState<ReturnType<typeof summarizeBulk> | null>(null)
   // Cuti and Keluar are saved with their reason
   const away = status === 'cuti' || status === 'keluar'
   const missingReason = !!picked && away && !reason.trim()
@@ -52,7 +51,11 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['students'] })
-      if (r.skipped.length) return setResult({ summary: summarizeBulk(r, 'Ubah status perkuliahan'), skippedIds: selectionAfter(r) })
+      // Partly skipped: the ticks become exactly the skipped students, so the next try reaches them
+      if (r.skipped.length) {
+        onPickSkipped?.(selectionAfter(r))
+        return setResult(summarizeBulk(r))
+      }
       toast.success(`${r.changed} mahasiswa diubah menjadi ${STUDENT_STATUS_LABELS[status]}`)
       onDone()
     },
@@ -68,15 +71,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
 
   if (result) {
     return (
-      <BulkResultDialog
-        heading="Ubah status perkuliahan"
-        summary={result.summary}
-        onPickSkipped={onPickSkipped && (() => {
-          pickedSkipped.current = true
-          onPickSkipped(result.skippedIds)
-        })}
-        onClose={() => (pickedSkipped.current ? onClose() : onDone())}
-      />
+      <BulkResultDialog heading="Ubah status perkuliahan" summary={result} onClose={onPickSkipped ? onClose : onDone} />
     )
   }
   return (

@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
 import { type Round, fromWitaInput, isPastDeadline, toWitaInput } from '@/lib/graduation'
 import { changedFields } from '@/lib/student-form'
 
@@ -21,6 +22,7 @@ const schema = z.object({
   location: z.string().trim().max(200),
 })
 type Values = z.infer<typeof schema>
+type RoundUpdated = components['schemas']['RoundUpdated']
 
 const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50'
 
@@ -42,7 +44,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
     },
   })
   const save = useMutation({
-    mutationFn: async (v: Values) => {
+    mutationFn: async (v: Values): Promise<Round | RoundUpdated> => {
       const body = { name: v.name, registrationClosesOn: v.registrationClosesOn, paymentInstructions: v.paymentInstructions, ceremonyAt: fromWitaInput(v.ceremonyAt), location: v.location || null }
       if (!round) return unwrap(await api.POST('/api/graduation-rounds', { body }))
       const original = { name: round.name, registrationClosesOn: round.registrationClosesOn, paymentInstructions: round.paymentInstructions, ceremonyAt: fromWitaInput(toWitaInput(round.ceremonyAt)), location: round.location }
@@ -50,8 +52,10 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
     },
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['graduation'] })
+      // Waiting students who join (a later Pendaftaran tutup) change their words on the student list too
+      qc.invalidateQueries({ queryKey: ['students'] })
       // An edit says how many waiting students a later Pendaftaran tutup took in, so nobody is surprised to find them there
-      const n = (saved as { joined?: number }).joined ?? 0 // only an edit (PATCH) answers with joined
+      const n = 'joined' in saved ? saved.joined : 0 // only an edit (PATCH) answers with joined
       const joined = n > 0 ? ` · ${n} mahasiswa yang menunggu masuk gelombang ini` : ''
       toast.success(round ? `${saved.name} disimpan${joined}` : `${saved.name} dibuka`)
       onSaved(saved)
