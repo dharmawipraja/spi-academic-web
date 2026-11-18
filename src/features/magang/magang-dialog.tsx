@@ -148,7 +148,7 @@ const ACTIONS: Record<MagangAction, Said & { undo?: UndoStep }> = {
 }
 const UNDONE: Record<UndoStep, Said> = {
   mulai: { title: 'Urungkan mulai magang', done: (n) => `Mulai magang ${n} mahasiswa diurungkan` },
-  kembali: { title: 'Urungkan kembali', done: (n) => `Kembali dari tempat magang ${n} mahasiswa diurungkan` },
+  kembali: { title: 'Urungkan kembali dari tempat magang', done: (n) => `Kembali dari tempat magang ${n} mahasiswa diurungkan` },
 }
 
 /**

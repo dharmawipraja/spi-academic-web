@@ -5,7 +5,7 @@ import { dateError } from '@/lib/magang'
 import { todayWita } from '@/lib/format'
 import { DateField, MagangDialog, type MagangDialogProps } from './magang-dialog'
 
-/** Kembali dari tempat magang: the students are back from the hotel and In house from that day, waiting for their laporan. */
+/** Kembali dari tempat magang: the students are back from the tempat magang and In house from that day, waiting for their laporan. */
 export function FinishDialog(p: MagangDialogProps) {
   const [on, setOn] = useState(todayWita())
   return (

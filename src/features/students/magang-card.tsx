@@ -27,7 +27,7 @@ const DIALOGS: Record<MagangAction, (p: MagangDialogProps) => React.ReactNode> =
 const UNDO: Record<Undo, { link: string; title: string; text: (name: string) => string; done: string }> = {
   mulai: { link: 'Urungkan mulai magang…', title: 'Urungkan mulai magang', text: (n) => `Magang ${n} yang baru dimulai dihapus, dan ${n} kembali In house.`, done: 'Mulai magang diurungkan' },
   pindah: { link: 'Urungkan pindah…', title: 'Urungkan pindah', text: (n) => `Pindah tempat terakhir ${n} diurungkan: ${n} kembali ke tempat magang sebelumnya.`, done: 'Pindah tempat diurungkan' },
-  kembali: { link: 'Urungkan kembali…', title: 'Urungkan kembali', text: (n) => `Kembali dari tempat magang ${n} diurungkan: magangnya berjalan lagi dan ${n} kembali Training.`, done: 'Kembali dari tempat magang diurungkan' },
+  kembali: { link: 'Urungkan kembali dari tempat magang…', title: 'Urungkan kembali dari tempat magang', text: (n) => `Kembali dari tempat magang ${n} diurungkan: magangnya berjalan lagi dan ${n} kembali Training.`, done: 'Kembali dari tempat magang diurungkan' },
   berhenti: { link: 'Urungkan berhenti…', title: 'Urungkan berhenti', text: (n) => `Berhenti magang ${n} diurungkan: magangnya berjalan lagi dan ${n} kembali Training.`, done: 'Berhenti magang diurungkan' },
 }
 
