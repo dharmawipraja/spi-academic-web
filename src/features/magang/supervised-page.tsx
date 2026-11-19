@@ -33,13 +33,13 @@ export function SupervisedPage() {
         const wa = whatsappUrl(s.phone)
         return (
         <div key={s.id} className="flex flex-col gap-1 rounded-md border p-3">
-          <span className="font-medium break-words">{s.name}</span>
+          <span className="font-medium wrap-break-word">{s.name}</span>
           <span className="text-sm text-muted-foreground">
             <span className="font-mono">{s.nim}</span> · <span title={s.jurusan.name}>{s.jurusan.code}</span>
           </span>
           <span className="flex items-center gap-1.5 text-sm">
             <MapPinIcon role="img" aria-label="Tempat magang" className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="break-words">{s.ojtPartner.name}</span>
+            <span className="wrap-break-word">{s.ojtPartner.name}</span>
           </span>
           <span className="text-sm text-muted-foreground">{s.startedOn ? `Mulai ${formatTanggal(s.startedOn)} · Lama ${lamaText(s.startedOn)}` : 'Mulai belum diketahui'}</span>
           <span className="flex items-center gap-1.5 text-sm">

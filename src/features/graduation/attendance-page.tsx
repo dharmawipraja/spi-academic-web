@@ -90,7 +90,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
       {/* Edited ticks are lost by leaving; the preset ones are not an edit */}
       <UnsavedChangesGuard when={!!edited} />
       {back}
-      <h1 className="text-xl font-semibold break-words">Catat kehadiran: {round?.name ?? ''}</h1>
+      <h1 className="text-xl font-semibold wrap-break-word">Catat kehadiran: {round?.name ?? ''}</h1>
       <p className="text-sm" aria-live="polite">
         <span className="font-medium">Hadir {counts.hadir}</span> · Tidak hadir {counts.tidakHadir} · Tidak ikut {counts.tidakIkut} ({alasan} dengan alasan, {byWord('belum_bayar')} belum bayar, {byWord('belum_lunas')} belum lunas)
       </p>
@@ -111,7 +111,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
           { label: 'Nama', cell: (r) => r.name },
           {
             label: 'Keterangan',
-            className: 'whitespace-normal break-words',
+            className: 'whitespace-normal wrap-break-word',
             cell: (r) => (
               <span className="text-muted-foreground">
                 {attendanceNote(r)}

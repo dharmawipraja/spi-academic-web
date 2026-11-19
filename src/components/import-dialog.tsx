@@ -166,7 +166,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
           {checked?.warnings && checked.warnings.length > 0 && (
             <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
               <p className="font-medium">Perhatian (impor tetap bisa dilanjutkan):</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5 break-words">
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 wrap-break-word">
                 {checked.warnings.slice(0, 10).map((w, i) => (
                   <li key={i}>{w}</li>
                 ))}

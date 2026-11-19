@@ -16,8 +16,8 @@ export function WeekView({ entries }: { entries: WeekEntry[] }) {
                   {e.startsAt}-{e.endsAt}
                   {e.room ? `, ${e.room}` : ''}
                 </p>
-                <p className="font-medium break-words">{e.title}</p>
-                {e.subtitle && <p className="text-muted-foreground break-words">{e.subtitle}</p>}
+                <p className="font-medium wrap-break-word">{e.title}</p>
+                {e.subtitle && <p className="text-muted-foreground wrap-break-word">{e.subtitle}</p>}
               </li>
             ))}
           </ul>

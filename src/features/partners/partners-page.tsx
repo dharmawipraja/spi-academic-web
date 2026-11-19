@@ -202,7 +202,7 @@ export function PartnersPage() {
         query={query}
         empty={search ? `Tidak ada Mitra bernama "${search}".` : 'Belum ada mitra.'}
         columns={[
-          { label: 'Nama mitra', className: 'whitespace-normal break-words', cell: (p) => p.name },
+          { label: 'Nama mitra', className: 'whitespace-normal wrap-break-word', cell: (p) => p.name },
           { label: 'Jenis', cell: (p) => PARTNER_TYPE_LABELS[p.type] },
           { label: 'Tanggal mulai', cell: (p) => formatTanggal(p.startDate) },
           { label: 'Tanggal berakhir', cell: (p) => formatTanggal(p.endDate) },

@@ -20,7 +20,7 @@ export function DetailSections({ sections }: { sections: DetailSection[] }) {
               {sec.rows.map(({ label, value }) => (
                 <Fragment key={label}>
                   <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="min-w-0 break-words">{value}</dd>
+                  <dd className="min-w-0 wrap-break-word">{value}</dd>
                 </Fragment>
               ))}
             </dl>

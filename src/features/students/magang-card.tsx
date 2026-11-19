@@ -167,13 +167,13 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           <h3 className="text-sm font-medium">Riwayat</h3>
           {groups.map(({ m, n, isLatest, lines }) => (
             <div key={m.id} className="flex flex-col gap-1">
-              <p className="text-sm font-medium break-words">
+              <p className="text-sm font-medium wrap-break-word">
                 {[`Magang ${n}`, m.supervisor.name, m.endedAs === 'kembali' ? `Kembali ${day(m.endedOn)}` : m.endedAs === 'berhenti' ? `Berhenti ${day(m.endedOn)}` : 'berjalan', isLatest && laporan && `laporan diterima ${day(laporan.receivedOn)}`].filter(Boolean).join(' · ')}
               </p>
               <ul className="flex flex-col gap-1 text-sm">
                 {lines.map(({ p, isFirst, isLast }) => (
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <span className="min-w-0 break-words">
+                    <span className="min-w-0 wrap-break-word">
                       {p.partner.name} · {p.from ? formatTanggal(p.from) : 'Mulai belum diketahui'} – {p.to ? formatTanggal(p.to) : m.endedAs === null && isLast ? 'sekarang' : '–'}
                       {p.movedBy && ` · Dipindah oleh ${p.movedBy.name}`}
                     </span>

@@ -140,7 +140,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
                   <p>{data.skipped.length} mahasiswa dilewati:</p>
                   <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto text-muted-foreground">
                     {data.skipped.map((s) => (
-                      <li key={s.id} className="break-words">
+                      <li key={s.id} className="wrap-break-word">
                         {s.nim} · {s.name}: {s.message}
                       </li>
                     ))}

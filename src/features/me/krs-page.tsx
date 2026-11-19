@@ -16,11 +16,11 @@ export function KrsPage() {
           <ul className="flex flex-col gap-2">
             {data.items.map((i) => (
               <li key={i.offeringId} className="rounded-md border p-3">
-                <p className="font-medium break-words">
+                <p className="font-medium wrap-break-word">
                   {i.course.code} {i.course.name}
                 </p>
                 <p className="text-sm text-muted-foreground">{i.course.sks} SKS</p>
-                <p className="text-sm break-words">{i.lecturers.length ? i.lecturers.join(', ') : 'Dosen belum ditentukan'}</p>
+                <p className="text-sm wrap-break-word">{i.lecturers.length ? i.lecturers.join(', ') : 'Dosen belum ditentukan'}</p>
               </li>
             ))}
           </ul>

@@ -14,7 +14,7 @@ export function TeachingPage() {
       {data.items.length === 0 && <p className="text-muted-foreground">Belum ada kelas yang Anda ampu</p>}
       {data.items.map((o) => (
         <Link key={o.id} to="/dosen/kelas/$id" params={{ id: o.id }} className="rounded-md border p-3 hover:bg-muted">
-          <p className="font-medium break-words">
+          <p className="font-medium wrap-break-word">
             {o.course.code} {o.course.name}
           </p>
           <p className="text-sm text-muted-foreground">

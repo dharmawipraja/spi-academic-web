@@ -27,7 +27,7 @@ export function TeachingClassPage({ id }: { id: string }) {
         <Link to="/dosen/kelas" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
           Kelas Saya
         </Link>
-        <h1 className="text-xl font-semibold break-words">
+        <h1 className="text-xl font-semibold wrap-break-word">
           {data.course.code} {data.course.name}
         </h1>
         <p className="text-sm text-muted-foreground">

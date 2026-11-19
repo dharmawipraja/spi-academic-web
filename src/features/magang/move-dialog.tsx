@@ -28,7 +28,7 @@ export function MoveDialog({ dosen = false, ...p }: MagangDialogProps & { dosen?
   }
   return (
     <MagangDialog {...p} title="Pindah tempat" canSave={!!partner && partner !== now?.id && !startedToday && !dateError(on, undefined, min)} send={send}>
-      {p.count === 1 && now && <FieldDescription className="break-words text-foreground">Sekarang: {now.name}{since ? ` (sejak ${formatTanggal(since)})` : ''}</FieldDescription>}
+      {p.count === 1 && now && <FieldDescription className="wrap-break-word text-foreground">Sekarang: {now.name}{since ? ` (sejak ${formatTanggal(since)})` : ''}</FieldDescription>}
       <PartnerField value={partner} label="Pindah ke" addLink={!dosen} onChange={setPartner} />
       <DateField id="magang-moved" label="Pindah sejak" value={on} min={startedToday ? undefined : min} note={note} onChange={setOn} />
     </MagangDialog>

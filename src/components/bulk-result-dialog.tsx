@@ -23,7 +23,7 @@ export function BulkResultDialog({
         </DialogHeader>
         <ul className="space-y-1 text-sm">
           {summary.lines.map((l) => (
-            <li key={l} className="break-words">
+            <li key={l} className="wrap-break-word">
               {l}
             </li>
           ))}

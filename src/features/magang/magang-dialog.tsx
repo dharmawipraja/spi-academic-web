@@ -62,7 +62,7 @@ export function MagangDialog({ title, count, name, names, canSave, send, onDone,
         >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription className="break-words">{name ?? (names?.length ? `${count} mahasiswa: ${namesLine(names, count)}` : `${count} mahasiswa dipilih`)}</DialogDescription>
+            <DialogDescription className="wrap-break-word">{name ?? (names?.length ? `${count} mahasiswa: ${namesLine(names, count)}` : `${count} mahasiswa dipilih`)}</DialogDescription>
           </DialogHeader>
           <FieldGroup>{children}</FieldGroup>
           <DialogFooter>

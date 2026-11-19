@@ -24,7 +24,7 @@ export function StatusHistory({ student, periods, locked }: { student: Pick<Stud
       <ul className="flex flex-col gap-1 text-sm">
         {periods.map((p) => (
           <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <span className="min-w-0 break-words">{periodLine(p)}</span>
+            <span className="min-w-0 wrap-break-word">{periodLine(p)}</span>
             {p.editable && (
               <GuardedButton locked={locked} type="button" size="sm" variant="link" className="h-auto px-0" aria-label={`Perbaiki ${periodLine(p)}`} onClick={() => setFixing(p)}>
                 Perbaiki
@@ -74,7 +74,7 @@ function FixPeriodDialog({ student, period, onClose }: { student: Pick<Student, 
         >
           <DialogHeader>
             <DialogTitle>Perbaiki riwayat status</DialogTitle>
-            <DialogDescription className="break-words">{periodLine(period)}</DialogDescription>
+            <DialogDescription className="wrap-break-word">{periodLine(period)}</DialogDescription>
           </DialogHeader>
           <FieldGroup>
             <DateField id="fix-period-since" label="Sejak" value={startedOn} unchangedBlank={!period.startedOn} note="Hanya boleh di antara tanggal status sebelum dan sesudahnya, dan tidak setelah hari ini." onChange={setStartedOn} />

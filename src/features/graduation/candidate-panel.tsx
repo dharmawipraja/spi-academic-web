@@ -30,7 +30,7 @@ export function CandidatePanel({ c, pending, onAct, onClose }: { c: Candidate; p
     <aside aria-label={`Wisuda ${c.name}`} className="flex flex-col gap-3 rounded-lg border p-4 text-sm lg:w-80 lg:shrink-0 lg:self-start">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="font-semibold break-words">{c.name}</h2>
+          <h2 className="font-semibold wrap-break-word">{c.name}</h2>
           <p className="text-muted-foreground">
             <span className="font-mono">{c.nim}</span> · {c.jurusan} {LEVEL_LABELS[c.level]}
           </p>
@@ -50,7 +50,7 @@ export function CandidatePanel({ c, pending, onAct, onClose }: { c: Candidate; p
           </li>
         ))}
       </ul>
-      <p className="break-words">
+      <p className="wrap-break-word">
         {c.round ? `Gelombang: ${c.round.name}` : 'Belum masuk gelombang'}
         {why && <span className="block text-muted-foreground">{why}</span>}
       </p>

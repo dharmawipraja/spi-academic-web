@@ -56,7 +56,7 @@ export function DataTable<T, K extends string = never>({
   const open = onOpen ?? (() => {})
   return (
     // The box is the only scroller: the table's own overflow-x wrapper is turned off so the header can stick to this box.
-    <div className="max-h-[70vh] overflow-auto rounded-md border md:max-h-full [&>[data-slot=table-container]]:overflow-visible">
+    <div className="max-h-[70vh] overflow-auto rounded-md border md:max-h-full *:data-[slot=table-container]:overflow-visible">
       <Table>
         {/* A collapsed border stays behind when the header sticks, so the cells draw the line themselves. */}
         <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)]">
@@ -92,7 +92,7 @@ export function DataTable<T, K extends string = never>({
             return (
               <TableRow
                 key={id}
-                className={onOpen ? 'cursor-pointer aria-[current=true]:bg-muted' : undefined}
+                className={onOpen ? 'cursor-pointer aria-current:bg-muted' : undefined}
                 aria-current={id === openId || undefined}
                 data-state={ticked ? 'selected' : undefined}
                 onClick={onOpen && (() => onOpen(row))}

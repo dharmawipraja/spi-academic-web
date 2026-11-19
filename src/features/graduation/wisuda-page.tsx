@@ -221,7 +221,7 @@ export function WisudaPage() {
             <h2 className="font-semibold">{current.name}</h2>
             <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{PHASE_LABELS[current.phase]}</span>
           </div>
-          <p className="text-sm break-words">{phaseLine(current).text}</p>
+          <p className="text-sm wrap-break-word">{phaseLine(current).text}</p>
           <div className="flex flex-wrap items-center gap-2">
             {phaseLine(current).action === 'tutup' && (
               <Button asChild>

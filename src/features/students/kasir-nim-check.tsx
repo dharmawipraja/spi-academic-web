@@ -33,7 +33,7 @@ export function KasirNimCheck({ nim, onFound, locked, currentNim }: { nim: strin
   // Only about the NIM in the field now: a line about the one typed before never shows while the next one waits
   const note = debounced === typed ? kasirNimNote(data, locked) : null
   return (
-    <p aria-live="polite" className="text-sm break-words empty:hidden">
+    <p aria-live="polite" className="text-sm wrap-break-word empty:hidden">
       {note && <span className={note.tone === 'warn' ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}>{note.text}</span>}
     </p>
   )

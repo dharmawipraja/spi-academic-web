@@ -48,7 +48,7 @@ export const candidateColumns = (list: CandidateList, onIkutkanLagi: (c: Candida
       return [
         NIM,
         NAMA,
-        { label: 'Alasan', className: 'whitespace-normal break-words', cell: (c) => c.batalReason ?? '–' },
+        { label: 'Alasan', className: 'whitespace-normal wrap-break-word', cell: (c) => c.batalReason ?? '–' },
         {
           label: 'Tindakan',
           cell: (c) => (
@@ -71,7 +71,7 @@ export const candidateColumns = (list: CandidateList, onIkutkanLagi: (c: Candida
         NIM,
         NAMA,
         PRODI,
-        { label: 'Hasil', className: 'whitespace-normal break-words', cell: (c) => closedOutcomeText(c) },
+        { label: 'Hasil', className: 'whitespace-normal wrap-break-word', cell: (c) => closedOutcomeText(c) },
         {
           label: 'Tindakan',
           cell: (c) =>

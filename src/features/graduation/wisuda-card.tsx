@@ -8,7 +8,7 @@ export function WisudaCard() {
   if (!g) return null
   const { headline, steps, sentence } = portalLines(g)
   return (
-    <section className="rounded-lg border p-4 break-words">
+    <section className="rounded-lg border p-4 wrap-break-word">
       {headline && <p className="font-semibold">{headline}</p>}
       {steps.length > 0 && g.round && (
         <>
@@ -23,7 +23,7 @@ export function WisudaCard() {
               {s.mark === 'done' ? <CheckIcon aria-label="Selesai" className="mt-0.5 size-4 shrink-0 text-green-700 dark:text-green-400" /> : <CircleIcon aria-label="Belum" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
               <span className="min-w-0">
                 {s.text}
-                {s.detail && <span className="mt-0.5 block whitespace-pre-line break-words text-muted-foreground">{s.detail}</span>}
+                {s.detail && <span className="mt-0.5 block whitespace-pre-line wrap-break-word text-muted-foreground">{s.detail}</span>}
               </span>
             </li>
           ))}
