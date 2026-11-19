@@ -11,13 +11,22 @@ import { Input } from '@/components/ui/input'
 import { type AlumniFormInput, type AlumniFormValues, alumniBody, alumniFormSchema } from '@/lib/alumni-form'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { joinNames, todayWita } from '@/lib/format'
+import type { ActionWords } from '@/lib/bulk-result'
+import { todayWita } from '@/lib/format'
 import { ALUMNI_STATUSES, ALUMNI_STATUS_LABELS } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
 
-// With `student` it edits that one student, starting from their current values; otherwise it is the bulk form for `count` students.
-export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onClose }: { target: components['schemas']['AlumniStatusBody']['target']; count?: number; notLulus?: number; student?: Student; onDone: () => void; onClose: () => void }) {
+type Result = components['schemas']['AlumniStatusResult']
+const SAVED: ActionWords = { title: 'Ubah status alumni', done: (who) => `Status alumni ${who} disimpan` }
+const CLEARED: ActionWords = { title: 'Hapus status alumni', done: (who) => `Status alumni ${who} dihapus` }
+
+/**
+ * With `student` it edits that one student, starting from their current values; otherwise it is the bulk form for `count`
+ * students. `onDone` gets what the API did, to show as every student action does (`useActionOutcome`): the result
+ * dialog must outlive this one.
+ */
+export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onClose }: { target: components['schemas']['AlumniStatusBody']['target']; count?: number; notLulus?: number; student?: Student; onDone: (r: Result, words: ActionWords) => void; onClose: () => void }) {
   const qc = useQueryClient()
   const form = useForm<AlumniFormInput, unknown, AlumniFormValues>({
     resolver: zodResolver(alumniFormSchema),
@@ -30,25 +39,19 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
   const status = useWatch({ control: form.control, name: 'alumniStatus' })
   const save = useMutation({
     mutationFn: async (v: AlumniFormValues) => unwrap(await api.POST('/api/students/alumni-status', { body: alumniBody(v, target) })),
-    onSuccess: ({ changed, skipped }) => {
-      const lewati = skipped.length > 0 ? ` · ${skipped.length} dilewati karena belum Lulus: ${joinNames(skipped.map((k) => k.name))}` : ''
-      // One student is saved, skipped (no longer Lulus, say after a Urungkan lulus elsewhere) or already had these values
-      if (!student) toast.success(`Status alumni ${changed} mahasiswa disimpan${lewati}`)
-      else if (changed) toast.success(`Status alumni ${student.name} disimpan`)
-      else if (skipped.length) toast.error(`Status alumni ${student.name} tidak disimpan: mahasiswa ini tidak berstatus Lulus`)
-      else toast.info(`Status alumni ${student.name} tidak berubah`)
+    // One student may be skipped too: no longer Lulus, say after an Urungkan lulus elsewhere
+    onSuccess: (r) => {
       refreshStudentViews(qc)
-      onDone()
+      onDone(r, SAVED)
     },
     onError: (e) => toast.error(e.message),
   })
   // For a status set by a wrong click. Refused once the student's gelombang has closed; the NIMs say who.
   const clear = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/alumni-status', { body: { target, alumniStatus: null, workplace: null, since: null } })),
-    onSuccess: ({ changed }) => {
-      toast.success(student ? `Status alumni ${student.name} dihapus` : `Status alumni ${changed} mahasiswa dihapus`)
+    onSuccess: (r) => {
       refreshStudentViews(qc)
-      onDone()
+      onDone(r, CLEARED)
     },
     onError: (e) => {
       const nims = e instanceof ApiError ? (e.details as { nims?: string[] } | undefined)?.nims : undefined

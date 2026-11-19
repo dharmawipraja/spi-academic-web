@@ -16,7 +16,3 @@ export const currentYearWita = (now = new Date()): number =>
 export const todayWita = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(now)
 
 export const formatRupiah = (n: number): string => 'Rp ' + new Intl.NumberFormat('id-ID').format(n)
-
-// Names for a toast: the first five, then how many more
-export const joinNames = (names: string[]): string =>
-  names.length <= 5 ? names.join(', ') : `${names.slice(0, 5).join(', ')} dan ${names.length - 5} lainnya`

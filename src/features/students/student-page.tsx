@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import { useWisudaActions } from '@/features/graduation/use-wisuda-actions'
+import { useActionOutcome } from '@/hooks/use-action-outcome'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { EntryAction } from '@/lib/entry-actions'
 import { GENDER_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
@@ -59,6 +60,8 @@ export function StudentPage({ id }: { id: string }) {
   })
   // The same wisuda actions as the Wisuda page's, on this entry's wisuda record
   const wisuda = useWisudaActions()
+  // Status alumni for this one student: a toast naming them, or the refusal in the API's words
+  const alumni = useActionOutcome()
   // Lanjut program and Urungkan lanjut program hand back the entry to open; replacing keeps Back off a removed one
   const openEntry = (entry: Student) => navigate({ to: '/manajemen/mahasiswa/$id', params: { id: entry.id }, search: true, replace: true })
   // Every action a step offers (`recordActions`); a new one fails the build until it opens something here
@@ -198,7 +201,17 @@ export function StudentPage({ id }: { id: string }) {
           onClose={close}
         />
       )}
-      {action === 'alumni' && <AlumniDialog target={{ ids: [id] }} student={s} onDone={close} onClose={close} />}
+      {action === 'alumni' && (
+        <AlumniDialog
+          target={{ ids: [id] }}
+          student={s}
+          onDone={(r, words) => {
+            close()
+            alumni.report(r, words, { name: s.name })
+          }}
+          onClose={close}
+        />
+      )}
     </div>
   )
 }

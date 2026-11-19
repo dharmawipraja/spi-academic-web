@@ -26,8 +26,8 @@ const MAGANG_LABELS: Record<MagangAct, string> = {
   upload: 'Unggah laporan akhir',
 }
 
-// Each Magang list's actions, in the order staff reach for them. No Mulai magang from Menunggu laporan, though the API
-// allows it: the owner, 2026-11-19
+// Each Magang list's actions, in the order staff reach for them. No Mulai magang after a Kembali (Menunggu laporan or
+// lunas): the owner, 2026-11-19; the API refuses it too (SUDAH_KEMBALI)
 const BY_LIST: Record<MagangState, MagangAct[]> = {
   belum: ['start'],
   sedang: ['finish', 'move', 'supervisor', 'upload'],

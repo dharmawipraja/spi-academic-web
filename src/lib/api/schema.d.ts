@@ -4765,7 +4765,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa In house (Belum magang atau Menunggu laporan) mulai magang dan menjadi Training sejak hari Mulai; yang lain dilewati dan disebut di skipped (BUKAN_IN_HOUSE, BEFORE_PREVIOUS_MAGANG bila sebelum magang terakhirnya berakhir, PERIOD_DATE bila sebelum statusnya sekarang dimulai) */
+                /** @description Mahasiswa Belum magang (In house, belum pernah magang atau magang terakhirnya berhenti) mulai magang dan menjadi Training sejak hari Mulai; yang lain dilewati dan disebut di skipped (BUKAN_IN_HOUSE, SUDAH_KEMBALI bila sudah kembali dari tempat magang: Menunggu laporan atau Menunggu lunas, BEFORE_PREVIOUS_MAGANG bila sebelum magang terakhirnya berakhir, PERIOD_DATE bila sebelum statusnya sekarang dimulai) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6490,7 +6490,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Status alumni diatur, atau dihapus dengan alumniStatus null; mahasiswa yang belum Lulus dilewati dan disebut di skipped */
+                /** @description Status alumni diatur, atau dihapus dengan alumniStatus null; data program yang tidak Lulus dilewati dan disebut satu per satu di skipped (BUKAN_LULUS) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8879,10 +8879,7 @@ export interface components {
         };
         AlumniStatusResult: {
             changed: number;
-            skipped: {
-                nim: string;
-                name: string;
-            }[];
+            skipped: components["schemas"]["Skip"][];
         };
         AlumniStatusBody: {
             target: {

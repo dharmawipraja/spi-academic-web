@@ -10,6 +10,7 @@ import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useActionOutcome } from '@/hooks/use-action-outcome'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
@@ -58,6 +59,8 @@ export function StudentsPage() {
   for (const s of items) seen.current.set(s.id, s.status)
   const filtering = list.text !== '' || FACETS.some((f) => search[f.key]?.length)
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, data?.total ?? 0)
+  // Status alumni's result: the ticks become the skipped entries, with the result dialog when there are any (spec §8)
+  const outcome = useActionOutcome(selection.pick)
 
   return (
     // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.
@@ -150,13 +153,14 @@ export function StudentsPage() {
               : // oxlint-disable-next-line react/refs -- reads the cache this same render filled above
                 notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id) ?? '') })
           }
-          onDone={() => {
-            selection.clear()
+          onDone={(r, words) => {
             setDialog(null)
+            outcome.report(r, words, { fromTicks: true })
           }}
           onClose={() => setDialog(null)}
         />
       )}
+      {outcome.dialog}
       {dialog?.kind === 'bulk' && (
         <BulkStatusDialog
           target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
