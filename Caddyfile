@@ -26,7 +26,7 @@
 		request_body {
 			max_size 11MB
 		}
-		# The API's container on Coolify's network, e.g. api-<uuid>:3000 (academic-api/deploy/README.md)
+		# The API on Coolify's network, academic-api:3000: its compose service name, which survives deploys (academic-api/deploy/README.md)
 		reverse_proxy {$API_UPSTREAM} {
 			# The API limits failed logins per address, taken from this header's first entry
 			header_up X-Forwarded-For {client_ip}
