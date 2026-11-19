@@ -14,7 +14,6 @@ import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog
 import type { Student } from '@/features/students/student-table'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
-import { selectionAfter } from '@/lib/bulk-result'
 import { bulkMagangActions, dialogStart, type MagangAct } from '@/lib/entry-actions'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { MAGANG_LISTS, type MagangList, type MagangTarget, searchForList } from '@/lib/magang'
@@ -111,12 +110,9 @@ export function MagangPage() {
         names={names}
         {...(s ? dialogStart(s) : {})}
         onDone={(r) => {
-          outcome.report(action, r)
-          // The ticks stay when nobody changed, so staff can retry; a row acted on alone leaves them; otherwise exactly the skipped stay ticked
-          if (r.changed > 0) {
-            if (s) selection.drop(s.id)
-            else selection.pick(selectionAfter(r))
-          }
+          // From the ticks, they become exactly the skipped ones; a row acted on alone leaves them, less itself once changed
+          outcome.report(action, r, s ? { name: s.name } : { fromTicks: true })
+          if (s && r.changed > 0) selection.drop(s.id)
           setOpen(null)
         }}
         onClose={() => setOpen(null)}

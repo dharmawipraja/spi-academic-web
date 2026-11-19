@@ -66,7 +66,7 @@ export function SupervisedPage() {
           name={open.name}
           current={{ ojtPartner: open.ojtPartner, placeSince: open.placeSince }}
           onDone={(r) => {
-            outcome.report('move', r)
+            outcome.report('move', r, { name: open.name })
             setOpen(null)
           }}
           onClose={() => setOpen(null)}

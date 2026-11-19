@@ -1,8 +1,9 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { WISUDA_WORDS } from '@/lib/labels'
+import type { ActionWords } from '@/lib/bulk-result'
 import { namesLine } from '@/lib/magang'
-import { type WisudaAction, wisudaActions } from '@/lib/entry-actions'
+import { WISUDA_ACTION_LABELS, type WisudaAction, wisudaActions } from '@/lib/entry-actions'
 
 export type Candidate = components['schemas']['GraduationCandidate']
 export type Round = components['schemas']['RoundSummary']
@@ -28,6 +29,47 @@ export const fromWitaInput = (v: string): string | null => (v ? `${v}:00+08:00` 
 
 /** One rule decides which wisuda actions fit a student, for the panel, the bulk bar and the student page: `wisudaActions` (spec §6.3). */
 export const actionFits = (action: WisudaAction, c: Pick<Candidate, 'word' | 'feePaidAt'>): boolean => wisudaActions({ word: c.word, feePaid: !!c.feePaidAt }).includes(action)
+
+// What a wisuda action says it did, for the toast that carries its Urungkan; `who` is a name or "3 mahasiswa"
+const DONE: Record<WisudaAction, (who: string) => string> = {
+  tandai_bayar: (w) => `Biaya wisuda ${w} ditandai sudah dibayar`,
+  hapus_tanda_bayar: (w) => `Tanda bayar wisuda ${w} dihapus`,
+  tidak_ikut: (w) => `${w} tidak ikut gelombang ini`,
+  ikutkan_gelombang: (w) => `${w} ikut gelombang ini lagi`,
+  batal: (w) => `Wisuda ${w} dibatalkan`,
+  ikutkan_wisuda: (w) => `${w} diikutkan wisuda lagi`,
+}
+export const wisudaWords = (action: WisudaAction): ActionWords => ({ title: WISUDA_ACTION_LABELS[action], done: DONE[action] })
+
+// Tidak ikut and Batal wisuda are saved with a reason; the confirm says what the others do
+const REASON_TEXT: Partial<Record<WisudaAction, (who: string) => string>> = {
+  tidak_ikut: (w) => `${w} tidak ikut gelombang ini dan menunggu gelombang berikutnya. Alasannya tersimpan di catatan.`,
+  batal: (w) => `${w} tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan.`,
+}
+const EFFECT: Partial<Record<WisudaAction, string>> = {
+  tandai_bayar: 'Biaya wisuda ditandai sudah dibayar. Bila biaya kuliahnya belum lunas, statusnya menjadi Biaya kuliah belum lunas.',
+  hapus_tanda_bayar: 'Tanda bayar biaya wisuda dihapus.',
+  ikutkan_gelombang: 'Mereka ikut gelombang ini lagi.',
+  ikutkan_wisuda: 'Mereka masuk gelombang seperti Lulus yang baru.',
+}
+
+/** The request for a wisuda action on these wisuda records: the reason goes only with Tidak ikut and Batal wisuda. */
+export const wisudaBody = (action: WisudaAction, ids: string[], reason?: string): components['schemas']['CandidateAction'] =>
+  action === 'tidak_ikut' || action === 'batal' ? { action, ids, reason: reason ?? '' } : { action, ids }
+
+/**
+ * What a wisuda action asks before it runs, wherever it is started: a reason for Tidak ikut and Batal wisuda; a confirm
+ * naming the students for several, or when `dropped` ticked students did not fit; else nothing ('run').
+ */
+export function wisudaAsk(action: WisudaAction, names: string[], dropped = 0): { step: 'reason' | 'confirm' | 'run'; title: string; description: string; confirmLabel: string } {
+  const title = WISUDA_ACTION_LABELS[action]
+  const one = names.length === 1
+  const notFit = dropped ? ` ${dropped} tidak cocok untuk tindakan ini.` : ''
+  const confirmLabel = one ? title : `${title} untuk ${names.length} mahasiswa`
+  const reason = REASON_TEXT[action]
+  if (reason) return { step: 'reason', title, description: reason(one ? names[0] : `${names.length} mahasiswa (${namesLine(names)})`) + notFit, confirmLabel }
+  return { step: one && !dropped ? 'run' : 'confirm', title, description: `${names.length} mahasiswa: ${namesLine(names)}. ${EFFECT[action] ?? ''}${notFit}`, confirmLabel }
+}
 
 const parts = (iso: string, o: Intl.DateTimeFormatOptions) => Object.fromEntries(new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Makassar', hourCycle: 'h23', ...o }).formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
 /** "20 Apr", in WITA */

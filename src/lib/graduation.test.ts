@@ -1,5 +1,37 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, actionFits, attendanceCounts, attendanceNote, canFixAttendance, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, actionFits, attendanceCounts, attendanceNote, canFixAttendance, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
+
+test('a wisuda action asks for a reason on Tidak ikut and Batal wisuda, with who it is for and who was left out', () => {
+  expect(wisudaAsk('tidak_ikut', ['Kadek Sari'])).toEqual({
+    step: 'reason',
+    title: 'Tidak ikut',
+    description: 'Kadek Sari tidak ikut gelombang ini dan menunggu gelombang berikutnya. Alasannya tersimpan di catatan.',
+    confirmLabel: 'Tidak ikut',
+  })
+  expect(wisudaAsk('batal', ['A', 'B'], 1)).toEqual({
+    step: 'reason',
+    title: 'Batal wisuda',
+    description: '2 mahasiswa (A, B) tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan. 1 tidak cocok untuk tindakan ini.',
+    confirmLabel: 'Batal wisuda untuk 2 mahasiswa',
+  })
+})
+
+test('the other wisuda actions confirm only for several students, or when some ticked were left out; one runs at once', () => {
+  expect(wisudaAsk('tandai_bayar', ['Kadek Sari']).step).toBe('run')
+  expect(wisudaAsk('tandai_bayar', ['A', 'B'])).toEqual({
+    step: 'confirm',
+    title: 'Tandai sudah bayar',
+    description: '2 mahasiswa: A, B. Biaya wisuda ditandai sudah dibayar. Bila biaya kuliahnya belum lunas, statusnya menjadi Biaya kuliah belum lunas.',
+    confirmLabel: 'Tandai sudah bayar untuk 2 mahasiswa',
+  })
+  expect(wisudaAsk('batal', ['A']).step).toBe('reason')
+  expect(wisudaAsk('ikutkan_gelombang', ['A'], 2)).toMatchObject({ step: 'confirm', description: '1 mahasiswa: A. Mereka ikut gelombang ini lagi. 2 tidak cocok untuk tindakan ini.', confirmLabel: 'Ikutkan gelombang ini' })
+})
+
+test('a wisuda action sends its reason only where one is kept', () => {
+  expect(wisudaBody('batal', ['r1'], 'pindah kota')).toEqual({ action: 'batal', ids: ['r1'], reason: 'pindah kota' })
+  expect(wisudaBody('tandai_bayar', ['r1', 'r2'], 'ignored')).toEqual({ action: 'tandai_bayar', ids: ['r1', 'r2'] })
+})
 
 test('Pendaftaran tutup is a WITA date', () => {
   expect(isPastDeadline('2027-03-31', new Date('2027-03-31T15:59:00Z'))).toBe(false) // 23:59 WITA

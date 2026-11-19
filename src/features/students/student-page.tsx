@@ -1,19 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { z } from 'zod'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ReasonDialog } from '@/features/graduation/reason-dialog'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
+import { useWisudaActions } from '@/features/graduation/use-wisuda-actions'
 import { ApiError, api, unwrap } from '@/lib/api/client'
-import type { EntryAction, WisudaAction } from '@/lib/entry-actions'
+import type { EntryAction } from '@/lib/entry-actions'
 import { GENDER_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
-import { undoToast } from '@/lib/undo-toast'
-import { WISUDA_DONE, levelsLabel } from '@/lib/student-record'
+import { levelsLabel } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelContinueDialog } from './cancel-continue-dialog'
@@ -30,12 +28,9 @@ import { UndoLulusDialog } from './undo-lulus-dialog'
 import type { CardProps } from './section-card'
 import type { Student } from './student-table'
 
-// The page's own dialogs; the magang dialogs are the Magang card's, the wisuda actions the mutation below
+// The page's own dialogs; the magang dialogs are the Magang card's, the wisuda actions `useWisudaActions`
 type Action = 'status' | 'upload' | 'undo_lulus' | 'continue' | 'cancel_continue' | 'alumni'
 type Section = 'dataDiri' | 'program'
-
-// Tidak ikut and Batal wisuda keep a reason
-const NEEDS_REASON = { tidak_ikut: 'Tidak ikut', batal: 'Batal wisuda' } as const
 
 // One program entry: its steps, program, magang and classes on the left; the person's data and payment on the right
 export function StudentPage({ id }: { id: string }) {
@@ -47,7 +42,6 @@ export function StudentPage({ id }: { id: string }) {
   const [leaving, setLeaving] = useState(false)
   const [action, setAction] = useState<Action | null>(null)
   const [magang, setMagang] = useState<Open | null>(null)
-  const [asking, setAsking] = useState<keyof typeof NEEDS_REASON | null>(null)
   const close = () => setAction(null)
   // One card open at a time, so no edit is lost to another; `dirty` once something in it was changed
   const [editing, setEditing] = useState<Section | null>(null)
@@ -63,34 +57,8 @@ export function StudentPage({ id }: { id: string }) {
     queryFn: async () => unwrap(await api.GET('/api/students/{id}/history', { params: { path: { id } } })),
     enabled,
   })
-  // The wisuda actions take the wisuda record's id; a refusal is shown as the API words it, and a success carries its Urungkan
-  const wisuda = useMutation({
-    mutationFn: async ({ action, reason }: { action: WisudaAction; reason?: string }) => {
-      const recordId = student.data?.graduation?.recordId
-      if (!recordId) throw new Error('Data wisuda mahasiswa ini belum dimuat. Muat ulang halaman, lalu coba lagi.')
-      const body = action === 'tidak_ikut' || action === 'batal' ? { action, ids: [recordId], reason: reason ?? '' } : { action, ids: [recordId] }
-      return unwrap(await api.POST('/api/graduation-candidates/actions', { body }))
-    },
-    onSuccess: (r, { action }) => {
-      setAsking(null)
-      // Returned, so the mutation stays pending until the record has refetched: Tandai bayar turns into Hapus tanda bayar
-      // in the same spot, and a late second click of a double click must not land on it
-      const refreshed = refreshStudentViews(qc)
-      const skip = r.skipped[0]
-      if (skip) toast.error(skip.message)
-      else
-        undoToast(WISUDA_DONE[action](student.data?.name ?? 'Mahasiswa'), async () => {
-          const undone = unwrap(await api.POST('/api/graduation-candidates/undo', { body: { auditIds: r.undo } }))
-          void refreshStudentViews(qc)
-          if (undone.skipped[0]) throw new Error(undone.skipped[0].message)
-        })
-      return refreshed
-    },
-    onError: (e) => {
-      setAsking(null)
-      toast.error(e.message)
-    },
-  })
+  // The same wisuda actions as the Wisuda page's, on this entry's wisuda record
+  const wisuda = useWisudaActions()
   // Lanjut program and Urungkan lanjut program hand back the entry to open; replacing keeps Back off a removed one
   const openEntry = (entry: Student) => navigate({ to: '/manajemen/mahasiswa/$id', params: { id: entry.id }, search: true, replace: true })
   // Every action a step offers (`recordActions`); a new one fails the build until it opens something here
@@ -104,13 +72,15 @@ export function StudentPage({ id }: { id: string }) {
         return setMagang(a)
       case 'tidak_ikut':
       case 'batal':
-        return setAsking(a)
       case 'tandai_bayar':
       case 'hapus_tanda_bayar':
       case 'ikutkan_gelombang':
-      case 'ikutkan_wisuda':
-        if (!wisuda.isPending) wisuda.mutate({ action: a })
+      case 'ikutkan_wisuda': {
+        // Offered only with a wisuda record (`recordActions`)
+        const d = student.data
+        if (d?.graduation) wisuda.ask(a, [{ id: d.graduation.recordId, name: d.name }])
         return
+      }
       case 'upload':
       case 'status':
       case 'continue':
@@ -215,16 +185,7 @@ export function StudentPage({ id }: { id: string }) {
       {action === 'status' && <StatusDialog student={s} magangUndo={h.magangUndo} period={h.periods[0]} onDone={close} onClose={close} />}
       {action === 'upload' && <UploadLaporanDialog student={s} onClose={close} onUploaded={() => void refreshStudentViews(qc)} />}
       {action === 'undo_lulus' && <UndoLulusDialog student={s} onDone={close} onClose={close} />}
-      {asking && (
-        <ReasonDialog
-          title={NEEDS_REASON[asking]}
-          description={asking === 'batal' ? `${s.name} tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan.` : `${s.name} tidak ikut gelombang ini dan menunggu gelombang berikutnya. Alasannya tersimpan di catatan.`}
-          confirmLabel={NEEDS_REASON[asking]}
-          pending={wisuda.isPending}
-          onSubmit={(reason) => wisuda.mutate({ action: asking, reason })}
-          onClose={() => setAsking(null)}
-        />
-      )}
+      {wisuda.dialogs}
       {action === 'continue' && <ContinueProgramDialog student={s} onDone={(next) => void openEntry(next)} onClose={close} />}
       {action === 'cancel_continue' && (
         <CancelContinueDialog

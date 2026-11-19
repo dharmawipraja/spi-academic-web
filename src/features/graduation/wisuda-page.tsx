@@ -3,8 +3,6 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { BulkResultDialog } from '@/components/bulk-result-dialog'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
@@ -12,22 +10,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Input } from '@/components/ui/input'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
-import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
 import { fileNameOf, downloadBlob } from '@/lib/download'
 import { type Candidate, CLOSED_CHIPS, type Round, actionFits, canFixAttendance, phaseLine, visibleCandidates } from '@/lib/graduation'
 import { type ListSearch, useListSearch } from '@/lib/list-search'
 import { WISUDA_WORD_LABELS } from '@/lib/labels'
-import { namesLine, kasirText } from '@/lib/magang'
+import { kasirText } from '@/lib/magang'
 import { WISUDA_ACTION_LABELS, type WisudaAction } from '@/lib/entry-actions'
-import { WISUDA_DONE } from '@/lib/student-record'
 import { refreshStudentViews } from '@/lib/student-views'
-import { undoToast } from '@/lib/undo-toast'
 import { AttendanceFixDialog } from './attendance-fix-dialog'
 import { type CandidateList, candidateColumns } from './candidate-columns'
 import { CandidatePanel } from './candidate-panel'
-import { ReasonDialog } from './reason-dialog'
 import { RoundFormDialog } from './round-form-dialog'
 import { UploadLaporanDialog } from './upload-laporan-dialog'
+import { useWisudaActions } from './use-wisuda-actions'
 
 const route = getRouteApi('/_auth/manajemen/wisuda')
 
@@ -35,20 +30,7 @@ const PHASE_LABELS: Record<Round['phase'], string> = { pendaftaran_dibuka: 'Pend
 // The chips of an open gelombang, in the order a student moves through them
 const OPEN_CHIPS = ['belum_bayar', 'belum_lunas', 'terdaftar', 'tidak_ikut'] as const
 const BULK_ORDER: WisudaAction[] = ['tandai_bayar', 'ikutkan_gelombang', 'ikutkan_wisuda', 'hapus_tanda_bayar', 'tidak_ikut', 'batal']
-const EFFECT: Partial<Record<WisudaAction, string>> = {
-  tandai_bayar: 'Biaya wisuda ditandai sudah dibayar. Bila biaya kuliahnya belum lunas, statusnya menjadi Biaya kuliah belum lunas.',
-  hapus_tanda_bayar: 'Tanda bayar biaya wisuda dihapus.',
-  ikutkan_gelombang: 'Mereka ikut gelombang ini lagi.',
-  ikutkan_wisuda: 'Mereka masuk gelombang seperti Lulus yang baru.',
-}
-const REASON_TEXT = {
-  tidak_ikut: (who: string) => `${who} tidak ikut gelombang ini dan menunggu gelombang berikutnya. Alasannya tersimpan di catatan.`,
-  batal: (who: string) => `${who} tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan.`,
-}
 
-// dropped: how many of the ticked rows the action does not fit, left out of `rows`
-// fromTicks: run from the ticked rows (the bulk bar), not from one row's button or the panel, whatever else is ticked
-type Asking = { action: WisudaAction; rows: Candidate[]; step: 'reason' | 'confirm'; dropped: number; fromTicks: boolean }
 type Search = ListSearch & { round?: string; word?: string }
 
 // Staf Akademik's Wisuda page: each student's word and what is missing, acted on one at a time (the panel) or ticked in bulk.
@@ -60,8 +42,6 @@ export function WisudaPage() {
   const list = useListSearch<Search>(search, (fn) => navigate({ search: fn as never, replace: true }), 'nim')
   const [form, setForm] = useState<{ round?: Round } | null>(null)
   const [uploading, setUploading] = useState(false)
-  const [asking, setAsking] = useState<Asking | null>(null)
-  const [result, setResult] = useState<{ summary: ReturnType<typeof summarizeBulk>; ids: string[] } | null>(null)
   const [openId, setOpenId] = useState<string>()
   const [fixing, setFixing] = useState<Candidate | null>(null)
 
@@ -93,46 +73,12 @@ export function WisudaPage() {
   const panelRow = selection.count === 0 && kind !== 'closed' ? rows.find((c) => c.id === openId) : undefined
 
   const refresh = () => refreshStudentViews(qc)
-  const act = useMutation({
-    mutationFn: async ({ action, rows: picked, reason }: { action: WisudaAction; rows: Candidate[]; reason?: string; ticked: boolean }) => {
-      const ids = picked.map((c) => c.id)
-      return unwrap(await api.POST('/api/graduation-candidates/actions', { body: action === 'tidak_ikut' || action === 'batal' ? { action, ids, reason: reason ?? '' } : { action, ids } }))
-    },
-    onSuccess: (r, { action, rows: picked, ticked: fromTicks }) => {
-      // Returned below, so the action stays pending until the list has refetched and a late second click can't repeat it
-      const refreshed = refresh()
-      setAsking(null)
-      const bulk = picked.length > 1
-      if (r.changed > 0)
-        undoToast(WISUDA_DONE[action](bulk ? `${r.changed} mahasiswa` : picked[0].name), async () => {
-          const undone = unwrap(await api.POST('/api/graduation-candidates/undo', { body: { auditIds: r.undo } }))
-          refresh()
-          // The API's words as they are: a skip may carry no NIM or name when the record is gone
-          if (undone.skipped.length) throw new Error(undone.skipped.map((s) => s.message).join(' '))
-        })
-      if (r.skipped.length) {
-        if (bulk) setResult({ summary: summarizeBulk(r), ids: selectionAfter(r) })
-        else toast.error(r.skipped[0].message)
-      }
-      // Run from ticked rows (even when only one fit), the ticks become exactly the skipped ones; from the panel there are none
-      if (fromTicks) selection.pick(selectionAfter(r))
-      return refreshed
-    },
-    onError: (e) => {
-      setAsking(null)
-      toast.error(e.message)
-    },
-  })
-  // One rule says who an action fits; the bulk button's number, the confirm and the result all count those students
+  const wisuda = useWisudaActions(selection.pick)
+  // One rule says who an action fits; the bulk button's number, the confirm and the result all count those students.
+  // fromTicks: run from the bulk bar, not one row's button or the panel, whatever else is ticked.
   const request = (action: WisudaAction, picked: Candidate[], fromTicks = false) => {
     const fit = picked.filter((c) => actionFits(action, c))
-    // A second click while the first is still on its way (a row button or the panel has no disabled state of its own)
-    if (fit.length === 0 || act.isPending) return
-    const dropped = picked.length - fit.length
-    if (action === 'tidak_ikut' || action === 'batal') setAsking({ action, rows: fit, step: 'reason', dropped, fromTicks })
-    // Rows left out are named in the confirm, so a single fit with others ticked asks too
-    else if (fit.length > 1 || dropped > 0) setAsking({ action, rows: fit, step: 'confirm', dropped, fromTicks })
-    else act.mutate({ action, rows: fit, ticked: fromTicks })
+    wisuda.ask(action, fit, { dropped: picked.length - fit.length, fromTicks })
   }
 
   const exportWord = chipped && search.word && (kind === 'open' ? (OPEN_CHIPS as readonly string[]).includes(search.word) : CLOSED_CHIPS.some((c) => c.word === search.word)) ? search.word : undefined
@@ -177,12 +123,6 @@ export function WisudaPage() {
       </div>
     )
   }
-
-  const names = asking?.rows.map((c) => c.name) ?? []
-  const label = asking ? WISUDA_ACTION_LABELS[asking.action] : ''
-  const notFit = asking?.dropped ? ` ${asking.dropped} tidak cocok untuk tindakan ini.` : ''
-  const who = asking ? (asking.rows.length === 1 ? asking.rows[0].name : `${asking.rows.length} mahasiswa`) : ''
-  const confirmLabel = asking && asking.rows.length > 1 ? `${label} untuk ${asking.rows.length} mahasiswa` : label
 
   return (
     <div className="flex flex-col gap-4">
@@ -309,7 +249,7 @@ export function WisudaPage() {
               const n = ticked.filter((c) => actionFits(a, c)).length
               return (
                 n > 0 && (
-                  <Button key={a} size="sm" disabled={act.isPending} onClick={() => request(a, ticked, true)}>
+                  <Button key={a} size="sm" disabled={wisuda.pending} onClick={() => request(a, ticked, true)}>
                     {WISUDA_ACTION_LABELS[a]} ({n})
                   </Button>
                 )
@@ -317,7 +257,7 @@ export function WisudaPage() {
             })}
           </SelectionBar>
         </div>
-        {panelRow && <CandidatePanel c={panelRow} pending={act.isPending} onAct={(a, c) => request(a, [c])} onClose={() => setOpenId(undefined)} />}
+        {panelRow && <CandidatePanel c={panelRow} pending={wisuda.pending} onAct={(a, c) => request(a, [c])} onClose={() => setOpenId(undefined)} />}
       </div>
 
       {kind !== 'menunggu' && kind !== 'batal' && (
@@ -331,34 +271,7 @@ export function WisudaPage() {
         </p>
       )}
 
-      {asking?.step === 'reason' && (
-        <ReasonDialog
-          title={label}
-          description={REASON_TEXT[asking.action as 'tidak_ikut' | 'batal'](asking.rows.length === 1 ? who : `${who} (${namesLine(names)})`) + notFit}
-          confirmLabel={confirmLabel}
-          pending={act.isPending}
-          onSubmit={(reason) => act.mutate({ action: asking.action, rows: asking.rows, reason, ticked: asking.fromTicks })}
-          onClose={() => setAsking(null)}
-        />
-      )}
-      {asking?.step === 'confirm' && (
-        <ConfirmDialog
-          title={label}
-          description={`${asking.rows.length} mahasiswa: ${namesLine(names)}. ${EFFECT[asking.action] ?? ''}${notFit}`}
-          confirmLabel={confirmLabel}
-          pending={act.isPending}
-          onConfirm={() => act.mutate({ action: asking.action, rows: asking.rows, ticked: asking.fromTicks })}
-          onClose={() => setAsking(null)}
-        />
-      )}
-      {result && (
-        <BulkResultDialog
-          heading="Hasil"
-          summary={result.summary}
-          onClose={() => setResult(null)}
-          onPickSkipped={() => selection.pick(result.ids)}
-        />
-      )}
+      {wisuda.dialogs}
       {fixing && current && <AttendanceFixDialog c={fixing} roundId={current.id} onClose={() => setFixing(null)} />}
       {form && <RoundFormDialog round={form.round} waiting={waitingCount} onClose={() => setForm(null)} onSaved={(r) => go(r.closedAt ? r.id : undefined)} onDeleted={() => go(undefined)} />}
       {uploading && <UploadLaporanDialog onClose={() => setUploading(false)} onUploaded={refresh} />}

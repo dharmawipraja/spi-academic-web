@@ -2,19 +2,18 @@ import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
-import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { type PickerOption, SearchPicker } from '@/components/search-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useLecturers, usePartnerOptions } from '@/features/master/lookups'
+import { useActionOutcome } from '@/hooks/use-action-outcome'
 import { api, unwrap } from '@/lib/api/client'
-import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
+import type { ActionWords } from '@/lib/bulk-result'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { dateError, kasirText, type LuluskanResult, type MagangBulkResult, type MagangTarget, namesLine } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
-import { undoToast } from '@/lib/undo-toast'
 
 export type Named = { id: string; name: string }
 
@@ -134,61 +133,50 @@ export function DateField({ id, label, value, min, note, unchangedBlank, onChang
 }
 
 export type MagangAction = 'start' | 'finish' | 'move' | 'supervisor'
-// Luluskan is the Magang page's alone (Menunggu lunas); the student page's card has no use for it here
 type Reported = MagangAction | 'luluskan'
 
 type UndoStep = 'mulai' | 'kembali' | 'lulus'
-type Said = { title: string; done: (n: number) => string }
-// Each action's name, what a toast says it did, and the step that undoes it (Mulai and Kembali only)
-const ACTIONS: Record<Reported, Said & { undo?: UndoStep }> = {
-  start: { title: 'Mulai magang', done: (n) => `${n} mahasiswa mulai magang`, undo: 'mulai' },
-  finish: { title: 'Kembali dari tempat magang', done: (n) => `${n} mahasiswa kembali dari tempat magang`, undo: 'kembali' },
-  move: { title: 'Pindah tempat', done: (n) => `${n} mahasiswa pindah tempat` },
-  supervisor: { title: 'Ganti dosen pembimbing', done: (n) => `Dosen pembimbing ${n} mahasiswa diganti` },
-  luluskan: { title: 'Luluskan', done: (n) => `${n} mahasiswa diluluskan`, undo: 'lulus' },
+// Each action's name, what a toast says it did (`who` is a name or "3 mahasiswa"), and the step that undoes it
+const ACTIONS: Record<Reported, ActionWords & { undo?: UndoStep }> = {
+  start: { title: 'Mulai magang', done: (w) => `${w} mulai magang`, undo: 'mulai' },
+  finish: { title: 'Kembali dari tempat magang', done: (w) => `${w} kembali dari tempat magang`, undo: 'kembali' },
+  move: { title: 'Pindah tempat', done: (w) => `${w} pindah tempat` },
+  supervisor: { title: 'Ganti dosen pembimbing', done: (w) => `Dosen pembimbing ${w} diganti` },
+  luluskan: { title: 'Luluskan', done: (w) => `${w} diluluskan`, undo: 'lulus' },
 }
-const UNDONE: Record<UndoStep, Said> = {
-  mulai: { title: 'Urungkan mulai magang', done: (n) => `Mulai magang ${n} mahasiswa diurungkan` },
-  kembali: { title: 'Urungkan kembali dari tempat magang', done: (n) => `Kembali dari tempat magang ${n} mahasiswa diurungkan` },
-  lulus: { title: 'Urungkan lulus', done: (n) => `Lulus ${n} mahasiswa diurungkan` },
+const UNDONE: Record<UndoStep, ActionWords> = {
+  mulai: { title: 'Urungkan mulai magang', done: (w) => `Mulai magang ${w} diurungkan` },
+  kembali: { title: 'Urungkan kembali dari tempat magang', done: (w) => `Kembali dari tempat magang ${w} diurungkan` },
+  lulus: { title: 'Urungkan lulus', done: (w) => `Lulus ${w} diurungkan` },
 }
 
 /**
- * Shows what a magang action did, the same way whether or not anyone was skipped (spec §8): a toast for the students
- * changed, with "Urungkan" after Mulai, Kembali or Luluskan, then a dialog naming the students left out and why when there
- * are any. `dialog` must be rendered by the caller. `onPickSkipped` makes the skipped students the page's selection.
+ * Shows what a magang action did (`useActionOutcome`), with Urungkan after Mulai, Kembali or Luluskan. `name` for one
+ * student; `fromTicks` when run from the page's ticks, which `pick` sets. `show` reports another magang answer in its own
+ * words (the card's Urungkan). The caller renders `dialog`.
  */
 // oxlint-disable-next-line react/only-export-components -- a hook shared with the dialogs above; fast refresh reloads this file whole
-export function useMagangOutcome(onPickSkipped?: (ids: string[]) => void) {
+export function useMagangOutcome(pick?: (ids: string[]) => void) {
   const qc = useQueryClient()
-  const [shown, setShown] = useState<{ heading: string; summary: ReturnType<typeof summarizeBulk>; skippedIds: string[] } | null>(null)
-  const show = ({ title, done }: Said, r: MagangBulkResult | LuluskanResult, onUndo?: () => Promise<void>) => {
-    // Luluskan's answer says when kasir was read; the toast and the result both carry it
-    const kasir = 'kasirSyncedAt' in r ? kasirText(r.kasirSyncedAt) : ''
-    const sum = summarizeBulk(r)
-    const text = r.changed ? (kasir ? `${done(r.changed)} · ${kasir}` : done(r.changed)) : ''
-    // Urungkan reaches exactly the students changed, so it is offered when some were skipped too
-    if (r.changed && onUndo) undoToast(text, onUndo)
-    if (r.skipped.length) return setShown({ heading: title, summary: kasir ? { ...sum, title: `${sum.title} · ${kasir}` } : sum, skippedIds: selectionAfter(r) })
-    if (!r.changed) return toast.info('Tidak ada yang berubah')
-    if (!onUndo) toast.success(text)
-  }
+  const outcome = useActionOutcome(pick)
   // The toast outlives the page, so the refetch and the result sit on the mutation itself, which runs after an unmount too
   const undo = useMutation({
-    mutationFn: async (p: { ids: string[]; step: UndoStep }) =>
+    mutationFn: async (p: { ids: string[]; step: UndoStep; name?: string }) =>
       p.step === 'lulus' ? unwrap(await api.POST('/api/magang/lulus/undo', { body: { ids: p.ids } })) : unwrap(await api.POST('/api/magang/undo', { body: { ids: p.ids, step: p.step } })),
     onSuccess: (r, p) => {
       refreshStudentViews(qc)
-      show(UNDONE[p.step], r)
+      outcome.report(r, UNDONE[p.step], { name: p.name })
     },
   })
   /** Urungkan undoes exactly the students the API says it changed, also after a whole-filter action. */
-  const report = (action: Reported, r: MagangBulkResult | LuluskanResult) => {
+  const report = (action: Reported, r: MagangBulkResult | LuluskanResult, o: { name?: string; fromTicks?: boolean } = {}) => {
     const step = ACTIONS[action].undo
-    show(ACTIONS[action], r, step && r.changedIds.length ? () => undo.mutateAsync({ ids: r.changedIds, step }).then(() => undefined) : undefined)
+    outcome.report(r, ACTIONS[action], {
+      ...o,
+      // Luluskan's answer says when kasir was read
+      note: 'kasirSyncedAt' in r ? kasirText(r.kasirSyncedAt) : undefined,
+      undo: step && r.changedIds.length ? () => undo.mutateAsync({ ids: r.changedIds, step, name: o.name }).then(() => undefined) : undefined,
+    })
   }
-  return {
-    report,
-    dialog: shown && <BulkResultDialog heading={shown.heading} summary={shown.summary} onClose={() => setShown(null)} onPickSkipped={onPickSkipped && (() => onPickSkipped(shown.skippedIds))} />,
-  }
+  return { report, show: outcome.report, dialog: outcome.dialog }
 }

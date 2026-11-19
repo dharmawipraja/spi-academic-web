@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { Empty } from '@/components/detail-sections'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -12,7 +11,6 @@ import { MoveDialog } from '@/features/magang/move-dialog'
 import { StartDialog } from '@/features/magang/start-dialog'
 import { SupervisorDialog } from '@/features/magang/supervisor-dialog'
 import { api, unwrap } from '@/lib/api/client'
-import { summarizeBulk } from '@/lib/bulk-result'
 import { canFixMagang, dialogStart, type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal } from '@/lib/format'
 import { type StudentHistory, lamaText } from '@/lib/magang'
@@ -51,7 +49,6 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
   // Set when the undo came back skipped because the old dosen is no longer active: the same dialog then asks for another
   const [replace, setReplace] = useState<string | null>(null)
   const [supervisor, setSupervisor] = useState<string | null>(null)
-  const [skipped, setSkipped] = useState<{ heading: string; summary: ReturnType<typeof summarizeBulk> } | null>(null)
   const ongoing = history.find((m) => m.endedAs === null)
   const latest = history[0]
   const place = ongoing?.places.at(-1)
@@ -74,9 +71,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
       const needsDosen = r.skipped.find((k) => k.reason === 'PEMBIMBING_TIDAK_AKTIF')
       if (needsDosen) return setReplace(needsDosen.message)
       closeUndo()
-      if (r.skipped.length) setSkipped({ heading: UNDO[step].title, summary: summarizeBulk(r) })
-      else if (!r.changed) toast.info('Tidak ada yang berubah')
-      else toast.success(UNDO[step].done)
+      outcome.show(r, { title: UNDO[step].title, done: () => UNDO[step].done }, { name: s.name })
     },
     onError: (e) => {
       closeUndo()
@@ -167,7 +162,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           name={s.name}
           {...dialogStart(s)}
           onDone={(r) => {
-            outcome.report(open!, r)
+            outcome.report(open!, r, { name: s.name })
             onOpen(null)
           }}
           onClose={() => onOpen(null)}
@@ -212,7 +207,6 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           </DialogContent>
         </Dialog>
       )}
-      {skipped && <BulkResultDialog heading={skipped.heading} summary={skipped.summary} onClose={() => setSkipped(null)} />}
     </Shell>
   )
 }

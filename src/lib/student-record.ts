@@ -1,5 +1,4 @@
 import type { components } from '@/lib/api/schema'
-import type { WisudaAction } from './entry-actions'
 import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
 import { paymentState } from './payment'
@@ -129,13 +128,4 @@ export function magangStatusLine(s: Student, history: History['magang'], periods
   return s.status === 'in_house' ? 'Belum magang' : 'Tidak sedang magang'
 }
 
-// What a wisuda action says it did, for the toast that carries its Urungkan; `n` is a name or "3 mahasiswa"
-export const WISUDA_DONE: Record<WisudaAction, (name: string) => string> = {
-  tandai_bayar: (n) => `Biaya wisuda ${n} ditandai sudah dibayar`,
-  hapus_tanda_bayar: (n) => `Tanda bayar wisuda ${n} dihapus`,
-  tidak_ikut: (n) => `${n} tidak ikut gelombang ini`,
-  ikutkan_gelombang: (n) => `${n} ikut gelombang ini lagi`,
-  batal: (n) => `Wisuda ${n} dibatalkan`,
-  ikutkan_wisuda: (n) => `${n} diikutkan wisuda lagi`,
-}
 export const recordSteps = (s: Student): [RecordStep, RecordStep, RecordStep] => [perkuliahan(s), wisuda(s), alumni(s)]
