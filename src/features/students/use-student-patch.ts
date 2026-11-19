@@ -3,6 +3,7 @@ import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { paths } from '@/lib/api/schema'
 import { errorField } from '@/lib/student-form'
+import { refreshStudentViews } from '@/lib/student-views'
 
 export type StudentPatch = paths['/api/students/{id}']['patch']['requestBody']['content']['application/json']
 
@@ -11,7 +12,7 @@ export function useStudentPatch(id: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (body: StudentPatch) => unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id } }, body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['students'] }),
+    onSuccess: () => refreshStudentViews(qc),
   })
 }
 

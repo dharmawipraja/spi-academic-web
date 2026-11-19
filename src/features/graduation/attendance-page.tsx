@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { type AttendanceRow, attendanceCounts, attendanceNote, closeSentence, withoutRefused } from '@/lib/graduation'
 import { kasirText } from '@/lib/magang'
+import { refreshStudentViews } from '@/lib/student-views'
 
 // The whole gelombang (about 200 rows) is one page: Staf Akademik tick who came, then close (spec §6.4).
 export function AttendancePage({ roundId }: { roundId: string }) {
@@ -47,10 +48,8 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   const close = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/graduation-rounds/{id}/close', { params: { path: { id: roundId } }, body: { hadir: rows.filter((r) => r.canAttend && ticked.has(r.id)).map((r) => r.id) } })),
     onSuccess: (r) => {
-      // Not ['graduation'] as a whole: the mounted attendance query must not refetch for a closed gelombang
-      void qc.invalidateQueries({ queryKey: ['graduation', 'rounds'] })
-      void qc.invalidateQueries({ queryKey: ['graduation', 'candidates'] })
-      void qc.invalidateQueries({ queryKey: ['students'] })
+      // Leaves the mounted attendance sheet alone, so it never refetches for a closed gelombang
+      void refreshStudentViews(qc)
       toast.success(`${round?.name ?? 'Gelombang'} ditutup: ${r.diwisuda} diwisuda, ${r.menunggu} menunggu gelombang berikutnya, ${r.alumni + r.alumniBatal} menjadi Alumni.`, { duration: 6000, description: kasirText(r.kasirSyncedAt) || undefined })
       void navigate({ to: '/manajemen/wisuda', search: { round: roundId }, ignoreBlocker: true })
     },

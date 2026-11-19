@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, unwrap } from '@/lib/api/client'
+import { refreshStudentViews } from '@/lib/student-views'
 import { GuardedButton } from './record-steps'
 import type { Student } from './student-table'
 
@@ -11,7 +12,7 @@ export function AddToClassesButton({ student, locked }: { student: Pick<Student,
   const add = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/{id}/kelas-classes', { params: { path: { id: student.id } } })),
     onSuccess: ({ added }) => {
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       if (added) toast.success(`${student.name} ditambahkan ke ${added} kelas kuliah semester ini`)
       else toast.info(`${student.name} sudah ikut semua kelas kuliah kelasnya semester ini`)
     },

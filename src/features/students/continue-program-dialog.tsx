@@ -11,6 +11,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import { currentYearWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
 import { type ContinueFormInput, type ContinueFormValues, INTAKE_YEARS, NO_COHORT, continueFormSchema, levelsAbove } from '@/lib/student-form'
+import { refreshStudentViews } from '@/lib/student-views'
 import { SelectField } from './select-field'
 import type { Student } from './student-table'
 
@@ -50,7 +51,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
           ? `${next.name} lanjut ke ${to}. Data barunya ada di daftar, dengan NIM yang sama.`
           : `${next.name} naik ke ${to}. Data ${LEVEL_LABELS[student.level]} ditutup sebagai Naik program.`,
       )
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       onDone(next)
     },
     onError: (e) => {

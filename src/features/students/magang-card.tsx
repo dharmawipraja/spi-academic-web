@@ -17,6 +17,7 @@ import { formatTanggal } from '@/lib/format'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { type StudentHistory, lamaText, magangCardRules } from '@/lib/magang'
 import { syaratLulus } from '@/lib/student-record'
+import { refreshStudentViews } from '@/lib/student-views'
 import { FixMagangDialog } from './fix-magang-dialog'
 import { GuardedButton } from './record-steps'
 import { Rows, Shell } from './section-card'
@@ -67,13 +68,10 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
     setReplace(null)
     setSupervisor(null)
   }
-  const invalidate = () => {
-    for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
-  }
   const undoMutation = useMutation({
     mutationFn: async ({ step, supervisorId }: { step: Undo; supervisorId?: string }) => unwrap(await api.POST('/api/magang/undo', { body: { ids: [s.id], step, ...(supervisorId && { supervisorId }) } })),
     onSuccess: (r, { step }) => {
-      invalidate()
+      refreshStudentViews(qc)
       const needsDosen = r.skipped.find((k) => k.reason === 'PEMBIMBING_TIDAK_AKTIF')
       if (needsDosen) return setReplace(needsDosen.message)
       closeUndo()

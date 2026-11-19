@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, unwrap } from '@/lib/api/client'
 import type { Candidate } from '@/lib/graduation'
+import { refreshStudentViews } from '@/lib/student-views'
 import { ReasonDialog } from './reason-dialog'
 
 /** Koreksi kehadiran for one student of a closed gelombang: Hadir becomes Tidak hadir, anything else becomes Hadir. A reason is required; the API's refusals show as they come. */
@@ -11,8 +12,7 @@ export function AttendanceFixDialog({ c, roundId, onClose }: { c: Candidate; rou
   const fix = useMutation({
     mutationFn: async (reason: string) => unwrap(await api.POST('/api/graduation-rounds/{id}/attendance-fix', { params: { path: { id: roundId } }, body: { id: c.id, hadir, reason } })),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['graduation'] })
-      void qc.invalidateQueries({ queryKey: ['students'] })
+      void refreshStudentViews(qc)
       toast.success(`Kehadiran ${c.name} dikoreksi: ${hadir ? 'Hadir' : 'Tidak hadir'}`, { duration: 6000 })
       onClose()
     },

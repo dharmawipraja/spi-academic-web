@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
@@ -13,6 +13,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { dateError, kasirText, type LuluskanResult, type MagangBulkResult, type MagangTarget, namesLine } from '@/lib/magang'
+import { refreshStudentViews } from '@/lib/student-views'
 import { undoToast } from '@/lib/undo-toast'
 
 export type Named = { id: string; name: string }
@@ -32,20 +33,13 @@ export type MagangDialogProps = {
   onClose: () => void
 }
 
-// A magang step changes the lists, the dosen's own list and each dosen's count of students
-const invalidateMagang = (qc: QueryClient) => {
-  qc.invalidateQueries({ queryKey: ['students'] })
-  qc.invalidateQueries({ queryKey: ['supervised-students'] })
-  qc.invalidateQueries({ queryKey: ['lecturers'] })
-}
-
 /** The frame of a magang dialog: who it is for, the fields, and a submit that names the action and how many students. */
 export function MagangDialog({ title, count, name, names, canSave, send, onDone, onClose, children }: Pick<MagangDialogProps, 'count' | 'name' | 'names' | 'onDone' | 'onClose'> & { title: string; canSave: boolean; send: () => Promise<MagangBulkResult | LuluskanResult>; children: ReactNode }) {
   const qc = useQueryClient()
   const save = useMutation({
     mutationFn: send,
     onSuccess: (r) => {
-      invalidateMagang(qc)
+      refreshStudentViews(qc)
       onDone(r)
     },
     onError: (e) => toast.error(e.message),
@@ -184,7 +178,7 @@ export function useMagangOutcome(onPickSkipped?: (ids: string[]) => void) {
     mutationFn: async (p: { ids: string[]; step: UndoStep }) =>
       p.step === 'lulus' ? unwrap(await api.POST('/api/magang/lulus/undo', { body: { ids: p.ids } })) : unwrap(await api.POST('/api/magang/undo', { body: { ids: p.ids, step: p.step } })),
     onSuccess: (r, p) => {
-      invalidateMagang(qc)
+      refreshStudentViews(qc)
       show(UNDONE[p.step], r)
     },
   })

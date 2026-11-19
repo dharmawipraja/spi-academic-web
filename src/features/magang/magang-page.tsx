@@ -18,6 +18,7 @@ import { selectionAfter } from '@/lib/bulk-result'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { MAGANG_LISTS, type MagangList, type MagangTarget, searchForList } from '@/lib/magang'
 import { MAGANG_FACETS, type STUDENT_SORTS } from '@/lib/student-filter'
+import { refreshStudentViews } from '@/lib/student-views'
 import { LuluskanDialog } from './luluskan-dialog'
 import { magangColumns, ROW_ACTIONS, type RowAction } from './magang-columns'
 import { type MagangAction, type MagangDialogProps, useMagangOutcome } from './magang-dialog'
@@ -92,7 +93,7 @@ export function MagangPage() {
             onClose={() => setOpen(null)}
             onUploaded={() => {
               selection.drop(s.id)
-              qc.invalidateQueries({ queryKey: ['students'] })
+              refreshStudentViews(qc)
             }}
           />
         )

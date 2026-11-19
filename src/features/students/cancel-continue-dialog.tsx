@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { LEVEL_LABELS } from '@/lib/labels'
+import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
 
 // Undoes a Lanjut program pressed by mistake: this entry is removed and the earlier one is restored. The payment stays as it is.
@@ -16,9 +17,8 @@ export function CancelContinueDialog({ student, onDone, onClose }: { student: St
     mutationFn: async () => unwrap(await api.POST('/api/students/{id}/cancel-continue', { params: { path: { id: student.id } } })),
     onSuccess: (earlier) => {
       toast.success(`Lanjut program ${student.name} diurungkan`)
-      // The cancelled entry is gone: refresh everything else, and drop its own queries so nothing asks the API for its id
-      qc.invalidateQueries({ queryKey: ['students'], predicate: (q) => q.queryKey[1] !== student.id })
-      qc.removeQueries({ queryKey: ['students', student.id] })
+      // The cancelled entry is gone: its own queries are dropped, so nothing asks the API for its id
+      refreshStudentViews(qc, student.id)
       onDone(earlier)
     },
   })

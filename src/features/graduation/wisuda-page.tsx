@@ -19,6 +19,7 @@ import { type ListSearch, useListSearch } from '@/lib/list-search'
 import { WISUDA_WORD_LABELS } from '@/lib/labels'
 import { namesLine, kasirText } from '@/lib/magang'
 import { WISUDA_ACTION_LABELS, WISUDA_DONE, type WisudaAction } from '@/lib/student-record'
+import { refreshStudentViews } from '@/lib/student-views'
 import { undoToast } from '@/lib/undo-toast'
 import { AttendanceFixDialog } from './attendance-fix-dialog'
 import { type CandidateList, candidateColumns } from './candidate-columns'
@@ -90,7 +91,7 @@ export function WisudaPage() {
   const ticked = rows.filter((c) => selection.ids.has(c.id))
   const panelRow = selection.count === 0 && kind !== 'closed' ? rows.find((c) => c.id === openId) : undefined
 
-  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['graduation'] }), qc.invalidateQueries({ queryKey: ['students'] })])
+  const refresh = () => refreshStudentViews(qc)
   const act = useMutation({
     mutationFn: async ({ action, rows: picked, reason }: { action: WisudaAction; rows: Candidate[]; reason?: string; ticked: boolean }) => {
       const ids = picked.map((c) => c.id)

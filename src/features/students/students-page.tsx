@@ -16,6 +16,7 @@ import { downloadBlob } from '@/lib/download'
 import type { StudentStatus } from '@/lib/labels'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { FACETS, MORE_FACETS, notLulus } from '@/lib/student-filter'
+import { refreshStudentViews } from '@/lib/student-views'
 import { AlumniDialog } from './alumni-dialog'
 import { BulkStatusDialog } from './bulk-status-dialog'
 import { LIST_COLUMNS } from './student-table'
@@ -135,7 +136,7 @@ export function StudentsPage() {
           importPath="/api/students/import"
           templateFilename="template-database-mahasiswa.xlsx"
           successNoun="mahasiswa"
-          onImported={() => qc.invalidateQueries({ queryKey: ['students'] })}
+          onImported={() => refreshStudentViews(qc)}
           onClose={() => setDialog(null)}
         />
       )}

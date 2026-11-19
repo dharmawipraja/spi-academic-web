@@ -12,6 +12,7 @@ import { currentYearWita, todayWita } from '@/lib/format'
 import { GENDER_LABELS } from '@/lib/labels'
 import { titleCaseName } from '@/lib/payment'
 import { NO_COHORT, NO_ORIGIN, type NewStudentInput, type NewStudentValues, newStudentSchema } from '@/lib/student-form'
+import { refreshStudentViews } from '@/lib/student-views'
 import { KasirNimCheck } from './kasir-nim-check'
 import { ProgramFields, TextField } from './student-fields'
 import { SelectField } from './select-field'
@@ -78,7 +79,7 @@ export function NewStudentPage() {
         }),
       ),
     onSuccess: (saved, v) => {
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       toast.success(`${v.name} ditambahkan`)
       navigate({ to: '/manajemen/mahasiswa/$id', params: { id: saved.id }, search: true, ignoreBlocker: true })
     },

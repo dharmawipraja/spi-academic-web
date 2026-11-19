@@ -13,6 +13,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { type Round, fromWitaInput, isPastDeadline, toWitaInput } from '@/lib/graduation'
 import { changedFields } from '@/lib/student-form'
+import { refreshStudentViews } from '@/lib/student-views'
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Nama gelombang wajib diisi').max(100),
@@ -51,9 +52,8 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
       return unwrap(await api.PATCH('/api/graduation-rounds/{id}', { params: { path: { id: round.id } }, body: changedFields(original, body) }))
     },
     onSuccess: (saved) => {
-      qc.invalidateQueries({ queryKey: ['graduation'] })
       // Waiting students who join (a later Pendaftaran tutup) change their words on the student list too
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       // An edit says how many waiting students a later Pendaftaran tutup took in, so nobody is surprised to find them there
       const n = 'joined' in saved ? saved.joined : 0 // only an edit (PATCH) answers with joined
       const joined = n > 0 ? ` · ${n} mahasiswa yang menunggu masuk gelombang ini` : ''
@@ -67,8 +67,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
   const remove = useMutation({
     mutationFn: async () => unwrap(await api.DELETE('/api/graduation-rounds/{id}', { params: { path: { id: round!.id } } })),
     onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['graduation'] })
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       toast.success(`${round!.name} dihapus. ${r.returned} mahasiswa kembali menunggu gelombang berikutnya${r.tidakIkutDropped ? `; ${r.tidakIkutDropped} alasan Tidak ikut dihapus` : ''}.`)
       onDeleted()
       onClose()

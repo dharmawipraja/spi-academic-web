@@ -13,6 +13,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { joinNames, todayWita } from '@/lib/format'
 import { ALUMNI_STATUSES, ALUMNI_STATUS_LABELS } from '@/lib/labels'
+import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
 
 // With `student` it edits that one student, starting from their current values; otherwise it is the bulk form for `count` students.
@@ -36,7 +37,7 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
       else if (changed) toast.success(`Status alumni ${student.name} disimpan`)
       else if (skipped.length) toast.error(`Status alumni ${student.name} tidak disimpan: mahasiswa ini tidak berstatus Lulus`)
       else toast.info(`Status alumni ${student.name} tidak berubah`)
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       onDone()
     },
     onError: (e) => toast.error(e.message),
@@ -46,7 +47,7 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
     mutationFn: async () => unwrap(await api.POST('/api/students/alumni-status', { body: { target, alumniStatus: null, workplace: null, since: null } })),
     onSuccess: ({ changed }) => {
       toast.success(student ? `Status alumni ${student.name} dihapus` : `Status alumni ${changed} mahasiswa dihapus`)
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       onDone()
     },
     onError: (e) => {

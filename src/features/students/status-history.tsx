@@ -9,6 +9,7 @@ import { DateField } from '@/features/magang/magang-dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { dateError, type StudentHistory } from '@/lib/magang'
 import { periodLine } from '@/lib/student-record'
+import { refreshStudentViews } from '@/lib/student-views'
 import { GuardedButton } from './record-steps'
 import { Shell } from './section-card'
 import type { Student } from './student-table'
@@ -55,7 +56,7 @@ function FixPeriodDialog({ student, period, onClose }: { student: Pick<Student, 
   const save = useMutation({
     mutationFn: async () => unwrap(await api.PATCH('/api/students/{id}/periods/{periodId}', { params: { path: { id: student.id, periodId: period.id } }, body: { startedOn, ...(away && { reason: reason.trim() }) } })),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       toast.success(`Riwayat status ${student.name} diperbaiki`)
       onClose()
     },

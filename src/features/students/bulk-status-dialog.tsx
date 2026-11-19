@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { todayWita } from '@/lib/format'
+import { refreshStudentViews } from '@/lib/student-views'
 import { useDebounced } from '@/lib/use-debounced'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { Button } from '@/components/ui/button'
@@ -54,7 +55,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
   const apply = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),
     onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       // Partly skipped: the ticks become exactly the skipped students, so the next try reaches them
       if (r.skipped.length) {
         onPickSkipped?.(selectionAfter(r))

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SupervisorField } from '@/features/magang/magang-dialog'
 import { ApiError, api, unwrap } from '@/lib/api/client'
+import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
 
 // Urungkan unggah laporan (a laporan on the wrong student) or Urungkan lulus (after a separate Luluskan). The page picks
@@ -24,7 +25,7 @@ export function UndoLulusDialog({ student, onDone, onClose }: { student: Student
     },
     onSuccess: () => {
       toast.success(viaUnggah ? `Unggah laporan ${student.name} diurungkan` : `Lulus ${student.name} diurungkan`)
-      qc.invalidateQueries({ queryKey: ['students'] })
+      refreshStudentViews(qc)
       onDone()
     },
   })

@@ -8,6 +8,7 @@ import { DateField, PartnerField, SupervisorField } from '@/features/magang/maga
 import { api, unwrap } from '@/lib/api/client'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { type StudentHistory, dateError } from '@/lib/magang'
+import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
 
 type Magang = StudentHistory['magang'][number]
@@ -65,7 +66,7 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
     onError: (e) => toast.error(e.message),
     // Also after a failure: the first request may have saved
     onSettled: () => {
-      for (const key of ['students', 'supervised-students', 'lecturers']) qc.invalidateQueries({ queryKey: [key] })
+      void refreshStudentViews(qc)
     },
   })
   return (

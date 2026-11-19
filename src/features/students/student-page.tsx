@@ -10,6 +10,7 @@ import { ReasonDialog } from '@/features/graduation/reason-dialog'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { GENDER_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { refreshStudentViews } from '@/lib/student-views'
 import { undoToast } from '@/lib/undo-toast'
 import { type WisudaAction, WISUDA_DONE, levelsLabel } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
@@ -72,13 +73,13 @@ export function StudentPage({ id }: { id: string }) {
       setAsking(null)
       // Returned, so the mutation stays pending until the record has refetched: Tandai bayar turns into Hapus tanda bayar
       // in the same spot, and a late second click of a double click must not land on it
-      const refreshed = qc.invalidateQueries({ queryKey: ['students'] })
+      const refreshed = refreshStudentViews(qc)
       const skip = r.skipped[0]
       if (skip) toast.error(skip.message)
       else
         undoToast(WISUDA_DONE[action](student.data?.name ?? 'Mahasiswa'), async () => {
           const undone = unwrap(await api.POST('/api/graduation-candidates/undo', { body: { auditIds: r.undo } }))
-          void qc.invalidateQueries({ queryKey: ['students'] })
+          void refreshStudentViews(qc)
           if (undone.skipped[0]) throw new Error(undone.skipped[0].message)
         })
       return refreshed
@@ -194,7 +195,7 @@ export function StudentPage({ id }: { id: string }) {
 
       {/* The upload dialog doesn't refresh the students itself */}
       {action === 'status' && <StatusDialog student={s} magangUndo={h.magangUndo} period={h.periods[0]} onDone={close} onClose={close} />}
-      {action === 'upload' && <UploadLaporanDialog student={s} onClose={close} onUploaded={() => void qc.invalidateQueries({ queryKey: ['students'] })} />}
+      {action === 'upload' && <UploadLaporanDialog student={s} onClose={close} onUploaded={() => void refreshStudentViews(qc)} />}
       {action === 'undoLulus' && <UndoLulusDialog student={s} onDone={close} onClose={close} />}
       {asking && (
         <ReasonDialog
