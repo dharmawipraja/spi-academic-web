@@ -1,13 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
-import { StateRow } from '@/components/data-table'
+import { DataTable, OpenButton } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatWita } from '@/lib/format'
@@ -67,36 +66,21 @@ export function AuditPage() {
         </Field>
       </div>
 
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Waktu</TableHead>
-              <TableHead>Pengguna</TableHead>
-              <TableHead>Aksi</TableHead>
-              <TableHead>Objek</TableHead>
-              <TableHead>IP</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((e) => (
-              <TableRow key={e.id} className="cursor-pointer" onClick={() => setSelected(e)}>
-                <TableCell className="whitespace-nowrap">{formatWita(e.createdAt)}</TableCell>
-                <TableCell>{e.actor?.name ?? 'Sistem'}</TableCell>
-                <TableCell>
-                  {/* The row click is a mouse shortcut; this button is what keyboard and screen reader users get */}
-                  <button type="button" className="text-left underline-offset-4 hover:underline" onClick={() => setSelected(e)}>
-                    {label(e.action)}
-                  </button>
-                </TableCell>
-                <TableCell>{[e.entityType, e.entityId].filter(Boolean).join('/')}</TableCell>
-                <TableCell>{e.ip}</TableCell>
-              </TableRow>
-            ))}
-            <StateRow colSpan={5} query={query} empty="Tidak ada log." />
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        rows={data?.items ?? []}
+        rowKey={(e) => e.id}
+        query={query}
+        empty="Tidak ada log."
+        onOpen={setSelected}
+        openId={selected?.id}
+        columns={[
+          { label: 'Waktu', cell: (e) => formatWita(e.createdAt) },
+          { label: 'Pengguna', cell: (e) => e.actor?.name ?? 'Sistem' },
+          { label: 'Aksi', cell: (e, open) => <OpenButton onOpen={() => open(e)}>{label(e.action)}</OpenButton> },
+          { label: 'Objek', cell: (e) => [e.entityType, e.entityId].filter(Boolean).join('/') },
+          { label: 'IP', cell: (e) => e.ip },
+        ]}
+      />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {selected && (

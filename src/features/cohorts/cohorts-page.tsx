@@ -3,13 +3,12 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StateRow } from '@/components/data-table'
+import { DataTable } from '@/components/data-table'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { LEVEL_LABELS, LEVELS, type Level } from '@/lib/labels'
@@ -98,36 +97,29 @@ export function CohortsPage() {
           onChange={(e) => list.set({ year: e.target.value.trim() })}
         />
       </div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Kelas</TableHead>
-              <TableHead>Semester Berjalan</TableHead>
-              <TableHead>Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell>{c.name}</TableCell>
-                <TableCell>{c.currentSemester}</TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', cohort: c })}>
-                      Ubah
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', cohort: c })}>
-                      Hapus
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            <StateRow colSpan={3} query={query} empty="Tidak ada kelas." />
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        rows={data?.items ?? []}
+        rowKey={(c) => c.id}
+        query={query}
+        empty="Tidak ada kelas."
+        columns={[
+          { label: 'Kelas', cell: (c) => c.name },
+          { label: 'Semester Berjalan', cell: (c) => c.currentSemester },
+          {
+            label: 'Aksi',
+            cell: (c) => (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', cohort: c })}>
+                  Ubah
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', cohort: c })}>
+                  Hapus
+                </Button>
+              </div>
+            ),
+          },
+        ]}
+      />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'form' && <CohortFormDialog cohort={dialog.cohort} onClose={() => setDialog(null)} />}

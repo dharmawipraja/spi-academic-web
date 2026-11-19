@@ -3,7 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { StateRow } from '@/components/data-table'
+import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
 import {
@@ -21,7 +21,6 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
 import { ROLE_LABELS, type Role } from '@/lib/roles'
@@ -89,52 +88,46 @@ export function UsersPage() {
         </Select>
       </div>
 
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nama</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Peran</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((u) => (
-              <TableRow key={u.id}>
-                <TableCell>{u.name}</TableCell>
-                <TableCell>{u.email}</TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {u.roles.map((r) => (
-                      <Badge key={r} variant="secondary">
-                        {ROLE_LABELS[r]}
-                      </Badge>
-                    ))}
-                  </div>
-                </TableCell>
-                <TableCell>{u.isActive ? 'Aktif' : 'Nonaktif'}</TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" aria-label={`Aksi untuk ${u.name}`}>
-                        <MoreHorizontal />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => setDialog({ kind: 'edit', user: u })}>Ubah</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setDialog({ kind: 'roles', user: u })}>Atur Peran</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setDialog({ kind: 'reset', user: u })}>Reset Kata Sandi</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-            <StateRow colSpan={5} query={query} empty="Tidak ada pengguna." />
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        rows={data?.items ?? []}
+        rowKey={(u) => u.id}
+        query={query}
+        empty="Tidak ada pengguna."
+        columns={[
+          { label: 'Nama', cell: (u) => u.name },
+          { label: 'Email', cell: (u) => u.email },
+          {
+            label: 'Peran',
+            cell: (u) => (
+              <div className="flex flex-wrap gap-1">
+                {u.roles.map((r) => (
+                  <Badge key={r} variant="secondary">
+                    {ROLE_LABELS[r]}
+                  </Badge>
+                ))}
+              </div>
+            ),
+          },
+          { label: 'Status', cell: (u) => (u.isActive ? 'Aktif' : 'Nonaktif') },
+          {
+            label: 'Aksi',
+            cell: (u) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={`Aksi untuk ${u.name}`}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setDialog({ kind: 'edit', user: u })}>Ubah</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setDialog({ kind: 'roles', user: u })}>Atur Peran</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setDialog({ kind: 'reset', user: u })}>Reset Kata Sandi</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ),
+          },
+        ]}
+      />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'create' && (

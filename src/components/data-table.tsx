@@ -5,8 +5,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Dir } from '@/lib/list-search'
 
-// A column without `key` can't be sorted. `title` holds a short label's full name, shown on hover.
-export type Column<T, K extends string> = {
+// A column without `key` can't be sorted. `title` holds a short label's full name, shown on hover. `className` goes on the
+// header and the cells alike, so keep it to width and wrapping; style a cell's text inside `cell`.
+export type Column<T, K extends string = never> = {
   key?: K
   label: string
   title?: string
@@ -17,8 +18,15 @@ export type Column<T, K extends string> = {
 // Rows ticked for a bulk action. `locked` means the whole filter result is picked, so single rows can't be unticked.
 export type Selection<T> = { ids: Set<string>; locked: boolean; label: (row: T) => string; onToggle: (id: string) => void; onTogglePage: (checked: boolean) => void }
 
-/** A server-sorted list: click a header to sort, a row to open its record. The header sticks while the rows scroll. */
-export function DataTable<T, K extends string>({
+// The list's query, for the row shown instead of rows: Memuat..., a failed load with Coba lagi, or `empty`
+type ListState = { data?: unknown; isLoading: boolean; isError: boolean; error: Error | null; isFetching: boolean; refetch: () => unknown }
+
+/**
+ * A list: with `onSort`, clicking a column with a `key` sorts it on the server; with `onOpen`, clicking a row opens its
+ * record (give keyboard users an OpenButton or a link in a cell too). The header sticks while the rows scroll.
+ * With `query` and `empty`, an empty table says why: still loading, failed (with Coba lagi), or nothing there.
+ */
+export function DataTable<T, K extends string = never>({
   rows,
   rowKey,
   columns,
@@ -28,19 +36,24 @@ export function DataTable<T, K extends string>({
   onOpen,
   openId,
   selection,
+  query,
+  empty,
 }: {
   rows: T[]
   rowKey: (row: T) => string
   columns: Column<T, K>[]
-  sort: K
-  dir: Dir
-  onSort: (key: K) => void
-  onOpen: (row: T) => void
+  sort?: K
+  dir?: Dir
+  onSort?: (key: K) => void
+  onOpen?: (row: T) => void
   // The row whose record is open in the side panel.
   openId?: string
   selection?: Selection<T>
+  query?: ListState
+  empty?: ReactNode
 }) {
   const picked = selection ? rows.filter((r) => selection.ids.has(rowKey(r))).length : 0
+  const open = onOpen ?? (() => {})
   return (
     // The box is the only scroller: the table's own overflow-x wrapper is turned off so the header can stick to this box.
     <div className="max-h-[70vh] overflow-auto rounded-md border md:max-h-full [&>[data-slot=table-container]]:overflow-visible">
@@ -60,7 +73,7 @@ export function DataTable<T, K extends string>({
             )}
             {columns.map((c) => (
               <TableHead key={c.label} className={c.className} title={c.title} aria-sort={c.key && sort === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                {c.key ? (
+                {c.key && onSort ? (
                   <button type="button" className="inline-flex items-center gap-1 font-medium" onClick={() => onSort(c.key!)}>
                     {c.label}
                     {sort === c.key && (dir === 'asc' ? <ArrowUpIcon className="size-3.5" /> : <ArrowDownIcon className="size-3.5" />)}
@@ -79,10 +92,10 @@ export function DataTable<T, K extends string>({
             return (
               <TableRow
                 key={id}
-                className="cursor-pointer aria-[current=true]:bg-muted"
+                className={onOpen ? 'cursor-pointer aria-[current=true]:bg-muted' : undefined}
                 aria-current={id === openId || undefined}
                 data-state={ticked ? 'selected' : undefined}
-                onClick={() => onOpen(row)}
+                onClick={onOpen && (() => onOpen(row))}
               >
                 {selection && (
                   <TableCell onClick={(e) => e.stopPropagation()}>
@@ -91,12 +104,13 @@ export function DataTable<T, K extends string>({
                 )}
                 {columns.map((c) => (
                   <TableCell key={c.label} className={c.className}>
-                    {c.cell(row, onOpen)}
+                    {c.cell(row, open)}
                   </TableCell>
                 ))}
               </TableRow>
             )
           })}
+          {rows.length === 0 && <StateRow colSpan={columns.length + (selection ? 1 : 0)} query={query} empty={empty} />}
         </TableBody>
       </Table>
     </div>
@@ -119,25 +133,21 @@ export function OpenButton({ onOpen, children }: { onOpen: () => void; children:
   )
 }
 
-type ListQuery = { data?: { items: readonly unknown[] }; isLoading: boolean; isError: boolean; error: Error | null; isFetching: boolean; refetch: () => unknown }
-
-/** For a hand-built list table: the one row shown instead of rows while loading, after a failed load (with Coba lagi), or
- * when there are none. Renders nothing once rows are there. */
-export function StateRow({ colSpan, query, empty }: { colSpan: number; query: ListQuery; empty: ReactNode }) {
-  const { data, isLoading, isError, error, isFetching, refetch } = query
-  const failed = isError && !data
-  if (!failed && !isLoading && (data?.items.length ?? 1) > 0) return null
+// The one row an empty table shows: why it is empty. Nothing when there is nothing to say (no query and no `empty`).
+function StateRow({ colSpan, query, empty }: { colSpan: number; query?: ListState; empty?: ReactNode }) {
+  const failed = query?.isError && !query.data
+  if (!failed && !query?.isLoading && empty === undefined) return null
   return (
     <TableRow>
       <TableCell colSpan={colSpan} className="text-center whitespace-normal text-muted-foreground">
         {failed ? (
           <span role="alert" className="flex flex-wrap items-center justify-center gap-3 py-4">
-            <span className="text-destructive">Data gagal dimuat. {error?.message}</span>
-            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
+            <span className="text-destructive">Data gagal dimuat. {query.error?.message}</span>
+            <Button variant="outline" size="sm" disabled={query.isFetching} onClick={() => query.refetch()}>
               Coba lagi
             </Button>
           </span>
-        ) : isLoading ? (
+        ) : query?.isLoading ? (
           'Memuat...'
         ) : (
           empty

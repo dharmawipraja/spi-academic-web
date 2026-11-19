@@ -5,13 +5,12 @@ import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StateRow } from '@/components/data-table'
+import { DataTable } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
@@ -92,36 +91,29 @@ export function JurusanPage() {
         <h1 className="text-xl font-semibold">Jurusan</h1>
         <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Jurusan</Button>
       </div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Kode</TableHead>
-              <TableHead>Nama</TableHead>
-              <TableHead>Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((j) => (
-              <TableRow key={j.id}>
-                <TableCell>{j.code}</TableCell>
-                <TableCell>{j.name}</TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', jurusan: j })}>
-                      Ubah
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', jurusan: j })}>
-                      Hapus
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            <StateRow colSpan={3} query={query} empty="Belum ada jurusan." />
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        rows={data?.items ?? []}
+        rowKey={(j) => j.id}
+        query={query}
+        empty="Belum ada jurusan."
+        columns={[
+          { label: 'Kode', cell: (j) => j.code },
+          { label: 'Nama', cell: (j) => j.name },
+          {
+            label: 'Aksi',
+            cell: (j) => (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', jurusan: j })}>
+                  Ubah
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', jurusan: j })}>
+                  Hapus
+                </Button>
+              </div>
+            ),
+          },
+        ]}
+      />
       <Card>
         <CardHeader>
           <CardTitle>Program</CardTitle>

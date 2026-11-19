@@ -3,11 +3,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DataTable } from '@/components/data-table'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { type AttendanceRow, attendanceCounts, attendanceNote, closeSentence, withoutRefused } from '@/lib/graduation'
 import { kasirText } from '@/lib/magang'
@@ -100,30 +100,27 @@ export function AttendancePage({ roundId }: { roundId: string }) {
         </p>
       )}
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={q} onChange={(e) => setQ(e.target.value)} />
-      {shown.length === 0 ? (
-        <p className="rounded-md border py-10 text-center text-sm text-muted-foreground">{rows.length === 0 ? 'Belum ada mahasiswa di gelombang ini' : 'Tidak ada mahasiswa yang cocok'}</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">Hadir</TableHead>
-              <TableHead>NIM</TableHead>
-              <TableHead>Nama</TableHead>
-              <TableHead>Keterangan</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {shown.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell>{r.canAttend ? <Checkbox checked={ticked.has(r.id)} onCheckedChange={() => toggle(r.id)} aria-label={`Hadir: ${r.name}`} /> : <span aria-label="Tidak bisa ditandai hadir">—</span>}</TableCell>
-                <TableCell className="font-mono">{r.nim}</TableCell>
-                <TableCell>{r.name}</TableCell>
-                <TableCell className="whitespace-normal break-words text-muted-foreground">{attendanceNote(r)}{refused.has(r.id) ? ' · tidak bisa ditandai hadir' : ''}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <DataTable
+        rows={shown}
+        rowKey={(r) => r.id}
+        empty={rows.length === 0 ? 'Belum ada mahasiswa di gelombang ini' : 'Tidak ada mahasiswa yang cocok'}
+        columns={[
+          // The tick means Hadir, not a pick for a bulk action, so it is a column of its own rather than DataTable's selection
+          { label: 'Hadir', className: 'w-10', cell: (r) => (r.canAttend ? <Checkbox checked={ticked.has(r.id)} onCheckedChange={() => toggle(r.id)} aria-label={`Hadir: ${r.name}`} /> : <span aria-label="Tidak bisa ditandai hadir">—</span>) },
+          { label: 'NIM', cell: (r) => <span className="font-mono">{r.nim}</span> },
+          { label: 'Nama', cell: (r) => r.name },
+          {
+            label: 'Keterangan',
+            className: 'whitespace-normal break-words',
+            cell: (r) => (
+              <span className="text-muted-foreground">
+                {attendanceNote(r)}
+                {refused.has(r.id) ? ' · tidak bisa ditandai hadir' : ''}
+              </span>
+            ),
+          },
+        ]}
+      />
       <div className="sticky bottom-0 z-20 -mx-1 flex flex-wrap items-center gap-3 border-t bg-background px-1 py-3">
         <Button disabled={close.isPending} onClick={() => setConfirming(true)}>
           Simpan kehadiran dan tutup gelombang

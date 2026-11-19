@@ -1,11 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
-import { StateRow } from '@/components/data-table'
+import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
@@ -84,40 +83,36 @@ export function OfferingsPage() {
       {terms.isError ? (
         <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Mata Kuliah</TableHead>
-                <TableHead>Kelas</TableHead>
-                <TableHead>Dosen</TableHead>
-                <TableHead>Jadwal</TableHead>
-                <TableHead>Mahasiswa</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data?.items.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell>
-                    <Link to="/manajemen/kelas-kuliah/$id" params={{ id: o.id }} className="font-medium underline-offset-4 hover:underline">
-                      {o.course.code} {o.course.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    {o.cohort.name}
-                    <span className="text-muted-foreground"> (Semester {o.semester})</span>
-                  </TableCell>
-                  <TableCell>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : 'Belum ada'}</TableCell>
-                  <TableCell>
-                    {o.slots.length ? o.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : 'Belum ada'}
-                  </TableCell>
-                  <TableCell>{o.studentCount}</TableCell>
-                </TableRow>
-              ))}
-              <StateRow colSpan={5} query={query} empty="Belum ada kelas kuliah." />
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          rows={data?.items ?? []}
+          rowKey={(o) => o.id}
+          query={query}
+          empty="Belum ada kelas kuliah."
+          onOpen={(o) => navigate({ to: '/manajemen/kelas-kuliah/$id', params: { id: o.id } })}
+          columns={[
+            {
+              label: 'Mata Kuliah',
+              cell: (o) => (
+                // The row click is for the mouse; this link is the keyboard's way in, and opens in a new tab on a middle click
+                <Link to="/manajemen/kelas-kuliah/$id" params={{ id: o.id }} className="font-medium underline-offset-4 hover:underline" onClick={(e) => e.stopPropagation()}>
+                  {o.course.code} {o.course.name}
+                </Link>
+              ),
+            },
+            {
+              label: 'Kelas',
+              cell: (o) => (
+                <>
+                  {o.cohort.name}
+                  <span className="text-muted-foreground"> (Semester {o.semester})</span>
+                </>
+              ),
+            },
+            { label: 'Dosen', cell: (o) => (o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : 'Belum ada') },
+            { label: 'Jadwal', cell: (o) => (o.slots.length ? o.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : 'Belum ada') },
+            { label: 'Mahasiswa', cell: (o) => o.studentCount },
+          ]}
+        />
       )}
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 

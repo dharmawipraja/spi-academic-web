@@ -4,7 +4,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { StateRow } from '@/components/data-table'
+import { DataTable } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,6 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { FileInput } from '@/components/file-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, formatTanggalWita } from '@/lib/format'
@@ -197,55 +196,46 @@ export function PartnersPage() {
         value={list.text}
         onChange={(e) => list.setText(e.target.value)}
       />
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nama mitra</TableHead>
-              <TableHead>Jenis</TableHead>
-              <TableHead>Tanggal mulai</TableHead>
-              <TableHead>Tanggal berakhir</TableHead>
-              <TableHead>Sedang magang di sini</TableHead>
-              <TableHead>Dokumen MoU</TableHead>
-              <TableHead>Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell className="whitespace-normal break-words">{p.name}</TableCell>
-                <TableCell>{PARTNER_TYPE_LABELS[p.type]}</TableCell>
-                <TableCell>{formatTanggal(p.startDate)}</TableCell>
-                <TableCell>{formatTanggal(p.endDate)}</TableCell>
-                <TableCell className="tabular-nums">{p.activeMagang > 0 ? `${p.activeMagang} mahasiswa` : <Empty />}</TableCell>
-                <TableCell>
-                  {p.mou ? (
-                    <>
-                      <a href={p.mou.url} target="_blank" rel="noreferrer" className="underline">
-                        Buka di Drive
-                      </a>
-                      <div className="text-xs text-muted-foreground">Diunggah {formatTanggalWita(p.mou.uploadedAt)}</div>
-                    </>
-                  ) : (
-                    <Empty />
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'form', partner: p })}>
-                      Ubah
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'mou', partner: p })}>
-                      {p.mou ? 'Ganti MoU' : 'Unggah MoU'}
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            <StateRow colSpan={7} query={query} empty={search ? `Tidak ada Mitra bernama "${search}".` : 'Belum ada mitra.'} />
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        rows={data?.items ?? []}
+        rowKey={(p) => p.id}
+        query={query}
+        empty={search ? `Tidak ada Mitra bernama "${search}".` : 'Belum ada mitra.'}
+        columns={[
+          { label: 'Nama mitra', className: 'whitespace-normal break-words', cell: (p) => p.name },
+          { label: 'Jenis', cell: (p) => PARTNER_TYPE_LABELS[p.type] },
+          { label: 'Tanggal mulai', cell: (p) => formatTanggal(p.startDate) },
+          { label: 'Tanggal berakhir', cell: (p) => formatTanggal(p.endDate) },
+          { label: 'Sedang magang di sini', cell: (p) => (p.activeMagang > 0 ? <span className="tabular-nums">{p.activeMagang} mahasiswa</span> : <Empty />) },
+          {
+            label: 'Dokumen MoU',
+            cell: (p) =>
+              p.mou ? (
+                <>
+                  <a href={p.mou.url} target="_blank" rel="noreferrer" className="underline">
+                    Buka di Drive
+                  </a>
+                  <div className="text-xs text-muted-foreground">Diunggah {formatTanggalWita(p.mou.uploadedAt)}</div>
+                </>
+              ) : (
+                <Empty />
+              ),
+          },
+          {
+            label: 'Aksi',
+            cell: (p) => (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'form', partner: p })}>
+                  Ubah
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'mou', partner: p })}>
+                  {p.mou ? 'Ganti MoU' : 'Unggah MoU'}
+                </Button>
+              </div>
+            ),
+          },
+        ]}
+      />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {open?.kind === 'form' && <PartnerFormDialog partner={open.partner} onClose={() => setOpen(null)} />}

@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StateRow } from '@/components/data-table'
+import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,7 +14,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita } from '@/lib/format'
@@ -141,45 +140,38 @@ export function TermsPage() {
         <h1 className="text-xl font-semibold">Semester</h1>
         <Button onClick={() => setDialog({ kind: 'create' })}>Tambah Semester</Button>
       </div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nama</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((t) => (
-              <TableRow key={t.id}>
-                <TableCell>{t.name}</TableCell>
-                <TableCell>{t.isActive && <Badge>Aktif</Badge>}</TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    {t.isActive ? (
-                      <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'deactivate', term: t })}>
-                        Nonaktifkan
-                      </Button>
-                    ) : (
-                      <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'activate', term: t })}>
-                        Aktifkan
-                      </Button>
-                    )}
-                    {/* The active semester can't be deleted; Nonaktifkan first */}
-                    {!t.isActive && (
-                      <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', term: t })}>
-                        Hapus
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            <StateRow colSpan={3} query={query} empty="Belum ada semester." />
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        rows={data?.items ?? []}
+        rowKey={(t) => t.id}
+        query={query}
+        empty="Belum ada semester."
+        columns={[
+          { label: 'Nama', cell: (t) => t.name },
+          { label: 'Status', cell: (t) => t.isActive && <Badge>Aktif</Badge> },
+          {
+            label: 'Aksi',
+            cell: (t) => (
+              <div className="flex gap-2">
+                {t.isActive ? (
+                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'deactivate', term: t })}>
+                    Nonaktifkan
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'activate', term: t })}>
+                    Aktifkan
+                  </Button>
+                )}
+                {/* The active semester can't be deleted; Nonaktifkan first */}
+                {!t.isActive && (
+                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', term: t })}>
+                    Hapus
+                  </Button>
+                )}
+              </div>
+            ),
+          },
+        ]}
+      />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'create' && <TermFormDialog onClose={() => setDialog(null)} />}

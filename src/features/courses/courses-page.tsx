@@ -3,13 +3,11 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StateRow } from '@/components/data-table'
+import { DataTable } from '@/components/data-table'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
 import { type Course, CourseFormDialog } from './course-form-dialog'
@@ -55,49 +53,31 @@ export function CoursesPage() {
         </div>
       </div>
       <Input className="max-w-xs" aria-label="Cari kode atau nama" placeholder="Cari kode atau nama" value={list.text} onChange={(e) => list.setText(e.target.value)} />
-      <div className="overflow-x-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Kode</TableHead>
-              <TableHead>Nama</TableHead>
-              <TableHead>SKS</TableHead>
-              <TableHead>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="cursor-help underline decoration-dotted">Bobot</span>
-                    </TooltipTrigger>
-                    <TooltipContent>Kehadiran/Tugas/Praktik/Ujian</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </TableHead>
-              <TableHead>Aksi</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell>{c.code}</TableCell>
-                <TableCell>{c.name}</TableCell>
-                <TableCell>{c.sks}</TableCell>
-                <TableCell>{`${c.weights.kehadiran}/${c.weights.tugas}/${c.weights.praktik}/${c.weights.ujian}`}</TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', course: c })}>
-                      Ubah
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', course: c })}>
-                      Hapus
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            <StateRow colSpan={5} query={query} empty="Tidak ada mata kuliah." />
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        rows={data?.items ?? []}
+        rowKey={(c) => c.id}
+        query={query}
+        empty="Tidak ada mata kuliah."
+        columns={[
+          { label: 'Kode', cell: (c) => c.code },
+          { label: 'Nama', cell: (c) => c.name },
+          { label: 'SKS', cell: (c) => c.sks },
+          { label: 'Bobot', title: 'Kehadiran/Tugas/Praktik/Ujian', cell: (c) => `${c.weights.kehadiran}/${c.weights.tugas}/${c.weights.praktik}/${c.weights.ujian}` },
+          {
+            label: 'Aksi',
+            cell: (c) => (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', course: c })}>
+                  Ubah
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', course: c })}>
+                  Hapus
+                </Button>
+              </div>
+            ),
+          },
+        ]}
+      />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'form' && <CourseFormDialog course={dialog.course} onClose={() => setDialog(null)} />}
