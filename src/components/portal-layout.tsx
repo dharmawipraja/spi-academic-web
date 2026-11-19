@@ -73,7 +73,7 @@ function NavSection({ name, children }: { name: string; children: React.ReactNod
       <SidebarGroupLabel asChild>
         <button type="button" aria-expanded={open} onClick={toggle} className="justify-between">
           {name}
-          <ChevronDown className={open ? '' : '-rotate-90'} />
+          <ChevronDown className={`transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
         </button>
       </SidebarGroupLabel>
       {open && <SidebarGroupContent>{children}</SidebarGroupContent>}
@@ -224,7 +224,9 @@ export function PortalLayout({ portal }: { portal: PortalKey }) {
       <PortalSidebar portal={portal} />
       {/* min-w-0: a wide table scrolls inside its own box instead of stretching the whole page past the window */}
       <SidebarInset className="min-w-0">
-        <header className="flex h-12 items-center border-b px-4">
+        {/* Sticks as a translucent bar, so the menu button stays in reach down a long list (on a phone it is the only way to
+            the menu). z-30: above the table header and the bottom bars, below dialogs. Solid when transparency is reduced. */}
+        <header className="sticky top-0 z-30 flex h-12 items-center border-b bg-background/80 px-4 backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none">
           <SidebarTrigger aria-label="Menu" />
         </header>
         <div className="p-4">

@@ -7,7 +7,8 @@ import type { useRowSelection } from '@/hooks/use-row-selection'
 export function SelectionBar({ selection, total, children }: { selection: ReturnType<typeof useRowSelection>; total: number; children: ReactNode }) {
   if (selection.count === 0) return null
   return (
-    <div className="sticky bottom-4 z-20 mx-auto mt-2 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-lg border bg-popover px-4 py-2 text-sm shadow-lg">
+    // Rises from the bottom edge it sticks to, so it reads as arriving from there
+    <div className="sticky bottom-4 z-20 mx-auto mt-2 flex w-fit max-w-full animate-in flex-wrap items-center gap-2 rounded-lg border bg-popover px-4 py-2 text-sm shadow-lg duration-200 ease-out fade-in-0 slide-in-from-bottom-2">
       <span className="tabular-nums">{selection.count} dipilih</span>
       {selection.canSelectAll && (
         <Button variant="link" size="sm" onClick={selection.selectAll}>
