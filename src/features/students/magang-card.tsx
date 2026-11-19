@@ -7,16 +7,17 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LuluskanDialog } from '@/features/magang/luluskan-dialog'
 import { ReturnDialog } from '@/features/magang/return-dialog'
-import { type MagangAction, type MagangDialogProps, SupervisorField, useMagangOutcome } from '@/features/magang/magang-dialog'
+import { type MagangDialogProps, SupervisorField, useMagangOutcome } from '@/features/magang/magang-dialog'
 import { MoveDialog } from '@/features/magang/move-dialog'
 import { StartDialog } from '@/features/magang/start-dialog'
 import { SupervisorDialog } from '@/features/magang/supervisor-dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { summarizeBulk } from '@/lib/bulk-result'
+import { canFixMagang, dialogStart, type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal } from '@/lib/format'
-import { STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { type StudentHistory, lamaText, magangCardRules } from '@/lib/magang'
-import { syaratLulus } from '@/lib/student-record'
+import { type StudentHistory, lamaText } from '@/lib/magang'
+import { paymentState } from '@/lib/payment'
+import { dayText, magangStatusLine } from '@/lib/student-record'
 import { refreshStudentViews } from '@/lib/student-views'
 import { FixMagangDialog } from './fix-magang-dialog'
 import { GuardedButton } from './record-steps'
@@ -26,10 +27,9 @@ import type { Student } from './student-table'
 type Magang = StudentHistory['magang'][number]
 type Undo = NonNullable<StudentHistory['magangUndo']>
 
-export type Open = MagangAction | 'luluskan'
+// The magang dialogs; Unggah laporan akhir is the page's (`onUpload`)
+export type Open = Exclude<MagangAct, 'upload'>
 const DIALOGS: Record<Open, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
-
-const day = (d: string | null | undefined) => (d ? formatTanggal(d) : 'tanggal belum diketahui')
 
 // What each Urungkan says it does, in words. `place` and `previous` are the tempat magang of the step and the one before it.
 type Ctx = { place: string; previous: string; date: string }
@@ -59,9 +59,8 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
   const undoing = undo && UNDO[undo]
   const laporan = s.magang.laporan
   // The step an Urungkan takes back: the place it began (Mulai, Pindah), or the end it recorded (Kembali, Berhenti)
-  const step = latest && undo && { place: lastPlace?.partner.name ?? 'tempat magang', previous: latest.places.at(-2)?.partner.name ?? 'tempat magang sebelumnya', date: day(undo === 'mulai' ? latest.startedOn : undo === 'pindah' ? lastPlace?.from : latest.endedOn) }
-  const { fixable, berhenti, again } = magangCardRules(s.status, history, periods)
-  const biaya = syaratLulus(s)[1]
+  const step = latest && undo && { place: lastPlace?.partner.name ?? 'tempat magang', previous: latest.places.at(-2)?.partner.name ?? 'tempat magang sebelumnya', date: dayText(undo === 'mulai' ? latest.startedOn : undo === 'pindah' ? lastPlace?.from : latest.endedOn) }
+  const fixable = canFixMagang(s.status)
 
   const closeUndo = () => {
     setAsking(false)
@@ -85,31 +84,24 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
     },
   })
 
-  const button = (action: Open, label: string, variant: 'default' | 'outline' = 'outline') => (
-    <GuardedButton locked={locked} type="button" size="sm" variant={variant} onClick={() => onOpen(action)}>
-      {label}
-    </GuardedButton>
-  )
-  const uploadButton = (
-    <GuardedButton locked={locked} type="button" size="sm" variant="outline" onClick={onUpload}>
-      Unggah laporan akhir
-    </GuardedButton>
+  // The same actions as this student's row on the Magang page. Luluskan waits here for kasir to show lunas, and the status
+  // line says what is still owed (spec §5.5). The list keeps it pressable, since Luluskan reads kasir again.
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      {magangActions(s).map((a) =>
+        a.action === 'luluskan' && paymentState(s) !== 'lunas' ? (
+          <Button key={a.action} type="button" size="sm" disabled>
+            {a.label}
+          </Button>
+        ) : (
+          <GuardedButton key={a.action} locked={locked} type="button" size="sm" variant={a.action === 'start' || a.action === 'luluskan' ? 'default' : 'outline'} onClick={() => (a.action === 'upload' ? onUpload() : onOpen(a.action))}>
+            {a.label}
+          </GuardedButton>
+        ),
+      )}
+    </div>
   )
   const Dialog_ = open && DIALOGS[open]
-
-  const statusLine = ongoing
-    ? null
-    : s.magang.state === 'menunggu_laporan'
-      ? `Kembali ${day(latest?.endedOn)} · menunggu laporan akhir`
-      : s.magang.state === 'menunggu_lunas'
-        ? `Laporan diterima ${day(laporan?.receivedOn)} · ${biaya.text.replace(/^Biaya kuliah/, 'biaya kuliah')}`
-        : latest?.endedAs === 'berhenti'
-          ? `Magang berhenti${berhenti ? ` (${STUDENT_STATUS_LABELS[berhenti]})` : ''} ${day(latest.endedOn)}`
-          : s.status === 'lulus' && laporan
-            ? `Magang selesai · laporan diterima ${day(laporan.receivedOn)}`
-            : s.status === 'in_house'
-              ? 'Belum magang'
-              : 'Tidak sedang magang'
 
   // Newest magang first, then its places newest first
   const groups = history.map((m, i) => ({ m, n: history.length - i, isLatest: i === 0, lines: m.places.map((p, j) => ({ p, isFirst: j === 0, isLast: j === m.places.length - 1 })).reverse() }))
@@ -125,32 +117,12 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
               { label: 'Lama', value: lamaText(ongoing.startedOn) },
             ]}
           />
-          <div className="flex flex-wrap gap-2">
-            {button('finish', 'Kembali dari tempat magang')}
-            {button('move', 'Pindah tempat')}
-            {button('supervisor', 'Ganti dosen pembimbing')}
-            {uploadButton}
-          </div>
+          {actions}
         </>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{statusLine}</p>
-          <div className="flex flex-wrap gap-2">
-            {s.status === 'in_house' && s.magang.state === 'belum' && button('start', again ? 'Mulai magang lagi' : 'Mulai magang', 'default')}
-            {s.magang.state === 'menunggu_laporan' && uploadButton}
-            {s.magang.state === 'menunggu_lunas' && (
-              // Enabled once kasir shows lunas; until then the line above says what is still owed
-              biaya.mark === 'done' ? (
-                <GuardedButton locked={locked} type="button" size="sm" onClick={() => onOpen('luluskan')}>
-                  Luluskan
-                </GuardedButton>
-              ) : (
-                <Button type="button" size="sm" disabled>
-                  Luluskan
-                </Button>
-              )
-            )}
-          </div>
+          <p className="text-sm text-muted-foreground">{magangStatusLine(s, history, periods)}</p>
+          {actions}
         </>
       )}
 
@@ -166,7 +138,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           {groups.map(({ m, n, isLatest, lines }) => (
             <div key={m.id} className="flex flex-col gap-1">
               <p className="text-sm font-medium wrap-break-word">
-                {[`Magang ${n}`, m.supervisor.name, m.endedAs === 'kembali' ? `Kembali ${day(m.endedOn)}` : m.endedAs === 'berhenti' ? `Berhenti ${day(m.endedOn)}` : 'berjalan', isLatest && laporan && `laporan diterima ${day(laporan.receivedOn)}`].filter(Boolean).join(' · ')}
+                {[`Magang ${n}`, m.supervisor.name, m.endedAs === 'kembali' ? `Kembali ${dayText(m.endedOn)}` : m.endedAs === 'berhenti' ? `Berhenti ${dayText(m.endedOn)}` : 'berjalan', isLatest && laporan && `laporan diterima ${dayText(laporan.receivedOn)}`].filter(Boolean).join(' · ')}
               </p>
               <ul className="flex flex-col gap-1 text-sm">
                 {lines.map(({ p, isFirst, isLast }) => (
@@ -193,8 +165,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           target={{ ids: [s.id] }}
           count={1}
           name={s.name}
-          again={open === 'start' && again}
-          current={open === 'start' ? { ojtPartner: lastPlace?.partner, supervisor: latest?.supervisor } : { ojtPartner: place?.partner, supervisor: ongoing?.supervisor, placeSince: place?.from }}
+          {...dialogStart(s)}
           onDone={(r) => {
             outcome.report(open!, r)
             onOpen(null)

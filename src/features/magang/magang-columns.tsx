@@ -6,37 +6,15 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SisaBayar } from '@/features/students/sisa-bayar'
 import { clipped, type Student } from '@/features/students/student-table'
+import { type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
 import { lamaText, type MagangList } from '@/lib/magang'
 import { paymentState } from '@/lib/payment'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
-import type { MagangAction } from './magang-dialog'
 
 type SortKey = (typeof STUDENT_SORTS)[number]
 type Col = Column<Student, SortKey>
-// A row's action: one of the four dialogs, Luluskan, or Unggah laporan akhir
-export type RowAction = MagangAction | 'luluskan' | 'upload'
-
-// Each list's row menu, in the order staff reach for them
-export const ROW_ACTIONS: Record<MagangList, { action: RowAction; label: string }[]> = {
-  belum: [{ action: 'start', label: 'Mulai magang' }],
-  sedang: [
-    { action: 'finish', label: 'Kembali dari tempat magang' },
-    { action: 'move', label: 'Pindah tempat' },
-    { action: 'supervisor', label: 'Ganti dosen pembimbing' },
-    { action: 'upload', label: 'Unggah laporan akhir' },
-  ],
-  menunggu_laporan: [
-    { action: 'upload', label: 'Unggah laporan akhir' },
-    { action: 'start', label: 'Mulai magang' },
-  ],
-  menunggu_lunas: [{ action: 'luluskan', label: 'Luluskan' }],
-}
-
-/** A row's menu label: after Berhenti the same action reads "Mulai magang lagi". */
-export const rowLabel = (a: { action: RowAction; label: string }, s: Student) => (a.action === 'start' && s.magang.endedAs === 'berhenti' ? 'Mulai magang lagi' : a.label)
-
 const date = (d: string | null) => (d ? formatTanggal(d) : <Empty />)
 
 const NIM: Col = { key: 'nim', label: 'NIM', cell: (s) => <span className="font-mono">{s.nim}</span> }
@@ -84,8 +62,8 @@ const LIST_COLUMNS: Record<MagangList, Col[]> = {
   menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) }, BIAYA],
 }
 
-/** The list's columns, and its row menu at the end. */
-export const magangColumns = (list: MagangList, onAction: (action: RowAction, s: Student) => void): Col[] => [
+/** The list's columns, and at the end the row menu: the row's own magang actions, as on its Magang card. */
+export const magangColumns = (list: MagangList, onAction: (action: MagangAct, s: Student) => void): Col[] => [
   ...LIST_COLUMNS[list],
   {
     label: '',
@@ -98,9 +76,9 @@ export const magangColumns = (list: MagangList, onAction: (action: RowAction, s:
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto" onClick={(e) => e.stopPropagation()}>
-          {ROW_ACTIONS[list].map((a) => (
+          {magangActions(s).map((a) => (
             <DropdownMenuItem key={a.action} onSelect={() => onAction(a.action, s)}>
-              {rowLabel(a, s)}
+              {a.label}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

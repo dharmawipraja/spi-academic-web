@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldGroup } from '@/components/ui/field'
+import { magangActions } from '@/lib/entry-actions'
 import type { StudentHistory } from '@/lib/magang'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
@@ -84,7 +85,8 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
           <form id="status-form" noValidate onSubmit={form.handleSubmit(submit)}>
             <FieldGroup>
               <SelectField control={form.control} name="status" label="Status perkuliahan" options={shown.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] }))} onChange={statusChanged} required />
-              {student.status === 'in_house' && <p className="text-sm text-muted-foreground">Training dimulai dengan Mulai magang di bagian Magang.</p>}
+              {/* Only where the Magang card offers it: not while waiting for a laporan (owner, 2026-11-19) */}
+              {magangActions(student).some((a) => a.action === 'start') && <p className="text-sm text-muted-foreground">Training dimulai dengan Mulai magang di bagian Magang.</p>}
               {student.status === 'training' && <p className="text-sm text-muted-foreground">Sudah kembali? Pakai Kembali dari tempat magang di bagian Magang.</p>}
               {(student.status === 'cuti' || student.status === 'keluar') && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Mau magang lagi? Pakai Urungkan berhenti di bagian Magang.</p>}
               {student.status === 'training' && away && <p className="text-sm font-medium">Magang di {tempat} ikut berhenti pada tanggal ini.</p>}

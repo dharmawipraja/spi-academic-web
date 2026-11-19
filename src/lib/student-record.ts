@@ -1,9 +1,12 @@
-import type { Student } from '@/features/students/student-table'
 import type { components } from '@/lib/api/schema'
+import type { WisudaAction } from './entry-actions'
 import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
 import { paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level } from './labels'
+
+type Student = components['schemas']['StudentSummary']
+type History = components['schemas']['StudentHistory']
 
 export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
 
@@ -102,20 +105,28 @@ export const levelsLabel = (levels: readonly Level[]): string => {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} dan ${names[names.length - 1]}`
 }
 
-type Period = components['schemas']['StudentHistory']['periods'][number]
+type Period = History['periods'][number]
+
+/** A day as staff read it, or "tanggal belum diketahui" (an imported magang or period may have none). */
+export const dayText = (d: string | null | undefined): string => (d ? formatTanggal(d) : 'tanggal belum diketahui')
 
 /** One Riwayat status line: "Cuti · 3 Mar 2026 · alasan: sakit · dicatat Bu Ayu". An imported first period may have no day. */
 export const periodLine = (p: Pick<Period, 'status' | 'startedOn' | 'reason' | 'by'>): string =>
-  [STUDENT_STATUS_LABELS[p.status], p.startedOn ? formatTanggal(p.startedOn) : 'tanggal belum diketahui', p.reason && `alasan: ${p.reason}`, p.by && `dicatat ${p.by}`].filter(Boolean).join(' · ')
+  [STUDENT_STATUS_LABELS[p.status], dayText(p.startedOn), p.reason && `alasan: ${p.reason}`, p.by && `dicatat ${p.by}`].filter(Boolean).join(' · ')
 
-export type WisudaAction = 'tandai_bayar' | 'hapus_tanda_bayar' | 'tidak_ikut' | 'ikutkan_gelombang' | 'batal' | 'ikutkan_wisuda'
-export const WISUDA_ACTION_LABELS: Record<WisudaAction, string> = {
-  tandai_bayar: 'Tandai sudah bayar',
-  hapus_tanda_bayar: 'Hapus tanda bayar',
-  tidak_ikut: 'Tidak ikut',
-  ikutkan_gelombang: 'Ikutkan gelombang ini',
-  batal: 'Batal wisuda',
-  ikutkan_wisuda: 'Ikutkan wisuda lagi',
+/** The Magang card's line when no magang is under way (`history` newest first): back and waiting, laporan in and what is still owed, why it stopped, done, or none yet. */
+export function magangStatusLine(s: Student, history: History['magang'], periods: History['periods']): string {
+  const latest = history.at(0)
+  const laporan = s.magang.laporan
+  if (s.magang.state === 'menunggu_laporan') return `Kembali ${dayText(latest?.endedOn)} · menunggu laporan akhir`
+  if (s.magang.state === 'menunggu_lunas') return `Laporan diterima ${dayText(laporan?.receivedOn)} · ${biayaKuliah(s).text.replace(/^Biaya kuliah/, 'biaya kuliah')}`
+  // Never "Belum magang" above a history that shows one (M-4). The Cuti or Keluar that stopped it began on its last day.
+  if (latest?.endedAs === 'berhenti') {
+    const why = periods.find((p) => (p.status === 'cuti' || p.status === 'keluar') && p.startedOn === latest.endedOn)?.status
+    return `Magang berhenti${why ? ` (${STUDENT_STATUS_LABELS[why]})` : ''} ${dayText(latest.endedOn)}`
+  }
+  if (s.status === 'lulus' && laporan) return `Magang selesai · laporan diterima ${dayText(laporan.receivedOn)}`
+  return s.status === 'in_house' ? 'Belum magang' : 'Tidak sedang magang'
 }
 
 // What a wisuda action says it did, for the toast that carries its Urungkan; `n` is a name or "3 mahasiswa"
@@ -127,20 +138,4 @@ export const WISUDA_DONE: Record<WisudaAction, (name: string) => string> = {
   batal: (n) => `Wisuda ${n} dibatalkan`,
   ikutkan_wisuda: (n) => `${n} diikutkan wisuda lagi`,
 }
-/** The wisuda actions that fit this student: the same rule the API applies (spec §6.3). Sudah diwisuda is changed only by Koreksi kehadiran. */
-export function wisudaActions(g: Pick<NonNullable<Student['graduation']>, 'word' | 'feePaid'>): WisudaAction[] {
-  const { word, feePaid } = g
-  if (word === 'sudah_diwisuda') return []
-  // Belum bayar and Tidak ikut are words of the open gelombang, the only place a tick can be added
-  const inRound = word === 'belum_bayar' || word === 'belum_lunas' || word === 'terdaftar'
-  return [
-    !feePaid && (inRound || word === 'tidak_ikut') && 'tandai_bayar',
-    feePaid && 'hapus_tanda_bayar',
-    inRound && 'tidak_ikut',
-    word === 'tidak_ikut' && 'ikutkan_gelombang',
-    word !== 'batal' && 'batal',
-    word === 'batal' && 'ikutkan_wisuda',
-  ].filter((a): a is WisudaAction => !!a)
-}
-
 export const recordSteps = (s: Student): [RecordStep, RecordStep, RecordStep] => [perkuliahan(s), wisuda(s), alumni(s)]

@@ -64,8 +64,7 @@ export function SupervisedPage() {
           target={{ ids: [open.id] }}
           count={1}
           name={open.name}
-          // This list's placeSince is null for the first place, which began on Mulai
-          current={{ ojtPartner: open.ojtPartner, placeSince: open.placeSince ?? open.startedOn }}
+          current={{ ojtPartner: open.ojtPartner, placeSince: open.placeSince }}
           onDone={(r) => {
             outcome.report('move', r)
             setOpen(null)

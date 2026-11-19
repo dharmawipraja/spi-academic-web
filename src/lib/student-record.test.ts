@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
-import type { Student } from '@/features/students/student-table'
+import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
-import { levelsLabel, periodLine, recordSteps, syaratLulus, wisudaActions } from './student-record'
+import { levelsLabel, magangStatusLine, periodLine, recordSteps, syaratLulus } from './student-record'
+
+type Student = components['schemas']['StudentSummary']
 
 const base = { status: 'training', statusSince: '2026-02-02', statusReason: null, totalFee: 20_000_000, paidAmount: 20_000_000, outstandingBalance: 0, graduation: null, alumni: null, magang: { state: 'sedang' } } as unknown as Student
 
@@ -87,13 +89,25 @@ test('a Riwayat status line says the status, the day, the reason and who recorde
   expect(periodLine({ status: 'cuti', startedOn: '2026-03-03', reason: 'sakit', by: 'Bu Ayu' })).toBe(`Cuti · ${formatTanggal('2026-03-03')} · alasan: sakit · dicatat Bu Ayu`)
   expect(periodLine({ status: 'in_house', startedOn: null, reason: null, by: null })).toBe('In house · tanggal belum diketahui')
 })
-test('each wisuda word offers the actions that fit it', () => {
-  const a = (word: string, feePaid = false) => wisudaActions({ word, feePaid } as Parameters<typeof wisudaActions>[0])
-  expect(a('belum_bayar')).toEqual(['tandai_bayar', 'tidak_ikut', 'batal'])
-  expect(a('terdaftar', true)).toEqual(['hapus_tanda_bayar', 'tidak_ikut', 'batal'])
-  expect(a('tidak_ikut')).toEqual(['tandai_bayar', 'ikutkan_gelombang', 'batal'])
-  expect(a('menunggu', true)).toEqual(['hapus_tanda_bayar', 'batal']) // a waiting student's tick can only be removed
-  expect(a('menunggu')).toEqual(['batal'])
-  expect(a('batal', true)).toEqual(['hapus_tanda_bayar', 'ikutkan_wisuda'])
-  expect(a('sudah_diwisuda', true)).toEqual([])
+test('the Magang card line when no magang is under way: back and waiting, laporan in and what is owed, why it stopped, done, or none yet', () => {
+  type H = Parameters<typeof magangStatusLine>[1]
+  type P = Parameters<typeof magangStatusLine>[2]
+  const entry = (o: Record<string, unknown>) => ({ ...base, ...o, magang: { state: null, laporan: null, ...(o.magang as object) } }) as unknown as Student
+  const day = formatTanggal('2026-09-01')
+  const back = [{ endedAs: 'kembali', endedOn: '2026-09-01' }] as unknown as H
+  const stopped = [{ endedAs: 'berhenti', endedOn: '2026-09-01' }] as unknown as H
+  const cuti = [{ status: 'cuti', startedOn: '2026-09-01' }, { status: 'training', startedOn: '2026-08-01' }] as unknown as P
+
+  expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'menunggu_laporan' } }), back, [])).toBe(`Kembali ${day} · menunggu laporan akhir`)
+  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 500_000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' } } }), back, [])).toBe(
+    `Laporan diterima ${formatTanggal('2026-09-05')} · biaya kuliah belum lunas · sisa ${formatRupiah(500_000)}`,
+  )
+  // The Cuti or Keluar that stopped it began on its last day; one on another day is not the reason
+  expect(magangStatusLine(entry({ status: 'cuti' }), stopped, cuti)).toBe(`Magang berhenti (Cuti) ${day}`)
+  expect(magangStatusLine(entry({ status: 'cuti' }), stopped, [{ status: 'cuti', startedOn: '2026-09-02' }] as unknown as P)).toBe(`Magang berhenti ${day}`)
+  // Back In house after a Berhenti: never "Belum magang" above a history that shows one (M-4)
+  expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'belum' } }), stopped, cuti)).toBe(`Magang berhenti (Cuti) ${day}`)
+  expect(magangStatusLine(entry({ status: 'lulus', magang: { laporan: { receivedOn: '2026-09-05' } } }), back, [])).toBe(`Magang selesai · laporan diterima ${formatTanggal('2026-09-05')}`)
+  expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'belum' } }), [], [])).toBe('Belum magang')
+  expect(magangStatusLine(entry({ status: 'cuti' }), [], [])).toBe('Tidak sedang magang')
 })

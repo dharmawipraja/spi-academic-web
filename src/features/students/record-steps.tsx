@@ -2,12 +2,11 @@ import { Link } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { canCancelContinue, canContinue } from '@/lib/student-form'
-import { type RecordStep, type SyaratLine, WISUDA_ACTION_LABELS, type WisudaAction, recordSteps, wisudaActions } from '@/lib/student-record'
+import { type Act, type EntryAction, recordActions } from '@/lib/entry-actions'
+import { type RecordStep, type SyaratLine, recordSteps } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import type { Student } from './student-table'
 
-export type StepActions = { onEditStatus?: () => void; onMulai: () => void; onUpload: () => void; onUndoLulus: () => void; onContinue: () => void; onCancelContinue: () => void; onAlumni: () => void; onWisuda: (action: WisudaAction) => void }
 type Btn = { label: string; onClick: () => void }
 // At md with the sidebar open a card is about 150px wide, so a long label wraps instead of spilling out.
 // Outline buttons also set their text colour, or a not-started (muted) card would make them look disabled.
@@ -62,8 +61,8 @@ function Syarat({ item, act, locked }: { item: SyaratLine; act?: Btn; locked: bo
   )
 }
 
-// Perkuliahan, Wisuda and Alumni side by side, each with the actions that fit where the student is
-export function RecordSteps({ student: s, actions, locked }: { student: Student; actions: StepActions; locked: boolean }) {
+// Perkuliahan, Wisuda and Alumni side by side, each with the actions that fit where the student is (`recordActions`)
+export function RecordSteps({ student: s, onAction, locked }: { student: Student; onAction: (a: EntryAction) => void; locked: boolean }) {
   const g = s.graduation
   const links: Partial<Record<RecordStep['key'], ReactNode>> = {
     perkuliahan: s.magang.laporan && (
@@ -77,33 +76,12 @@ export function RecordSteps({ student: s, actions, locked }: { student: Student;
       </Link>
     ),
   }
-  // Urungkan only while nothing downstream has happened: not in a gelombang's result, fee unpaid, no Status alumni, no later program
-  const cancellable = s.status === 'lulus' && !!g && ['belum_bayar', 'belum_lunas', 'menunggu'].includes(g.word) && !g.feePaid && !s.alumni && !s.hasLaterProgram
-  const only = (list: (Btn | false | null | undefined)[]) => list.filter((b): b is Btn => !!b)
-  const buttons: Record<RecordStep['key'], Btn[]> = {
-    perkuliahan: only([
-      // The laporan itself is given on the Magang card; here only a file replaced for a graduate (the wrong PDF, or one lost in Drive).
-      // Not for Batal wisuda, where Ikutkan wisuda lagi brings the student back.
-      g && g.word !== 'batal' && { label: 'Ganti laporan', onClick: actions.onUpload },
-      s.status !== 'lulus' && s.status !== 'naik_program' && actions.onEditStatus && { label: 'Ubah status perkuliahan', onClick: actions.onEditStatus },
-      canContinue(s) && { label: 'Lanjut program', onClick: actions.onContinue },
-    ]),
-    wisuda: g ? wisudaActions(g).map((a) => ({ label: WISUDA_ACTION_LABELS[a], onClick: () => actions.onWisuda(a) })) : [],
-    alumni: s.status === 'lulus' ? [{ label: 'Ubah status alumni', onClick: actions.onAlumni }] : [],
-  }
-  // The action each unmet Syarat line points to
+  const acts = recordActions(s)
+  const btn = (a: Act): Btn => ({ label: a.label, onClick: () => onAction(a.action) })
+  // The action an unmet Syarat line links to
   const syaratAct = (item: SyaratLine): Btn | undefined => {
-    if (item.mark === 'done' || item.mark === 'running') return undefined
-    if (item.key === 'magang' && s.status === 'in_house') return { label: 'Mulai magang', onClick: actions.onMulai }
-    if (item.key === 'laporan' && (s.status === 'training' || s.magang.state === 'menunggu_laporan')) return { label: 'Unggah laporan akhir', onClick: actions.onUpload }
-    return undefined
-  }
-  // Undo actions are quiet links; their confirm dialog keeps the red button
-  const undo: Partial<Record<RecordStep['key'], Btn[]>> = {
-    perkuliahan: only([
-      canCancelContinue(s) && { label: 'Urungkan lanjut program…', onClick: actions.onCancelContinue },
-      cancellable && { label: g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…', onClick: actions.onUndoLulus },
-    ]),
+    const a = item.key === 'magang' || item.key === 'laporan' ? acts.syarat[item.key] : undefined
+    return a && btn(a)
   }
 
   return (
@@ -136,18 +114,19 @@ export function RecordSteps({ student: s, actions, locked }: { student: Student;
             </div>
           )}
           {links[step.key] && <div>{links[step.key]}</div>}
-          {buttons[step.key].length > 0 && (
+          {acts[step.key].main.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
-              {buttons[step.key].map(({ label, onClick }) => (
+              {acts[step.key].main.map(btn).map(({ label, onClick }) => (
                 <GuardedButton key={label} locked={locked} type="button" size="sm" variant="outline" className={cn(WRAP, 'text-foreground')} onClick={onClick}>
                   {label}
                 </GuardedButton>
               ))}
             </div>
           )}
-          {!!undo[step.key]?.length && (
+          {/* Undo actions are quiet links; their confirm dialog keeps the red button */}
+          {acts[step.key].undo.length > 0 && (
             <div className="flex flex-col items-start">
-              {undo[step.key]!.map(({ label, onClick }) => (
+              {acts[step.key].undo.map(btn).map(({ label, onClick }) => (
                 <GuardedButton key={label} locked={locked} type="button" size="sm" variant="link" className={cn(WRAP, 'px-0')} onClick={onClick}>
                   {label}
                 </GuardedButton>

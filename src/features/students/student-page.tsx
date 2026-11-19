@@ -9,10 +9,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ReasonDialog } from '@/features/graduation/reason-dialog'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import { ApiError, api, unwrap } from '@/lib/api/client'
+import type { EntryAction, WisudaAction } from '@/lib/entry-actions'
 import { GENDER_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
 import { undoToast } from '@/lib/undo-toast'
-import { type WisudaAction, WISUDA_DONE, levelsLabel } from '@/lib/student-record'
+import { WISUDA_DONE, levelsLabel } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelContinueDialog } from './cancel-continue-dialog'
@@ -29,7 +30,8 @@ import { UndoLulusDialog } from './undo-lulus-dialog'
 import type { CardProps } from './section-card'
 import type { Student } from './student-table'
 
-type Action = 'status' | 'upload' | 'undoLulus' | 'continue' | 'cancelContinue' | 'alumni'
+// The page's own dialogs; the magang dialogs are the Magang card's, the wisuda actions the mutation below
+type Action = 'status' | 'upload' | 'undo_lulus' | 'continue' | 'cancel_continue' | 'alumni'
 type Section = 'dataDiri' | 'program'
 
 // Tidak ikut and Batal wisuda keep a reason
@@ -91,6 +93,35 @@ export function StudentPage({ id }: { id: string }) {
   })
   // Lanjut program and Urungkan lanjut program hand back the entry to open; replacing keeps Back off a removed one
   const openEntry = (entry: Student) => navigate({ to: '/manajemen/mahasiswa/$id', params: { id: entry.id }, search: true, replace: true })
+  // Every action a step offers (`recordActions`); a new one fails the build until it opens something here
+  const onAction = (a: EntryAction) => {
+    switch (a) {
+      case 'start':
+      case 'finish':
+      case 'move':
+      case 'supervisor':
+      case 'luluskan':
+        return setMagang(a)
+      case 'tidak_ikut':
+      case 'batal':
+        return setAsking(a)
+      case 'tandai_bayar':
+      case 'hapus_tanda_bayar':
+      case 'ikutkan_gelombang':
+      case 'ikutkan_wisuda':
+        if (!wisuda.isPending) wisuda.mutate({ action: a })
+        return
+      case 'upload':
+      case 'status':
+      case 'continue':
+      case 'cancel_continue':
+      case 'undo_lulus':
+      case 'alumni':
+        return setAction(a)
+      default:
+        return a satisfies never
+    }
+  }
 
   if (!valid) return <NotFound />
   if (leaving) return <PageSkeleton />
@@ -168,20 +199,7 @@ export function StudentPage({ id }: { id: string }) {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          <RecordSteps
-            student={s}
-            locked={editing !== null}
-            actions={{
-              onEditStatus: () => setAction('status'),
-              onMulai: () => setMagang('start'),
-              onUpload: () => setAction('upload'),
-              onUndoLulus: () => setAction('undoLulus'),
-              onContinue: () => setAction('continue'),
-              onCancelContinue: () => setAction('cancelContinue'),
-              onAlumni: () => setAction('alumni'),
-              onWisuda: (a) => (a === 'tidak_ikut' || a === 'batal' ? setAsking(a) : !wisuda.isPending && wisuda.mutate({ action: a })),
-            }}
-          />
+          <RecordSteps student={s} locked={editing !== null} onAction={onAction} />
           <StatusHistory student={s} periods={h.periods} locked={editing !== null} />
           <ProgramCard {...card('program')} />
           <MagangCard student={s} history={h.magang} undo={h.magangUndo} periods={h.periods} locked={editing !== null} open={magang} onOpen={setMagang} onUpload={() => setAction('upload')} />
@@ -196,7 +214,7 @@ export function StudentPage({ id }: { id: string }) {
       {/* The upload dialog doesn't refresh the students itself */}
       {action === 'status' && <StatusDialog student={s} magangUndo={h.magangUndo} period={h.periods[0]} onDone={close} onClose={close} />}
       {action === 'upload' && <UploadLaporanDialog student={s} onClose={close} onUploaded={() => void refreshStudentViews(qc)} />}
-      {action === 'undoLulus' && <UndoLulusDialog student={s} onDone={close} onClose={close} />}
+      {action === 'undo_lulus' && <UndoLulusDialog student={s} onDone={close} onClose={close} />}
       {asking && (
         <ReasonDialog
           title={NEEDS_REASON[asking]}
@@ -208,7 +226,7 @@ export function StudentPage({ id }: { id: string }) {
         />
       )}
       {action === 'continue' && <ContinueProgramDialog student={s} onDone={(next) => void openEntry(next)} onClose={close} />}
-      {action === 'cancelContinue' && (
+      {action === 'cancel_continue' && (
         <CancelContinueDialog
           student={s}
           // The dialog has already dropped this entry's queries

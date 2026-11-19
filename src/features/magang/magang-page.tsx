@@ -15,13 +15,14 @@ import type { Student } from '@/features/students/student-table'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { selectionAfter } from '@/lib/bulk-result'
+import { bulkMagangActions, dialogStart, type MagangAct } from '@/lib/entry-actions'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { MAGANG_LISTS, type MagangList, type MagangTarget, searchForList } from '@/lib/magang'
 import { MAGANG_FACETS, type STUDENT_SORTS } from '@/lib/student-filter'
 import { refreshStudentViews } from '@/lib/student-views'
 import { LuluskanDialog } from './luluskan-dialog'
-import { magangColumns, ROW_ACTIONS, type RowAction } from './magang-columns'
-import { type MagangAction, type MagangDialogProps, useMagangOutcome } from './magang-dialog'
+import { magangColumns } from './magang-columns'
+import { type MagangDialogProps, useMagangOutcome } from './magang-dialog'
 import { MoveDialog } from './move-dialog'
 import { ReturnDialog } from './return-dialog'
 import { StartDialog } from './start-dialog'
@@ -33,7 +34,7 @@ const route = getRouteApi('/_auth/manajemen/magang')
 // Belum: the oldest angkatan first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
 // earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
 const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
-const DIALOGS: Record<MagangAction | 'luluskan', ComponentType<MagangDialogProps>> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
+const DIALOGS: Record<Exclude<MagangAct, 'upload'>, ComponentType<MagangDialogProps>> ={ start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
 // pembimbing, or upload the laporan akhir
@@ -50,7 +51,7 @@ export function MagangPage() {
   const filterQuery = { ...filters, angkatan, ...(lama6 && { lama6: 'true' as const }), magang: [current] }
   const bulkFilter = { ...filters, ...(angkatan && { angkatan: angkatan.map(Number) }), ...(lama6 && { lama6: true }), magang: [current] }
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
-  const [open, setOpen] = useState<{ action: RowAction; student?: Student } | null>(null)
+  const [open, setOpen] = useState<{ action: MagangAct; student?: Student } | null>(null)
   const qc = useQueryClient()
 
   const { data, isLoading, isError, isPlaceholderData } = useQuery({
@@ -70,8 +71,8 @@ export function MagangPage() {
   const clearFilters = () => list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })
   const facets = MAGANG_FACETS.filter((f) => !(current !== 'sedang' && f.key === 'supervisor'))
   const filtering = list.text !== '' || !!search.lama6 || facets.some((f) => search[f.key]?.length)
-  // Unggah laporan akhir is one student at a time, so Menunggu laporan has no ticks
-  const bulkActions = ROW_ACTIONS[current].filter((a) => a.action !== 'upload')
+  // Menunggu laporan has none (Unggah laporan akhir is one student at a time), so no ticks
+  const bulkActions = bulkMagangActions(current)
   const download = useMutation({
     mutationFn: async () => {
       const { data, error, response } = await api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' })
@@ -108,8 +109,7 @@ export function MagangPage() {
         count={s ? 1 : selection.count}
         name={s?.name}
         names={names}
-        again={action === 'start' && s?.magang.endedAs === 'berhenti'}
-        current={s && { ojtPartner: s.ojtPartner, supervisor: s.supervisor, placeSince: s.magang.placeSince, kelas: s.cohort?.name }}
+        {...(s ? dialogStart(s) : {})}
         onDone={(r) => {
           outcome.report(action, r)
           // The ticks stay when nobody changed, so staff can retry; a row acted on alone leaves them; otherwise exactly the skipped stay ticked

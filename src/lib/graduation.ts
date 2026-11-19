@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { WISUDA_WORDS } from '@/lib/labels'
 import { namesLine } from '@/lib/magang'
-import { type WisudaAction, wisudaActions } from '@/lib/student-record'
+import { type WisudaAction, wisudaActions } from '@/lib/entry-actions'
 
 export type Candidate = components['schemas']['GraduationCandidate']
 export type Round = components['schemas']['RoundSummary']

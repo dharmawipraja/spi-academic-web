@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { formatRupiah, formatTanggal, formatTanggalWita } from '@/lib/format'
 import { type Candidate, actionFits, waitingText } from '@/lib/graduation'
 import { LEVEL_LABELS } from '@/lib/labels'
-import { WISUDA_ACTION_LABELS, type WisudaAction } from '@/lib/student-record'
+import { WISUDA_ACTION_LABELS, type WisudaAction } from '@/lib/entry-actions'
 import { WordBadge, Phone } from './candidate-columns'
 
 // The next step comes first and is the main button; the rest sit beside it as outline buttons

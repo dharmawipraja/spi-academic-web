@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, todayWita } from '@/lib/format'
-import { MAGANG_LIST_LABELS, MAGANG_STATES, type StudentStatus } from '@/lib/labels'
+import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
 export type StudentHistory = components['schemas']['StudentHistory']
@@ -65,19 +65,4 @@ export function kasirText(syncedAt: string | null | undefined): string {
 export function searchForList<S extends { supervisor?: unknown; lama6?: unknown }>(s: S, list: MagangList): S {
   const { supervisor, lama6, ...rest } = s
   return { ...rest, ...(list === 'sedang' ? { supervisor, lama6 } : {}) } as S
-}
-
-/** What the student's Magang card offers, from the entry's status, its magang (newest first) and its status periods. */
-export function magangCardRules(status: StudentStatus, history: StudentHistory['magang'], periods: StudentHistory['periods']) {
-  const ongoing = history.find((m) => m.endedAs === null)
-  const latest = history.at(0)
-  const stopped = !ongoing && latest?.endedAs === 'berhenti'
-  return {
-    // The API refuses every Perbaiki once the entry is Lulus or Naik program (MAGANG_LOCKED)
-    fixable: status !== 'lulus' && status !== 'naik_program',
-    // Berhenti: the Cuti or Keluar that stopped the magang began on its last day
-    berhenti: stopped ? periods.find((p) => (p.status === 'cuti' || p.status === 'keluar') && p.startedOn === latest.endedOn)?.status : undefined,
-    // Back In house after a Berhenti, a new magang may start
-    again: stopped && status === 'in_house',
-  }
 }
