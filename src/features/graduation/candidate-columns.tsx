@@ -30,6 +30,7 @@ const NAMA: Col = { key: 'name', label: 'Nama', cell: (c, open) => <OpenButton o
 const PRODI: Col = { label: 'Prodi', cell: (c) => `${c.jurusan} · ${LEVEL_LABELS[c.level]}` }
 const HP: Col = { label: 'No HP', cell: (c) => <Phone phone={c.phone} /> }
 
+// oxlint-disable-next-line react/only-export-components -- a columns factory, not a component; fast refresh reloads this file whole
 export const candidateColumns = (list: CandidateList, onIkutkanLagi: (c: Candidate) => void, onKoreksi: (c: Candidate) => void = () => {}, canKoreksi: (c: Candidate) => boolean = () => false): Col[] => {
   switch (list) {
     case 'open':

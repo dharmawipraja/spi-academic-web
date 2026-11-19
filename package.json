@@ -7,11 +7,12 @@
     "dev": "vite",
     "dev:latihan": "API_PROXY=http://localhost:3100 vite --port 5174 --strictPort",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "gen:api": "openapi-typescript ../academic-api/openapi.json -o src/lib/api/schema.d.ts",
+    "check:api": "if [ -f ../academic-api/openapi.json ]; then openapi-typescript ../academic-api/openapi.json 2>/dev/null | diff -q - src/lib/api/schema.d.ts >/dev/null || { echo 'src/lib/api/schema.d.ts is out of date with ../academic-api/openapi.json: run pnpm gen:api' >&2; exit 1; }; else echo 'check:api skipped: ../academic-api/openapi.json not found, so the API types were not compared'; fi",
     "test": "vitest run",
-    "check": "pnpm test && pnpm build && pnpm audit --prod --audit-level high"
+    "check": "pnpm check:api && pnpm test && pnpm build && pnpm audit --prod --audit-level high"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
@@ -23,7 +24,6 @@
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.67.0",
-    "next-themes": "^0.4.6",
     "openapi-fetch": "^0.17.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",

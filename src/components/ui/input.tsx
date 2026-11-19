@@ -1,7 +1,11 @@
 import * as React from "react"
 import { cn } from "cn"
 
+import { useFieldDescribedBy } from "@/components/ui/field"
+
+// Changed from shadcn's: inside a Field, an invalid input points at the Field's error (useFieldDescribedBy)
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const describedBy = useFieldDescribedBy(props["aria-invalid"], props["aria-describedby"])
   return (
     <input
       type={type}
@@ -11,6 +15,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      aria-describedby={describedBy}
     />
   )
 }

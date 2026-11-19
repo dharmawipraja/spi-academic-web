@@ -8,6 +8,7 @@ import { FilterBar } from '@/components/filter-button'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
 import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
+import { DiscardDialog } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
@@ -42,6 +43,14 @@ export function EmployeesPage() {
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [created, setCreated] = useState<Created | null>(null)
+  // The open panel has unsaved typed changes: another row, Tambah or Impor asks before replacing it
+  const [dirty, setDirty] = useState(false)
+  const [replacing, setReplacing] = useState<Dialog | null>(null)
+  const replaceWith = (next: Dialog) => {
+    if (dialog?.kind === 'form' && next.kind === 'form' && dialog.employee?.userId === next.employee?.userId) return
+    if (dirty) setReplacing(next)
+    else setDialog(next)
+  }
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['employees', query],
@@ -73,10 +82,10 @@ export function EmployeesPage() {
           </Button>
           {canManage && (
             <>
-              <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
+              <Button variant="outline" onClick={() => replaceWith({ kind: 'import' })}>
                 Impor Excel
               </Button>
-              <Button onClick={() => setDialog({ kind: 'form' })}>+ Tambah pegawai</Button>
+              <Button onClick={() => replaceWith({ kind: 'form' })}>+ Tambah pegawai</Button>
             </>
           )}
         </div>
@@ -111,7 +120,7 @@ export function EmployeesPage() {
             sort={list.sort}
             dir={list.dir}
             onSort={list.sortBy}
-            onOpen={(e) => setDialog({ kind: 'form', employee: e })}
+            onOpen={(e) => replaceWith({ kind: 'form', employee: e })}
             openId={dialog?.kind === 'form' ? dialog.employee?.userId : undefined}
           />
         )}
@@ -123,6 +132,7 @@ export function EmployeesPage() {
           key={dialog.employee?.userId ?? 'new'}
           employee={dialog.employee}
           canManage={canManage}
+          onDirtyChange={setDirty}
           onClose={() => setDialog(null)}
           onCreated={(r) => {
             setDialog(null)
@@ -139,6 +149,15 @@ export function EmployeesPage() {
           accountsFilename="akun-pegawai.xlsx"
           onImported={() => qc.invalidateQueries({ queryKey: ['employees'] })}
           onClose={() => setDialog(null)}
+        />
+      )}
+      {replacing && (
+        <DiscardDialog
+          onConfirm={() => {
+            setDialog(replacing)
+            setReplacing(null)
+          }}
+          onClose={() => setReplacing(null)}
         />
       )}
       {created && <TemporaryPasswordDialog password={created.temporaryPassword} login={created.email} emailStatus={created.emailStatus} onClose={() => setCreated(null)} />}

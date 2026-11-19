@@ -1,4 +1,4 @@
-import type { Event } from '@sentry/react'
+import type { Breadcrumb, Event } from '@sentry/react'
 
 // Same stripping as the API's scrubEvent, plus the query string and fragment of the page URL.
 export function beforeSend<T extends Pick<Event, 'request' | 'extra' | 'exception'>>(event: T): T {
@@ -15,4 +15,10 @@ export function beforeSend<T extends Pick<Event, 'request' | 'extra' | 'exceptio
     event.request.headers = ua === undefined ? {} : { 'user-agent': ua }
   }
   return event
+}
+
+// Click and input breadcrumbs describe the element, aria-label included ("Kirim WhatsApp ke 0812…", "Pilih <name>"), so a
+// student's phone number or name would reach Sentry with any error that follows; navigation and fetch ones stay.
+export function beforeBreadcrumb<T extends Pick<Breadcrumb, 'category'>>(breadcrumb: T): T | null {
+  return breadcrumb.category?.startsWith('ui.') ? null : breadcrumb
 }

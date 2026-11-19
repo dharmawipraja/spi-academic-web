@@ -96,6 +96,7 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="workplace">Tempat kerja</FieldLabel>
+                    {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- shown on picking Landbase or Onboard, inside an open dialog: the field to type next */}
                     <Input {...field} id="workplace" autoFocus aria-invalid={fieldState.invalid} />
                     <FieldError errors={[fieldState.error]} />
                   </Field>

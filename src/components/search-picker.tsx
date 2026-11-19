@@ -61,6 +61,7 @@ export function SearchPicker({
           id={id}
           type="button"
           variant="outline"
+          // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- PopoverTrigger adds aria-controls (the list's id) while the list is open
           role="combobox"
           aria-expanded={open}
           disabled={disabled}

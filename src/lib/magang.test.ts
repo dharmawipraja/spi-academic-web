@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, kasirText, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
+import { dateError, kasirText, lamaText, magangCardRules, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
   expect(lamaText(null, '2026-11-17')).toBe('–')
@@ -78,4 +78,25 @@ test('changing the list clears the filters that do not apply to it', () => {
   expect(searchForList(s, 'menunggu_laporan')).toEqual({ q: 'ayu', kelas: ['k'] })
   expect(searchForList(s, 'menunggu_lunas')).toEqual({ q: 'ayu', kelas: ['k'] })
   expect(searchForList(s, 'sedang')).toEqual(s)
+})
+
+test('magangCardRules: Perbaiki only before Lulus or Naik program; why a magang stopped; when it can start again', () => {
+  type H = Parameters<typeof magangCardRules>[1]
+  type P = Parameters<typeof magangCardRules>[2]
+  const stopped = [{ endedAs: 'berhenti', endedOn: '2026-09-01' }] as unknown as H
+  const running = [{ endedAs: null, endedOn: null }] as unknown as H
+  const cuti = [{ status: 'cuti', startedOn: '2026-09-01' }, { status: 'training', startedOn: '2026-08-01' }] as unknown as P
+
+  expect(magangCardRules('training', running, []).fixable).toBe(true)
+  expect(magangCardRules('lulus', running, []).fixable).toBe(false)
+  expect(magangCardRules('naik_program', running, []).fixable).toBe(false)
+
+  // The Cuti or Keluar that stopped it began on its last day; one on another day is not the reason
+  expect(magangCardRules('cuti', stopped, cuti)).toMatchObject({ berhenti: 'cuti', again: false })
+  expect(magangCardRules('cuti', stopped, [{ status: 'cuti', startedOn: '2026-09-02' }] as unknown as P).berhenti).toBeUndefined()
+  // Back In house after a Berhenti: a new magang may start
+  expect(magangCardRules('in_house', stopped, cuti)).toMatchObject({ berhenti: 'cuti', again: true })
+  // A running magang has neither
+  expect(magangCardRules('training', running, cuti)).toMatchObject({ berhenti: undefined, again: false })
+  expect(magangCardRules('in_house', [], [])).toMatchObject({ berhenti: undefined, again: false })
 })

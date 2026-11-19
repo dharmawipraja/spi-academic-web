@@ -1,5 +1,7 @@
 "use client"
 
+// Changed from shadcn's, and lost if re-added with `shadcn add --overwrite`: focus returns to the opener (useReturnFocus),
+// and the footer sticks to the bottom of a long dialog and wraps long button labels.
 import * as React from "react"
 import { cn } from "cn"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"

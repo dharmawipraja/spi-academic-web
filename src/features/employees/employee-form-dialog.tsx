@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRouteContext, useRouter } from '@tanstack/react-router'
 import { PencilIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
+import { DiscardDialog } from '@/components/unsaved-changes'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
@@ -14,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { RoleChecklist } from '@/features/users/user-form-dialog'
 import { ApiError, api, unwrap } from '@/lib/api/client'
+import { refreshMe } from '@/lib/auth'
 import type { components } from '@/lib/api/schema'
 import { EMPLOYEE_ROLES, ROLE_LABELS } from '@/lib/roles'
 
@@ -60,17 +63,27 @@ export function EmployeeFormDialog({
   canManage,
   onClose,
   onCreated,
+  onDirtyChange,
 }: {
   employee?: Employee
   canManage: boolean
   onClose: () => void
   onCreated: (r: Created) => void
+  // Told whether typed changes are unsaved, so the page can ask before another row or Tambah replaces the panel
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const qc = useQueryClient()
+  const router = useRouter()
+  const { me } = useRouteContext({ from: '/_auth' })
   // The record as last saved here, so the detail view doesn't wait for the list to refetch
   const [current, setCurrent] = useState(employee)
   const [editing, setEditing] = useState(!employee)
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: valuesOf(employee) })
+  const dirty = editing && form.formState.isDirty
+  const [asking, setAsking] = useState(false)
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
+  // Gone means nothing is left unsaved, whichever way the panel closed
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
   // Ubah unmounts the button that had focus, so move it to the first field
   useEffect(() => {
     if (editing && current) form.setFocus('name')
@@ -105,6 +118,7 @@ export function EmployeeFormDialog({
       qc.invalidateQueries({ queryKey: ['employees'] })
       if ('temporaryPassword' in r) return onCreated({ email: r.employee.email ?? '', temporaryPassword: r.temporaryPassword, emailStatus: r.emailStatus })
       toast.success(`Data ${v.name} disimpan`)
+      if (r.userId === me.id) void refreshMe(router)
       setCurrent(r)
       form.reset(valuesOf(r))
       setEditing(false)
@@ -139,10 +153,13 @@ export function EmployeeFormDialog({
 
   return (
     // Non-modal: no blurring backdrop, so the list stays readable and another row can be clicked straight away.
-    <Sheet open modal={false} onOpenChange={(open) => !open && onClose()}>
+    // Escape and the close button ask first while typed changes are unsaved.
+    <Sheet open modal={false} onOpenChange={(open) => !open && (dirty ? setAsking(true) : onClose())}>
       {/* A new employee has no description line; the explicit undefined tells Radix that's intended. */}
       <SheetContent
         className="gap-0 sm:max-w-md"
+        // A click outside would drop unsaved changes without a word; the page asks when that click opens another row
+        onInteractOutside={(e) => dirty && e.preventDefault()}
         {...(current ? {} : { 'aria-describedby': undefined })}
         // A record opens with focus on the panel itself; only Tambah starts in the first field.
         onOpenAutoFocus={(e) => {
@@ -245,6 +262,7 @@ export function EmployeeFormDialog({
           </form>
         )}
       </SheetContent>
+      {asking && <DiscardDialog onConfirm={onClose} onClose={() => setAsking(false)} />}
     </Sheet>
   )
 }

@@ -1,7 +1,11 @@
 import * as React from "react"
 import { cn } from "cn"
 
+import { useFieldDescribedBy } from "@/components/ui/field"
+
+// Changed from shadcn's: inside a Field, an invalid textarea points at the Field's error (useFieldDescribedBy)
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const describedBy = useFieldDescribedBy(props["aria-invalid"], props["aria-describedby"])
   return (
     <textarea
       data-slot="textarea"
@@ -10,6 +14,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className
       )}
       {...props}
+      aria-describedby={describedBy}
     />
   )
 }

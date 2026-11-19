@@ -6,7 +6,7 @@ import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { type PickerOption, SearchPicker } from '@/components/search-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useLecturers, usePartnerOptions } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
@@ -133,7 +133,8 @@ export function DateField({ id, label, value, min, note, unchangedBlank, onChang
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input id={id} type="date" className="w-48" min={min ?? '2000-01-01'} max={todayWita()} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
-      {(error || note) && <FieldDescription className={error ? 'text-destructive' : undefined}>{error ?? note}</FieldDescription>}
+      {/* The error as a FieldError, so the invalid input points at it and a screen reader says why */}
+      {error ? <FieldError>{error}</FieldError> : note && <FieldDescription>{note}</FieldDescription>}
     </Field>
   )
 }
@@ -163,6 +164,7 @@ const UNDONE: Record<UndoStep, Said> = {
  * changed, with "Urungkan" after Mulai, Kembali or Luluskan, then a dialog naming the students left out and why when there
  * are any. `dialog` must be rendered by the caller. `onPickSkipped` makes the skipped students the page's selection.
  */
+// oxlint-disable-next-line react/only-export-components -- a hook shared with the dialogs above; fast refresh reloads this file whole
 export function useMagangOutcome(onPickSkipped?: (ids: string[]) => void) {
   const qc = useQueryClient()
   const [shown, setShown] = useState<{ heading: string; summary: ReturnType<typeof summarizeBulk>; skippedIds: string[] } | null>(null)

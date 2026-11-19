@@ -1,3 +1,6 @@
+// Changed from shadcn's, and lost if re-added with `shadcn add --overwrite`: focus returns to the opener (useReturnFocus),
+// the header leaves room for the close button, the footer sticks to the bottom of a long dialog and wraps long button
+// labels, and the labels are in Bahasa Indonesia ("Tutup").
 import * as React from "react"
 import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"

@@ -1,16 +1,19 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
+import { StateRow } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
+import { useListSearch } from '@/lib/list-search'
 import { formatSlot } from '@/lib/schedule'
 import { GenerateDialog } from './generate-dialog'
 
 const PAGE_SIZE = 20
+const route = getRouteApi('/_auth/manajemen/kelas-kuliah/')
 
 export function OfferingsPage() {
   const cohorts = useCohorts()
@@ -18,20 +21,24 @@ export function OfferingsPage() {
     queryKey: ['terms', 'all'],
     queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
   })
-  const [pickedTerm, setPickedTerm] = useState<string | undefined>()
-  const [cohortId, setCohortId] = useState<string | undefined>()
-  const [page, setPage] = useState(1)
+  // Semester, kelas and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  const navigate = route.useNavigate()
+  const search = route.useSearch()
+  const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
+  const { termId: pickedTerm, cohortId } = search
+  const page = list.page
   const [generating, setGenerating] = useState(false)
 
   // Default to the active term, else the newest (the API lists newest first).
   const termId = pickedTerm ?? (terms.data?.items.find((t) => t.isActive) ?? terms.data?.items[0])?.id
 
-  const { data, isLoading, isError } = useQuery({
+  const query = useQuery({
     queryKey: ['class-offerings', termId, cohortId, page],
     enabled: !!termId,
     queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page, pageSize: PAGE_SIZE } } })),
     placeholderData: keepPreviousData,
   })
+  const { data } = query
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,10 +51,7 @@ export function OfferingsPage() {
       <div className="flex flex-wrap gap-2">
         <Select
           value={termId ?? ''}
-          onValueChange={(v) => {
-            setPickedTerm(v)
-            setPage(1)
-          }}
+          onValueChange={(v) => list.set({ termId: v })}
         >
           <SelectTrigger className="w-56" aria-label="Filter semester">
             <SelectValue placeholder="Pilih semester" />
@@ -62,10 +66,7 @@ export function OfferingsPage() {
         </Select>
         <Select
           value={cohortId ?? 'all'}
-          onValueChange={(v) => {
-            setCohortId(v === 'all' ? undefined : v)
-            setPage(1)
-          }}
+          onValueChange={(v) => list.set({ cohortId: v === 'all' ? undefined : v })}
         >
           <SelectTrigger className="w-48" aria-label="Filter kelas">
             <SelectValue />
@@ -80,7 +81,7 @@ export function OfferingsPage() {
           </SelectContent>
         </Select>
       </div>
-      {terms.isError || isError ? (
+      {terms.isError ? (
         <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
@@ -113,18 +114,12 @@ export function OfferingsPage() {
                   <TableCell>{o.studentCount}</TableCell>
                 </TableRow>
               ))}
-              {(isLoading || data?.items.length === 0) && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    {isLoading ? 'Memuat...' : 'Belum ada kelas kuliah.'}
-                  </TableCell>
-                </TableRow>
-              )}
+              <StateRow colSpan={5} query={query} empty="Belum ada kelas kuliah." />
             </TableBody>
           </Table>
         </div>
       )}
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {generating && termId && <GenerateDialog termId={termId} onClose={() => setGenerating(false)} />}
     </div>

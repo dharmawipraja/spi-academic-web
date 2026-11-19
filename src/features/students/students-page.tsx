@@ -34,7 +34,7 @@ export function StudentsPage() {
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching, isPlaceholderData } = useQuery({
     queryKey: ['students', query],
     queryFn: async () => unwrap(await api.GET('/api/students', { params: { query } })),
     placeholderData: keepPreviousData,
@@ -53,6 +53,7 @@ export function StudentsPage() {
   const items = data?.items ?? []
   // Ticked rows can sit on other pages, so remember every status seen
   const seen = useRef(new Map<string, StudentStatus>())
+  // oxlint-disable-next-line react/refs -- a cache of fetched rows, written the same way by any render (a discarded one included)
   for (const s of items) seen.current.set(s.id, s.status)
   const filtering = list.text !== '' || FACETS.some((f) => search[f.key]?.length)
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, data?.total ?? 0)
@@ -79,7 +80,9 @@ export function StudentsPage() {
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} />
       {data && <TotalsBar totals={data.totals} payment={search.payment ?? []} onPayment={(payment) => list.set({ payment })} />}
-      <div className="relative flex min-h-0 flex-col md:flex-1">
+      {/* While another filter or page loads, the rows shown are the old one's: a tick there would be filed under the new
+          filter and could change a student who isn't in the list being looked at (as the Magang page) */}
+      <div className="relative flex min-h-0 flex-col md:flex-1" inert={isPlaceholderData}>
         {isError && !data ? (
           <div role="alert" className="flex flex-col items-center gap-3 rounded-md border py-10 text-sm">
             <p className="text-destructive">Data mahasiswa gagal dimuat. {error.message}</p>
@@ -143,7 +146,8 @@ export function StudentsPage() {
           notLulus={
             selection.all
               ? notLulus({ total: data?.total ?? 0, statusFilter: search.status, statusCounts: data?.facets.status ?? [] })
-              : notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id) ?? '') })
+              : // oxlint-disable-next-line react/refs -- reads the cache this same render filled above
+                notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id) ?? '') })
           }
           onDone={() => {
             selection.clear()

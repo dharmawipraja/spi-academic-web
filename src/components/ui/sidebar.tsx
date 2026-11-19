@@ -1,3 +1,5 @@
+// Changed from shadcn's, and lost if re-added with `shadcn add --overwrite`: labels in Bahasa Indonesia (the phone menu's
+// title, the toggle), and the collapse eases out instead of moving at a constant speed.
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

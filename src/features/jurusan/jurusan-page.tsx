@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { StateRow } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -75,7 +76,8 @@ function JurusanFormDialog({ jurusan, onClose }: { jurusan?: Jurusan; onClose: (
 
 export function JurusanPage() {
   const qc = useQueryClient()
-  const { data, isLoading } = useJurusan()
+  const query = useJurusan()
+  const { data } = query
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await api.DELETE('/api/jurusan/{id}', { params: { path: { id } } })),
@@ -116,13 +118,7 @@ export function JurusanPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {(isLoading || data?.items.length === 0) && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : 'Belum ada jurusan.'}
-                </TableCell>
-              </TableRow>
-            )}
+            <StateRow colSpan={3} query={query} empty="Belum ada jurusan." />
           </TableBody>
         </Table>
       </div>

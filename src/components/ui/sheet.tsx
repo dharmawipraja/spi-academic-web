@@ -1,5 +1,6 @@
 "use client"
 
+// Changed from shadcn's, and lost if re-added with `shadcn add --overwrite`: the close button's label is in Bahasa Indonesia.
 import * as React from "react"
 import { cn } from "cn"
 import { Dialog as SheetPrimitive } from "radix-ui"

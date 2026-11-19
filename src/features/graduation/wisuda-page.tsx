@@ -45,7 +45,8 @@ const REASON_TEXT = {
 }
 
 // dropped: how many of the ticked rows the action does not fit, left out of `rows`
-type Asking = { action: WisudaAction; rows: Candidate[]; step: 'reason' | 'confirm'; dropped: number }
+// fromTicks: run from the ticked rows (the bulk bar), not from one row's button or the panel, whatever else is ticked
+type Asking = { action: WisudaAction; rows: Candidate[]; step: 'reason' | 'confirm'; dropped: number; fromTicks: boolean }
 type Search = ListSearch & { round?: string; word?: string }
 
 // Staf Akademik's Wisuda page: each student's word and what is missing, acted on one at a time (the panel) or ticked in bulk.
@@ -89,17 +90,15 @@ export function WisudaPage() {
   const ticked = rows.filter((c) => selection.ids.has(c.id))
   const panelRow = selection.count === 0 && kind !== 'closed' ? rows.find((c) => c.id === openId) : undefined
 
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ['graduation'] })
-    void qc.invalidateQueries({ queryKey: ['students'] })
-  }
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['graduation'] }), qc.invalidateQueries({ queryKey: ['students'] })])
   const act = useMutation({
     mutationFn: async ({ action, rows: picked, reason }: { action: WisudaAction; rows: Candidate[]; reason?: string; ticked: boolean }) => {
       const ids = picked.map((c) => c.id)
       return unwrap(await api.POST('/api/graduation-candidates/actions', { body: action === 'tidak_ikut' || action === 'batal' ? { action, ids, reason: reason ?? '' } : { action, ids } }))
     },
     onSuccess: (r, { action, rows: picked, ticked: fromTicks }) => {
-      refresh()
+      // Returned below, so the action stays pending until the list has refetched and a late second click can't repeat it
+      const refreshed = refresh()
       setAsking(null)
       const bulk = picked.length > 1
       if (r.changed > 0)
@@ -115,6 +114,7 @@ export function WisudaPage() {
       }
       // Run from ticked rows (even when only one fit), the ticks become exactly the skipped ones; from the panel there are none
       if (fromTicks) selection.pick(selectionAfter(r))
+      return refreshed
     },
     onError: (e) => {
       setAsking(null)
@@ -122,14 +122,15 @@ export function WisudaPage() {
     },
   })
   // One rule says who an action fits; the bulk button's number, the confirm and the result all count those students
-  const request = (action: WisudaAction, picked: Candidate[]) => {
+  const request = (action: WisudaAction, picked: Candidate[], fromTicks = false) => {
     const fit = picked.filter((c) => actionFits(action, c))
-    if (fit.length === 0) return
+    // A second click while the first is still on its way (a row button or the panel has no disabled state of its own)
+    if (fit.length === 0 || act.isPending) return
     const dropped = picked.length - fit.length
-    if (action === 'tidak_ikut' || action === 'batal') setAsking({ action, rows: fit, step: 'reason', dropped })
+    if (action === 'tidak_ikut' || action === 'batal') setAsking({ action, rows: fit, step: 'reason', dropped, fromTicks })
     // Rows left out are named in the confirm, so a single fit with others ticked asks too
-    else if (fit.length > 1 || dropped > 0) setAsking({ action, rows: fit, step: 'confirm', dropped })
-    else act.mutate({ action, rows: fit, ticked: selection.count > 0 })
+    else if (fit.length > 1 || dropped > 0) setAsking({ action, rows: fit, step: 'confirm', dropped, fromTicks })
+    else act.mutate({ action, rows: fit, ticked: fromTicks })
   }
 
   const exportWord = chipped && search.word && (kind === 'open' ? (OPEN_CHIPS as readonly string[]).includes(search.word) : CLOSED_CHIPS.some((c) => c.word === search.word)) ? search.word : undefined
@@ -306,7 +307,7 @@ export function WisudaPage() {
               const n = ticked.filter((c) => actionFits(a, c)).length
               return (
                 n > 0 && (
-                  <Button key={a} size="sm" disabled={act.isPending} onClick={() => request(a, ticked)}>
+                  <Button key={a} size="sm" disabled={act.isPending} onClick={() => request(a, ticked, true)}>
                     {WISUDA_ACTION_LABELS[a]} ({n})
                   </Button>
                 )
@@ -334,7 +335,7 @@ export function WisudaPage() {
           description={REASON_TEXT[asking.action as 'tidak_ikut' | 'batal'](asking.rows.length === 1 ? who : `${who} (${namesLine(names)})`) + notFit}
           confirmLabel={confirmLabel}
           pending={act.isPending}
-          onSubmit={(reason) => act.mutate({ action: asking.action, rows: asking.rows, reason, ticked: selection.count > 0 })}
+          onSubmit={(reason) => act.mutate({ action: asking.action, rows: asking.rows, reason, ticked: asking.fromTicks })}
           onClose={() => setAsking(null)}
         />
       )}
@@ -344,7 +345,7 @@ export function WisudaPage() {
           description={`${asking.rows.length} mahasiswa: ${namesLine(names)}. ${EFFECT[asking.action] ?? ''}${notFit}`}
           confirmLabel={confirmLabel}
           pending={act.isPending}
-          onConfirm={() => act.mutate({ action: asking.action, rows: asking.rows, ticked: selection.count > 0 })}
+          onConfirm={() => act.mutate({ action: asking.action, rows: asking.rows, ticked: asking.fromTicks })}
           onClose={() => setAsking(null)}
         />
       )}

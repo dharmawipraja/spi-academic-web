@@ -15,7 +15,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { summarizeBulk } from '@/lib/bulk-result'
 import { formatTanggal } from '@/lib/format'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { type StudentHistory, lamaText } from '@/lib/magang'
+import { type StudentHistory, lamaText, magangCardRules } from '@/lib/magang'
 import { syaratLulus } from '@/lib/student-record'
 import { FixMagangDialog } from './fix-magang-dialog'
 import { GuardedButton } from './record-steps'
@@ -56,14 +56,10 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
   const place = ongoing?.places.at(-1)
   const lastPlace = latest?.places.at(-1)
   const undoing = undo && UNDO[undo]
-  // The API refuses every Perbaiki once the entry is Lulus or Naik program (MAGANG_LOCKED)
-  const fixable = s.status !== 'lulus' && s.status !== 'naik_program'
   const laporan = s.magang.laporan
   // The step an Urungkan takes back: the place it began (Mulai, Pindah), or the end it recorded (Kembali, Berhenti)
   const step = latest && undo && { place: lastPlace?.partner.name ?? 'tempat magang', previous: latest.places.at(-2)?.partner.name ?? 'tempat magang sebelumnya', date: day(undo === 'mulai' ? latest.startedOn : undo === 'pindah' ? lastPlace?.from : latest.endedOn) }
-  // Berhenti: the Cuti or Keluar that stopped the magang began on its last day
-  const berhenti = !ongoing && latest?.endedAs === 'berhenti' ? periods.find((p) => (p.status === 'cuti' || p.status === 'keluar') && p.startedOn === latest.endedOn)?.status : undefined
-  const again = !ongoing && latest?.endedAs === 'berhenti' && s.status === 'in_house'
+  const { fixable, berhenti, again } = magangCardRules(s.status, history, periods)
   const biaya = syaratLulus(s)[1]
 
   const closeUndo = () => {

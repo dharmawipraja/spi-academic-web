@@ -50,7 +50,6 @@ export function MagangPage() {
   const bulkFilter = { ...filters, ...(angkatan && { angkatan: angkatan.map(Number) }), ...(lama6 && { lama6: true }), magang: [current] }
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [open, setOpen] = useState<{ action: RowAction; student?: Student } | null>(null)
-  const outcome = useMagangOutcome((ids) => selection.pick(ids))
   const qc = useQueryClient()
 
   const { data, isLoading, isError, isPlaceholderData } = useQuery({
@@ -61,9 +60,11 @@ export function MagangPage() {
   const items = data?.items ?? []
   // Ticked rows can sit on other pages: remember every name seen, for the bulk confirm
   const seen = useRef(new Map<string, string>())
+  // oxlint-disable-next-line react/refs -- a cache of fetched rows, written the same way by any render (a discarded one included)
   for (const s of items) seen.current.set(s.id, s.name)
   const total = data?.total ?? 0
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, total)
+  const outcome = useMagangOutcome((ids) => selection.pick(ids))
   // Not list.clearAll: it would also drop the list. lama6 is no facet, so it goes by name.
   const clearFilters = () => list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })
   const facets = MAGANG_FACETS.filter((f) => !(current !== 'sedang' && f.key === 'supervisor'))
@@ -211,6 +212,7 @@ export function MagangPage() {
         </SelectionBar>
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
+      {/* oxlint-disable-next-line react/refs -- the dialog names ticked students from the cache this same render filled above */}
       {dialog()}
       {outcome.dialog}
     </div>

@@ -12,7 +12,7 @@ export type Facet<K extends string = string> = { key: K; label: string; name: (v
 export type FacetKeys<S> = { [K in keyof S]-?: NonNullable<S[K]> extends readonly string[] ? K : never }[keyof S] & string
 
 // A hand-edited or stale link drops what it can't read instead of breaking the page
-const loose = <T extends z.ZodType>(t: T) => t.optional().catch(undefined)
+export const loose = <T extends z.ZodType>(t: T) => t.optional().catch(undefined)
 export const listSearchShape = { q: loose(z.string()), page: loose(z.number().int().min(1)), dir: loose(z.enum(['asc', 'desc'])) }
 export const sortParam = <const T extends readonly [string, ...string[]]>(keys: T) => loose(z.enum(keys))
 export const facetParam = <T extends z.ZodType>(item: T) => loose(z.array(item))

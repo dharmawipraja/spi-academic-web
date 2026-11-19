@@ -6,9 +6,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
 import { useDebounced } from '@/lib/use-debounced'
 
-type Lecturer = { id: string; name: string }
+type Lecturer = components['schemas']['ClassOffering']['lecturers'][number]
 
 export function LecturersEditor({ offeringId, initial }: { offeringId: string; initial: Lecturer[] }) {
   const qc = useQueryClient()
@@ -17,7 +18,8 @@ export function LecturersEditor({ offeringId, initial }: { offeringId: string; i
   const search = useDebounced(searchInput.trim())
 
   const { data } = useQuery({
-    queryKey: ['lecturers', search],
+    // Its own key part: ['lecturers', 'all' | 'active'] is the pickers' list, which a search for "all" would otherwise read
+    queryKey: ['lecturers', 'search', search],
     queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, pageSize: 10 } } })),
   })
   const save = useMutation({

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { beforeSend } from './sentry'
+import { beforeBreadcrumb, beforeSend } from './sentry'
 
 test('beforeSend strips request data, cookies, query strings and extra headers', () => {
   const event = beforeSend({
@@ -16,4 +16,11 @@ test('beforeSend strips request data, cookies, query strings and extra headers',
   expect(event.extra).toBeUndefined()
   expect(event.exception?.values?.[0]?.value).toBe('boom')
   expect(event.request).toEqual({ url: 'https://spi.test/login', headers: { 'user-agent': 'ua' } })
+})
+
+test('click and input breadcrumbs are dropped: their element text carries aria-labels with names and phone numbers', () => {
+  expect(beforeBreadcrumb({ category: 'ui.click', message: 'button[aria-label="Kirim WhatsApp ke 0812"]' })).toBeNull()
+  expect(beforeBreadcrumb({ category: 'ui.input', message: 'input[name="nik"]' })).toBeNull()
+  const nav = { category: 'navigation', data: { from: '/a', to: '/b' } }
+  expect(beforeBreadcrumb(nav)).toBe(nav)
 })

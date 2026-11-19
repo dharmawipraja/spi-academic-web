@@ -40,7 +40,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   const shown = rows.filter((r) => !q.trim() || `${r.name} ${r.nim}`.toLowerCase().includes(q.trim().toLowerCase()))
   const toggle = (id: string) => {
     const next = new Set(ticked)
-    next.has(id) ? next.delete(id) : next.add(id)
+    if (!next.delete(id)) next.add(id)
     setEdited(next)
   }
 

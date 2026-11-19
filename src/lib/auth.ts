@@ -8,16 +8,29 @@ export function isSessionExpired(error: unknown, key?: readonly unknown[]): bool
   return error instanceof ApiError && error.status === 401 && key?.[0] !== 'me' && key?.[0] !== 'login'
 }
 
-// Toast text for a failed query, or null when something else handles it (expired session, `me`).
-export function queryErrorToast(error: unknown, key?: readonly unknown[]): string | null {
+// A query whose screen shows its own errors says so, wholly (false) or for the errors it shows (a function that says which still toast)
+type ErrorToast = boolean | ((error: unknown) => boolean)
+declare module '@tanstack/react-query' {
+  interface Register {
+    queryMeta: { errorToast?: ErrorToast }
+  }
+}
+
+// Toast text for a failed query, or null when something else handles it (expired session, `me`, the screen itself).
+export function queryErrorToast(error: unknown, key?: readonly unknown[], meta?: { errorToast?: ErrorToast }): string | null {
   if (key?.[0] === 'me' || isSessionExpired(error, key)) return null
+  const want = meta?.errorToast ?? true
+  if (!(typeof want === 'function' ? want(error) : want)) return null
   return error instanceof ApiError ? error.message : 'Terjadi kesalahan. Coba lagi.'
 }
 
 function onSessionExpired() {
   queryClient.clear()
   queryClient.setQueryData(['me'], null)
-  if (location.pathname !== '/login') location.assign(`/login?redirect=${encodeURIComponent(location.pathname)}`)
+  // Sticky error toasts would stay on the login screen for whoever comes next
+  toast.dismiss()
+  // The search too, so signing in again comes back to the same filters and page
+  if (location.pathname !== '/login') location.assign(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`)
 }
 
 // Client errors (401, 403, 422) won't change on retry; only transient failures (no answer, or a server error) are worth another try
@@ -30,8 +43,10 @@ export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (e, q) => {
       if (isSessionExpired(e, q.queryKey)) onSessionExpired()
-      const message = queryErrorToast(e, q.queryKey)
-      if (message) toast.error(message)
+      const message = queryErrorToast(e, q.queryKey, q.meta)
+      // One toast per message: error toasts stay until closed, and every refetch of a failing query (each window focus
+      // while the server is down) would otherwise stack another
+      if (message) toast.error(message, { id: `query-error:${message}` })
     },
   }),
   // Login mutations must set mutationKey: ['login'].
@@ -47,6 +62,13 @@ export const meQueryOptions = queryOptions({
   },
   staleTime: Infinity,
 })
+
+// `me` never goes stale by itself (staleTime Infinity) and the sidebar reads it from route context, so an edit to one's own
+// account refetches it and re-runs the routes' guards; a role taken away then leads home instead of to 403s
+export async function refreshMe(router: { invalidate: () => Promise<unknown> }): Promise<void> {
+  await queryClient.refetchQueries({ queryKey: meQueryOptions.queryKey })
+  await router.invalidate()
+}
 
 export async function login(identifier: string, password: string): Promise<Me> {
   const { user } = unwrap(await api.POST('/api/auth/login', { body: { identifier, password } }))
@@ -65,9 +87,10 @@ export async function logout(): Promise<void> {
   } catch (e) {
     if (!logoutErrorIsSafe(e)) throw e
   }
-  // Drop every cached answer so the next person on this computer sees nothing of the last.
+  // Drop every cached answer, and every toast still open, so the next person on this computer sees nothing of the last.
   queryClient.clear()
   queryClient.setQueryData(meQueryOptions.queryKey, null)
+  toast.dismiss()
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {

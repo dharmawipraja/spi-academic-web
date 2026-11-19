@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRouteContext, useRouter } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -10,6 +11,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { api, unwrap } from '@/lib/api/client'
+import { refreshMe } from '@/lib/auth'
 import type { components } from '@/lib/api/schema'
 import { ROLE_LABELS, type Role } from '@/lib/roles'
 
@@ -36,6 +38,8 @@ export function UserFormDialog({
   onCreated?: (temporaryPassword: string) => void
 }) {
   const invalidate = useInvalidateUsers()
+  const router = useRouter()
+  const { me } = useRouteContext({ from: '/_auth' })
   const create = useMutation({
     mutationFn: async (body: { name: string; email: string; roles: Role[] }) => unwrap(await api.POST('/api/users', { body })),
     onSuccess: (r) => {
@@ -49,6 +53,7 @@ export function UserFormDialog({
       unwrap(await api.PATCH('/api/users/{id}', { params: { path: { id: user!.id } }, body })),
     onSuccess: () => {
       invalidate()
+      if (user?.id === me.id) void refreshMe(router)
       onClose()
     },
     onError,

@@ -1,4 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { AuditPage } from '@/features/audit/audit-page'
+import { listSearchShape, loose } from '@/lib/list-search'
 
-export const Route = createFileRoute('/_auth/manajemen/audit')({ component: AuditPage })
+const day = loose(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+const search = z.object({ page: listSearchShape.page, action: loose(z.string()), from: day, to: day })
+
+export const Route = createFileRoute('/_auth/manajemen/audit')({ validateSearch: (s) => search.parse(s), component: AuditPage })

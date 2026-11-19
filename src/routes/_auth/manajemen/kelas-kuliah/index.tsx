@@ -1,4 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { OfferingsPage } from '@/features/offerings/offerings-page'
+import { listSearchShape, loose } from '@/lib/list-search'
 
-export const Route = createFileRoute('/_auth/manajemen/kelas-kuliah/')({ component: OfferingsPage })
+const search = z.object({ page: listSearchShape.page, termId: loose(z.string()), cohortId: loose(z.string()) })
+
+export const Route = createFileRoute('/_auth/manajemen/kelas-kuliah/')({ validateSearch: (s) => search.parse(s), component: OfferingsPage })

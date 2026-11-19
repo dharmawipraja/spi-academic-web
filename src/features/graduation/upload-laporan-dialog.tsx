@@ -48,6 +48,8 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
     queryKey: ['laporan-preview', student?.id],
     enabled: !!student,
     gcTime: 0,
+    // Its refusal is shown under the student field
+    meta: { errorToast: false },
     queryFn: async () => unwrap(await api.GET('/api/magang/laporan/preview', { params: { query: { studentProfileId: student!.id } } })),
   })
   const p = preview.data

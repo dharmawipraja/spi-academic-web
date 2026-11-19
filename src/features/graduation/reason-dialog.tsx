@@ -30,6 +30,7 @@ export function ReasonDialog({ title, description, confirmLabel, placeholder = '
             <textarea
               id="reason"
               ref={field}
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus moves into the just-opened dialog anyway; this picks the one field to type in
               autoFocus
               value={reason}
               maxLength={300}

@@ -1,3 +1,5 @@
+import type { components } from '@/lib/api/schema'
+
 export const LEVELS = ['d1', 'd2', 'd3'] as const
 export type Level = (typeof LEVELS)[number]
 export const LEVEL_LABELS: Record<Level, string> = { d1: 'D1', d2: 'D2', d3: 'D3' }
@@ -72,3 +74,16 @@ export const GENDER_LABELS = { l: 'Laki-laki', p: 'Perempuan' } as const
 export const PARTNER_TYPE_LABELS = { restaurant: 'Restoran', hotel: 'Hotel' } as const
 export const PAYMENT_LABELS = { lunas: 'Lunas', belum: 'Belum lunas', belum_diisi: 'Belum diisi' } as const
 export const TERM_KIND_LABELS = { ganjil: 'Ganjil', genap: 'Genap' } as const
+
+// The value sets above, checked both ways against the API's generated types: a value the API adds or drops fails the build
+// here, so a label never goes silently missing after `pnpm gen:api`.
+type Api = components['schemas']
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
+type Assert<T extends true> = T
+export type LabelsMatchApi = [
+  Assert<Same<Level, Api['StudentSummary']['level']>>,
+  Assert<Same<StudentStatus, Api['StudentSummary']['status']>>,
+  Assert<Same<WisudaWord, Api['WisudaWord']>>,
+  Assert<Same<MagangState, Api['MagangState']>>,
+  Assert<Same<AlumniStatus, NonNullable<Api['StudentSummary']['alumni']>['status']>>,
+]

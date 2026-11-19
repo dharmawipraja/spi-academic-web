@@ -1,5 +1,7 @@
 "use client"
 
+// Changed from shadcn's, and lost if re-added with `shadcn add --overwrite`: error toasts stay until closed (the toast.error
+// patch below), the theme is fixed to light (the app has no dark mode), toasts sit top right, and next-themes is not used.
 import { toast, Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 

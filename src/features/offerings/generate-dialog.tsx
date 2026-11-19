@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,8 @@ import type { components } from '@/lib/api/schema'
 
 type PlanRow = components['schemas']['ClassPlanRow']
 type Result = components['schemas']['GenerateClassesResult']['items']
+// The run's key, so the dialog around the form knows a run is under way
+const GENERATE = ['class-offerings', 'generate'] as const
 
 export function GenerateDialog({ termId, onClose }: { termId: string; onClose: () => void }) {
   const plan = useQuery({
@@ -17,8 +19,10 @@ export function GenerateDialog({ termId, onClose }: { termId: string; onClose: (
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/plan', { params: { query: { termId } } })),
     gcTime: 0,
   })
+  // Closing mid-run would throw away the per-kelas result, and reopening shows the kelas as not made yet, inviting a second run
+  const running = useIsMutating({ mutationKey: GENERATE }) > 0
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !running && onClose()}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Buat Kelas Kuliah</DialogTitle>
@@ -46,6 +50,7 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
     return !Number.isInteger(n) || n < 1 || n > r.maxSemester
   })
   const generate = useMutation({
+    mutationKey: GENERATE,
     mutationFn: async () =>
       unwrap(
         await api.POST('/api/class-offerings/generate', {
@@ -136,7 +141,7 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
         </ul>
       </div>
       <DialogFooter>
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" disabled={generate.isPending} onClick={onClose}>
           Batal
         </Button>
         <Button disabled={picked.length === 0 || invalid || generate.isPending} onClick={() => generate.mutate()}>

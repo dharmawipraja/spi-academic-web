@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { StateRow } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,6 +19,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
+import { useListSearch } from '@/lib/list-search'
 
 type Term = components['schemas']['Term']
 type Dialog = { kind: 'create' } | { kind: 'activate' | 'deactivate' | 'delete'; term: Term }
@@ -105,15 +108,21 @@ function TermFormDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
+const route = getRouteApi('/_auth/manajemen/semester')
+
 export function TermsPage() {
   const qc = useQueryClient()
-  const [page, setPage] = useState(1)
+  // The page lives in the URL, so a refresh or Back keeps it; this list has no sort
+  const navigate = route.useNavigate()
+  const list = useListSearch(route.useSearch(), (fn) => navigate({ search: fn, replace: true }), '')
+  const page = list.page
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ['terms', page],
     queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { page, pageSize: PAGE_SIZE } } })),
     placeholderData: keepPreviousData,
   })
+  const { data } = query
   const act = useMutation({
     mutationFn: async ({ kind, term }: { kind: 'activate' | 'deactivate' | 'delete'; term: Term }) => {
       const params = { params: { path: { id: term.id } } }
@@ -167,17 +176,11 @@ export function TermsPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {(isLoading || data?.items.length === 0) && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : 'Belum ada semester.'}
-                </TableCell>
-              </TableRow>
-            )}
+            <StateRow colSpan={3} query={query} empty="Belum ada semester." />
           </TableBody>
         </Table>
       </div>
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'create' && <TermFormDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'activate' && (

@@ -11,11 +11,22 @@ After login, each role lands in its own portal:
 | Portal | Path | Who |
 |---|---|---|
 | Manajemen | `/manajemen` | Admin Sistem, Staf Akademik, Pimpinan |
-| Dosen | `/dosen` | Lecturers: schedule and their classes |
-| Mahasiswa | `/mahasiswa` | Students: KRS and schedule |
+| Dosen | `/dosen` | Lecturers: schedule, their classes, and the students they supervise on magang |
+| Mahasiswa | `/mahasiswa` | Students: a home page with their programme and wisuda status, KRS and schedule |
 | Pendaftaran | `/pendaftaran` | Applicants (PMB is on hold) |
 
-Inside Manajemen, the Akademik menu (Mahasiswa, Kelas, Kelas Kuliah, Mata Kuliah, Kurikulum, Semester, Jurusan) is for Staf Akademik. Pegawai, Pengguna and Log Audit are for Admin Sistem.
+Inside Manajemen, the menu groups and who sees them:
+
+| Group | Pages | Who |
+|---|---|---|
+| Database | Mahasiswa | Staf Akademik |
+| Database | Pegawai | Staf Akademik looks people up; Admin Sistem also adds, edits and imports |
+| Akademik | Kelas, Kelas Kuliah, Mata Kuliah, Kurikulum, Semester, Jurusan | Staf Akademik |
+| Kemahasiswaan | Magang, Wisuda | Staf Akademik |
+| Kemitraan | Mitra | Staf Akademik |
+| Pengaturan | Pengguna, Log Audit | Admin Sistem |
+
+Pimpinan only gets the Dashboard for now. The Pimpinan dashboard is out of scope for release 1 (spec §3).
 
 ## Getting started
 
@@ -35,10 +46,14 @@ Log in with the admin from `pnpm seed:admin`. From there you can create Staf Aka
 | Script | What it does |
 |---|---|
 | `pnpm dev` | Dev server |
+| `pnpm dev:latihan` | Dev server on :5174 against the practice API (`pnpm latihan:api` in the API), for usability sessions |
 | `pnpm build` | Typecheck and production build to `dist/` |
-| `pnpm test` | Vitest unit tests for `src/lib/` |
-| `pnpm lint` | oxlint |
+| `pnpm preview` | Serve the production build locally |
+| `pnpm test` | Vitest unit tests for `src/lib/`, run in UTC |
+| `pnpm lint` | oxlint with its accessibility rules. Any warning fails it, locally and in CI |
 | `pnpm gen:api` | Regenerate `src/lib/api/schema.d.ts` from `../academic-api/openapi.json` |
+| `pnpm check:api` | Fails if `schema.d.ts` no longer matches `../academic-api/openapi.json`. Without that folder next to this one (as in CI) it prints a note and skips |
+| `pnpm check` | `check:api`, tests, build and the dependency audit: run it before pushing |
 
 A task is done when `pnpm test` and `pnpm build` both pass. Student and lecturer screens also need a check in the browser at 360px wide.
 
@@ -52,7 +67,8 @@ The API client is `openapi-fetch`. Its types are generated from the API's `opena
 src/
   routes/          file routes, paths in Indonesian (/manajemen/mahasiswa)
   features/<area>/ pages, dialogs and hooks for one area
-  components/      shared layout; components/ui/ belongs to shadcn
+  components/      shared layout; components/ui/ comes from shadcn, but some files carry our changes, named in a
+                   comment at their top. Compare before re-adding one with `shadcn add --overwrite`
   lib/             API client, auth, portals, guards, formatting, labels
 ```
 

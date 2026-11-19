@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import { StateRow } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
@@ -16,11 +18,12 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, formatTanggalWita } from '@/lib/format'
 import { PARTNER_TYPE_LABELS } from '@/lib/labels'
-import { useDebounced } from '@/lib/use-debounced'
+import { useListSearch } from '@/lib/list-search'
 import { type PartnerFormInput, type PartnerFormValues, partnerFormSchema } from '@/lib/partner-form'
 
 type Partner = components['schemas']['Partner']
 type Open = { kind: 'form'; partner?: Partner } | { kind: 'mou'; partner: Partner }
+const route = getRouteApi('/_auth/manajemen/mitra')
 
 function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: () => void }) {
   const qc = useQueryClient()
@@ -129,7 +132,8 @@ function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () =
     onError: (e) => setError(e.message),
   })
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    // Closing would not stop an upload under way, and uploading again would put a second file in Drive
+    <Dialog open onOpenChange={(open) => !open && !upload.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Unggah dokumen MoU</DialogTitle>
@@ -149,10 +153,10 @@ function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () =
             }}
           />
           {partner.mou && <FieldDescription className="text-amber-700 dark:text-amber-400">Sudah ada dokumen MoU. File baru menggantikannya, dan yang lama dipindah ke sampah Google Drive.</FieldDescription>}
-          {error && <FieldDescription className="text-destructive">{error}</FieldDescription>}
+          <FieldError>{error}</FieldError>
         </Field>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={upload.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="button" disabled={!file || upload.isPending} onClick={() => file && upload.mutate(file)}>
@@ -165,13 +169,19 @@ function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () =
 }
 
 export function PartnersPage() {
-  const [page, setPage] = useState(1)
-  const [typed, setTyped] = useState('')
-  const search = useDebounced(typed.trim())
-  const { data, isLoading } = useQuery({
+  // Search and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  const navigate = route.useNavigate()
+  const params = route.useSearch()
+  const list = useListSearch(params, (fn) => navigate({ search: fn, replace: true }), '')
+  const page = list.page
+  const search = params.q ?? ''
+  const query = useQuery({
     queryKey: ['partners', page, search],
     queryFn: async () => unwrap(await api.GET('/api/partners', { params: { query: { page, ...(search && { search }) } } })),
+    // The old page stays on screen while the next one loads, instead of a flash of "Memuat..."
+    placeholderData: keepPreviousData,
   })
+  const { data } = query
   const [open, setOpen] = useState<Open | null>(null)
 
   return (
@@ -184,11 +194,8 @@ export function PartnersPage() {
         className="max-w-xs"
         aria-label="Cari nama Mitra"
         placeholder="Cari nama Mitra"
-        value={typed}
-        onChange={(e) => {
-          setTyped(e.target.value)
-          setPage(1)
-        }}
+        value={list.text}
+        onChange={(e) => list.setText(e.target.value)}
       />
       <div className="overflow-x-auto rounded-md border">
         <Table>
@@ -235,17 +242,11 @@ export function PartnersPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {(isLoading || data?.items.length === 0) && (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : search ? `Tidak ada Mitra bernama "${search}".` : 'Belum ada mitra.'}
-                </TableCell>
-              </TableRow>
-            )}
+            <StateRow colSpan={7} query={query} empty={search ? `Tidak ada Mitra bernama "${search}".` : 'Belum ada mitra.'} />
           </TableBody>
         </Table>
       </div>
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {open?.kind === 'form' && <PartnerFormDialog partner={open.partner} onClose={() => setOpen(null)} />}
       {open?.kind === 'mou' && <UploadMouDialog partner={open.partner} onClose={() => setOpen(null)} />}

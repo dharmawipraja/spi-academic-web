@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { StateRow } from '@/components/data-table'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
@@ -11,26 +13,30 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { LEVEL_LABELS, LEVELS, type Level } from '@/lib/labels'
+import { useListSearch } from '@/lib/list-search'
 import { type Cohort, CohortFormDialog } from './cohort-form-dialog'
 
 const PAGE_SIZE = 20
 type Dialog = { kind: 'form'; cohort?: Cohort } | { kind: 'delete'; cohort: Cohort } | { kind: 'import' }
+const route = getRouteApi('/_auth/manajemen/kelas')
 
 export function CohortsPage() {
   const qc = useQueryClient()
   const jurusan = useJurusan()
-  const [jurusanId, setJurusanId] = useState<string | undefined>()
-  const [level, setLevel] = useState<Level | undefined>()
-  const [year, setYear] = useState('')
-  const [page, setPage] = useState(1)
+  // Filters and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  const navigate = route.useNavigate()
+  const search = route.useSearch()
+  const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
+  const { jurusanId, level, year = '' } = search
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  const params = { page, pageSize: PAGE_SIZE, jurusanId, level, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
-  const { data, isLoading } = useQuery({
+  const params = { page: list.page, pageSize: PAGE_SIZE, jurusanId, level, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
+  const query = useQuery({
     queryKey: ['cohorts', params],
     queryFn: async () => unwrap(await api.GET('/api/cohorts', { params: { query: params } })),
     placeholderData: keepPreviousData,
   })
+  const { data } = query
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await api.DELETE('/api/cohorts/{id}', { params: { path: { id } } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['cohorts'] }),
@@ -52,10 +58,7 @@ export function CohortsPage() {
       <div className="flex flex-wrap gap-2">
         <Select
           value={jurusanId ?? 'all'}
-          onValueChange={(v) => {
-            setJurusanId(v === 'all' ? undefined : v)
-            setPage(1)
-          }}
+          onValueChange={(v) => list.set({ jurusanId: v === 'all' ? undefined : v })}
         >
           <SelectTrigger className="w-48" aria-label="Filter jurusan">
             <SelectValue />
@@ -71,10 +74,7 @@ export function CohortsPage() {
         </Select>
         <Select
           value={level ?? 'all'}
-          onValueChange={(v) => {
-            setLevel(v === 'all' ? undefined : (v as Level))
-            setPage(1)
-          }}
+          onValueChange={(v) => list.set({ level: v === 'all' ? undefined : (v as Level) })}
         >
           <SelectTrigger className="w-36" aria-label="Filter program">
             <SelectValue />
@@ -95,10 +95,7 @@ export function CohortsPage() {
           placeholder="Tahun masuk"
           aria-label="Filter tahun masuk"
           value={year}
-          onChange={(e) => {
-            setYear(e.target.value.trim())
-            setPage(1)
-          }}
+          onChange={(e) => list.set({ year: e.target.value.trim() })}
         />
       </div>
       <div className="overflow-x-auto rounded-md border">
@@ -127,17 +124,11 @@ export function CohortsPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {(isLoading || data?.items.length === 0) && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : 'Tidak ada kelas.'}
-                </TableCell>
-              </TableRow>
-            )}
+            <StateRow colSpan={3} query={query} empty="Tidak ada kelas." />
           </TableBody>
         </Table>
       </div>
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'form' && <CohortFormDialog cohort={dialog.cohort} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'delete' && (

@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import { MoreHorizontal } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
+import { StateRow } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
 import {
@@ -21,36 +23,32 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
+import { useListSearch } from '@/lib/list-search'
 import { ROLE_LABELS, type Role } from '@/lib/roles'
 import { RolesDialog } from './roles-dialog'
 import { UserFormDialog, type UserSummary } from './user-form-dialog'
 
 const PAGE_SIZE = 20
 type Dialog = { kind: 'create' } | { kind: 'edit' | 'roles' | 'reset'; user: UserSummary }
+const route = getRouteApi('/_auth/manajemen/pengguna')
 
 export function UsersPage() {
   const qc = useQueryClient()
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [role, setRole] = useState<Role | undefined>()
-  const [page, setPage] = useState(1)
+  // Search, role and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  const navigate = route.useNavigate()
+  const search = route.useSearch()
+  const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
+  const role = search.role
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [password, setPassword] = useState<string | null>(null)
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setSearch(searchInput.trim())
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(t)
-  }, [searchInput])
-
-  const params = { page, pageSize: PAGE_SIZE, search: search || undefined, role }
-  const { data, isLoading } = useQuery({
+  const params = { page: list.page, pageSize: PAGE_SIZE, search: search.q || undefined, role }
+  const query = useQuery({
     queryKey: ['users', params],
     queryFn: async () => unwrap(await api.GET('/api/users', { params: { query: params } })),
     placeholderData: keepPreviousData,
   })
+  const { data } = query
 
   const reset = useMutation({
     mutationFn: async (id: string) => unwrap(await api.POST('/api/users/{id}/reset-password', { params: { path: { id } } })),
@@ -72,13 +70,10 @@ export function UsersPage() {
         <Button onClick={() => setDialog({ kind: 'create' })}>Tambah Pengguna</Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" placeholder="Cari nama atau email" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+        <Input className="max-w-xs" aria-label="Cari nama atau email" placeholder="Cari nama atau email" value={list.text} onChange={(e) => list.setText(e.target.value)} />
         <Select
           value={role ?? 'all'}
-          onValueChange={(v) => {
-            setRole(v === 'all' ? undefined : (v as Role))
-            setPage(1)
-          }}
+          onValueChange={(v) => list.set({ role: v === 'all' ? undefined : (v as Role) })}
         >
           <SelectTrigger className="w-48" aria-label="Filter peran">
             <SelectValue />
@@ -136,24 +131,11 @@ export function UsersPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {data?.items.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  Tidak ada pengguna.
-                </TableCell>
-              </TableRow>
-            )}
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  Memuat...
-                </TableCell>
-              </TableRow>
-            )}
+            <StateRow colSpan={5} query={query} empty="Tidak ada pengguna." />
           </TableBody>
         </Table>
       </div>
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'create' && (
         <UserFormDialog

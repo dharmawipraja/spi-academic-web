@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { getRouteApi } from '@tanstack/react-router'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { StateRow } from '@/components/data-table'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
@@ -9,32 +11,28 @@ import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { api, unwrap } from '@/lib/api/client'
+import { useListSearch } from '@/lib/list-search'
 import { type Course, CourseFormDialog } from './course-form-dialog'
 
 const PAGE_SIZE = 20
 type Dialog = { kind: 'form'; course?: Course } | { kind: 'delete'; course: Course } | { kind: 'import' }
+const route = getRouteApi('/_auth/manajemen/mata-kuliah')
 
 export function CoursesPage() {
   const qc = useQueryClient()
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
+  // Search and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  const navigate = route.useNavigate()
+  const search = route.useSearch()
+  const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setSearch(searchInput.trim())
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(t)
-  }, [searchInput])
-
-  const params = { page, pageSize: PAGE_SIZE, search: search || undefined }
-  const { data, isLoading } = useQuery({
+  const params = { page: list.page, pageSize: PAGE_SIZE, search: search.q || undefined }
+  const query = useQuery({
     queryKey: ['courses', params],
     queryFn: async () => unwrap(await api.GET('/api/courses', { params: { query: params } })),
     placeholderData: keepPreviousData,
   })
+  const { data } = query
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await api.DELETE('/api/courses/{id}', { params: { path: { id } } })),
     onSuccess: () => {
@@ -56,7 +54,7 @@ export function CoursesPage() {
           <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Mata Kuliah</Button>
         </div>
       </div>
-      <Input className="max-w-xs" placeholder="Cari kode atau nama" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+      <Input className="max-w-xs" aria-label="Cari kode atau nama" placeholder="Cari kode atau nama" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
@@ -96,17 +94,11 @@ export function CoursesPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {(isLoading || data?.items.length === 0) && (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  {isLoading ? 'Memuat...' : 'Tidak ada mata kuliah.'}
-                </TableCell>
-              </TableRow>
-            )}
+            <StateRow colSpan={5} query={query} empty="Tidak ada mata kuliah." />
           </TableBody>
         </Table>
       </div>
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {dialog?.kind === 'form' && <CourseFormDialog course={dialog.course} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'delete' && (

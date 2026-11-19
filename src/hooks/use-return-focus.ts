@@ -36,6 +36,7 @@ export function useReturnFocus(own: { onOpenAutoFocus?: (e: Event) => void; onCl
   // Read while the dialog first renders: Radix skips onOpenAutoFocus when a field inside (autoFocus) already took focus,
   // and by then the opener is no longer the active element
   const from = useRef<FocusRef<HTMLElement> | null>(null)
+  // oxlint-disable-next-line react/refs -- lazy init, once on the first render: it must read the opener before autoFocus moves focus
   if (from.current === null && typeof document !== 'undefined') {
     const active = document.activeElement as HTMLElement | null
     // body, something inside a menu, or inside a dialog is no opener: use the last control pressed

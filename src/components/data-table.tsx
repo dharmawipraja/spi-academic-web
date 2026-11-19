@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Dir } from '@/lib/list-search'
@@ -115,5 +116,33 @@ export function OpenButton({ onOpen, children }: { onOpen: () => void; children:
     >
       {children}
     </button>
+  )
+}
+
+type ListQuery = { data?: { items: readonly unknown[] }; isLoading: boolean; isError: boolean; error: Error | null; isFetching: boolean; refetch: () => unknown }
+
+/** For a hand-built list table: the one row shown instead of rows while loading, after a failed load (with Coba lagi), or
+ * when there are none. Renders nothing once rows are there. */
+export function StateRow({ colSpan, query, empty }: { colSpan: number; query: ListQuery; empty: ReactNode }) {
+  const { data, isLoading, isError, error, isFetching, refetch } = query
+  const failed = isError && !data
+  if (!failed && !isLoading && (data?.items.length ?? 1) > 0) return null
+  return (
+    <TableRow>
+      <TableCell colSpan={colSpan} className="text-center whitespace-normal text-muted-foreground">
+        {failed ? (
+          <span role="alert" className="flex flex-wrap items-center justify-center gap-3 py-4">
+            <span className="text-destructive">Data gagal dimuat. {error?.message}</span>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
+              Coba lagi
+            </Button>
+          </span>
+        ) : isLoading ? (
+          'Memuat...'
+        ) : (
+          empty
+        )}
+      </TableCell>
+    </TableRow>
   )
 }

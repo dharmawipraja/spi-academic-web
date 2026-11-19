@@ -6,13 +6,19 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FileInput } from '@/components/file-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
+import type { components, paths } from '@/lib/api/schema'
 import { downloadBlob } from '@/lib/download'
 import { importErrors } from '@/lib/import-errors'
 
+// Only the API's real import routes: a renamed or removed one fails the build instead of a click
+type ImportPath = Extract<keyof paths, `/api/${string}/import`>
+type TemplatePath = Extract<keyof paths, `/api/${string}/import-template`>
+type ImportSummary = components['schemas']['ImportSummary']
+
 type Props = {
   title: string
-  templatePath: string
-  importPath: string
+  templatePath: TemplatePath
+  importPath: ImportPath
   templateFilename: string
   accountsFilename?: string
   successNoun?: string
@@ -20,7 +26,7 @@ type Props = {
   onClose: () => void
 }
 
-// The paths are dynamic, so the typed client is called through a loose signature.
+// The path is one of several, so the typed client is called through a loose signature; the paths and the answer are typed above.
 type LooseClient = {
   GET: (path: string, init: object) => Promise<{ data?: unknown; error?: never; response: Response }>
   POST: (path: string, init: object) => Promise<{ data?: unknown; error?: never; response: Response }>
@@ -63,7 +69,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   const check = useMutation({
     mutationFn: async (f: File) => {
       const copy = new File([await f.arrayBuffer()], f.name, { type: f.type })
-      const { imported, preview, warnings } = unwrap<{ imported: number; preview?: string[]; warnings?: string[] }>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
+      const { imported, preview, warnings } = unwrap<ImportSummary>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
       return { file: copy, count: imported, preview, warnings }
     },
     onSuccess: setChecked,

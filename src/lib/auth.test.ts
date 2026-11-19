@@ -26,6 +26,14 @@ test('list query errors become a toast message, except session expiry and me', (
   expect(queryErrorToast(new Error('boom'), ['users'])).toBe('Terjadi kesalahan. Coba lagi.')
 })
 
+test('a query whose screen shows its own error opts out of the toast, wholly or for the errors it shows', () => {
+  const conflict = new ApiError(409, 'CONFLICT', 'Bentrok')
+  expect(queryErrorToast(conflict, ['x'], { errorToast: false })).toBeNull()
+  const onlyOthers = { errorToast: (e: unknown) => !(e instanceof ApiError && e.status === 409) }
+  expect(queryErrorToast(conflict, ['x'], onlyOthers)).toBeNull()
+  expect(queryErrorToast(new ApiError(0, 'NETWORK_ERROR', 'Putus'), ['x'], onlyOthers)).toBe('Putus')
+})
+
 test('queries retry only transient failures, at most twice', () => {
   const e = (s: number) => new ApiError(s, 'X', 'x')
   expect(shouldRetry(0, e(401))).toBe(false)

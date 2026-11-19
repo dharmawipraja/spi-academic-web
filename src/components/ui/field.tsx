@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { createContext, useContext, useId, useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
@@ -67,19 +67,33 @@ const fieldVariants = cva(
   }
 )
 
+// Changed from shadcn's: a Field names its FieldError, and the Input, Textarea or SelectTrigger in it points at that name
+// (aria-describedby) while aria-invalid, so a screen reader says why a field is invalid, not only that it is.
+const FieldErrorId = createContext<string | undefined>(undefined)
+
+/** aria-describedby for a control inside a Field: its own, plus the Field's error while the control is invalid. */
+function useFieldDescribedBy(invalid: unknown, describedBy?: string) {
+  const errorId = useContext(FieldErrorId)
+  const ids = [describedBy, invalid === true || invalid === "true" ? errorId : undefined].filter(Boolean)
+  return ids.length ? ids.join(" ") : undefined
+}
+
 function Field({
   className,
   orientation = "vertical",
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+  const errorId = `${useId()}-error`
   return (
-    <div
-      role="group"
-      data-slot="field"
-      data-orientation={orientation}
-      className={cn(fieldVariants({ orientation }), className)}
-      {...props}
-    />
+    <FieldErrorId.Provider value={errorId}>
+      <div
+        role="group"
+        data-slot="field"
+        data-orientation={orientation}
+        className={cn(fieldVariants({ orientation }), className)}
+        {...props}
+      />
+    </FieldErrorId.Provider>
   )
 }
 
@@ -179,6 +193,7 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>
 }) {
+  const errorId = useContext(FieldErrorId)
   const content = useMemo(() => {
     if (children) {
       return children
@@ -213,6 +228,7 @@ function FieldError({
   return (
     <div
       role="alert"
+      id={errorId}
       data-slot="field-error"
       className={cn("text-sm font-normal text-destructive", className)}
       {...props}
@@ -233,4 +249,5 @@ export {
   FieldSet,
   FieldContent,
   FieldTitle,
+  useFieldDescribedBy,
 }

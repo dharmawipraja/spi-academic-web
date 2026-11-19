@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/lib/api/client'
+import type { Level } from '@/lib/labels'
 import { useDebounced } from '@/lib/use-debounced'
 
 export const useJurusan = () =>
@@ -26,7 +27,7 @@ export const usePartnerOptions = (search: string) => {
   })
 }
 
-export type CohortFilter = { jurusanId?: string; level?: 'd1' | 'd2' | 'd3' }
+export type CohortFilter = { jurusanId?: string; level?: Level }
 
 export const useCohorts = (filter?: CohortFilter) =>
   useQuery({

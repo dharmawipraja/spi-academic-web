@@ -5,7 +5,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { queryClient } from './lib/auth'
-import { beforeSend } from './lib/sentry'
+import { beforeBreadcrumb, beforeSend } from './lib/sentry'
 import { routeTree } from './routeTree.gen'
 
 if (import.meta.env.VITE_SENTRY_DSN) {
@@ -15,6 +15,7 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false },
     tracesSampleRate: 0,
     beforeSend,
+    beforeBreadcrumb,
   })
 }
 

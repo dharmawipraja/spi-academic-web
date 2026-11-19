@@ -70,15 +70,18 @@ export function StudentPage({ id }: { id: string }) {
     },
     onSuccess: (r, { action }) => {
       setAsking(null)
-      void qc.invalidateQueries({ queryKey: ['students'] })
+      // Returned, so the mutation stays pending until the record has refetched: Tandai bayar turns into Hapus tanda bayar
+      // in the same spot, and a late second click of a double click must not land on it
+      const refreshed = qc.invalidateQueries({ queryKey: ['students'] })
       const skip = r.skipped[0]
-      if (skip) return void toast.error(skip.message)
-      const name = student.data?.name ?? 'Mahasiswa'
-      undoToast(WISUDA_DONE[action](name), async () => {
-        const undone = unwrap(await api.POST('/api/graduation-candidates/undo', { body: { auditIds: r.undo } }))
-        void qc.invalidateQueries({ queryKey: ['students'] })
-        if (undone.skipped[0]) throw new Error(undone.skipped[0].message)
-      })
+      if (skip) toast.error(skip.message)
+      else
+        undoToast(WISUDA_DONE[action](student.data?.name ?? 'Mahasiswa'), async () => {
+          const undone = unwrap(await api.POST('/api/graduation-candidates/undo', { body: { auditIds: r.undo } }))
+          void qc.invalidateQueries({ queryKey: ['students'] })
+          if (undone.skipped[0]) throw new Error(undone.skipped[0].message)
+        })
+      return refreshed
     },
     onError: (e) => {
       setAsking(null)
@@ -175,7 +178,7 @@ export function StudentPage({ id }: { id: string }) {
               onContinue: () => setAction('continue'),
               onCancelContinue: () => setAction('cancelContinue'),
               onAlumni: () => setAction('alumni'),
-              onWisuda: (a) => (a === 'tidak_ikut' || a === 'batal' ? setAsking(a) : wisuda.mutate({ action: a })),
+              onWisuda: (a) => (a === 'tidak_ikut' || a === 'batal' ? setAsking(a) : !wisuda.isPending && wisuda.mutate({ action: a })),
             }}
           />
           <StatusHistory student={s} periods={h.periods} locked={editing !== null} />

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { todayWita } from '@/lib/format'
 import { useDebounced } from '@/lib/use-debounced'
@@ -39,13 +39,17 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
   const sinceOk = !sinceError
   // The preview gets exactly what the apply will get, so its count and its skipped list are the apply's
   const body: Body = { target, status, ...(away && reason.trim() ? { reason: reason.trim() } : {}), ...(since ? { since } : {}) }
-  const counted = useDebounced(body)
+  // Debounced by its text: the object is new on every render, and a new value restarted the timer (and re-rendered) forever
+  const countedText = useDebounced(JSON.stringify(body))
+  const counted = useMemo(() => JSON.parse(countedText) as Body, [countedText])
 
   const preview = useQuery({
     queryKey: ['students-bulk-preview', counted],
     queryFn: async () => unwrap(await api.POST('/api/students/bulk-status/preview', { body: counted })),
     enabled: sinceOk,
     gcTime: 0,
+    // A conflict is shown in the dialog with its NIMs; only other failures toast
+    meta: { errorToast: (e) => !isConflict(e) },
   })
   const apply = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/students/bulk-status', { body })),

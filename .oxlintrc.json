@@ -1,8 +1,26 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y"],
+  // `pnpm lint` fails on any warning (--deny-warnings), so every rule here is one worth stopping a push for
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    // A role on a generic element is valid ARIA; the tags it suggests change meaning (<output> is a form result) or bring
+    // their own styling (<fieldset>, <img>)
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // Input is our <input>: a <label> wrapping it is associated
+    "jsx-a11y/label-has-associated-control": ["warn", { "controlComponents": ["Input"] }]
+  },
+  "overrides": [
+    {
+      // Route files export Route next to their component, and shadcn's files export variants and hooks
+      "files": ["src/routes/**", "src/components/ui/**"],
+      "rules": { "react/only-export-components": "off" }
+    },
+    {
+      // shadcn's InputGroup: a click on the box focuses its input; keyboard users tab to the input itself
+      "files": ["src/components/ui/input-group.tsx"],
+      "rules": { "jsx-a11y/click-events-have-key-events": "off", "jsx-a11y/no-noninteractive-element-interactions": "off" }
+    }
+  ]
 }

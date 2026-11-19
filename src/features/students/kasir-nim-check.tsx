@@ -16,6 +16,8 @@ export function KasirNimCheck({ nim, onFound, locked, currentNim }: { nim: strin
   const lookup = useQuery({
     queryKey: ['kasir-account', debounced],
     enabled: valid,
+    // Advisory only: a failed lookup just leaves the line out, it never blocks a save
+    meta: { errorToast: false },
     queryFn: async () => unwrap(await api.GET('/api/kasir-accounts', { params: { query: { nim: debounced } } })),
   })
   // Report each found NIM once, not on every refetch or re-render

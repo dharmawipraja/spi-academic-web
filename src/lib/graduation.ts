@@ -152,7 +152,11 @@ export const canFixAttendance = (c: Pick<Candidate, 'outcome' | 'tidakIkutReason
 /** The live numbers of the attendance page: Terdaftar rows are Hadir when ticked and Tidak hadir when not; every row that cannot attend is Tidak ikut. */
 export function attendanceCounts(rows: AttendanceRow[], ticked: Set<string>): { hadir: number; tidakHadir: number; tidakIkut: number } {
   const n = { hadir: 0, tidakHadir: 0, tidakIkut: 0 }
-  for (const r of rows) r.canAttend ? (ticked.has(r.id) ? n.hadir++ : n.tidakHadir++) : n.tidakIkut++
+  for (const r of rows) {
+    if (!r.canAttend) n.tidakIkut++
+    else if (ticked.has(r.id)) n.hadir++
+    else n.tidakHadir++
+  }
   return n
 }
 

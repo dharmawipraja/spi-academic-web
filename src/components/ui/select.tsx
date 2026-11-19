@@ -5,6 +5,8 @@ import { cn } from "cn"
 import { Select as SelectPrimitive } from "radix-ui"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
+import { useFieldDescribedBy } from "@/components/ui/field"
+
 function Select({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -38,6 +40,8 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default"
 }) {
+  // Changed from shadcn's: inside a Field, an invalid trigger points at the Field's error (useFieldDescribedBy)
+  const describedBy = useFieldDescribedBy(props["aria-invalid"], props["aria-describedby"])
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -47,6 +51,7 @@ function SelectTrigger({
         className
       )}
       {...props}
+      aria-describedby={describedBy}
     >
       {children}
       <SelectPrimitive.Icon asChild>

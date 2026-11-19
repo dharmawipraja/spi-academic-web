@@ -25,16 +25,22 @@ export const networkError: Middleware = {
 }
 api.use(networkError)
 
+// Answers from the proxy, not the API: Caddy's 502 while the API restarts on a deploy, and its 413 above the upload limit
+export const SERVER_DOWN_MESSAGE = 'Server sedang tidak bisa dihubungi. Tunggu sebentar, lalu coba lagi.'
+export const TOO_LARGE_MESSAGE = 'Berkas terlalu besar. Batasnya 10 MB.'
+const PROXY_MESSAGES: Record<number, string> = { 502: SERVER_DOWN_MESSAGE, 503: SERVER_DOWN_MESSAGE, 504: SERVER_DOWN_MESSAGE, 413: TOO_LARGE_MESSAGE }
+
 export function unwrap<T>(r: {
   data?: T
   error?: { error: { code: string; message: string; details?: unknown } }
   response: Response
 }): T {
-  if (r.error === undefined) return r.data as T
+  // By the status, not by `error`: openapi-fetch gives a failed answer with an empty body (Caddy's own 502) `error: undefined`
+  if (r.response.ok) return r.data as T
   // A proxy 502 page or other non-JSON body won't have the standard shape.
-  const e = (r.error as { error?: { code?: unknown; message?: unknown; details?: unknown } } | null)?.error
+  const e = (r.error as { error?: { code?: unknown; message?: unknown; details?: unknown } } | null | undefined)?.error
   if (typeof e?.code === 'string' && typeof e.message === 'string') {
     throw new ApiError(r.response.status, e.code, e.message, e.details)
   }
-  throw new ApiError(r.response.status, 'UNKNOWN', 'Terjadi kesalahan. Coba lagi.')
+  throw new ApiError(r.response.status, 'UNKNOWN', PROXY_MESSAGES[r.response.status] ?? 'Terjadi kesalahan. Coba lagi.')
 }
