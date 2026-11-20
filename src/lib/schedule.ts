@@ -111,3 +111,23 @@ const CLASH_KIND = { kelas: 'Kelas', dosen: 'Dosen', ruang: 'Ruang' } as const
 /** "Dosen Bu Sari: MK101 (FBS D2 2026 A) dan MK201 (FBS D2 2026 B), Senin 08:00-10:00 dan 09:00-11:00" */
 export const clashLine = (c: Clash) =>
   `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${DAY_LABELS[c.day]} ${c.a.startsAt}-${c.a.endsAt} dan ${c.b.startsAt}-${c.b.endsAt}`
+
+// shortcut: fixed in code, make it a setting if SPI's hours change
+export const JAM_KULIAH: readonly { startsAt: string; endsAt: string }[] = [
+  { startsAt: '08:00', endsAt: '10:00' },
+  { startsAt: '10:00', endsAt: '12:00' },
+  { startsAt: '13:00', endsAt: '15:00' },
+  { startsAt: '15:00', endsAt: '17:00' },
+]
+
+// Blocks a time touches; half-open, so a slot ending at 10:00 does not touch 10:00-12:00
+export const blocksOverlapped = (s: { startsAt: string; endsAt: string }): number[] =>
+  JAM_KULIAH.flatMap((b, i) => (minutes(s.startsAt) < minutes(b.endsAt) && minutes(b.startsAt) < minutes(s.endsAt) ? [i] : []))
+
+// Two blocks only inside a morning or afternoon pair (never across lunch), and only when the next block is free
+export const lamaOptions = (block: number, nextFree: boolean): (1 | 2)[] => (nextFree && (block === 0 || block === 2) ? [1, 2] : [1])
+
+export const slotFor = (day: number, block: number, lama: 1 | 2) => ({ day, startsAt: JAM_KULIAH[block].startsAt, endsAt: JAM_KULIAH[block + lama - 1].endsAt })
+
+export const isBlockSlot = (s: { startsAt: string; endsAt: string }) =>
+  JAM_KULIAH.some((b) => b.startsAt === s.startsAt) && JAM_KULIAH.some((b) => b.endsAt === s.endsAt) && s.endsAt > s.startsAt

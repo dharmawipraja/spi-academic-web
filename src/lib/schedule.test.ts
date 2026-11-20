@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError, findClashes, clashLine } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -68,4 +68,30 @@ test('findClashes names a kelas, dosen or room used twice at once, and only then
     ['ruang', 'Ruang r1', 'MK1', 'MK3'],
   ])
   expect(clashLine(clashes[1])).toBe('Dosen Bu Sari: MK1 (Kelas A) dan MK3 (Kelas B), Senin 08:00-10:00 dan 09:30-10:30')
+})
+
+test('blocksOverlapped lists the fixed blocks a time touches, half-open', () => {
+  expect(blocksOverlapped({ startsAt: '09:00', endsAt: '11:00' })).toEqual([0, 1])
+  expect(blocksOverlapped({ startsAt: '17:00', endsAt: '19:00' })).toEqual([])
+  expect(blocksOverlapped({ startsAt: '08:00', endsAt: '12:00' })).toEqual([0, 1])
+  expect(blocksOverlapped({ startsAt: '10:00', endsAt: '12:00' })).toEqual([1])
+})
+
+test('lamaOptions offers 2 blocks only across 08-10/10-12 or 13-15/15-17 when the next is free', () => {
+  expect(lamaOptions(1, true)).toEqual([1])
+  expect(lamaOptions(0, false)).toEqual([1])
+  expect(lamaOptions(0, true)).toEqual([1, 2])
+  expect(lamaOptions(2, true)).toEqual([1, 2])
+  expect(lamaOptions(3, true)).toEqual([1])
+})
+
+test('slotFor builds the slot of a block and its length', () => {
+  expect(slotFor(3, 2, 2)).toEqual({ day: 3, startsAt: '13:00', endsAt: '17:00' })
+  expect(slotFor(1, 0, 1)).toEqual({ day: 1, startsAt: '08:00', endsAt: '10:00' })
+})
+
+test('isBlockSlot is true only on block edges', () => {
+  expect(isBlockSlot({ startsAt: '08:00', endsAt: '12:00' })).toBe(true)
+  expect(isBlockSlot({ startsAt: '08:30', endsAt: '10:00' })).toBe(false)
+  expect(isBlockSlot({ startsAt: '12:00', endsAt: '13:00' })).toBe(false)
 })
