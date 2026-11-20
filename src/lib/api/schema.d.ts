@@ -8941,7 +8941,11 @@ export interface components {
                     code: string;
                     name: string;
                 };
-                kelas: string | null;
+                lecturers: {
+                    id: string;
+                    name: string;
+                }[];
+                slots: components["schemas"]["ScheduleSlot"][];
             }[];
             magang: {
                 id: string;

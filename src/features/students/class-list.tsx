@@ -2,6 +2,7 @@ import { Empty } from '@/components/detail-sections'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, TERM_KIND_LABELS, type Level } from '@/lib/labels'
+import { formatSlot } from '@/lib/schedule'
 import { AddToClassesButton } from './add-to-classes-button'
 import type { Student } from './student-table'
 
@@ -35,7 +36,8 @@ export function ClassList({ classes, level, student, locked }: { classes: Classe
             <TableHeader>
               <TableRow>
                 <TableHead>Mata kuliah</TableHead>
-                <TableHead>Kelas</TableHead>
+                <TableHead>Dosen</TableHead>
+                <TableHead>Jadwal</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -45,7 +47,8 @@ export function ClassList({ classes, level, student, locked }: { classes: Classe
                     <span className="font-mono text-xs">{c.course.code}</span> {c.course.name}
                     {c.level !== level && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[c.level]}</span>}
                   </TableCell>
-                  <TableCell>{c.kelas ?? <Empty />}</TableCell>
+                  <TableCell className="whitespace-normal">{c.lecturers.length ? c.lecturers.map((l) => l.name).join(', ') : <Empty />}</TableCell>
+                  <TableCell>{c.slots.length ? c.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : <Empty />}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
