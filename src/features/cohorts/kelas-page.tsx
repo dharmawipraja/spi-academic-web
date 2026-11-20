@@ -13,7 +13,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { formatSlot } from '@/lib/schedule'
-import { canGetClasses, editable } from '@/lib/semester-setup'
+import { canGetClasses, editable, needsActiveTerm } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -105,6 +105,9 @@ export function KelasPage({ id }: { id: string }) {
   const planRow = plan.data?.items.find((r) => r.cohort.id === id)
   const items = offerings.data ?? []
   const live = items.filter((o) => !o.cancelled)
+  // The term's own semester: its classes say it, else the plan's proposal; "sekarang" only for the running term
+  const semester = items[0]?.semester ?? planRow?.proposedSemester ?? cohort.currentSemester
+  const q1 = !!term && needsActiveTerm({ term, plan: [], offerings: [], anyActiveTerm: !!termList?.some((t) => t.isActive) })
 
   return (
     <div className="flex flex-col gap-4">
@@ -115,7 +118,7 @@ export function KelasPage({ id }: { id: string }) {
           </Link>
           <h1 className="text-xl font-semibold">{cohort.name}</h1>
           <p className="text-sm text-muted-foreground">
-            {cohort.jurusan.name} · {LEVEL_LABELS[cohort.level]} · masuk {cohort.intakeYear} · sekarang semester ke-{cohort.currentSemester}
+            {cohort.jurusan.name} · {LEVEL_LABELS[cohort.level]} · masuk {cohort.intakeYear} · {term?.isActive ? 'sekarang ' : ''}semester ke-{semester}
             {term && ` (${term.name})`}
           </p>
         </div>
@@ -138,21 +141,31 @@ export function KelasPage({ id }: { id: string }) {
 
       <Tabs value={tab} onValueChange={(v) => navigate({ search: (p) => ({ ...p, tab: v as typeof tab }), replace: true })}>
         <TabsList>
-          <TabsTrigger value="mata-kuliah">Mata kuliah</TabsTrigger>
-          <TabsTrigger value="mahasiswa">Mahasiswa</TabsTrigger>
+          <TabsTrigger value="mata-kuliah">Mata kuliah ({live.length})</TabsTrigger>
+          <TabsTrigger value="mahasiswa">Mahasiswa ({students.data?.total ?? 0})</TabsTrigger>
           <TabsTrigger value="jadwal">Jadwal minggu ini</TabsTrigger>
         </TabsList>
 
         <TabsContent value="mata-kuliah" className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{AUTO_JOIN}</p>
-          {canEdit && planRow && !planRow.generated && cohort.inHouseCount > 0 && (
+          {canEdit && q1 && (planRow?.missingCourses || (planRow && !planRow.generated && cohort.inHouseCount > 0)) ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
+              <p className="flex-1">Belum ada semester yang berjalan. Mulai semester ini dulu, lalu buat mata kuliahnya.</p>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/manajemen/semester/$id" params={{ id: term.id }}>
+                  Ke halaman Siapkan
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+          {canEdit && !q1 && planRow && !planRow.generated && cohort.inHouseCount > 0 && (
             <div>
               <Button disabled={!canGetClasses(planRow) || generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>
                 Buat mata kuliah dari kurikulum
               </Button>
             </div>
           )}
-          {canEdit && planRow && planRow.generated && planRow.missingCourses > 0 && (
+          {canEdit && !q1 && planRow && planRow.generated && planRow.missingCourses > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 p-3 text-sm">
               <span>Kurikulum punya {planRow.missingCourses} mata kuliah yang belum ada di kelas ini.</span>
               <Button size="sm" disabled={generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>

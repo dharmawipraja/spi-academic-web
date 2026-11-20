@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Link, useLocation } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -41,6 +41,12 @@ export function OfferingPage({ id }: { id: string }) {
     onError: (e) => toast.error(e.message),
     onSettled: () => setDialog(null),
   })
+
+  // The sections only exist once the class has loaded, so the router's own hash scroll misses them on a cold load
+  const hash = useLocation({ select: (l) => l.hash })
+  useEffect(() => {
+    if (data && hash) document.getElementById(hash)?.scrollIntoView()
+  }, [data, hash])
 
   if (error instanceof ApiError && error.status === 404) {
     return (
