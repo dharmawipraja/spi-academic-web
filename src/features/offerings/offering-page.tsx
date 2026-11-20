@@ -107,7 +107,7 @@ export function OfferingPage({ id }: { id: string }) {
       ) : (
         <>
           <LecturersEditor offeringId={id} initial={data.lecturers} />
-          <SlotsEditor offeringId={id} initial={data.slots} />
+          <SlotsEditor offering={data} />
         </>
       )}
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError, findClashes, clashLine } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -48,4 +48,24 @@ test('weekError keeps a class within the campus day and its rows apart', () => {
   expect(weekError([at(1, '05:00', '07:00')])).toBe('Jadwal harus di antara jam 06.00 dan 22.00')
   // A row still being typed doesn't count yet
   expect(weekError([at(1, '08:00', '10:00'), { day: 1, startsAt: '09:00', endsAt: '' }])).toBeNull()
+})
+
+test('findClashes names a kelas, dosen or room used twice at once, and only then', () => {
+  const sari = { id: 'd1', name: 'Bu Sari' }
+  const cls = (id: string, kelas: string, lecturers: { id: string; name: string }[], slots: { day: number; startsAt: string; endsAt: string; roomId: string | null }[]) => ({
+    id, title: id, kelas: { id: kelas, name: `Kelas ${kelas}` }, lecturers, slots: slots.map((s) => ({ ...s, room: s.roomId && `Ruang ${s.roomId}` })),
+  })
+  const clashes = findClashes([
+    cls('MK1', 'A', [sari], [{ day: 1, startsAt: '08:00', endsAt: '10:00', roomId: 'r1' }]),
+    cls('MK2', 'A', [], [{ day: 1, startsAt: '09:00', endsAt: '11:00', roomId: 'r2' }]),
+    cls('MK3', 'B', [sari], [{ day: 1, startsAt: '09:30', endsAt: '10:30', roomId: 'r1' }]),
+    // Back to back, another day, or no room: no clash
+    cls('MK4', 'B', [sari], [{ day: 1, startsAt: '10:30', endsAt: '12:00', roomId: 'r1' }, { day: 2, startsAt: '08:00', endsAt: '10:00', roomId: null }]),
+  ])
+  expect(clashes.map((c) => [c.kind, c.who, c.a.id, c.b.id])).toEqual([
+    ['kelas', 'Kelas A', 'MK1', 'MK2'],
+    ['dosen', 'Bu Sari', 'MK1', 'MK3'],
+    ['ruang', 'Ruang r1', 'MK1', 'MK3'],
+  ])
+  expect(clashLine(clashes[1])).toBe('Dosen Bu Sari: MK1 (Kelas A) dan MK3 (Kelas B), Senin 08:00-10:00 dan 09:30-10:30')
 })

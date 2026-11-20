@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -6,15 +7,23 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, unwrap } from '@/lib/api/client'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
-import { DAY_LABELS, slotTimeError, weekError } from '@/lib/schedule'
+import type { components } from '@/lib/api/schema'
+import { DAY_LABELS, clashLine, findClashes, slotTimeError, weekError } from '@/lib/schedule'
+import { useRooms } from '@/features/rooms/use-rooms'
+import { toClashClass, useTermOfferings } from './use-term-offerings'
 
-type Row = { day: number; startsAt: string; endsAt: string; room: string }
+// roomId '' = no room yet
+type Row = { day: number; startsAt: string; endsAt: string; roomId: string }
+const NO_ROOM = 'none'
 
 const MAX_SLOTS = 14
 
-export function SlotsEditor({ offeringId, initial }: { offeringId: string; initial: { day: number; startsAt: string; endsAt: string; room: string | null }[] }) {
+export function SlotsEditor({ offering }: { offering: components['schemas']['ClassOfferingDetail'] }) {
   const qc = useQueryClient()
-  const [saved, setSaved] = useState<Row[]>(() => initial.map((s) => ({ ...s, room: s.room ?? '' })))
+  const offeringId = offering.id
+  const rooms = useRooms()
+  const term = useTermOfferings(offering.term.id)
+  const [saved, setSaved] = useState<Row[]>(() => offering.slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' })))
   const [rows, setRows] = useState<Row[]>(saved)
   const dirty = JSON.stringify(rows) !== JSON.stringify(saved)
   const patch = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
@@ -24,7 +33,7 @@ export function SlotsEditor({ offeringId, initial }: { offeringId: string; initi
       unwrap(
         await api.PUT('/api/class-offerings/{id}/slots', {
           params: { path: { id: offeringId } },
-          body: { slots: rows.map((r) => ({ ...r, room: r.room.trim() || null })) },
+          body: { slots: rows.map((r) => ({ ...r, roomId: r.roomId || null })) },
         }),
       ),
     onSuccess: () => {
@@ -36,6 +45,11 @@ export function SlotsEditor({ offeringId, initial }: { offeringId: string; initi
   })
   const week = weekError(rows)
   const invalid = rows.some((r) => !r.startsAt || !r.endsAt || slotTimeError(r)) || !!week
+  // This draft against the term's other classes: a clash is warned about, and saving still works (the owner, 2026-11-20)
+  const roomName = (id: string) => rooms.data?.items.find((r) => r.id === id)?.name ?? null
+  const draft = toClashClass({ ...offering, slots: rows.filter((r) => r.startsAt && r.endsAt).map((r) => ({ ...r, roomId: r.roomId || null, room: r.roomId ? roomName(r.roomId) : null })) })
+  const others = (term.data ?? []).filter((o) => o.id !== offeringId && !o.cancelled).map(toClashClass)
+  const clashes = findClashes([draft, ...others]).filter((c) => c.a.id === offeringId || c.b.id === offeringId)
 
   return (
     <section className="flex flex-col gap-2">
@@ -63,7 +77,19 @@ export function SlotsEditor({ offeringId, initial }: { offeringId: string; initi
               </Select>
               <Input type="time" className="w-32" aria-label={`Jam mulai jadwal ${i + 1}`} aria-invalid={!!error} value={r.startsAt} onChange={(e) => patch(i, { startsAt: e.target.value })} />
               <Input type="time" className="w-32" aria-label={`Jam selesai jadwal ${i + 1}`} aria-invalid={!!error} value={r.endsAt} onChange={(e) => patch(i, { endsAt: e.target.value })} />
-              <Input className="w-40" aria-label={`Ruang jadwal ${i + 1}`} placeholder="Ruang" value={r.room} onChange={(e) => patch(i, { room: e.target.value })} />
+              <Select value={r.roomId || NO_ROOM} onValueChange={(v) => patch(i, { roomId: v === NO_ROOM ? '' : v })}>
+                <SelectTrigger className="w-48" aria-label={`Ruang jadwal ${i + 1}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_ROOM}>Tanpa ruang</SelectItem>
+                  {rooms.data?.items.map((room) => (
+                    <SelectItem key={room.id} value={room.id}>
+                      {room.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Button variant="outline" size="sm" aria-label={`Hapus jadwal ${i + 1}${r.startsAt ? ` (${DAY_LABELS[r.day]} ${r.startsAt})` : ''}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
                 Hapus
               </Button>
@@ -73,9 +99,28 @@ export function SlotsEditor({ offeringId, initial }: { offeringId: string; initi
         )
       })}
       {week && <p className="text-sm text-destructive">{week}</p>}
+      {rooms.data?.items.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Belum ada ruang untuk dipilih. Tambahkan di halaman{' '}
+          <Link to="/manajemen/ruang" className="underline underline-offset-4">
+            Ruang
+          </Link>
+          .
+        </p>
+      )}
+      {clashes.length > 0 && (
+        <div className="rounded-md border border-amber-500/50 bg-amber-500/5 p-3 text-sm" role="status">
+          <p className="font-medium">Jadwal ini bentrok (tetap bisa disimpan):</p>
+          <ul className="mt-1 list-disc pl-5">
+            {clashes.map((c, i) => (
+              <li key={i}>{clashLine(c)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {rows.length >= MAX_SLOTS && <p className="text-sm text-muted-foreground">Paling banyak {MAX_SLOTS} jadwal per kelas kuliah.</p>}
       <div className="flex gap-2">
-        <Button variant="outline" disabled={rows.length >= MAX_SLOTS} onClick={() => setRows([...rows, { day: 1, startsAt: '', endsAt: '', room: '' }])}>
+        <Button variant="outline" disabled={rows.length >= MAX_SLOTS} onClick={() => setRows([...rows, { day: 1, startsAt: '', endsAt: '', roomId: '' }])}>
           Tambah jadwal
         </Button>
         <Button disabled={!dirty || invalid || save.isPending} onClick={() => save.mutate()}>

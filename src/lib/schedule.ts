@@ -73,3 +73,41 @@ export function weekError(rows: { day: number; startsAt: string; endsAt: string 
   const clash = filled.some((a, i) => filled.some((b, j) => j > i && a.day === b.day && a.startsAt < b.endsAt && b.startsAt < a.endsAt))
   return clash ? 'Dua jadwal kelas kuliah ini bertumpuk pada hari yang sama' : null
 }
+
+// A class as the clash finder reads it
+export type ClashClass = {
+  id: string
+  title: string
+  kelas: { id: string; name: string }
+  lecturers: { id: string; name: string }[]
+  slots: { day: number; startsAt: string; endsAt: string; roomId: string | null; room: string | null }[]
+}
+type ClashSide = { id: string; title: string; kelas: string; startsAt: string; endsAt: string }
+export type Clash = { kind: 'kelas' | 'dosen' | 'ruang'; who: string; day: number; a: ClashSide; b: ClashSide }
+
+// Two classes that share a kelas, a dosen or a room at overlapping times on one day. Only warned about, never blocked
+// (the owner, 2026-11-20): merging two kelas in one room may be meant. Pairwise over every row: fine for a semester's
+// few hundred rows.
+export function findClashes(classes: ClashClass[]): Clash[] {
+  const rows = classes.flatMap((c) => c.slots.map((s) => ({ c, s })))
+  const side = (r: (typeof rows)[number]): ClashSide => ({ id: r.c.id, title: r.c.title, kelas: r.c.kelas.name, startsAt: r.s.startsAt, endsAt: r.s.endsAt })
+  const out: Clash[] = []
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = i + 1; j < rows.length; j++) {
+      const x = rows[i]
+      const y = rows[j]
+      if (x.c.id === y.c.id || x.s.day !== y.s.day || !(x.s.startsAt < y.s.endsAt && y.s.startsAt < x.s.endsAt)) continue
+      const at = { day: x.s.day, a: side(x), b: side(y) }
+      if (x.c.kelas.id === y.c.kelas.id) out.push({ kind: 'kelas', who: x.c.kelas.name, ...at })
+      for (const l of x.c.lecturers) if (y.c.lecturers.some((m) => m.id === l.id)) out.push({ kind: 'dosen', who: l.name, ...at })
+      if (x.s.roomId && x.s.roomId === y.s.roomId) out.push({ kind: 'ruang', who: x.s.room ?? '', ...at })
+    }
+  }
+  return out
+}
+
+const CLASH_KIND = { kelas: 'Kelas', dosen: 'Dosen', ruang: 'Ruang' } as const
+
+/** "Dosen Bu Sari: MK101 (FBS D2 2026 A) dan MK201 (FBS D2 2026 B), Senin 08:00-10:00 dan 09:00-11:00" */
+export const clashLine = (c: Clash) =>
+  `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${DAY_LABELS[c.day]} ${c.a.startsAt}-${c.a.endsAt} dan ${c.b.startsAt}-${c.b.endsAt}`

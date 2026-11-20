@@ -3,6 +3,8 @@ import { formatRupiah } from '@/lib/format'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { CheckCircle2Icon, ChevronRightIcon } from 'lucide-react'
+import { toClashClass, useTermOfferings } from '@/features/offerings/use-term-offerings'
+import { findClashes } from '@/lib/schedule'
 
 const total = (q: { data?: { total: number } }) => q.data?.total ?? 0
 
@@ -28,12 +30,17 @@ export function StaffDashboard() {
   const courses = useQuery({ queryKey: ['courses', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/courses', one)) })
   const packages = useQuery({ queryKey: ['curriculum-packages', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/curriculum-packages', one)) })
   const cohorts = useQuery({ queryKey: ['cohorts', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/cohorts', one)) })
+  const dosen = useQuery({ queryKey: ['lecturers', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/lecturers', one)) })
+  const rooms = useQuery({ queryKey: ['rooms', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/rooms', one)) })
   const terms = useQuery({
     queryKey: ['terms', 'all'],
     enabled: staf,
     queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
   })
-  const term = terms.data?.items.find((t) => t.isActive) ?? terms.data?.items[0]
+  const active = terms.data?.items.find((t) => t.isActive)
+  const term = active ?? terms.data?.items[0]
+  // The active term's classes, to say which still need a dosen or a jadwal, and which clash
+  const termClasses = useTermOfferings(active?.id, staf)
   const offerings = useQuery({
     queryKey: ['class-offerings', 'dashboard', term?.id],
     enabled: staf && !!term,
@@ -51,15 +58,28 @@ export function StaffDashboard() {
   const counts = Object.fromEntries((students.data?.facets.status ?? []).map((f) => [f.value, f.count]))
   const magang = Object.fromEntries((students.data?.facets.magang ?? []).map((f) => [f.value, f.count]))
   const totals = students.data?.totals
+  const live = (termClasses.data ?? []).filter((o) => !o.cancelled)
+  const noDosen = live.filter((o) => !o.lecturers.length).length
+  const noJadwal = live.filter((o) => !o.slots.length).length
+  const clashes = findClashes(live.map(toClashClass)).length
+  const todo = [noDosen && `${noDosen} belum ada dosen`, noJadwal && `${noJadwal} belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
   const steps = [
     { label: 'Mata Kuliah', to: '/manajemen/mata-kuliah', done: total(courses) > 0, note: 'Daftar mata kuliah dengan SKS dan bobot nilai' },
-    { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0, note: 'Mata kuliah per jurusan, program dan semester' },
+    { label: 'Paket Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0, note: 'Mata kuliah per jurusan, program dan semester' },
     { label: 'Kelas', to: '/manajemen/kelas', done: total(cohorts) > 0, note: 'Kelas per jurusan, program dan angkatan' },
     { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: total(students) > 0, note: 'Mahasiswa In house perlu punya kelas agar ikut kelas kuliah' },
-    { label: 'Semester', to: '/manajemen/semester', done: total(terms) > 0, note: term ? `Semester ${term.isActive ? 'aktif' : 'terbaru'}: ${term.name}` : 'Semester Ganjil atau Genap yang akan berjalan' },
-    { label: 'Kelas Kuliah', to: '/manajemen/kelas-kuliah', done: total(offerings) > 0, note: 'Buat kelas kuliah untuk semester, lalu atur dosen dan jadwal' },
+    { label: 'Dosen', to: '/manajemen/pegawai', done: total(dosen) > 0, note: 'Akun pegawai dengan peran Dosen, untuk mengajar dan membimbing magang' },
+    { label: 'Ruang', to: '/manajemen/ruang', done: total(rooms) > 0, note: 'Ruang kelas, dapur dan lab yang dipilih di jadwal' },
+    { label: 'Semester aktif', to: '/manajemen/semester', done: !!active, note: active ? `Semester aktif: ${active.name}` : 'Tambahkan semesternya, lalu Aktifkan' },
+    { label: 'Kelas Kuliah', to: '/manajemen/kelas-kuliah', done: !!active && total(offerings) > 0, note: 'Buat kelas kuliah untuk semester aktif dari Paket Kurikulum' },
+    {
+      label: 'Dosen dan jadwal',
+      to: '/manajemen/kelas-kuliah',
+      done: live.length > 0 && !todo,
+      note: live.length ? (todo ? `Kelas kuliah semester ini: ${todo}` : 'Semua kelas kuliah semester ini punya dosen dan jadwal') : 'Atur dosen dan jadwal setiap kelas kuliah',
+    },
   ]
-  const loading = [students, courses, packages, cohorts, terms].some((q) => q.isLoading)
+  const loading = [students, courses, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)
   const doneCount = steps.filter((s) => s.done).length
 
   return (
@@ -107,7 +127,7 @@ export function StaffDashboard() {
           </div>
           <ol className="divide-y rounded-md border">
             {steps.map((s, i) => (
-              <li key={s.to}>
+              <li key={s.label}>
                 <Link to={s.to} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
                   {s.done ? (
                     <CheckCircle2Icon aria-label="Selesai" className="size-5 shrink-0 text-green-700 dark:text-green-400" />

@@ -9,9 +9,10 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
-import { formatSlot } from '@/lib/schedule'
+import { clashLine, findClashes, formatSlot } from '@/lib/schedule'
 import { GenerateDialog } from './generate-dialog'
 import { KelasTimetable } from './kelas-timetable'
+import { toClashClass, useTermOfferings } from './use-term-offerings'
 import { WeekCalendar } from './week-calendar'
 
 const PAGE_SIZE = 20
@@ -51,22 +52,15 @@ export function OfferingsPage() {
   })
   const { data } = query
   // The calendar shows the whole term at once, so it needs every class, not one page
-  const all = useQuery({
-    queryKey: ['class-offerings', termId, cohortId, 'all'],
-    enabled: !!termId && calendar,
-    queryFn: async () => {
-      // shortcut: pages of 100 one after another; fine for a few hundred classes, add an unpaged endpoint if a term nears 1000
-      const items: NonNullable<typeof data>['items'] = []
-      for (let p = 1; ; p++) {
-        const r = unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page: p, pageSize: 100 } } }))
-        items.push(...r.items)
-        if (!r.items.length || items.length >= r.total) return items
-      }
-    },
-  })
+  // The calendar and its clash warnings need the whole term, whichever kelas is shown
+  const all = useTermOfferings(termId, calendar)
 
   // A cancelled class has no place in the timetable
   const live = all.data?.filter((o) => !o.cancelled) ?? []
+  const shown = cohortId ? live.filter((o) => o.cohort.id === cohortId) : live
+  // Clashes are warned about, never blocked (the owner, 2026-11-20); with one kelas shown, those that touch its classes
+  const clashes = findClashes(live.map(toClashClass)).filter((c) => !cohortId || shown.some((o) => o.id === c.a.id || o.id === c.b.id))
+  const clashed = new Set(clashes.flatMap((c) => [`${c.a.id}|${c.day}|${c.a.startsAt}`, `${c.b.id}|${c.day}|${c.b.startsAt}`]))
 
   return (
     <div className="flex flex-col gap-4">
@@ -142,12 +136,26 @@ export function OfferingsPage() {
           !terms.data && <p className="text-sm text-muted-foreground">Memuat…</p>
         ) : !all.data ? (
           <p className="text-sm text-muted-foreground">Memuat jadwal…</p>
-        ) : !live.length ? (
+        ) : !shown.length ? (
           <p className="text-sm text-muted-foreground">Belum ada kelas kuliah di semester ini.</p>
-        ) : cohortId ? (
-          <WeekCalendar classes={live} describe={(o) => ({ title: `${o.course.code} ${o.course.name}`, subtitle: o.lecturers.map((l) => l.name).join(', ') })} offeringIdOf={(o) => o.id} />
         ) : (
-          <KelasTimetable offerings={live} onPickKelas={(id) => list.set({ cohortId: id })} />
+          <div className="flex flex-col gap-3">
+            {clashes.length > 0 && (
+              <details className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <summary className="cursor-pointer font-medium text-destructive">{clashes.length} jadwal bentrok</summary>
+                <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+                  {clashes.map((c, i) => (
+                    <li key={i}>{clashLine(c)}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {cohortId ? (
+              <WeekCalendar classes={shown} describe={(o) => ({ title: `${o.course.code} ${o.course.name}`, subtitle: o.lecturers.map((l) => l.name).join(', ') })} offeringIdOf={(o) => o.id} />
+            ) : (
+              <KelasTimetable offerings={shown} clashed={clashed} onPickKelas={(id) => list.set({ cohortId: id })} />
+            )}
+          </div>
         )
       ) : terms.isError ? (
         <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>

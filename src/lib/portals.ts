@@ -59,6 +59,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       item('Database', ['staf_akademik', 'admin_sistem'])('Pegawai', 'pegawai'),
       kuliah('Semester', 'semester'),
       kuliah('Kelas Kuliah', 'kelas-kuliah'),
+      kuliah('Ruang', 'ruang'),
       kurikulum('Mata Kuliah', 'mata-kuliah'),
       kurikulum('Paket Kurikulum', 'kurikulum'),
       kurikulum('Jurusan', 'jurusan'),

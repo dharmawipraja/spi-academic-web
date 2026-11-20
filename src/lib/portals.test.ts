@@ -13,7 +13,7 @@ test('homePathForRoles picks the first portal or the no-access page', () => {
 })
 test('navItems shows master data to Staf Akademik, and Pegawai to both Staf Akademik and Admin Sistem', () => {
   expect(navItems('manajemen', ['pimpinan']).map((i) => i.label)).toEqual(['Dashboard'])
-  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa', 'Kelas', 'Pegawai', 'Semester', 'Kelas Kuliah', 'Mata Kuliah', 'Paket Kurikulum', 'Jurusan', 'Magang', 'Wisuda', 'Mitra'])
+  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Dashboard', 'Mahasiswa', 'Kelas', 'Pegawai', 'Semester', 'Kelas Kuliah', 'Ruang', 'Mata Kuliah', 'Paket Kurikulum', 'Jurusan', 'Magang', 'Wisuda', 'Mitra'])
   expect(navItems('manajemen', ['admin_sistem']).map((i) => i.label)).toEqual(['Dashboard', 'Pegawai', 'Pengguna', 'Log Audit'])
   expect(navItems('manajemen', ['pimpinan', 'dosen']).map((i) => i.label)).toEqual(['Dashboard'])
   expect(navItems('dosen', ['dosen']).map((i) => i.to)).toEqual(['/dosen', '/dosen/jadwal', '/dosen/kelas', '/dosen/magang'])
@@ -25,7 +25,7 @@ test('menu groups for staf_akademik and admin_sistem', () => {
   expect(staf.map((g) => g.group)).toEqual([null, 'Database', 'Perkuliahan', 'Kurikulum', 'Kemahasiswaan', 'Kemitraan'])
   expect(staf[0].items.map((i) => i.label)).toEqual(['Dashboard'])
   expect(staf[1].items.map((i) => i.label)).toEqual(['Mahasiswa', 'Kelas', 'Pegawai'])
-  expect(staf[2].items.map((i) => i.label)).toEqual(['Semester', 'Kelas Kuliah'])
+  expect(staf[2].items.map((i) => i.label)).toEqual(['Semester', 'Kelas Kuliah', 'Ruang'])
   expect(staf[3].items.map((i) => i.label)).toEqual(['Mata Kuliah', 'Paket Kurikulum', 'Jurusan'])
   expect(staf[4].items.map((i) => i.label)).toEqual(['Magang', 'Wisuda'])
   expect(staf[5].items.map((i) => i.label)).toEqual(['Mitra'])

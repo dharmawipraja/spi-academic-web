@@ -1,0 +1,31 @@
+import { useQuery } from '@tanstack/react-query'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import type { ClashClass } from '@/lib/schedule'
+
+type Offering = components['schemas']['ClassOffering']
+
+// Every class of a term, for the calendar and the clash warnings, which need the whole term at once
+export function useTermOfferings(termId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['class-offerings', termId, 'all'],
+    enabled: !!termId && enabled,
+    queryFn: async () => {
+      // shortcut: pages of 100 one after another; fine for a few hundred classes, add an unpaged endpoint if a term nears 1000
+      const items: Offering[] = []
+      for (let p = 1; ; p++) {
+        const r = unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, page: p, pageSize: 100 } } }))
+        items.push(...r.items)
+        if (!r.items.length || items.length >= r.total) return items
+      }
+    },
+  })
+}
+
+export const toClashClass = (o: Pick<Offering, 'id' | 'course' | 'cohort' | 'lecturers' | 'slots'>): ClashClass => ({
+  id: o.id,
+  title: `${o.course.code} ${o.course.name}`,
+  kelas: o.cohort,
+  lecturers: o.lecturers,
+  slots: o.slots,
+})

@@ -6,7 +6,8 @@ type Offering = components['schemas']['ClassOffering']
 
 // Every kelas's week at once, the way rostering tools show a team: one row per kelas, one column per day, each class a
 // chip in time order. A kelas name opens that kelas's own week grid; a chip opens the class.
-export function KelasTimetable({ offerings, onPickKelas }: { offerings: Offering[]; onPickKelas: (cohortId: string) => void }) {
+// clashed: `${offeringId}|${day}|${startsAt}` of rows in a clash, outlined in red
+export function KelasTimetable({ offerings, clashed, onPickKelas }: { offerings: Offering[]; clashed: Set<string>; onPickKelas: (cohortId: string) => void }) {
   // Rows keep the API's order: jurusan, program, newest tahun masuk, label
   const rows: { cohort: Offering['cohort']; semester: number; items: Offering[] }[] = []
   for (const o of offerings) {
@@ -55,8 +56,9 @@ export function KelasTimetable({ offerings, onPickKelas }: { offerings: Offering
                             <Link
                               to="/manajemen/kelas-kuliah/$id"
                               params={{ id: o.id }}
-                              className="block rounded-md border-l-4 border-primary bg-primary/10 px-1.5 py-1 leading-4 hover:bg-primary/15"
+                              className={`block rounded-md border-l-4 bg-primary/10 px-1.5 py-1 leading-4 hover:bg-primary/15 ${clashed.has(`${o.id}|${d}|${s.startsAt}`) ? 'border-destructive ring-1 ring-destructive' : 'border-primary'}`}
                             >
+                              {clashed.has(`${o.id}|${d}|${s.startsAt}`) && <span className="block text-xs font-medium text-destructive">Bentrok</span>}
                               <span className="block font-medium tabular-nums">
                                 {s.startsAt}-{s.endsAt}
                               </span>
