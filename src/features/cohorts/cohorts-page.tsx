@@ -17,7 +17,7 @@ import { type Cohort, CohortFormDialog } from './cohort-form-dialog'
 
 const PAGE_SIZE = 20
 type Dialog = { kind: 'form'; cohort?: Cohort } | { kind: 'delete'; cohort: Cohort } | { kind: 'import' }
-const route = getRouteApi('/_auth/manajemen/kelas')
+const route = getRouteApi('/_auth/manajemen/kelas/')
 
 export function CohortsPage() {
   const qc = useQueryClient()
@@ -104,7 +104,7 @@ export function CohortsPage() {
         empty="Tidak ada kelas."
         columns={[
           { label: 'Kelas', cell: (c) => c.name },
-          { label: 'Semester Berjalan', cell: (c) => `Semester ke-${c.currentSemester}` },
+          { label: 'Semester', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
             label: 'Mahasiswa',
             cell: (c) => (

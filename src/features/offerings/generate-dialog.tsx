@@ -28,9 +28,9 @@ export function GenerateDialog({ termId, onClose }: { termId: string; onClose: (
     <Dialog open onOpenChange={(open) => !open && !running && onClose()}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Buat Kelas Kuliah</DialogTitle>
+          <DialogTitle>Buat mata kuliah</DialogTitle>
           <DialogDescription>
-            {plan.data ? `${plan.data.term.name}${plan.data.term.isActive ? ' (semester aktif)' : ' (belum aktif: kelas kuliah disiapkan lebih dulu)'}` : plan.isLoading ? 'Memuat...' : null}
+            {plan.data ? `${plan.data.term.name}${plan.data.term.isActive ? ' (semester aktif)' : ' (belum aktif: mata kuliah disiapkan lebih dulu)'}` : plan.isLoading ? 'Memuat...' : null}
           </DialogDescription>
         </DialogHeader>
         {plan.isError && <p className="text-sm text-destructive">{plan.error.message}</p>}
@@ -97,7 +97,7 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
                 <span className="text-destructive">{r.skipped}</span>
               ) : (
                 <span>
-                  {r.offeringsCreated} kelas kuliah dibuat, {r.enrollmentsCreated} kali mahasiswa dimasukkan
+                  {r.offeringsCreated} mata kuliah dibuat, {r.enrollmentsCreated} kali mahasiswa dimasukkan
                 </span>
               )}
             </li>
@@ -113,8 +113,8 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
     <>
       <div className="flex flex-col gap-2 text-sm">
         <p className="text-muted-foreground">
-          Untuk setiap kelas yang dicentang, kelas kuliah dibuat dari Paket Kurikulum semesternya, dan semua mahasiswa In house kelas itu dimasukkan.
-          Menjalankan lagi hanya menambah yang belum ada: kelas kuliah yang dibatalkan dan mahasiswa yang dikeluarkan tidak kembali.
+          Untuk setiap kelas yang dicentang, mata kuliah dibuat dari Kurikulum semesternya, dan semua mahasiswa In house kelas itu dimasukkan.
+          Menjalankan lagi hanya menambah yang belum ada: mata kuliah yang dibatalkan dan mahasiswa yang dikeluarkan tidak kembali.
         </p>
         {rows.length > 0 && (
           <p className="font-medium">
@@ -156,20 +156,20 @@ function PlanForm({ termId, rows, onClose }: { termId: string; rows: PlanRow[]; 
                 <div className="min-w-32 flex-1">
                   <div className="font-medium">{r.cohort.name}</div>
                   <div className="text-muted-foreground">
-                    {r.activeStudents} mahasiswa In house{r.trainingStudents > 0 && `, ${r.trainingStudents} sedang magang`} · semester berjalan ke-{r.currentSemester}
+                    {r.activeStudents} mahasiswa In house{r.trainingStudents > 0 && `, ${r.trainingStudents} sedang magang`} · semester ke-{r.currentSemester}
                   </div>
-                  {kind === 'complete' && <div>Sudah lengkap: {r.existingClasses} kelas kuliah semester ini.</div>}
+                  {kind === 'complete' && <div>Sudah lengkap: {r.existingClasses} mata kuliah semester ini.</div>}
                   {kind === 'magang' && <div>Semua mahasiswanya sedang magang, jadi dilewati semester ini. Semester magang tidak dihitung.</div>}
                   {kind === 'grown' && (
                     <div className="text-amber-700 dark:text-amber-400">
-                      Paket Kurikulumnya bertambah {r.packageCourses - r.existingClasses} mata kuliah sejak kelas kuliah dibuat. Bila dicentang, kelas kuliah itu dibuat dan diisi mahasiswa In house kelas ini.
+                      Kurikulumnya bertambah {r.packageCourses - r.existingClasses} mata kuliah sejak mata kuliah dibuat. Bila dicentang, mata kuliah itu dibuat dan diisi mahasiswa In house kelas ini.
                     </div>
                   )}
                   {kind === 'no_paket' && (
                     <div className="text-amber-700 dark:text-amber-400">
-                      Paket Kurikulum {LEVEL_NAME[r.level]} semester ke-{r.proposedSemester} belum diisi. Isi di halaman{' '}
+                      Kurikulum {LEVEL_NAME[r.level]} semester ke-{r.proposedSemester} belum diisi. Isi di halaman{' '}
                       <Link to="/manajemen/kurikulum" className="underline underline-offset-4">
-                        Paket Kurikulum
+                        Kurikulum
                       </Link>
                       , lalu buka lagi dialog ini.
                     </div>

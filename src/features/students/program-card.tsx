@@ -62,7 +62,7 @@ function ProgramForm(p: CardProps) {
     if (Object.keys(body).length === 0) return p.onDone()
     try {
       const saved = await patch.mutateAsync(body)
-      // What happened to the kelas kuliah, as the note under Kelas said before saving
+      // What happened to the mata kuliah, as the note under Kelas said before saving
       const move = kelasMove({ from: original.cohortId, to: saved.cohort?.id ?? null, toName: saved.cohort?.name, status: saved.status, cleared: false })
       toast.success(move?.toast ? `Program ${saved.name} disimpan; ${move.toast}` : `Program ${saved.name} disimpan`)
       p.onDone()

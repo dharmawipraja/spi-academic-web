@@ -16,7 +16,7 @@ import { toClashClass, useTermOfferings } from './use-term-offerings'
 import { WeekCalendar } from './week-calendar'
 
 const PAGE_SIZE = 20
-const route = getRouteApi('/_auth/manajemen/kelas-kuliah/')
+const route = getRouteApi('/_auth/manajemen/jadwal/')
 
 export function OfferingsPage() {
   const cohorts = useCohorts()
@@ -37,7 +37,7 @@ export function OfferingsPage() {
   const termId = pickedTerm ?? (terms.data?.items.find((t) => t.isActive) ?? terms.data?.items[0])?.id
   const term = terms.data?.items.find((t) => t.id === termId)
   const anyActive = !!terms.data?.items.some((t) => t.isActive)
-  // Why Buat kelas kuliah can't run, said next to it rather than after the dialog
+  // Why Buat mata kuliah can't run, said next to it rather than after the dialog
   const blocked = !terms.data ? null
     : !terms.data.items.length ? 'none'
     : term?.closed ? 'closed'
@@ -65,9 +65,9 @@ export function OfferingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Kelas Kuliah</h1>
+        <h1 className="text-xl font-semibold">Jadwal</h1>
         <Button disabled={!termId || blocked !== null} onClick={() => setGenerating(true)}>
-          Buat kelas kuliah
+          Buat mata kuliah
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -104,7 +104,7 @@ export function OfferingsPage() {
           </SelectContent>
         </Select>
         <Tabs value={calendar ? 'kalender' : 'daftar'} onValueChange={(v) => list.set({ view: v === 'kalender' ? 'kalender' : undefined })} className="ml-auto">
-          <TabsList aria-label="Tampilan kelas kuliah">
+          <TabsList aria-label="Tampilan mata kuliah">
             <TabsTrigger value="daftar">Daftar</TabsTrigger>
             <TabsTrigger value="kalender">Kalender</TabsTrigger>
           </TabsList>
@@ -116,28 +116,28 @@ export function OfferingsPage() {
           <Link to="/manajemen/semester" className="underline underline-offset-4">
             Semester
           </Link>
-          , lalu buat kelas kuliahnya di sini.
+          , lalu buat mata kuliahnya di sini.
         </p>
       )}
       {blocked === 'no_active' && (
         <p className="rounded-md border bg-muted/50 p-3 text-sm">
-          Belum ada semester aktif. Aktifkan semesternya di halaman{' '}
+          Belum ada semester aktif. Mulai semesternya di halaman{' '}
           <Link to="/manajemen/semester" className="underline underline-offset-4">
             Semester
           </Link>{' '}
-          sebelum membuat kelas kuliah.
+          sebelum membuat mata kuliah.
         </p>
       )}
-      {blocked === 'closed' && <p className="rounded-md border bg-muted/50 p-3 text-sm">{term?.name} sudah lewat, jadi kelas kuliahnya hanya bisa dilihat.</p>}
+      {blocked === 'closed' && <p className="rounded-md border bg-muted/50 p-3 text-sm">{term?.name} sudah lewat, jadi mata kuliahnya hanya bisa dilihat.</p>}
       {calendar ? (
         terms.isError || all.isError ? (
-          <p className="text-sm text-destructive">Gagal memuat jadwal kelas kuliah.</p>
+          <p className="text-sm text-destructive">Gagal memuat jadwal mata kuliah.</p>
         ) : !termId ? (
           !terms.data && <p className="text-sm text-muted-foreground">Memuat…</p>
         ) : !all.data ? (
           <p className="text-sm text-muted-foreground">Memuat jadwal…</p>
         ) : !shown.length ? (
-          <p className="text-sm text-muted-foreground">Belum ada kelas kuliah di semester ini.</p>
+          <p className="text-sm text-muted-foreground">Belum ada mata kuliah di semester ini.</p>
         ) : (
           <div className="flex flex-col gap-3">
             {clashes.length > 0 && (
@@ -158,21 +158,21 @@ export function OfferingsPage() {
           </div>
         )
       ) : terms.isError ? (
-        <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
+        <p className="text-sm text-destructive">Gagal memuat mata kuliah.</p>
       ) : (
         <DataTable
           rows={data?.items ?? []}
           rowKey={(o) => o.id}
           query={query}
-          empty={termId ? 'Belum ada kelas kuliah di semester ini.' : terms.data ? 'Belum ada semester.' : 'Memuat…'}
-          onOpen={(o) => navigate({ to: '/manajemen/kelas-kuliah/$id', params: { id: o.id } })}
+          empty={termId ? 'Belum ada mata kuliah di semester ini.' : terms.data ? 'Belum ada semester.' : 'Memuat…'}
+          onOpen={(o) => navigate({ to: '/manajemen/jadwal/$id', params: { id: o.id } })}
           columns={[
             {
               label: 'Mata Kuliah',
               cell: (o) => (
                 // The row click is for the mouse; this link is the keyboard's way in, and opens in a new tab on a middle click
                 <>
-                  <Link to="/manajemen/kelas-kuliah/$id" params={{ id: o.id }} className={`font-medium underline-offset-4 hover:underline ${o.cancelled ? 'text-muted-foreground line-through' : ''}`} onClick={(e) => e.stopPropagation()}>
+                  <Link to="/manajemen/jadwal/$id" params={{ id: o.id }} className={`font-medium underline-offset-4 hover:underline ${o.cancelled ? 'text-muted-foreground line-through' : ''}`} onClick={(e) => e.stopPropagation()}>
                     {o.course.code} {o.course.name}
                   </Link>
                   {o.cancelled && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs text-muted-foreground">Dibatalkan</span>}

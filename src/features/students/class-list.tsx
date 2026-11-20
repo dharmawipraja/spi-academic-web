@@ -12,7 +12,7 @@ type Classes = components['schemas']['StudentHistory']['classes']
 const termName = (t: { academicYear: number; kind: 'ganjil' | 'genap' }) => `${TERM_KIND_LABELS[t.kind]} ${t.academicYear}/${t.academicYear + 1}`
 const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).join(', ')
 
-// Kelas kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program.
+// Mata kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program.
 // The newest term opens as a week calendar, the way a student reads their timetable; earlier terms are the record.
 export function ClassList({ classes, level }: { classes: Classes; level: Level }) {
   // Newest term first already; group consecutive rows of one term
@@ -49,9 +49,9 @@ export function ClassList({ classes, level }: { classes: Classes; level: Level }
   )
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="kelas-kuliah">
-      <h2 id="kelas-kuliah" className="font-medium">
-        Kelas kuliah
+    <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="mata-kuliah">
+      <h2 id="mata-kuliah" className="font-medium">
+        Mata kuliah
       </h2>
       {terms.length === 0 && <Empty />}
       {terms.map((t, i) => (
@@ -59,7 +59,7 @@ export function ClassList({ classes, level }: { classes: Classes; level: Level }
           <h3 className="text-sm text-muted-foreground">{t.name}</h3>
           {i === 0 ? (
             <Tabs defaultValue="kalender">
-              <TabsList aria-label={`Tampilan kelas kuliah ${t.name}`}>
+              <TabsList aria-label={`Tampilan mata kuliah ${t.name}`}>
                 <TabsTrigger value="kalender">Kalender</TabsTrigger>
                 <TabsTrigger value="daftar">Daftar</TabsTrigger>
               </TabsList>

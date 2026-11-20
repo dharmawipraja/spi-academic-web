@@ -5,4 +5,4 @@ import { listSearchShape, loose } from '@/lib/list-search'
 
 const search = z.object({ page: listSearchShape.page, termId: loose(z.string()), cohortId: loose(z.string()), view: loose(z.enum(['kalender'])) })
 
-export const Route = createFileRoute('/_auth/manajemen/kelas-kuliah/')({ validateSearch: (s) => search.parse(s), component: OfferingsPage })
+export const Route = createFileRoute('/_auth/manajemen/jadwal/')({ validateSearch: (s) => search.parse(s), component: OfferingsPage })

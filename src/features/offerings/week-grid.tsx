@@ -42,7 +42,7 @@ export function WeekGrid({ entries }: { entries: WeekEntry[] }) {
               <span className="line-clamp-2 font-medium wrap-break-word">
                 {e.offeringId ? (
                   // The whole block opens the class; the link sits on the title so it reads as one name to a screen reader
-                  <Link to="/manajemen/kelas-kuliah/$id" params={{ id: e.offeringId }} className="after:absolute after:inset-0 hover:underline">
+                  <Link to="/manajemen/jadwal/$id" params={{ id: e.offeringId }} className="after:absolute after:inset-0 hover:underline">
                     {e.title}
                   </Link>
                 ) : (

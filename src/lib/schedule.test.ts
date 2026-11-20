@@ -44,7 +44,7 @@ test('placeInLanes puts overlapping classes side by side, and only those', () =>
 test('weekError keeps a class within the campus day and its rows apart', () => {
   const at = (day: number, startsAt: string, endsAt: string) => ({ day, startsAt, endsAt })
   expect(weekError([at(1, '08:00', '10:00'), at(1, '10:00', '12:00'), at(2, '08:00', '12:00')])).toBeNull()
-  expect(weekError([at(1, '08:00', '10:00'), at(1, '09:00', '11:00')])).toBe('Dua jadwal kelas kuliah ini bertumpuk pada hari yang sama')
+  expect(weekError([at(1, '08:00', '10:00'), at(1, '09:00', '11:00')])).toBe('Dua jadwal mata kuliah ini bertumpuk pada hari yang sama')
   expect(weekError([at(1, '05:00', '07:00')])).toBe('Jadwal harus di antara jam 06.00 dan 22.00')
   // A row still being typed doesn't count yet
   expect(weekError([at(1, '08:00', '10:00'), { day: 1, startsAt: '09:00', endsAt: '' }])).toBeNull()

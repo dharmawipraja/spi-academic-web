@@ -25,7 +25,7 @@ export function homePathForRoles(roles: Role[]): string {
   return first ? PORTALS[first].path : '/tidak-ada-akses'
 }
 
-export type NavGroup = 'Database' | 'Perkuliahan' | 'Kurikulum' | 'Kemahasiswaan' | 'Kemitraan' | 'Pengaturan'
+export type NavGroup = 'Setiap semester' | 'Data dasar' | 'Kemahasiswaan' | 'Kemitraan' | 'Pengaturan'
 export type NavItem = { label: string; to: string; roles?: Role[]; group?: NavGroup }
 
 // Keeps item order; groups appear in the order of their first item.
@@ -42,27 +42,27 @@ export function navGroups(items: NavItem[]): { group: string | null; items: NavI
 
 export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
   const base = PORTALS[portal].path
-  const items: NavItem[] = [{ label: 'Dashboard', to: base }]
+  const items: NavItem[] = [{ label: portal === 'manajemen' ? 'Beranda' : 'Dashboard', to: base }]
   if (portal === 'manajemen') {
     const staf: Role[] = ['staf_akademik']
     const item = (group: NavGroup, roles: Role[]) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles, group })
-    // Perkuliahan: what staff do every semester, in that order (later Presensi, Nilai). Kurikulum: what is taught, set up once.
-    const kuliah = item('Perkuliahan', staf)
-    const kurikulum = item('Kurikulum', staf)
+    // Setiap semester: what staff do each term, in that order. Data dasar: set up once, then rarely touched.
+    const semester = item('Setiap semester', staf)
+    const dasar = item('Data dasar', staf)
     // Kemahasiswaan: the student's path outside class, in the order it happens (later Pengajuan, Alumni)
     const km = item('Kemahasiswaan', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
-    // Database holds the people records, Kelas being a group of students; Staf Akademik looks employees up there, Admin Sistem also manages them.
     items.push(
-      item('Database', staf)('Mahasiswa', 'mahasiswa'),
-      item('Database', staf)('Kelas', 'kelas'),
-      item('Database', ['staf_akademik', 'admin_sistem'])('Pegawai', 'pegawai'),
-      kuliah('Semester', 'semester'),
-      kuliah('Kelas Kuliah', 'kelas-kuliah'),
-      kuliah('Ruang', 'ruang'),
-      kurikulum('Mata Kuliah', 'mata-kuliah'),
-      kurikulum('Paket Kurikulum', 'kurikulum'),
-      kurikulum('Jurusan', 'jurusan'),
+      semester('Semester', 'semester'),
+      semester('Kelas', 'kelas'),
+      semester('Mahasiswa', 'mahasiswa'),
+      semester('Jadwal', 'jadwal'),
+      dasar('Kurikulum', 'kurikulum'),
+      dasar('Mata kuliah', 'mata-kuliah'),
+      dasar('Ruang', 'ruang'),
+      dasar('Jurusan', 'jurusan'),
+      // Staf Akademik looks employees up here, Admin Sistem also manages them.
+      item('Data dasar', ['staf_akademik', 'admin_sistem'])('Pegawai', 'pegawai'),
       km('Magang', 'magang'),
       km('Wisuda', 'wisuda'),
       item('Kemitraan', staf)('Mitra', 'mitra'),

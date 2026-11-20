@@ -51,7 +51,7 @@ export function PackageEditor({ jurusanId, level, semester, title, courses: init
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Kelas kuliah yang sudah dibuat tidak berubah. Mata kuliah baru masuk ke kelas kuliah saat Buat kelas kuliah dijalankan lagi.</DialogDescription>
+          <DialogDescription>Mata kuliah yang sudah dibuat tidak berubah. Mata kuliah baru masuk ke mata kuliah saat Buat mata kuliah dijalankan lagi.</DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-1 text-sm">
           {courses.map((c) => (

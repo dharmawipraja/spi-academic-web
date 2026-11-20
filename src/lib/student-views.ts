@@ -1,7 +1,7 @@
 import type { Query, QueryClient } from '@tanstack/react-query'
 
 // Every view that shows something a student change can alter: the student lists and pages, the wisuda lists, a dosen's
-// own students, each dosen's `supervising` count, and the kelas kuliah lists with each kelas's `activeStudents`
+// own students, each dosen's `supervising` count, and the mata kuliah lists with each kelas's `activeStudents`
 const VIEWS = new Set(['students', 'graduation', 'supervised-students', 'lecturers', 'class-offerings'])
 
 // The attendance sheet is never refetched behind the ticks (attendance-page.tsx): a refetch would reset what staff marked

@@ -38,7 +38,7 @@ export function CurriculumPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Paket Kurikulum</h1>
+        <h1 className="text-xl font-semibold">Kurikulum</h1>
         <Button variant="outline" onClick={() => setImporting(true)}>
           Impor
         </Button>
@@ -75,7 +75,7 @@ export function CurriculumPage() {
           <Link to="/manajemen/jurusan" className="underline underline-offset-4">
             Jurusan
           </Link>
-          , lalu isi paket kurikulumnya di sini.
+          , lalu isi kurikulumnya di sini.
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-2">
@@ -123,7 +123,7 @@ export function CurriculumPage() {
       )}
       {importing && (
         <ImportDialog
-          title="Impor Paket Kurikulum"
+          title="Impor Kurikulum"
           templatePath="/api/curriculum-packages/import-template"
           importPath="/api/curriculum-packages/import"
           templateFilename="template-kurikulum.xlsx"

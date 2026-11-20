@@ -23,12 +23,12 @@ export function OfferingPage({ id }: { id: string }) {
     // A missing class gets its own page below; other errors still toast
     meta: { errorToast: (e: unknown) => !(e instanceof ApiError && e.status === 404) },
   })
-  // Batalkan keeps the class (Buat kelas kuliah won't make it again) and takes it off every list; Pulihkan brings it back
+  // Batalkan keeps the class (Buat mata kuliah won't make it again) and takes it off every list; Pulihkan brings it back
   const setCancelled = useMutation({
     mutationFn: async (cancel: boolean) =>
       unwrap(cancel ? await api.POST('/api/class-offerings/{id}/cancel', { params: { path: { id } } }) : await api.POST('/api/class-offerings/{id}/restore', { params: { path: { id } } })),
     onSuccess: (_, cancel) => {
-      toast.success(cancel ? 'Kelas kuliah dibatalkan' : 'Kelas kuliah dipulihkan')
+      toast.success(cancel ? 'Mata kuliah dibatalkan' : 'Mata kuliah dipulihkan')
       qc.invalidateQueries({ queryKey: ['class-offerings'] })
     },
     onError: (e) => toast.error(e.message),
@@ -45,15 +45,15 @@ export function OfferingPage({ id }: { id: string }) {
   if (error instanceof ApiError && error.status === 404) {
     return (
       <div className="flex flex-col gap-2">
-        <p>Kelas kuliah tidak ditemukan</p>
-        <Link to="/manajemen/kelas-kuliah" className="underline">
-          Kembali ke daftar kelas kuliah
+        <p>Mata kuliah tidak ditemukan</p>
+        <Link to="/manajemen/jadwal" className="underline">
+          Kembali ke Jadwal
         </Link>
       </div>
     )
   }
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
-  if (!data) return <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
+  if (!data) return <p className="text-sm text-destructive">Gagal memuat mata kuliah.</p>
   const locked = data.cancelled || data.termClosed
   const leftCount = data.students.filter((s) => s.left).length
 
@@ -61,8 +61,8 @@ export function OfferingPage({ id }: { id: string }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <Link to="/manajemen/kelas-kuliah" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-            Kelas Kuliah
+          <Link to="/manajemen/jadwal" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            Jadwal
           </Link>
           <h1 className="text-xl font-semibold">
             {data.course.code} {data.course.name}
@@ -71,7 +71,7 @@ export function OfferingPage({ id }: { id: string }) {
             {data.course.sks} SKS · Kelas {data.cohort.name} · Semester ke-{data.semester}, {data.term.name}
           </p>
           <Link
-            to="/manajemen/kelas-kuliah"
+            to="/manajemen/jadwal"
             search={{ termId: data.term.id, cohortId: data.cohort.id, view: 'kalender' }}
             className="text-sm underline-offset-4 hover:underline"
           >
@@ -81,23 +81,23 @@ export function OfferingPage({ id }: { id: string }) {
         {!data.termClosed &&
           (data.cancelled ? (
             <Button variant="outline" disabled={setCancelled.isPending} onClick={() => setCancelled.mutate(false)}>
-              Pulihkan kelas kuliah
+              Pulihkan mata kuliah
             </Button>
           ) : (
             <Button variant="destructive" onClick={() => setDialog({ kind: 'cancel' })}>
-              Batalkan kelas kuliah
+              Batalkan mata kuliah ini
             </Button>
           ))}
       </div>
 
       {data.cancelled && (
         <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          Kelas kuliah ini dibatalkan: tidak ada di daftar, jadwal, dan KRS, dan Buat kelas kuliah tidak membuatnya lagi.
+          Mata kuliah ini dibatalkan: tidak ada di daftar, jadwal, dan KRS, dan Buat mata kuliah tidak membuatnya lagi.
           {!data.termClosed && ' Pulihkan bila dibatalkan karena keliru; mahasiswanya ikut kembali.'}
         </p>
       )}
       {data.termClosed && (
-        <p className="rounded-md border bg-muted/50 p-3 text-sm">{data.term.name} sudah lewat, jadi kelas kuliah ini tidak bisa diubah lagi.</p>
+        <p className="rounded-md border bg-muted/50 p-3 text-sm">{data.term.name} sudah lewat, jadi mata kuliah ini tidak bisa diubah lagi.</p>
       )}
 
       {locked ? (
@@ -133,8 +133,8 @@ export function OfferingPage({ id }: { id: string }) {
       {dialog?.kind === 'cancel' && (
         <ConfirmDialog
           title={`Batalkan ${data.course.code} ${data.course.name} untuk kelas ${data.cohort.name}?`}
-          description="Kelas kuliah ini hilang dari daftar, jadwal, dan KRS mahasiswanya, dan Buat kelas kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
-          confirmLabel="Batalkan kelas kuliah"
+          description="Mata kuliah ini hilang dari daftar, jadwal, dan KRS mahasiswanya, dan Buat mata kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
+          confirmLabel="Batalkan mata kuliah ini"
           pending={setCancelled.isPending}
           onConfirm={() => setCancelled.mutate(true)}
           onClose={() => setDialog(null)}
@@ -143,7 +143,7 @@ export function OfferingPage({ id }: { id: string }) {
       {dialog?.kind === 'remove' && (
         <ConfirmDialog
           title={`Keluarkan ${dialog.who}?`}
-          description="Ia hilang dari kelas kuliah ini dan dari KRS-nya, dan Buat kelas kuliah tidak memasukkannya lagi. Tambahkan lagi lewat Tambah mahasiswa bila keliru."
+          description="Ia hilang dari mata kuliah ini dan dari KRS-nya, dan Buat mata kuliah tidak memasukkannya lagi. Tambahkan lagi lewat Tambah mahasiswa bila keliru."
           confirmLabel="Keluarkan"
           pending={removeStudent.isPending}
           onConfirm={() => removeStudent.mutate(dialog.enrollmentId)}

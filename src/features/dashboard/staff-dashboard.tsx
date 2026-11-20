@@ -49,7 +49,7 @@ export function StaffDashboard() {
 
   const greeting = (
     <div>
-      <h1 className="text-xl font-semibold">Dashboard</h1>
+      <h1 className="text-xl font-semibold">Beranda</h1>
       <p className="mt-2">Selamat datang, {me.name}</p>
     </div>
   )
@@ -65,18 +65,18 @@ export function StaffDashboard() {
   const todo = [noDosen && `${noDosen} belum ada dosen`, noJadwal && `${noJadwal} belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
   const steps = [
     { label: 'Mata Kuliah', to: '/manajemen/mata-kuliah', done: total(courses) > 0, note: 'Daftar mata kuliah dengan SKS dan bobot nilai' },
-    { label: 'Paket Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0, note: 'Mata kuliah per jurusan, program dan semester' },
+    { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0, note: 'Mata kuliah per jurusan, program dan semester' },
     { label: 'Kelas', to: '/manajemen/kelas', done: total(cohorts) > 0, note: 'Kelas per jurusan, program dan angkatan' },
-    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: total(students) > 0, note: 'Mahasiswa In house perlu punya kelas agar ikut kelas kuliah' },
+    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: total(students) > 0, note: 'Mahasiswa In house perlu punya kelas agar ikut mata kuliah' },
     { label: 'Dosen', to: '/manajemen/pegawai', done: total(dosen) > 0, note: 'Akun pegawai dengan peran Dosen, untuk mengajar dan membimbing magang' },
     { label: 'Ruang', to: '/manajemen/ruang', done: total(rooms) > 0, note: 'Ruang kelas, dapur dan lab yang dipilih di jadwal' },
-    { label: 'Semester aktif', to: '/manajemen/semester', done: !!active, note: active ? `Semester aktif: ${active.name}` : 'Tambahkan semesternya, lalu Aktifkan' },
-    { label: 'Kelas Kuliah', to: '/manajemen/kelas-kuliah', done: !!active && total(offerings) > 0, note: 'Buat kelas kuliah untuk semester aktif dari Paket Kurikulum' },
+    { label: 'Semester aktif', to: '/manajemen/semester', done: !!active, note: active ? `Semester aktif: ${active.name}` : 'Tambahkan semesternya, lalu Mulai semester' },
+    { label: 'Jadwal', to: '/manajemen/jadwal', done: !!active && total(offerings) > 0, note: 'Buat mata kuliah untuk semester aktif dari Kurikulum' },
     {
       label: 'Dosen dan jadwal',
-      to: '/manajemen/kelas-kuliah',
+      to: '/manajemen/jadwal',
       done: live.length > 0 && !todo,
-      note: live.length ? (todo ? `Kelas kuliah semester ini: ${todo}` : 'Semua kelas kuliah semester ini punya dosen dan jadwal') : 'Atur dosen dan jadwal setiap kelas kuliah',
+      note: live.length ? (todo ? `Mata kuliah semester ini: ${todo}` : 'Semua mata kuliah semester ini punya dosen dan jadwal') : 'Atur dosen dan jadwal setiap mata kuliah',
     },
   ]
   const loading = [students, courses, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)

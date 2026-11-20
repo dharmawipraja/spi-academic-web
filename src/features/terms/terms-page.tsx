@@ -141,7 +141,7 @@ function TermFormDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-const route = getRouteApi('/_auth/manajemen/semester')
+const route = getRouteApi('/_auth/manajemen/semester/')
 
 export function TermsPage() {
   const qc = useQueryClient()
@@ -197,8 +197,8 @@ export function TermsPage() {
                 ) : (
                   // A semester that is over is history: it can't be activated again
                   !t.closed && (
-                    <Button variant="outline" size="sm" aria-label={`Aktifkan ${t.name}`} onClick={() => setDialog({ kind: 'activate', term: t })}>
-                      Aktifkan
+                    <Button variant="outline" size="sm" aria-label={`Mulai semester ${t.name}`} onClick={() => setDialog({ kind: 'activate', term: t })}>
+                      Mulai semester
                     </Button>
                   )
                 )}
@@ -218,9 +218,9 @@ export function TermsPage() {
       {dialog?.kind === 'create' && <TermFormDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'activate' && (
         <ConfirmDialog
-          title={`Aktifkan ${dialog.term.name}?`}
-          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: kelas kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa diaktifkan kembali. Sesudahnya, buat kelas kuliah semester ini di halaman Kelas Kuliah."
-          confirmLabel="Aktifkan"
+          title={`Mulai semester ${dialog.term.name}?`}
+          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: mata kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa diaktifkan kembali. Sesudahnya, buat mata kuliah semester ini di halaman Jadwal."
+          confirmLabel="Mulai semester"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'activate', term: dialog.term })}
           onClose={() => setDialog(null)}
@@ -229,7 +229,7 @@ export function TermsPage() {
       {dialog?.kind === 'deactivate' && (
         <ConfirmDialog
           title={`Nonaktifkan ${dialog.term.name}?`}
-          description="Tidak akan ada semester aktif sampai Anda mengaktifkan satu. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, kelas kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya kelas kuliah tidak bisa pindah kelas."
+          description="Tidak akan ada semester aktif sampai Anda mengaktifkan satu. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, mata kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya mata kuliah tidak bisa pindah kelas."
           confirmLabel="Nonaktifkan"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'deactivate', term: dialog.term })}

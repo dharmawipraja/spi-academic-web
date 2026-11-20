@@ -93,7 +93,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/manajemen/wisuda': Award,
   '/manajemen/mitra': Handshake,
   '/manajemen/kelas': Users,
-  '/manajemen/kelas-kuliah': Presentation,
+  '/manajemen/jadwal': Presentation,
   '/manajemen/ruang': DoorOpen,
   '/manajemen/mata-kuliah': BookOpen,
   '/manajemen/kurikulum': Layers,

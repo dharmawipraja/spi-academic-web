@@ -36,7 +36,7 @@ export function AddStudentDialog({ offeringId, enrolled, onClose }: { offeringId
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Tambah Mahasiswa</DialogTitle>
-          <DialogDescription>Mahasiswa In house dari kelas mana pun, misalnya untuk mengulang. Yang sudah mengambil mata kuliah ini di kelas kuliah lain semester ini ditolak.</DialogDescription>
+          <DialogDescription>Mahasiswa In house dari kelas mana pun, misalnya untuk mengulang. Yang sudah mengambil mata kuliah ini di mata kuliah lain semester ini ditolak.</DialogDescription>
         </DialogHeader>
         <Input aria-label="Cari mahasiswa" placeholder="Cari NIM atau nama" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
         <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
@@ -51,7 +51,7 @@ export function AddStudentDialog({ offeringId, enrolled, onClose }: { offeringId
               </Button>
             </li>
           ))}
-          {(isLoading || (data && offered.length === 0)) && <li className="text-sm text-muted-foreground">{isLoading ? 'Memuat...' : 'Tidak ada mahasiswa In house yang cocok di luar kelas kuliah ini.'}</li>}
+          {(isLoading || (data && offered.length === 0)) && <li className="text-sm text-muted-foreground">{isLoading ? 'Memuat...' : 'Tidak ada mahasiswa In house yang cocok di luar mata kuliah ini.'}</li>}
           {isFetching && !isLoading && <li className="sr-only">Memuat...</li>}
         </ul>
       </DialogContent>

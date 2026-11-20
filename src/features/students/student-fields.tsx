@@ -54,7 +54,7 @@ export function ProgramFields({ current }: { current?: Student }) {
     const from = form.getValues('cameFromLevel')
     if (from !== NO_ORIGIN && !levelsBelow(form.getValues('level') as Level).includes(from as Level)) form.setValue('cameFromLevel', NO_ORIGIN)
   }
-  // What happens to the student's kelas kuliah when the kelas changes, said under Kelas before saving
+  // What happens to the student's mata kuliah when the kelas changes, said under Kelas before saving
   const move = current
     ? kelasMove({
         from: current.cohort?.id ?? null,

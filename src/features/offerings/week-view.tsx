@@ -20,7 +20,7 @@ export function WeekView({ entries }: { entries: WeekEntry[] }) {
                 </p>
                 <p className="font-medium wrap-break-word">
                   {e.offeringId ? (
-                    <Link to="/manajemen/kelas-kuliah/$id" params={{ id: e.offeringId }} className="underline-offset-4 hover:underline">
+                    <Link to="/manajemen/jadwal/$id" params={{ id: e.offeringId }} className="underline-offset-4 hover:underline">
                       {e.title}
                     </Link>
                   ) : (

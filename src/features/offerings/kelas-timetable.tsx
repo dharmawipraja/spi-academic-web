@@ -54,7 +54,7 @@ export function KelasTimetable({ offerings, clashed, onPickKelas }: { offerings:
                         {chips.map(({ o, s }) => (
                           <li key={`${o.id}${s.startsAt}`}>
                             <Link
-                              to="/manajemen/kelas-kuliah/$id"
+                              to="/manajemen/jadwal/$id"
                               params={{ id: o.id }}
                               className={`block rounded-md border-l-4 bg-primary/10 px-1.5 py-1 leading-4 hover:bg-primary/15 ${clashed.has(`${o.id}|${d}|${s.startsAt}`) ? 'border-destructive ring-1 ring-destructive' : 'border-primary'}`}
                             >

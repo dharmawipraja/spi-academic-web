@@ -35,7 +35,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
         ? unwrap(
             await api.PATCH('/api/cohorts/{id}', {
               params: { path: { id: cohort.id } },
-              // Once the kelas has kelas kuliah its semester follows them (the API refuses a change)
+              // Once the kelas has mata kuliah its semester follows them (the API refuses a change)
               body: cohort.hasClasses ? { label: v.label } : { label: v.label, currentSemester: v.currentSemester },
             }),
           )
@@ -146,9 +146,9 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
             />
             {cohort?.hasClasses ? (
               <Field>
-                <FieldLabel>Semester Berjalan</FieldLabel>
+                <FieldLabel>Semester</FieldLabel>
                 <p className="text-sm">Semester ke-{cohort.currentSemester}</p>
-                <FieldDescription>Kelas ini sudah punya kelas kuliah, jadi semesternya mengikuti kelas kuliah itu.</FieldDescription>
+                <FieldDescription>Kelas ini sudah punya mata kuliah, jadi semesternya mengikuti mata kuliah itu.</FieldDescription>
               </Field>
             ) : (
             <Controller
@@ -156,7 +156,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
               control={form.control}
               render={({ field }) => (
                 <Field>
-                  <FieldLabel htmlFor="currentSemester">Semester Berjalan</FieldLabel>
+                  <FieldLabel htmlFor="currentSemester">Semester</FieldLabel>
                   <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
                     <SelectTrigger id="currentSemester">
                       <SelectValue />
@@ -169,7 +169,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldDescription>Semester kelas ini sekarang. Setelah punya kelas kuliah, angka ini mengikuti kelas kuliahnya; semester magang tidak dihitung.</FieldDescription>
+                  <FieldDescription>Semester kelas ini sekarang. Setelah punya mata kuliah, angka ini mengikuti mata kuliahnya; semester magang tidak dihitung.</FieldDescription>
                 </Field>
               )}
             />
