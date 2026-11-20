@@ -11,7 +11,7 @@ import { useDebounced } from '@/lib/use-debounced'
 type Lecturer = components['schemas']['ClassOffering']['lecturers'][number]
 
 /** Multi-select of dosen: the button shows the first name and "+N" for the rest; a pick or removal calls onChange at once. */
-export function DosenPicker({ value, onChange, disabled, label }: { value: Lecturer[]; onChange: (ids: string[]) => void; disabled?: boolean; label?: string }) {
+export function DosenPicker({ value, onChange, disabled, label }: { value: Lecturer[]; onChange: (ids: string[], next: Lecturer[]) => void; disabled?: boolean; label?: string }) {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const search = useDebounced(input.trim())
@@ -24,7 +24,10 @@ export function DosenPicker({ value, onChange, disabled, label }: { value: Lectu
   const chosen = new Set(value.map((l) => l.id))
   // Chosen dosen first, so one can always be unticked, then the search hits
   const options = [...value, ...(data?.items.filter((l) => !chosen.has(l.id)) ?? [])]
-  const toggle = (id: string) => onChange(chosen.has(id) ? value.filter((l) => l.id !== id).map((l) => l.id) : [...value.map((l) => l.id), id])
+  const toggle = (l: Lecturer) => {
+    const next = chosen.has(l.id) ? value.filter((c) => c.id !== l.id) : [...value, { id: l.id, name: l.name }]
+    onChange(next.map((c) => c.id), next)
+  }
 
   return (
     <Popover
@@ -41,7 +44,7 @@ export function DosenPicker({ value, onChange, disabled, label }: { value: Lectu
           // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- PopoverTrigger adds aria-controls while the list is open
           role="combobox"
           aria-expanded={open}
-          aria-label={label}
+          aria-label={label && `${label}: ${value.length === 0 ? 'belum dipilih' : value.map((l) => l.name).join(', ')}`}
           disabled={disabled}
           className={`w-full justify-between font-normal ${value.length === 0 ? 'border-amber-500/60 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300' : ''}`}
         >
@@ -60,7 +63,7 @@ export function DosenPicker({ value, onChange, disabled, label }: { value: Lectu
             <CommandEmpty>Dosen tidak ditemukan.</CommandEmpty>
             <CommandGroup>
               {options.map((l) => (
-                <CommandItem key={l.id} value={l.id} keywords={[l.name]} data-checked={chosen.has(l.id)} onSelect={() => toggle(l.id)}>
+                <CommandItem key={l.id} value={l.id} keywords={[l.name]} data-checked={chosen.has(l.id)} onSelect={() => toggle(l)}>
                   {l.name}
                 </CommandItem>
               ))}

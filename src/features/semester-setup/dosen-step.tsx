@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
@@ -10,19 +11,39 @@ import { useSetupData } from './use-setup-data'
 export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolean; onKosong: (on: boolean) => void }) {
   const qc = useQueryClient()
   const { term, plan, offerings, isLoading, error } = useSetupData(id)
+  type Lecturers = NonNullable<typeof offerings>[number]['lecturers']
+  // Optimistic list per offering, so a quick second pick builds on the first; dropped once every save of the row has settled
+  const [local, setLocal] = useState<Record<string, Lecturers>>({})
+  const inflight = useRef<Record<string, number>>({})
+  // Rows that were empty when the filter went on stay visible until it is toggled again, so a second dosen can be added
+  const [keep, setKeep] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    if (!kosong) setKeep(null)
+    else if (!keep && offerings) setKeep(new Set(offerings.filter((o) => !o.cancelled && o.lecturers.length === 0).map((o) => o.id)))
+  }, [kosong, keep, offerings])
   const done = () => qc.invalidateQueries({ queryKey: ['class-offerings'] })
 
   const save = useMutation({
-    mutationFn: async (v: { offeringId: string; userIds: string[] }) =>
+    mutationFn: async (v: { offeringId: string; userIds: string[]; next: Lecturers }) =>
       unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: v.offeringId } }, body: { userIds: v.userIds } })),
-    onSuccess: done,
+    onMutate: (v) => {
+      inflight.current[v.offeringId] = (inflight.current[v.offeringId] ?? 0) + 1
+      setLocal((l) => ({ ...l, [v.offeringId]: v.next }))
+    },
     onError: (e) => toast.error(e.message),
+    onSettled: async (_d, e, v) => {
+      await done()
+      // On error the row goes back to the server list at once; otherwise when its last save has landed
+      if (e || --inflight.current[v.offeringId] === 0) setLocal(({ [v.offeringId]: _, ...rest }) => rest)
+      if (e) inflight.current[v.offeringId] = 0
+    },
   })
   const fill = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-offerings/fill-lecturers', { body: { termId: id } })),
     onSuccess: ({ filled, notFound }) => {
       done()
-      toast.success(`${filled} mata kuliah diisi.${notFound > 0 ? ` ${notFound} belum pernah diajar sebelumnya, pilih manual.` : ''}`)
+      if (filled === 0) toast.error('Belum ada yang bisa diisi: mata kuliah ini belum pernah diajar sebelumnya. Pilih dosennya satu per satu.')
+      else toast.success(`${filled} mata kuliah diisi.${notFound > 0 ? ` ${notFound} belum pernah diajar sebelumnya, pilih manual.` : ''}`)
     },
     onError: (e) => toast.error(e.message),
   })
@@ -33,8 +54,8 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
 
   const canEdit = editable(term)
   const live = offerings.filter((o) => !o.cancelled)
-  const empty = live.filter((o) => o.lecturers.length === 0).length
-  const shown = kosong ? live.filter((o) => o.lecturers.length === 0) : live
+  const empty = live.filter((o) => (local[o.id] ?? o.lecturers).length === 0).length
+  const shown = kosong ? live.filter((o) => (keep ? keep.has(o.id) : o.lecturers.length === 0)) : live
   const cohorts = new Map<string, typeof live>()
   for (const o of shown) cohorts.set(o.cohort.id, [...(cohorts.get(o.cohort.id) ?? []), o])
 
@@ -45,6 +66,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
           Siapkan Semester {term.name}
         </Link>
         <h1 className="text-xl font-semibold">Pilih dosen</h1>
+        <p className="text-sm text-muted-foreground">Pilih siapa yang mengajar tiap mata kuliah. Tersimpan langsung saat dipilih.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -83,9 +105,9 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
                   <div className="w-full sm:w-64">
                     <DosenPicker
                       label={`Dosen ${o.course.name}`}
-                      value={o.lecturers}
-                      disabled={!canEdit || (save.isPending && save.variables?.offeringId === o.id)}
-                      onChange={(userIds) => save.mutate({ offeringId: o.id, userIds })}
+                      value={local[o.id] ?? o.lecturers}
+                      disabled={!canEdit}
+                      onChange={(userIds, next) => save.mutate({ offeringId: o.id, userIds, next })}
                     />
                   </div>
                 </li>
