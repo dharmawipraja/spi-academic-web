@@ -21,6 +21,7 @@ import {
   isBlockSlot,
   jam,
   lamaOptions,
+  minutes,
   slotClashes,
   slotFor,
   slotTimeError,
@@ -58,7 +59,9 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
   const { cells } = gridCells(kelasClasses)
   const isSelf = (o: { id: string }, i: number) => o.id === editing?.id && i === target.index
   const nextFree = block !== null && block < JAM_KULIAH.length - 1 && !(cells.get(cellKey(day, block + 1)) ?? []).some((p) => !isSelf(p.item, p.index))
-  const lamaOpts = block !== null ? lamaOptions(block, nextFree) : []
+  // A slot already 2 blocks long keeps that option even when a clash now sits in its second block, so it never shrinks
+  const wasTwo = !!old && isBlockSlot(old) && blocksOverlapped(old).length === 2
+  const lamaOpts = block !== null ? lamaOptions(block, nextFree || wasTwo) : []
   const lamaNow = lamaOpts.includes(lama) ? lama : 1
   const time = custom || block === null ? { startsAt, endsAt } : slotFor(day, block, lamaNow)
 
@@ -86,8 +89,9 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
   const save = useMutation({
     mutationFn: async (v: { slots: typeof slots; done: string }) =>
       unwrap(await api.PUT('/api/class-offerings/{id}/slots', { params: { path: { id: cls!.id } }, body: { slots: v.slots } })),
-    onSuccess: (_d, v) => {
-      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+    // Waits for the fresh list, so the next box opened never builds on this class's old slots (a PUT replaces them all)
+    onSuccess: async (_d, v) => {
+      await qc.invalidateQueries({ queryKey: ['class-offerings'] })
       toast.success(v.done)
       onClose()
     },
@@ -169,7 +173,7 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
                     const s = slotFor(day, block!, l)
                     return (
                       <SelectItem key={l} value={String(l)}>
-                        {l} jam kuliah ({jam(s.startsAt)} – {jam(s.endsAt)})
+                        {(minutes(s.endsAt) - minutes(s.startsAt)) / 60} jam ({jam(s.startsAt)} – {jam(s.endsAt)})
                       </SelectItem>
                     )
                   })}
