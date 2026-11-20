@@ -99,8 +99,9 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
   })
 
   const title = old ?? JAM_KULIAH[target.block ?? 0]
+  // Not closable mid-save: a panel reopened before the fresh list lands would build on stale slots
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -223,7 +224,7 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
             <span />
           )}
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" disabled={save.isPending} onClick={onClose}>
               Batal
             </Button>
             <Button disabled={!cls || !!error || save.isPending} onClick={() => save.mutate({ slots, done: 'Jadwal disimpan' })}>

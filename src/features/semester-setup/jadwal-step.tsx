@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toClashClass } from '@/features/offerings/use-term-offerings'
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, JAM_KULIAH, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, slotClashes } from '@/lib/schedule'
@@ -33,7 +34,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
   const live = offerings.filter((o) => !o.cancelled)
   const groups = new Map<string, Offering[]>()
   for (const o of live) groups.set(o.cohort.id, [...(groups.get(o.cohort.id) ?? []), o])
-  // Tabs in the plan's order; a kelas missing from the plan goes last
+  // Kelas in the plan's order; a kelas missing from the plan goes last
   const rank = (cohortId: string) => {
     const i = plan.findIndex((r) => r.cohort.id === cohortId)
     return i === -1 ? plan.length : i
@@ -91,18 +92,19 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
           {own.length > 0 && '⚠ '}
           {p.item.course.code} {p.item.course.name}
         </b>
+        {/* A slot at its own times says them in every box it overlaps */}
+        {box.block !== null && !isBlockSlot(s) && (
+          <span className="block font-medium">
+            {jam(s.startsAt)}–{jam(s.endsAt)}
+          </span>
+        )}
         {first ? (
           <>
-            {box.block !== null && !isBlockSlot(s) && (
-              <span className="block font-medium">
-                {jam(s.startsAt)}–{jam(s.endsAt)}
-              </span>
-            )}
             <span className="block">{dosenOf(p.item)}</span>
             <span className="block">{s.room ?? 'Tanpa ruang'}</span>
             {own.map((c, i) => (
               <span key={i} className="mt-1 block">
-                Bentrok. {clashLine(c)}
+                Bentrok: {clashLine(c)}
               </span>
             ))}
           </>
@@ -158,22 +160,23 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
     <div className="flex flex-col gap-6">
       {header}
 
-      <Tabs value={current.id} onValueChange={onKelas}>
-        <TabsList variant="line" className="h-auto w-full flex-wrap justify-start">
-          {tabs.map((t) => (
-            <TabsTrigger key={t.id} value={t.id} className="flex-none px-2">
-              {t.name}
-              {t.belum === 0 ? (
-                <span className="text-green-700 dark:text-green-400">
-                  ✓<span className="sr-only"> semua sudah ada jadwal</span>
-                </span>
-              ) : (
-                <span className={WARN}>· {t.belum} belum</span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {/* A picker, not tabs: a term can have a couple of dozen kelas */}
+      <Field className="sm:max-w-sm">
+        <FieldLabel htmlFor="jadwal-kelas">Kelas</FieldLabel>
+        <Select value={current.id} onValueChange={onKelas}>
+          <SelectTrigger id="jadwal-kelas" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {tabs.map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.name}
+                {t.belum === 0 ? <span className="text-green-700 dark:text-green-400">✓</span> : <span className={WARN}>· {t.belum} belum</span>}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <section className="flex flex-col gap-2 lg:w-56 lg:shrink-0">
