@@ -34,7 +34,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
     onSettled: async (_d, e, v) => {
       await done()
       // On error the row goes back to the server list at once; otherwise when its last save has landed
-      if (e || --inflight.current[v.offeringId] === 0) setLocal(({ [v.offeringId]: _, ...rest }) => rest)
+      if (e || --inflight.current[v.offeringId] <= 0) setLocal(({ [v.offeringId]: _, ...rest }) => rest)
       if (e) inflight.current[v.offeringId] = 0
     },
   })
