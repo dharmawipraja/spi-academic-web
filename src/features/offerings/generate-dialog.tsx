@@ -19,6 +19,8 @@ export function GenerateDialog({ termId, onClose }: { termId: string; onClose: (
     queryKey: ['class-offerings', 'plan', termId],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/plan', { params: { query: { termId } } })),
     gcTime: 0,
+    // The dialog shows the error itself
+    meta: { errorToast: false },
   })
   // Closing mid-run would throw away the per-kelas result, and reopening shows the kelas as not made yet, inviting a second run
   const running = useIsMutating({ mutationKey: GENERATE }) > 0

@@ -20,6 +20,8 @@ export function OfferingPage({ id }: { id: string }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['class-offerings', id],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}', { params: { path: { id } } })),
+    // A missing class gets its own page below; other errors still toast
+    meta: { errorToast: (e: unknown) => !(e instanceof ApiError && e.status === 404) },
   })
   // Batalkan keeps the class (Buat kelas kuliah won't make it again) and takes it off every list; Pulihkan brings it back
   const setCancelled = useMutation({

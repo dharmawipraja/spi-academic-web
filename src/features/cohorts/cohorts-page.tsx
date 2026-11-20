@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -105,6 +105,15 @@ export function CohortsPage() {
         columns={[
           { label: 'Kelas', cell: (c) => c.name },
           { label: 'Semester Berjalan', cell: (c) => `Semester ke-${c.currentSemester}` },
+          {
+            label: 'Mahasiswa',
+            cell: (c) => (
+              <Link to="/manajemen/mahasiswa" search={{ kelas: [c.id] }} className="tabular-nums underline-offset-4 hover:underline" aria-label={`Mahasiswa ${c.name}`}>
+                {c.studentCount}
+                {c.studentCount > 0 && <span className="text-muted-foreground"> ({c.inHouseCount} In house)</span>}
+              </Link>
+            ),
+          },
           {
             label: 'Aksi',
             cell: (c) => (

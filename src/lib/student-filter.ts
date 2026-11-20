@@ -21,6 +21,8 @@ export const studentSearch = z.object({
   origin: facetParam(z.enum(['baru', 'lanjut'])),
   // A dosen id, or 'none' for students without a pembimbing
   supervisor: facetParam(z.union([z.uuid(), z.literal('none')])),
+  // The open kelas's id; the Kelas page links here with one
+  kelas: facetParam(z.uuid()),
 })
 export type StudentSearch = z.infer<typeof studentSearch>
 export type StudentFacetKey = FacetKeys<StudentSearch>
@@ -40,10 +42,12 @@ export const FACETS: Facet<StudentFacetKey>[] = [
   { key: 'gender', label: 'Gender', name: lookup(GENDER_LABELS) },
   // Values are dosen ids; the API sends each one's name as the facet label, this is only the fallback.
   { key: 'supervisor', label: 'Dosen pembimbing', name: () => 'Dosen' },
+  // Values are kelas ids; the API sends each one's name as the facet label
+  { key: 'kelas', label: 'Kelas', name: () => 'Kelas' },
 ]
 
 // The first four sit in view; the rest open under "Filter lain"
-export const MORE_FACETS: readonly StudentFacetKey[] = ['origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor']
+export const MORE_FACETS: readonly StudentFacetKey[] = ['origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas']
 
 type NotLulusInput =
   | { statuses: readonly string[] }

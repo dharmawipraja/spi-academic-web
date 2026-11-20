@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ImportDialog } from '@/components/import-dialog'
 import { Button } from '@/components/ui/button'
@@ -10,11 +10,15 @@ import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
 import { useJurusan } from '../master/lookups'
 import { PackageEditor, type PackageCourse } from './package-editor'
 
+const route = getRouteApi('/_auth/manajemen/kurikulum')
+
 export function CurriculumPage() {
   const qc = useQueryClient()
   const { data: jurusan } = useJurusan()
-  const [jurusanId, setJurusanId] = useState<string>()
-  const [level, setLevel] = useState<Level>('d1')
+  const navigate = route.useNavigate()
+  const { jurusanId, level = 'd1' } = route.useSearch()
+  const setJurusanId = (v: string) => navigate({ search: (s) => ({ ...s, jurusanId: v }), replace: true })
+  const setLevel = (v: Level) => navigate({ search: (s) => ({ ...s, level: v === 'd1' ? undefined : v }), replace: true })
   const [editing, setEditing] = useState<number | null>(null)
   const [importing, setImporting] = useState(false)
   const selected = jurusanId ?? jurusan?.items[0]?.id
@@ -24,6 +28,8 @@ export function CurriculumPage() {
     queryFn: async () =>
       unwrap(await api.GET('/api/curriculum-packages', { params: { query: { jurusanId: selected, level, pageSize: 100 } } })),
     enabled: !!selected,
+    // The page shows the error itself, in place of the packages
+    meta: { errorToast: false },
   })
   const semesters = Array.from({ length: LEVEL_SEMESTERS[level] }, (_, i) => i + 1)
   const forSemester = (s: number) => data?.items.find((p) => p.semester === s)

@@ -8512,6 +8512,8 @@ export interface components {
             label: string;
             currentSemester: number;
             hasClasses: boolean;
+            studentCount: number;
+            inHouseCount: number;
             name: string;
         };
         ImportSummary: {
