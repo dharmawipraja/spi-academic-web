@@ -81,6 +81,6 @@ export function setupSteps(input: Input): SetupStep[] {
     },
     { key: 'dosen', title: 'Pilih dosen', done: live.length > 0 && noDosen === 0, summary: lack(noDosen, 'dosennya') },
     { key: 'jadwal', title: 'Atur jadwal & ruang', done: live.length > 0 && noJadwal === 0, summary: lack(noJadwal, 'jadwalnya') },
-    { key: 'mulai', title: 'Mulai semester', done: term.isActive, summary: term.isActive ? 'Semester sudah berjalan' : 'Semester belum dimulai' },
+    { key: 'mulai', title: 'Mulai semester', done: term.isActive || term.closed, summary: term.isActive || term.closed ? 'Semester sudah berjalan' : 'Semester belum dimulai' },
   ]
 }

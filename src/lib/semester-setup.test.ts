@@ -69,6 +69,7 @@ describe('setupSteps', () => {
   it('mulai and tanggal', () => {
     expect(step(run(), 'mulai').done).toBe(false)
     expect(step(run({ term: term({ isActive: true }) }), 'mulai').done).toBe(true)
+    expect(step(run({ term: term({ closed: true }) }), 'mulai').done).toBe(true)
     const t = step(run(), 'tanggal')
     expect(t.done).toBe(true)
     expect(t.summary).toBe(`${formatTanggal('2027-02-01')} – ${formatTanggal('2027-07-31')}`)

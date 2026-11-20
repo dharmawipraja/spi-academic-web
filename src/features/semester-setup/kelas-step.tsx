@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -25,6 +26,7 @@ export function KelasStep({ id }: { id: string }) {
   const qc = useQueryClient()
   const { term, plan, offerings, anyActiveTerm, isLoading, error } = useSetupData(id)
   const jurusan = useJurusan()
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   const [semesters, setSemesters] = useState<Record<string, string>>({})
 
   const generate = useMutation({
@@ -52,6 +54,9 @@ export function KelasStep({ id }: { id: string }) {
   const jurusanName = (r: PlanRow) => jurusan.data?.items.find((j) => j.id === r.jurusanId)?.name ?? 'jurusan'
   // Step 3 lists made kelas, plus kelas whose kurikulum is still empty (that is what staff must fix)
   const withClasses = plan.filter((r) => r.generated || (r.activeStudents > 0 && r.proposedSemester <= r.maxSemester && r.packageCourses === 0))
+  const isProblem = (r: PlanRow) => r.packageCourses === 0 || r.missingCourses > 0
+  const problem = withClasses.filter(isProblem)
+  const ready = withClasses.filter((r) => !isProblem(r))
   const run = (r: PlanRow) => generate.mutate([{ cohortId: r.cohort.id, semester: semesterOf(r) }])
 
   return (
@@ -88,8 +93,9 @@ export function KelasStep({ id }: { id: string }) {
                 </div>
                 {!grey && (
                   <div className="flex items-center gap-2">
-                    <span>semester ke-</span>
-                    {canEdit && !r.generated ? (
+                    {canEdit && !r.generated && canGetClasses(r) ? (
+                      <>
+                      <span>semester ke-</span>
                       <Select value={String(semesterOf(r))} onValueChange={(v) => setSemesters((s) => ({ ...s, [r.cohort.id]: v }))}>
                         <SelectTrigger className="w-20" aria-label={`Semester ${r.cohort.name}`}>
                           <SelectValue />
@@ -100,8 +106,9 @@ export function KelasStep({ id }: { id: string }) {
                           ))}
                         </SelectContent>
                       </Select>
+                      </>
                     ) : (
-                      <span className="font-medium">{r.proposedSemester}</span>
+                      <span className="font-medium">semester ke-{r.proposedSemester}</span>
                     )}
                   </div>
                 )}
@@ -133,21 +140,37 @@ export function KelasStep({ id }: { id: string }) {
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Mata kuliah tiap kelas</h2>
         {withClasses.length === 0 && <p className="text-sm text-muted-foreground">Belum ada mata kuliah yang dibuat.</p>}
-        {withClasses.map((r) => {
+        {ready.length > 0 && <p className="text-sm text-muted-foreground">{ready.length} kelas siap</p>}
+        {[...problem, ...ready].map((r) => {
           const own = offerings.filter((o) => o.cohort.id === r.cohort.id && !o.cancelled)
           const n = r.proposedSemester
+          const list = (
+            <ul className="mt-1 text-muted-foreground">
+              {own.map((o) => (
+                <li key={o.id}>{o.course.code} {o.course.name} · {o.course.sks} SKS</li>
+              ))}
+            </ul>
+          )
+          const head = `${r.cohort.name} · semester ke-${n} · ${own.length} mata kuliah`
+          if (!isProblem(r))
+            return (
+              <div key={r.cohort.id} className="rounded-lg border p-3 text-sm">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between gap-2 text-left font-medium"
+                  aria-expanded={!!open[r.cohort.id]}
+                  onClick={() => setOpen((o) => ({ ...o, [r.cohort.id]: !o[r.cohort.id] }))}
+                >
+                  {head}
+                  <ChevronDown className={`size-4 shrink-0 transition-transform ${open[r.cohort.id] ? 'rotate-180' : ''}`} aria-hidden />
+                </button>
+                {open[r.cohort.id] && list}
+              </div>
+            )
           return (
             <div key={r.cohort.id} className="rounded-lg border p-3 text-sm">
-              <div className="font-medium">
-                {r.cohort.name} <span className="font-normal text-muted-foreground">· semester ke-{n} · {own.length} mata kuliah</span>
-              </div>
-              {own.length > 0 && (
-                <ul className="mt-1 text-muted-foreground">
-                  {own.map((o) => (
-                    <li key={o.id}>{o.course.code} {o.course.name} · {o.course.sks} SKS</li>
-                  ))}
-                </ul>
-              )}
+              <div className="font-medium">{head}</div>
+              {list}
               {r.packageCourses === 0 && (
                 <div className={`mt-2 flex flex-wrap items-center gap-2 ${WARN}`}>
                   <span>{r.cohort.name} masuk semester ke-{n}, tapi kurikulum {jurusanName(r)} {LEVEL_NAME[r.level]} semester {n} masih kosong.</span>

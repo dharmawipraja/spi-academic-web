@@ -72,8 +72,10 @@ export function SetupPage({ id }: { id: string }) {
               <div className="font-medium">{s.title}</div>
               <div className="text-sm text-muted-foreground">
                 {s.summary}
-                {(s.key === 'kelas' || s.key === 'mata_kuliah') && ' Mahasiswa otomatis ikut semua mata kuliah kelasnya, tidak perlu dimasukkan satu per satu.'}
               </div>
+              {s.key === 'kelas' && (
+                <div className="text-sm text-muted-foreground">Mahasiswa otomatis ikut semua mata kuliah kelasnya, tidak perlu dimasukkan satu per satu.</div>
+              )}
             </div>
             <div className="self-center">{action(s.key, s.done)}</div>
           </li>
