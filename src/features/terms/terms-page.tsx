@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -170,6 +170,13 @@ export function TermsPage() {
     queryKey: ['terms', 'all'],
     queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
   })
+  // Beranda's "Siapkan" lands here with ?baru to open the new-term dialog, once
+  const baru = route.useSearch().baru
+  useEffect(() => {
+    if (!baru || !all.data) return
+    setDialog({ kind: 'create', next: nextTerm(all.data.items) })
+    navigate({ search: (s) => ({ ...s, baru: undefined }), replace: true })
+  }, [baru, all.data, navigate])
   const act = useMutation({
     mutationFn: async ({ kind, term }: { kind: 'activate' | 'deactivate' | 'delete'; term: Term }) => {
       const params = { params: { path: { id: term.id } } }

@@ -1,10 +1,22 @@
 import { api, unwrap } from '@/lib/api/client'
-import { formatRupiah } from '@/lib/format'
+import { Button } from '@/components/ui/button'
+import { formatRupiah, todayWita } from '@/lib/format'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { CheckCircle2Icon, ChevronRightIcon } from 'lucide-react'
 import { toClashClass, useTermOfferings } from '@/features/offerings/use-term-offerings'
+import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { findClashes } from '@/lib/schedule'
+import { nextTermCard, setupSteps } from '@/lib/semester-setup'
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col rounded-md border p-4">
+      <h2 className="mb-2 text-sm font-medium">{title}</h2>
+      {children}
+    </section>
+  )
+}
 
 const total = (q: { data?: { total: number } }) => q.data?.total ?? 0
 
@@ -27,7 +39,7 @@ export function StaffDashboard() {
   const one = { params: { query: { pageSize: 1 } } }
 
   const students = useQuery({ queryKey: ['students', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/students', one)) })
-  const courses = useQuery({ queryKey: ['courses', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/courses', one)) })
+  const jurusan = useQuery({ queryKey: ['jurusan', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/jurusan', one)) })
   const packages = useQuery({ queryKey: ['curriculum-packages', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/curriculum-packages', one)) })
   const cohorts = useQuery({ queryKey: ['cohorts', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/cohorts', one)) })
   const dosen = useQuery({ queryKey: ['lecturers', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/lecturers', one)) })
@@ -38,14 +50,11 @@ export function StaffDashboard() {
     queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
   })
   const active = terms.data?.items.find((t) => t.isActive)
-  const term = active ?? terms.data?.items[0]
   // The active term's classes, to say which still need a dosen or a jadwal, and which clash
   const termClasses = useTermOfferings(active?.id, staf)
-  const offerings = useQuery({
-    queryKey: ['class-offerings', 'dashboard', term?.id],
-    enabled: staf && !!term,
-    queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: term!.id, pageSize: 1 } } })),
-  })
+  const card = nextTermCard(terms.data?.items ?? [], todayWita())
+  const upcoming = card?.kind === 'siapkan' ? card.term : undefined
+  const setup = useSetupData(upcoming?.id, staf && !!upcoming)
 
   const greeting = (
     <div>
@@ -63,24 +72,16 @@ export function StaffDashboard() {
   const noJadwal = live.filter((o) => !o.slots.length).length
   const clashes = findClashes(live.map(toClashClass)).length
   const todo = [noDosen && `${noDosen} belum ada dosen`, noJadwal && `${noJadwal} belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
-  const steps = [
-    { label: 'Mata Kuliah', to: '/manajemen/mata-kuliah', done: total(courses) > 0, note: 'Daftar mata kuliah dengan SKS dan bobot nilai' },
-    { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0, note: 'Mata kuliah per jurusan, program dan semester' },
-    { label: 'Kelas', to: '/manajemen/kelas', done: total(cohorts) > 0, note: 'Kelas per jurusan, program dan angkatan' },
-    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: total(students) > 0, note: 'Mahasiswa In house perlu punya kelas agar ikut mata kuliah' },
-    { label: 'Dosen', to: '/manajemen/pegawai', done: total(dosen) > 0, note: 'Akun pegawai dengan peran Dosen, untuk mengajar dan membimbing magang' },
-    { label: 'Ruang', to: '/manajemen/ruang', done: total(rooms) > 0, note: 'Ruang kelas, dapur dan lab yang dipilih di jadwal' },
-    { label: 'Semester aktif', to: '/manajemen/semester', done: !!active, note: active ? `Semester aktif: ${active.name}` : 'Tambahkan semesternya, lalu Mulai semester' },
-    { label: 'Jadwal', to: '/manajemen/jadwal', done: !!active && total(offerings) > 0, note: 'Buat mata kuliah untuk semester aktif dari Kurikulum' },
-    {
-      label: 'Dosen dan jadwal',
-      to: '/manajemen/jadwal',
-      done: live.length > 0 && !todo,
-      note: live.length ? (todo ? `Mata kuliah semester ini: ${todo}` : 'Semua mata kuliah semester ini punya dosen dan jadwal') : 'Atur dosen dan jadwal setiap mata kuliah',
-    },
-  ]
-  const loading = [students, courses, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)
-  const doneCount = steps.filter((s) => s.done).length
+  const items = [
+    { label: 'Jurusan', to: '/manajemen/jurusan', done: total(jurusan) > 0 },
+    { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0 },
+    { label: 'Kelas', to: '/manajemen/kelas', done: total(cohorts) > 0 },
+    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: total(students) > 0 },
+    { label: 'Dosen', to: '/manajemen/pegawai', done: total(dosen) > 0 },
+    { label: 'Ruang', to: '/manajemen/ruang', done: total(rooms) > 0 },
+  ] as const
+  const doneSteps = upcoming && setup.plan && setup.offerings ? setupSteps({ term: upcoming, plan: setup.plan, offerings: setup.offerings, anyActiveTerm: setup.anyActiveTerm }).filter((x) => x.done).length : undefined
+  const loading = [students, jurusan, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)
 
   return (
     <div className="flex flex-col gap-6">
@@ -117,33 +118,48 @@ export function StaffDashboard() {
           </Link>
         </div>
       )}
-      {!loading && doneCount < steps.length && (
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium">Persiapan semester</h2>
-            <span className="text-sm tabular-nums text-muted-foreground">
-              {doneCount} dari {steps.length} selesai
-            </span>
-          </div>
-          <ol className="divide-y rounded-md border">
-            {steps.map((s, i) => (
-              <li key={s.label}>
-                <Link to={s.to} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
-                  {s.done ? (
-                    <CheckCircle2Icon aria-label="Selesai" className="size-5 shrink-0 text-green-700 dark:text-green-400" />
-                  ) : (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums">{i + 1}</span>
-                  )}
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={`text-sm font-medium ${s.done ? 'text-muted-foreground' : ''}`}>{s.label}</span>
-                    <span className="text-xs text-muted-foreground">{s.note}</span>
-                  </span>
-                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </section>
+      {!loading && (
+        <div className="grid gap-4 md:grid-cols-3">
+          {items.some((i) => !i.done) && (
+            <Card title="Data dasar">
+              <ul className="divide-y rounded-md border">
+                {items.map((i) => (
+                  <li key={i.label}>
+                    <Link to={i.to} className="flex items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/50">
+                      {i.done ? <CheckCircle2Icon aria-label="Selesai" className="size-4 shrink-0 text-green-700 dark:text-green-400" /> : <span className="size-4 shrink-0 rounded-full border" />}
+                      <span className={`flex-1 ${i.done ? 'text-muted-foreground' : 'font-medium'}`}>{i.label}</span>
+                      <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {card?.kind === 'siapkan' && (
+            <Card title={`Siapkan ${card.term.name}`}>
+              <p className="text-sm text-muted-foreground">{doneSteps === undefined ? 'Memuat langkah' : `${doneSteps} dari 6 langkah`}</p>
+              <Button asChild className="mt-3 self-start">
+                <Link to="/manajemen/semester/$id" params={{ id: card.term.id }}>Lanjutkan</Link>
+              </Button>
+            </Card>
+          )}
+          {card?.kind === 'saatnya' && (
+            <Card title="Saatnya menyiapkan semester berikutnya">
+              <p className="text-sm text-muted-foreground">Semester berjalan sebentar lagi berakhir.</p>
+              <Button asChild className="mt-3 self-start">
+                <Link to="/manajemen/semester" search={{ baru: true }}>Siapkan</Link>
+              </Button>
+            </Card>
+          )}
+          {active && todo && (
+            <Card title="Semester berjalan">
+              <p className="text-sm text-muted-foreground">{todo}</p>
+              <Button asChild variant="outline" className="mt-3 self-start">
+                <Link to="/manajemen/semester/$id" params={{ id: active.id }}>Buka</Link>
+              </Button>
+            </Card>
+          )}
+        </div>
       )}
     </div>
   )
