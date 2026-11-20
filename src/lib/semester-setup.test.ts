@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { canGetClasses, editable, needsActiveTerm, nextTermCard, setupSteps } from './semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm, nextTermCard, setupSteps } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -41,7 +41,18 @@ describe('setupSteps', () => {
     expect(step(run({ plan: [row()] }), 'mata_kuliah').done).toBe(true)
   })
   it('kelas not done when a kelas that can get classes has none yet', () => {
-    expect(step(run({ plan: [row(), row({ generated: false })] }), 'kelas').done).toBe(false)
+    const s = step(run({ plan: [row(), row({ generated: false }), row({ generated: false })] }), 'kelas')
+    expect(s.done).toBe(false)
+    expect(s.summary).toBe('2 dari 3 kelas belum dibuat mata kuliahnya')
+  })
+  it('mata_kuliah says what is wrong', () => {
+    const empty = row({ packageCourses: 0, generated: false })
+    const missing = row({ missingCourses: 2 })
+    expect(step(run({ plan: [row(), empty, empty] }), 'mata_kuliah').summary).toBe('2 kelas kurikulumnya kosong')
+    expect(step(run({ plan: [row(), missing] }), 'mata_kuliah').summary).toBe('1 kelas ada mata kuliah baru di kurikulum')
+    expect(step(run({ plan: [empty, missing] }), 'mata_kuliah').summary).toBe('1 kelas kurikulumnya kosong · 1 kelas ada mata kuliah baru di kurikulum')
+    expect(step(run({ plan: [row({ generated: false })] }), 'mata_kuliah').summary).toBe('Mata kuliah belum dibuat')
+    expect(step(run({ plan: [row()] }), 'mata_kuliah').summary).toBe('Mata kuliah semua kelas sudah dibuat')
   })
   it('kelas not done when every kelas with students has an empty kurikulum', () => {
     const s = step(run({ plan: [row({ packageCourses: 0, generated: false })] }), 'kelas')
@@ -70,6 +81,8 @@ describe('setupSteps', () => {
     expect(step(run(), 'mulai').done).toBe(false)
     expect(step(run({ term: term({ isActive: true }) }), 'mulai').done).toBe(true)
     expect(step(run({ term: term({ closed: true }) }), 'mulai').done).toBe(true)
+    expect(step(run({ term: term({ isActive: true }) }), 'mulai').summary).toBe('Semester sudah berjalan')
+    expect(step(run({ term: term({ closed: true }) }), 'mulai').summary).toBe('Semester sudah selesai')
     const t = step(run(), 'tanggal')
     expect(t.done).toBe(true)
     expect(t.summary).toBe(`${formatTanggal('2027-02-01')} – ${formatTanggal('2027-07-31')}`)
@@ -116,5 +129,23 @@ describe('nextTermCard', () => {
   })
   it('upcoming with no active term', () => {
     expect(nextTermCard([next], '2026-11-21')).toEqual({ kind: 'siapkan', term: next })
+  })
+})
+
+describe('generateSummary', () => {
+  type Item = components['schemas']['GenerateClassesResult']['items'][number]
+  const item = (name: string, offeringsCreated: number, skipped: string | null = null): Item =>
+    ({ cohort: { id: name, name }, semester: 2, offeringsCreated, enrollmentsCreated: 0, skipped }) as Item
+  it('one line for all kelas, no skips', () => {
+    expect(generateSummary([item('A', 3), item('B', 4)])).toEqual({ summary: '2 kelas: 7 mata kuliah dibuat', skips: [] })
+  })
+  it('counts only kelas that were not skipped, and lists each skip', () => {
+    expect(generateSummary([item('A', 3), item('B', 0, 'Kurikulum kosong'), item('C', 2)])).toEqual({
+      summary: '2 kelas: 5 mata kuliah dibuat; 1 dilewati',
+      skips: ['B: Kurikulum kosong'],
+    })
+  })
+  it('no summary when every kelas was skipped', () => {
+    expect(generateSummary([item('A', 0, 'x'), item('B', 0, 'y')])).toEqual({ summary: null, skips: ['A: x', 'B: y'] })
   })
 })

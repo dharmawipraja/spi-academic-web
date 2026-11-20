@@ -16,9 +16,10 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita, formatTanggal } from '@/lib/format'
+import { currentYearWita, formatTanggal, todayWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
+import { nextTermCard } from '@/lib/semester-setup'
 
 type Term = components['schemas']['Term']
 type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'activate' | 'deactivate' | 'delete'; term: Term }
@@ -177,6 +178,8 @@ export function TermsPage() {
     setDialog({ kind: 'create', next: nextTerm(all.data.items) })
     navigate({ search: (s) => ({ ...s, baru: undefined }), replace: true })
   }, [baru, all.data, navigate])
+  // A term already made and not started yet is where setup continues; only without one does the button make the next term
+  const card = all.data ? nextTermCard(all.data.items, todayWita()) : null
   const act = useMutation({
     mutationFn: async ({ kind, term }: { kind: 'activate' | 'deactivate' | 'delete'; term: Term }) => {
       const params = { params: { path: { id: term.id } } }
@@ -195,7 +198,13 @@ export function TermsPage() {
         <h1 className="text-xl font-semibold">Semester</h1>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setDialog({ kind: 'create' })}>Tambah Semester</Button>
-          <Button disabled={!all.data} onClick={() => setDialog({ kind: 'create', next: nextTerm(all.data?.items) })}>Siapkan semester berikutnya</Button>
+          {card?.kind === 'siapkan' ? (
+            <Button asChild>
+              <Link to="/manajemen/semester/$id" params={{ id: card.term.id }}>Lanjutkan Siapkan {card.term.name}</Link>
+            </Button>
+          ) : (
+            <Button disabled={!all.data} onClick={() => setDialog({ kind: 'create', next: nextTerm(all.data?.items) })}>Siapkan semester berikutnya</Button>
+          )}
         </div>
       </div>
       <DataTable
@@ -256,7 +265,7 @@ export function TermsPage() {
       {dialog?.kind === 'activate' && (
         <ConfirmDialog
           title={`Mulai semester ${dialog.term.name}?`}
-          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: mata kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa dimulai kembali. Sesudahnya, buat mata kuliah semester ini di halaman Jadwal."
+          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: mata kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa dimulai kembali. Sesudahnya, siapkan mata kuliahnya di halaman Siapkan semester."
           confirmLabel="Mulai semester"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'activate', term: dialog.term })}

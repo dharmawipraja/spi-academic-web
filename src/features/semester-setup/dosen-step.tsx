@@ -15,6 +15,9 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   // Optimistic list per offering, so a quick second pick builds on the first; dropped once every save of the row has settled
   const [local, setLocal] = useState<Record<string, Lecturers>>({})
   const inflight = useRef<Record<string, number>>({})
+  // Saves of one row run one after another and each sends the row's latest pick, so an older PUT never lands last
+  const queue = useRef<Record<string, Promise<unknown>>>({})
+  const latest = useRef<Record<string, string[]>>({})
   // Rows that were empty when the filter went on stay visible until it is toggled again, so a second dosen can be added
   const [keep, setKeep] = useState<Set<string> | null>(null)
   useEffect(() => {
@@ -23,26 +26,28 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   }, [kosong, keep, offerings])
   const done = () => qc.invalidateQueries({ queryKey: ['class-offerings'] })
 
-  const save = useMutation({
-    mutationFn: async (v: { offeringId: string; userIds: string[]; next: Lecturers }) =>
-      unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: v.offeringId } }, body: { userIds: v.userIds } })),
-    onMutate: (v) => {
-      inflight.current[v.offeringId] = (inflight.current[v.offeringId] ?? 0) + 1
-      setLocal((l) => ({ ...l, [v.offeringId]: v.next }))
-    },
-    onError: (e) => toast.error(e.message),
-    onSettled: async (_d, e, v) => {
-      await done()
-      // On error the row goes back to the server list at once; otherwise when its last save has landed
-      if (e || --inflight.current[v.offeringId] <= 0) setLocal(({ [v.offeringId]: _, ...rest }) => rest)
-      if (e) inflight.current[v.offeringId] = 0
-    },
-  })
+  const save = (offeringId: string, userIds: string[], next: Lecturers) => {
+    inflight.current[offeringId] = (inflight.current[offeringId] ?? 0) + 1
+    latest.current[offeringId] = userIds
+    setLocal((l) => ({ ...l, [offeringId]: next }))
+    queue.current[offeringId] = (queue.current[offeringId] ?? Promise.resolve()).then(async () => {
+      try {
+        unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: latest.current[offeringId] } }))
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
+      } finally {
+        await done()
+        // The row shows the server list again once its last save has settled, failed or not
+        if (--inflight.current[offeringId] === 0) setLocal(({ [offeringId]: _, ...rest }) => rest)
+      }
+    })
+  }
   const fill = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-offerings/fill-lecturers', { body: { termId: id } })),
     onSuccess: ({ filled, notFound }) => {
       done()
-      if (filled === 0) toast.error('Belum ada yang bisa diisi: mata kuliah ini belum pernah diajar sebelumnya. Pilih dosennya satu per satu.')
+      if (filled === 0 && notFound === 0) toast.info('Semua mata kuliah sudah ada dosennya.')
+      else if (filled === 0) toast.info(`Belum ada yang bisa diisi: ${notFound} mata kuliah belum pernah diajar sebelumnya atau dosennya sudah tidak aktif. Pilih dosennya satu per satu.`)
       else toast.success(`${filled} mata kuliah diisi.${notFound > 0 ? ` ${notFound} belum pernah diajar sebelumnya, pilih manual.` : ''}`)
     },
     onError: (e) => toast.error(e.message),
@@ -107,7 +112,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
                       label={`Dosen ${o.course.name}`}
                       value={local[o.id] ?? o.lecturers}
                       disabled={!canEdit}
-                      onChange={(userIds, next) => save.mutate({ offeringId: o.id, userIds, next })}
+                      onChange={(userIds, next) => save(o.id, userIds, next)}
                     />
                   </div>
                 </li>

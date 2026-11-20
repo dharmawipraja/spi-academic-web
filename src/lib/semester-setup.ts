@@ -4,6 +4,7 @@ import { formatTanggal } from '@/lib/format'
 type Term = components['schemas']['Term']
 type ClassPlanRow = components['schemas']['ClassPlanRow']
 type ClassOffering = components['schemas']['ClassOffering']
+type GenerateItem = components['schemas']['GenerateClassesResult']['items'][number]
 
 export type StepKey = 'tanggal' | 'kelas' | 'mata_kuliah' | 'dosen' | 'jadwal' | 'mulai'
 export type SetupStep = { key: StepKey; title: string; done: boolean; summary: string }
@@ -37,9 +38,14 @@ export function setupSteps(input: Input): SetupStep[] {
   const { term, plan, offerings } = input
   const withStudents = plan.filter((r) => r.activeStudents > 0)
   const getting = plan.filter(canGetClasses)
-  const missingKurikulum = withStudents.some((r) => r.proposedSemester <= r.maxSemester && r.packageCourses === 0)
+  const emptyKurikulum = withStudents.filter((r) => r.proposedSemester <= r.maxSemester && r.packageCourses === 0).length
   const generated = plan.filter((r) => r.generated)
-  const mataKuliahDone = withStudents.length > 0 && generated.length > 0 && !missingKurikulum && !generated.some((r) => r.missingCourses > 0)
+  const newCourses = generated.filter((r) => r.missingCourses > 0).length
+  const notMade = getting.filter((r) => !r.generated).length
+  const mataKuliahDone = withStudents.length > 0 && generated.length > 0 && emptyKurikulum === 0 && newCourses === 0
+  const mataKuliahWrong = [emptyKurikulum && `${emptyKurikulum} kelas kurikulumnya kosong`, newCourses && `${newCourses} kelas ada mata kuliah baru di kurikulum`]
+    .filter(Boolean)
+    .join(' · ')
 
   const live = offerings.filter((o) => !o.cancelled)
   const lack = (n: number, what: string) =>
@@ -61,13 +67,15 @@ export function setupSteps(input: Input): SetupStep[] {
     {
       key: 'kelas',
       title: 'Cek kelas yang ikut',
-      done: getting.length > 0 && getting.every((r) => r.generated),
+      done: getting.length > 0 && notMade === 0,
       summary:
-        getting.length > 0
-          ? `${getting.length} kelas · ${getting.reduce((n, r) => n + r.activeStudents, 0)} mahasiswa`
-          : withStudents.length > 0
-            ? 'Kurikulum kelasnya masih kosong'
-            : 'Belum ada kelas dengan mahasiswa In house',
+        notMade > 0
+          ? `${notMade} dari ${getting.length} kelas belum dibuat mata kuliahnya`
+          : getting.length > 0
+            ? `${getting.length} kelas · ${getting.reduce((n, r) => n + r.activeStudents, 0)} mahasiswa`
+            : withStudents.length > 0
+              ? 'Kurikulum kelasnya masih kosong'
+              : 'Belum ada kelas dengan mahasiswa In house',
     },
     {
       key: 'mata_kuliah',
@@ -75,12 +83,18 @@ export function setupSteps(input: Input): SetupStep[] {
       done: mataKuliahDone,
       summary: mataKuliahDone
         ? 'Mata kuliah semua kelas sudah dibuat'
-        : missingKurikulum
-          ? 'Ada kelas yang kurikulumnya kosong'
-          : 'Mata kuliah belum dibuat',
+        : mataKuliahWrong || 'Mata kuliah belum dibuat',
     },
     { key: 'dosen', title: 'Pilih dosen', done: live.length > 0 && noDosen === 0, summary: lack(noDosen, 'dosennya') },
     { key: 'jadwal', title: 'Atur jadwal & ruang', done: live.length > 0 && noJadwal === 0, summary: lack(noJadwal, 'jadwalnya') },
-    { key: 'mulai', title: 'Mulai semester', done: term.isActive || term.closed, summary: term.isActive || term.closed ? 'Semester sudah berjalan' : 'Semester belum dimulai' },
+    { key: 'mulai', title: 'Mulai semester', done: term.isActive || term.closed, summary: term.closed ? 'Semester sudah selesai' : term.isActive ? 'Semester sudah berjalan' : 'Semester belum dimulai' },
   ]
+}
+
+/** After Buat mata kuliah: one line for the kelas that got classes ("2 kelas: 7 mata kuliah dibuat; 1 dilewati"), and one "kelas: reason" line per skip */
+export function generateSummary(items: GenerateItem[]): { summary: string | null; skips: string[] } {
+  const made = items.filter((r) => !r.skipped)
+  const skips = items.filter((r) => r.skipped).map((r) => `${r.cohort.name}: ${r.skipped}`)
+  const created = made.reduce((n, r) => n + r.offeringsCreated, 0)
+  return { summary: made.length ? `${made.length} kelas: ${created} mata kuliah dibuat${skips.length ? `; ${skips.length} dilewati` : ''}` : null, skips }
 }

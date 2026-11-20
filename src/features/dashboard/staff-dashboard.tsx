@@ -71,7 +71,7 @@ export function StaffDashboard() {
   const noDosen = live.filter((o) => !o.lecturers.length).length
   const noJadwal = live.filter((o) => !o.slots.length).length
   const clashes = findClashes(live.map(toClashClass)).length
-  const todo = [noDosen && `${noDosen} belum ada dosen`, noJadwal && `${noJadwal} belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
+  const todo = [noDosen && `${noDosen} mata kuliah belum ada dosen`, noJadwal && `${noJadwal} mata kuliah belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
   const items = [
     { label: 'Jurusan', to: '/manajemen/jurusan', done: total(jurusan) > 0 },
     { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0 },

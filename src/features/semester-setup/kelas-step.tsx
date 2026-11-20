@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { canGetClasses, editable, needsActiveTerm } from '@/lib/semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm } from '@/lib/semester-setup'
 import { useSetupData } from './use-setup-data'
 
 type PlanRow = components['schemas']['ClassPlanRow']
@@ -35,10 +35,9 @@ export function KelasStep({ id }: { id: string }) {
     onSuccess: ({ items }) => {
       qc.invalidateQueries({ queryKey: ['class-offerings'] })
       qc.invalidateQueries({ queryKey: ['cohorts'] })
-      for (const r of items) {
-        if (r.skipped) toast.error(`${r.cohort.name}: ${r.skipped}`)
-        else toast.success(`${r.cohort.name} (semester ke-${r.semester}): ${r.offeringsCreated} mata kuliah dibuat, ${r.enrollmentsCreated} kali mahasiswa dimasukkan`)
-      }
+      const { summary, skips } = generateSummary(items)
+      if (summary) toast.success(summary)
+      if (skips.length) toast.error(skips.join('\n'), { className: 'whitespace-pre-line' })
     },
     onError: (e) => toast.error(e.message),
   })

@@ -13,7 +13,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { formatSlot } from '@/lib/schedule'
-import { canGetClasses, editable, needsActiveTerm } from '@/lib/semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -81,10 +81,9 @@ export function KelasPage({ id }: { id: string }) {
       unwrap(await api.POST('/api/class-offerings/generate', { body: { termId: termId as string, cohorts: [{ cohortId: id, semester }] } })),
     onSuccess: ({ items }) => {
       refresh()
-      for (const r of items) {
-        if (r.skipped) toast.error(`${r.cohort.name}: ${r.skipped}`)
-        else toast.success(`${r.offeringsCreated} mata kuliah dibuat, ${r.enrollmentsCreated} kali mahasiswa dimasukkan`)
-      }
+      const { summary, skips } = generateSummary(items)
+      if (summary) toast.success(summary)
+      if (skips.length) toast.error(skips.join('\n'), { className: 'whitespace-pre-line' })
     },
     onError: (e) => toast.error(e.message),
   })
