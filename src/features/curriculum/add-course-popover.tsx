@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -21,6 +21,7 @@ type Values = z.input<typeof schema>
 
 type Props = {
   semester: number
+  disabled?: boolean
   // Where a course already sits, e.g. "sekarang di Semester 3"; empty when nowhere
   whereIs: (courseId: string) => string
   inColumn: (courseId: string) => boolean
@@ -28,7 +29,9 @@ type Props = {
   onAdd: (course: { id: string; code: string; name: string; sks: number }) => Promise<void>
 }
 
-export function AddCoursePopover({ semester, whereIs, inColumn, onAdd }: Props) {
+export function AddCoursePopover({ semester, disabled, whereIs, inColumn, onAdd }: Props) {
+  const qc = useQueryClient()
+  const [notice, setNotice] = useState('')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
@@ -42,14 +45,25 @@ export function AddCoursePopover({ semester, whereIs, inColumn, onAdd }: Props) 
 
   const form = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { code: '', name: '', sks: 2 } })
   const create = form.handleSubmit(async (v) => {
+    let course
     try {
       // No weights: the API's defaults apply
-      const course = unwrap(await api.POST('/api/courses', { body: v }))
-      await onAdd(course)
-      close(false)
+      course = unwrap(await api.POST('/api/courses', { body: v }))
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.'
       form.setError(e instanceof ApiError && e.code === 'COURSE_CODE_TAKEN' ? 'code' : 'root', { message })
+      return
+    }
+    qc.invalidateQueries({ queryKey: ['courses'] })
+    try {
+      await onAdd(course)
+      close(false)
+    } catch {
+      // onAdd toasted the failure; the course exists now, so go back to search with it listed
+      setNotice(`Mata kuliah ${course.code} sudah dibuat, tapi belum masuk ke semester ini. Pilih dari daftar untuk menambahkannya.`)
+      setQuery(course.code)
+      setCreating(false)
+      form.reset()
     }
   })
 
@@ -57,6 +71,7 @@ export function AddCoursePopover({ semester, whereIs, inColumn, onAdd }: Props) 
     setOpen(next)
     if (!next) {
       setQuery('')
+      setNotice('')
       setCreating(false)
       form.reset()
     }
@@ -73,12 +88,13 @@ export function AddCoursePopover({ semester, whereIs, inColumn, onAdd }: Props) 
   return (
     <Popover open={open} onOpenChange={close}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="w-full border-dashed">
+        <Button variant="outline" size="sm" className="w-full border-dashed" disabled={disabled}>
           <Plus /> Tambah mata kuliah
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-2" align="start">
         <p className="px-2 pb-1 text-sm font-medium">Tambah ke Semester {semester}</p>
+        {notice && <p className="px-2 pb-1 text-xs text-muted-foreground">{notice}</p>}
         {creating ? (
           <form onSubmit={create} noValidate className="flex flex-col gap-3 p-2">
             <FieldGroup>

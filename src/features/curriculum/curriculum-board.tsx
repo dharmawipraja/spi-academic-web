@@ -77,32 +77,44 @@ export function CurriculumBoard() {
       .map((p) => (inBoard(p) ? `sekarang di Semester ${p.semester}` : `di ${p.jurusan.code} ${LEVEL_LABELS[p.level]} semester ${p.semester}`))
       .join(', ')
 
-  const put = async (semester: number, courses: PackageCourse[]) =>
+  // Saves run one after another and read the column from the cache only when their turn comes, so a quick second
+  // edit never sends a list that misses the first one
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const [saving, setSaving] = useState(0)
+  const current = (semester: number) =>
+    qc.getQueryData<Pkg[]>(['curriculum-packages', 'all'])?.find((p) => inBoard(p) && p.semester === semester)?.courses ?? []
+  const put = async (semester: number, edit: (cur: PackageCourse[]) => PackageCourse[]) =>
     unwrap(
       await api.PUT('/api/curriculum-packages/{jurusanId}/{level}/{semester}', {
         params: { path: { jurusanId: selected!, level, semester } },
-        body: { courseIds: courses.map((c) => c.id) },
+        body: { courseIds: edit(current(semester)).map((c) => c.id) },
       }),
     )
   // Runs the saves in order; any failure is shown as it came and the board reloads to what the server has
-  async function save(steps: Array<() => Promise<unknown>>) {
-    try {
-      for (const step of steps) await step()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
-      throw e
-    } finally {
-      await qc.invalidateQueries({ queryKey: ['curriculum-packages'] })
-    }
+  function save(steps: Array<() => Promise<unknown>>) {
+    setSaving((n) => n + 1)
+    const run = queue.current.then(async () => {
+      try {
+        for (const step of steps) await step()
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
+        throw e
+      } finally {
+        await qc.invalidateQueries({ queryKey: ['curriculum-packages'] })
+        setSaving((n) => n - 1)
+      }
+    })
+    queue.current = run.catch(() => {})
+    return run
   }
-  const add = (semester: number, course: PackageCourse) => save([() => put(semester, [...columnCourses(semester), course])])
+  const add = (semester: number, course: PackageCourse) => save([() => put(semester, (cur) => [...cur, course])])
   const remove = (semester: number, course: PackageCourse) =>
-    save([() => put(semester, columnCourses(semester).filter((c) => c.id !== course.id))]).catch(() => {})
+    save([() => put(semester, (cur) => cur.filter((c) => c.id !== course.id))]).catch(() => {})
   // Target first (add), then source (remove), so a failure between the two never loses the course
   const move = (from: number, to: number, course: PackageCourse) =>
     save([
-      () => put(to, [...columnCourses(to), course]),
-      () => put(from, columnCourses(from).filter((c) => c.id !== course.id)),
+      () => put(to, (cur) => [...cur, course]),
+      () => put(from, (cur) => cur.filter((c) => c.id !== course.id)),
     ]).catch(() => {})
 
   return (
@@ -174,7 +186,7 @@ export function CurriculumBoard() {
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={`Menu ${c.name}`}>
+                        <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={`Menu ${c.name}`} disabled={saving > 0}>
                           <MoreVertical />
                         </Button>
                       </DropdownMenuTrigger>
@@ -183,7 +195,7 @@ export function CurriculumBoard() {
                           <DropdownMenuSubTrigger>Pindah ke semester lain</DropdownMenuSubTrigger>
                           <DropdownMenuSubContent>
                             {semesters
-                              .filter((t) => t !== s)
+                              .filter((t) => t !== s && !columnCourses(t).some((x) => x.id === c.id))
                               .map((t) => (
                                 <DropdownMenuItem key={t} onSelect={() => move(s, t, c)}>
                                   Semester {t}
@@ -203,6 +215,7 @@ export function CurriculumBoard() {
                 ))}
                 <AddCoursePopover
                   semester={s}
+                  disabled={saving > 0}
                   whereIs={whereIs}
                   inColumn={(id) => courses.some((c) => c.id === id)}
                   onAdd={(course) => add(s, course)}
