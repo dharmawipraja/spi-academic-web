@@ -1,5 +1,4 @@
-import { WeekView } from '@/features/offerings/week-view'
-import { slotEntries } from '@/lib/schedule'
+import { WeekCalendar } from '@/features/offerings/week-calendar'
 import { useMyTeaching } from './use-my'
 
 export function DosenSchedulePage() {
@@ -7,12 +6,16 @@ export function DosenSchedulePage() {
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat jadwal.</p>
   if (!data.term) return <p className="text-muted-foreground">Belum ada semester aktif</p>
-  const entries = slotEntries(data.items, (o) => ({ title: o.course.name, subtitle: `Kelas ${o.cohort.name}` }))
   return (
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold">Jadwal</h1>
       <p className="text-sm text-muted-foreground">{data.term.name}</p>
-      {entries.length === 0 ? <p className="text-muted-foreground">Belum ada jadwal mengajar</p> : <WeekView entries={entries} />}
+      {/* Classes without a jadwal yet are named under the calendar, so the page and Kelas Saya agree */}
+      {data.items.length === 0 ? (
+        <p className="text-muted-foreground">Belum ada kelas kuliah yang Anda ampu semester ini</p>
+      ) : (
+        <WeekCalendar classes={data.items} describe={(o) => ({ title: o.course.name, subtitle: `Kelas ${o.cohort.name}` })} />
+      )}
     </div>
   )
 }

@@ -40,7 +40,7 @@ export function KelasTimetable({ offerings, onPickKelas }: { offerings: Offering
                   <button type="button" className="text-left font-medium underline-offset-4 hover:underline" onClick={() => onPickKelas(r.cohort.id)}>
                     {r.cohort.name}
                   </button>
-                  <div className="text-muted-foreground">Semester {r.semester}</div>
+                  <div className="text-muted-foreground">Semester ke-{r.semester}</div>
                   {unscheduled > 0 && <div className="text-destructive">{unscheduled} belum ada jadwal</div>}
                 </th>
                 {days.map((d) => {

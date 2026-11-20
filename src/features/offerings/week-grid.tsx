@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { DAY_LABELS, hourRange, minutes, placeInLanes } from '@/lib/schedule'
 import type { WeekEntry } from './week-view'
 
@@ -38,7 +39,16 @@ export function WeekGrid({ entries }: { entries: WeekEntry[] }) {
               className="absolute flex flex-col overflow-hidden rounded-md border-l-4 border-primary bg-background bg-linear-to-r from-primary/10 to-primary/10 px-1.5 py-1 leading-4"
               style={{ top: y(e.startsAt) + 1, height: y(e.endsAt) - y(e.startsAt) - 2, left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }}
             >
-              <span className="line-clamp-2 font-medium wrap-break-word">{e.title}</span>
+              <span className="line-clamp-2 font-medium wrap-break-word">
+                {e.offeringId ? (
+                  // The whole block opens the class; the link sits on the title so it reads as one name to a screen reader
+                  <Link to="/manajemen/kelas-kuliah/$id" params={{ id: e.offeringId }} className="after:absolute after:inset-0 hover:underline">
+                    {e.title}
+                  </Link>
+                ) : (
+                  e.title
+                )}
+              </span>
               <span className="text-muted-foreground tabular-nums">
                 {e.startsAt}-{e.endsAt}
               </span>

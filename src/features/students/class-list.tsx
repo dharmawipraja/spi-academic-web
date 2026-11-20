@@ -64,7 +64,7 @@ export function ClassList({ classes, level }: { classes: Classes; level: Level }
                 <TabsTrigger value="daftar">Daftar</TabsTrigger>
               </TabsList>
               <TabsContent value="kalender">
-                <WeekCalendar classes={t.rows} />
+                <WeekCalendar classes={t.rows} describe={(c) => ({ title: `${c.course.code} ${c.course.name}`, subtitle: lecturerNames(c) })} />
               </TabsContent>
               <TabsContent value="daftar">{table(t.rows)}</TabsContent>
             </Tabs>

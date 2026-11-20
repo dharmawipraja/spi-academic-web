@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -22,14 +23,20 @@ export function LecturersEditor({ offeringId, initial }: { offeringId: string; i
     queryKey: ['lecturers', 'search', search],
     queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, pageSize: 10 } } })),
   })
+  // Every pick or removal is saved at once, so a chip on screen is always a dosen of the class
   const save = useMutation({
-    mutationFn: async () =>
-      unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: chosen.map((l) => l.id) } })),
-    onSuccess: () => {
-      toast.success('Dosen disimpan')
-      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+    mutationFn: async (next: Lecturer[]) =>
+      unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: next.map((l) => l.id) } })),
+    onMutate: (next) => {
+      const before = chosen
+      setChosen(next)
+      return { before }
     },
-    onError: (e) => toast.error(e.message),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['class-offerings'] }),
+    onError: (e, _, ctx) => {
+      if (ctx) setChosen(ctx.before)
+      toast.error(e.message)
+    },
   })
   const candidates = data?.items.filter((l) => !chosen.some((c) => c.id === l.id)) ?? []
 
@@ -39,9 +46,9 @@ export function LecturersEditor({ offeringId, initial }: { offeringId: string; i
       <div className="flex flex-wrap gap-2">
         {chosen.length === 0 && <span className="text-sm text-muted-foreground">Belum ada dosen.</span>}
         {chosen.map((l) => (
-          <Badge key={l.id} variant="secondary">
+          <Badge key={l.id} variant="secondary" className="h-7 pr-0.5">
             {l.name}
-            <button type="button" aria-label={`Hapus dosen ${l.name}`} onClick={() => setChosen(chosen.filter((c) => c.id !== l.id))}>
+            <button type="button" className="grid size-6 place-items-center rounded-full hover:bg-muted" disabled={save.isPending} aria-label={`Hapus dosen ${l.name}`} onClick={() => save.mutate(chosen.filter((c) => c.id !== l.id))}>
               <X />
             </button>
           </Badge>
@@ -50,15 +57,19 @@ export function LecturersEditor({ offeringId, initial }: { offeringId: string; i
       <Input aria-label="Cari dosen" placeholder="Cari dosen" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         {candidates.map((l) => (
-          <Button key={l.id} variant="outline" size="sm" aria-label={`Tambah dosen ${l.name}`} onClick={() => setChosen([...chosen, { id: l.id, name: l.name }])}>
+          <Button key={l.id} variant="outline" size="sm" disabled={save.isPending} aria-label={`Tambah dosen ${l.name}`} onClick={() => save.mutate([...chosen, { id: l.id, name: l.name }])}>
             {l.name}
           </Button>
         ))}
-      </div>
-      <div>
-        <Button disabled={save.isPending} onClick={() => save.mutate()}>
-          Simpan
-        </Button>
+        {data && candidates.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            {search ? 'Dosen tidak ditemukan.' : 'Belum ada dosen lain.'} Dosen ditambahkan di halaman{' '}
+            <Link to="/manajemen/pegawai" className="underline underline-offset-4">
+              Pegawai
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </section>
   )

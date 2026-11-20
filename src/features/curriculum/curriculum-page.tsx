@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ImportDialog } from '@/components/import-dialog'
 import { Button } from '@/components/ui/button'
@@ -62,6 +63,15 @@ export function CurriculumPage() {
           </SelectContent>
         </Select>
       </div>
+      {jurusan && jurusan.items.length === 0 && (
+        <p className="rounded-md border bg-muted/50 p-3 text-sm">
+          Belum ada jurusan. Tambahkan dulu di halaman{' '}
+          <Link to="/manajemen/jurusan" className="underline underline-offset-4">
+            Jurusan
+          </Link>
+          , lalu isi paket kurikulumnya di sini.
+        </p>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         {selected && !data && (
           <p className="text-sm text-muted-foreground md:col-span-2">{error ? error.message : 'Memuat...'}</p>
@@ -100,6 +110,7 @@ export function CurriculumPage() {
           jurusanId={selected}
           level={level}
           semester={editing}
+          title={`Ubah paket ${jurusan?.items.find((j) => j.id === selected)?.code ?? ''} ${LEVEL_LABELS[level]} semester ke-${editing}`}
           courses={editingCourses}
           onClose={() => setEditing(null)}
         />

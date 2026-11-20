@@ -64,3 +64,12 @@ export function placeInLanes<T extends { startsAt: string; endsAt: string }>(ite
   flush()
   return out
 }
+
+// The same rules as the API's ClassWeek, said before saving: within the campus day, and no two rows of one class at
+// overlapping times on one day
+export function weekError(rows: { day: number; startsAt: string; endsAt: string }[]): string | null {
+  const filled = rows.filter((r) => r.startsAt && r.endsAt)
+  if (filled.some((r) => r.startsAt < '06:00' || r.endsAt > '22:00')) return 'Jadwal harus di antara jam 06.00 dan 22.00'
+  const clash = filled.some((a, i) => filled.some((b, j) => j > i && a.day === b.day && a.startsAt < b.endsAt && b.startsAt < a.endsAt))
+  return clash ? 'Dua jadwal kelas kuliah ini bertumpuk pada hari yang sama' : null
+}

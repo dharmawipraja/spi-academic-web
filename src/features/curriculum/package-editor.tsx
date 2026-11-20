@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Link } from '@tanstack/react-router'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
@@ -10,9 +11,9 @@ import type { Level } from '@/lib/labels'
 
 export type PackageCourse = components['schemas']['CurriculumPackage']['courses'][number]
 
-type Props = { jurusanId: string; level: Level; semester: number; courses: PackageCourse[]; onClose: () => void }
+type Props = { jurusanId: string; level: Level; semester: number; title: string; courses: PackageCourse[]; onClose: () => void }
 
-export function PackageEditor({ jurusanId, level, semester, courses: initial, onClose }: Props) {
+export function PackageEditor({ jurusanId, level, semester, title, courses: initial, onClose }: Props) {
   const qc = useQueryClient()
   const [courses, setCourses] = useState(initial)
   const [searchInput, setSearchInput] = useState('')
@@ -49,7 +50,8 @@ export function PackageEditor({ jurusanId, level, semester, courses: initial, on
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ubah Semester {semester}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>Kelas kuliah yang sudah dibuat tidak berubah. Mata kuliah baru masuk ke kelas kuliah saat Buat kelas kuliah dijalankan lagi.</DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-1 text-sm">
           {courses.map((c) => (
@@ -57,25 +59,35 @@ export function PackageEditor({ jurusanId, level, semester, courses: initial, on
               <span>
                 {c.code} - {c.name} ({c.sks} SKS)
               </span>
-              <Button variant="outline" size="sm" onClick={() => setCourses(courses.filter((x) => x.id !== c.id))}>
+              <Button variant="outline" size="sm" aria-label={`Hapus ${c.code} dari paket`} onClick={() => setCourses(courses.filter((x) => x.id !== c.id))}>
                 Hapus
               </Button>
             </li>
           ))}
           {courses.length === 0 && <li className="text-muted-foreground">Belum ada mata kuliah.</li>}
+          {courses.length > 0 && <li className="font-medium">Total {courses.reduce((n, c) => n + c.sks, 0)} SKS</li>}
         </ul>
-        <Input placeholder="Cari mata kuliah untuk ditambahkan" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+        <Input aria-label="Cari mata kuliah untuk ditambahkan" placeholder="Cari kode atau nama mata kuliah" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
         <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto text-sm">
           {matches.map((c) => (
             <li key={c.id} className="flex items-center justify-between gap-2">
               <span>
                 {c.code} - {c.name} ({c.sks} SKS)
               </span>
-              <Button variant="outline" size="sm" onClick={() => setCourses([...courses, c])}>
+              <Button variant="outline" size="sm" aria-label={`Tambah ${c.code} ke paket`} onClick={() => setCourses([...courses, c])}>
                 Tambah
               </Button>
             </li>
           ))}
+          {search && data && matches.length === 0 && (
+            <li className="text-muted-foreground">
+              Mata kuliah tidak ditemukan. Mata kuliah baru ditambahkan di halaman{' '}
+              <Link to="/manajemen/mata-kuliah" className="underline underline-offset-4">
+                Mata Kuliah
+              </Link>
+              .
+            </li>
+          )}
         </ul>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>

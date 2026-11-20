@@ -62,15 +62,20 @@ export function CoursesPage() {
           { label: 'Kode', cell: (c) => c.code },
           { label: 'Nama', cell: (c) => c.name },
           { label: 'SKS', cell: (c) => c.sks },
-          { label: 'Bobot', title: 'Kehadiran/Tugas/Praktik/Ujian', cell: (c) => `${c.weights.kehadiran}/${c.weights.tugas}/${c.weights.praktik}/${c.weights.ujian}` },
+          // K = Kehadiran, T = Tugas, P = Praktik, U = Ujian, each in percent
+          {
+            label: 'Bobot nilai',
+            title: 'Kehadiran · Tugas · Praktik · Ujian (%)',
+            cell: (c) => <span className="tabular-nums">{`K ${c.weights.kehadiran} · T ${c.weights.tugas} · P ${c.weights.praktik} · U ${c.weights.ujian}`}</span>,
+          },
           {
             label: 'Aksi',
             cell: (c) => (
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', course: c })}>
+                <Button variant="outline" size="sm" aria-label={`Ubah ${c.code}`} onClick={() => setDialog({ kind: 'form', course: c })}>
                   Ubah
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', course: c })}>
+                <Button variant="outline" size="sm" aria-label={`Hapus ${c.code}`} onClick={() => setDialog({ kind: 'delete', course: c })}>
                   Hapus
                 </Button>
               </div>

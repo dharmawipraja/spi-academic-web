@@ -87,6 +87,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                           ))}
                         </SelectContent>
                       </Select>
+                      {jurusan.data?.items.length === 0 && <p className="text-sm text-muted-foreground">Belum ada jurusan. Tambahkan dulu di halaman Jurusan.</p>}
                       <FieldError errors={[fieldState.error]} />
                     </Field>
                   )}

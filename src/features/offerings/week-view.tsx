@@ -1,6 +1,8 @@
+import { Link } from '@tanstack/react-router'
 import { groupByDay } from '@/lib/schedule'
 
-export type WeekEntry = { day: number; startsAt: string; endsAt: string; room: string | null; title: string; subtitle: string }
+// offeringId: the class opens its page from the entry (staff only)
+export type WeekEntry = { day: number; startsAt: string; endsAt: string; room: string | null; title: string; subtitle: string; offeringId?: string }
 
 // One stacked card per day so it fits a 360px screen.
 export function WeekView({ entries }: { entries: WeekEntry[] }) {
@@ -16,7 +18,15 @@ export function WeekView({ entries }: { entries: WeekEntry[] }) {
                   {e.startsAt}-{e.endsAt}
                   {e.room ? `, ${e.room}` : ''}
                 </p>
-                <p className="font-medium wrap-break-word">{e.title}</p>
+                <p className="font-medium wrap-break-word">
+                  {e.offeringId ? (
+                    <Link to="/manajemen/kelas-kuliah/$id" params={{ id: e.offeringId }} className="underline-offset-4 hover:underline">
+                      {e.title}
+                    </Link>
+                  ) : (
+                    e.title
+                  )}
+                </p>
                 {e.subtitle && <p className="text-muted-foreground wrap-break-word">{e.subtitle}</p>}
               </li>
             ))}
