@@ -176,7 +176,7 @@ export function StudentPage({ id }: { id: string }) {
           <StatusHistory student={s} periods={h.periods} locked={editing !== null} />
           <ProgramCard {...card('program')} />
           <MagangCard student={s} history={h.magang} undo={h.magangUndo} periods={h.periods} locked={editing !== null} open={magang} onOpen={setMagang} onUpload={() => setAction('upload')} />
-          <ClassList classes={h.classes} level={s.level} student={s} locked={editing !== null} />
+          <ClassList classes={h.classes} level={s.level} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <DataDiriCard {...card('dataDiri')} scope={several ? `Berlaku untuk ${levels}` : undefined} otherLevels={several ? levelsLabel(h.programs.filter((p) => p.id !== id).map((p) => p.level)) : undefined} />

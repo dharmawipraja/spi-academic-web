@@ -104,15 +104,15 @@ export function CohortsPage() {
         empty="Tidak ada kelas."
         columns={[
           { label: 'Kelas', cell: (c) => c.name },
-          { label: 'Semester Berjalan', cell: (c) => c.currentSemester },
+          { label: 'Semester Berjalan', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
             label: 'Aksi',
             cell: (c) => (
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'form', cohort: c })}>
+                <Button variant="outline" size="sm" aria-label={`Ubah ${c.name}`} onClick={() => setDialog({ kind: 'form', cohort: c })}>
                   Ubah
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', cohort: c })}>
+                <Button variant="outline" size="sm" aria-label={`Hapus ${c.name}`} onClick={() => setDialog({ kind: 'delete', cohort: c })}>
                   Hapus
                 </Button>
               </div>

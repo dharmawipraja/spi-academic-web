@@ -940,7 +940,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Belum ada semester aktif (NO_ACTIVE_TERM) */
+                /** @description Belum ada semester aktif (NO_ACTIVE_TERM), atau semesternya sudah lewat (TERM_CLOSED) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1100,62 +1100,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Kelas kuliah dihapus */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Belum masuk */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Tidak memiliki akses */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Kelas kuliah tidak ditemukan */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Data tidak valid */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1224,6 +1169,15 @@ export interface paths {
                 };
                 /** @description Kelas kuliah tidak ditemukan */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Semester kelas kuliah ini sudah lewat (TERM_CLOSED) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1312,6 +1266,15 @@ export interface paths {
                 };
                 /** @description Kelas kuliah tidak ditemukan */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Semester kelas kuliah ini sudah lewat (TERM_CLOSED) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1409,7 +1372,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa sudah terdaftar atau sudah mengambil mata kuliah ini */
+                /** @description Mahasiswa sudah terdaftar atau sudah mengambil mata kuliah ini, kelas kuliah dibatalkan (CLASS_CANCELLED), atau semesternya sudah lewat (TERM_CLOSED) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1491,6 +1454,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Semester kelas kuliah ini sudah lewat (TERM_CLOSED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Data tidak valid */
                 422: {
                     headers: {
@@ -1502,6 +1474,170 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/class-offerings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kelas kuliah dibatalkan: tidak dibuat lagi oleh Buat kelas kuliah, hilang dari daftar dan KRS */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassOffering"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Kelas kuliah tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Semester kelas kuliah ini sudah lewat (TERM_CLOSED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/class-offerings/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kelas kuliah dipulihkan bersama mahasiswanya */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassOffering"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Kelas kuliah tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Semester kelas kuliah ini sudah lewat (TERM_CLOSED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6991,97 +7127,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/students/{id}/kelas-classes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Mahasiswa In house ditambahkan ke kelas kuliah kelasnya yang belum diikutinya, mulai semester aktif; added 0 bila sudah ikut semua */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["KelasClassesResult"];
-                    };
-                };
-                /** @description Mahasiswa bukan In house (NOT_IN_HOUSE), atau belum punya kelas (NO_KELAS) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Belum masuk */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Tidak memiliki akses */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Mahasiswa tidak ditemukan */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Belum ada semester aktif (NO_ACTIVE_TERM) */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Data tidak valid */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/students/import-template": {
         parameters: {
             query?: never;
@@ -7386,6 +7431,10 @@ export interface paths {
                         academicYear: number;
                         /** @enum {string} */
                         kind: "ganjil" | "genap";
+                        /** Format: date */
+                        startsOn: string;
+                        /** Format: date */
+                        endsOn: string;
                     };
                 };
             };
@@ -7399,7 +7448,7 @@ export interface paths {
                         "application/json": components["schemas"]["Term"];
                     };
                 };
-                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                /** @description Tanggal selesai tidak setelah tanggal mulai (TERM_DATES) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7472,7 +7521,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Semester diaktifkan */
+                /** @description Semester diaktifkan; semester sebelumnya ditutup */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -7501,6 +7550,15 @@ export interface paths {
                 };
                 /** @description Semester tidak ditemukan */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Semester sudah lewat (TERM_CLOSED) atau lebih lama dari yang sudah berjalan (TERM_OLDER) */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8157,6 +8215,7 @@ export interface components {
             intakeYear: number;
             label: string;
             currentSemester: number;
+            hasClasses: boolean;
             name: string;
         };
         ImportSummary: {
@@ -8175,6 +8234,9 @@ export interface components {
             kind: "ganjil" | "genap";
             name: string;
             isActive: boolean;
+            startsOn: string | null;
+            endsOn: string | null;
+            closed: boolean;
         };
         ClassPlanRow: {
             cohort: {
@@ -8184,6 +8246,7 @@ export interface components {
             /** @enum {string} */
             level: "d1" | "d2" | "d3";
             activeStudents: number;
+            trainingStudents: number;
             currentSemester: number;
             proposedSemester: number;
             maxSemester: number;
@@ -8232,6 +8295,8 @@ export interface components {
             }[];
             slots: components["schemas"]["ScheduleSlot"][];
             studentCount: number;
+            cancelled: boolean;
+            termClosed: boolean;
         };
         ScheduleSlot: {
             day: number;
@@ -8248,6 +8313,7 @@ export interface components {
                 cohortName: string | null;
                 /** @enum {string} */
                 status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
+                left: boolean;
             }[];
         };
         CoursePage: {
@@ -8907,9 +8973,6 @@ export interface components {
             angkatan: number;
             /** Format: uuid */
             cohortId?: string | null;
-        };
-        KelasClassesResult: {
-            added: number;
         };
         StudentHistory: {
             programs: {

@@ -28,6 +28,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'class_offering.lecturers_changed': 'Dosen kelas kuliah diubah',
   'class_offering.schedule_changed': 'Jadwal kelas kuliah diubah',
   'class_offering.deleted': 'Kelas kuliah dihapus',
+  'class_offering.cancelled': 'Kelas kuliah dibatalkan',
+  'class_offering.restored': 'Kelas kuliah dipulihkan',
   'enrollment.created': 'Mahasiswa ditambahkan ke kelas kuliah',
   'enrollment.deleted': 'Mahasiswa dihapus dari kelas kuliah',
   'student.created': 'Mahasiswa dibuat',

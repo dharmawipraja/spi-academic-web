@@ -29,11 +29,15 @@ export function StudentList({
               <TableCell>{s.nim}</TableCell>
               <TableCell>{s.name}</TableCell>
               <TableCell>{s.cohortName ?? '-'}</TableCell>
-              <TableCell>{STUDENT_STATUS_LABELS[s.status]}</TableCell>
+              <TableCell>
+                {STUDENT_STATUS_LABELS[s.status]}
+                {/* Left In house this semester (magang, Cuti, Keluar): kept on the list, not counted */}
+                {s.left && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs text-muted-foreground">berhenti ikut</span>}
+              </TableCell>
               {onRemove && (
                 <TableCell className="text-right">
-                  <Button variant="outline" size="sm" aria-label={`Hapus ${s.nim}`} onClick={() => onRemove(s.enrollmentId)}>
-                    Hapus
+                  <Button variant="outline" size="sm" aria-label={`Keluarkan ${s.name} (${s.nim})`} onClick={() => onRemove(s.enrollmentId)}>
+                    Keluarkan
                   </Button>
                 </TableCell>
               )}

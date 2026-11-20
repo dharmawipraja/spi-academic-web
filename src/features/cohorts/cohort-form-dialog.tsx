@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useJurusan } from '@/features/master/lookups'
@@ -35,7 +35,8 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
         ? unwrap(
             await api.PATCH('/api/cohorts/{id}', {
               params: { path: { id: cohort.id } },
-              body: { label: v.label, currentSemester: v.currentSemester },
+              // Once the kelas has kelas kuliah its semester follows them (the API refuses a change)
+              body: cohort.hasClasses ? { label: v.label } : { label: v.label, currentSemester: v.currentSemester },
             }),
           )
         : unwrap(await api.POST('/api/cohorts', { body: v })),
@@ -137,10 +138,18 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="label">Kelas</FieldLabel>
                   <Input {...field} id="label" aria-invalid={fieldState.invalid} />
+                  <FieldDescription>Huruf kelasnya, mis. A untuk FBS D2 2026 A</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
             />
+            {cohort?.hasClasses ? (
+              <Field>
+                <FieldLabel>Semester Berjalan</FieldLabel>
+                <p className="text-sm">Semester ke-{cohort.currentSemester}</p>
+                <FieldDescription>Kelas ini sudah punya kelas kuliah, jadi semesternya mengikuti kelas kuliah itu.</FieldDescription>
+              </Field>
+            ) : (
             <Controller
               name="currentSemester"
               control={form.control}
@@ -159,9 +168,11 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                       ))}
                     </SelectContent>
                   </Select>
+                  <FieldDescription>Semester kelas ini sekarang. Setelah punya kelas kuliah, angka ini mengikuti kelas kuliahnya; semester magang tidak dihitung.</FieldDescription>
                 </Field>
               )}
             />
+            )}
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="button" variant="outline" onClick={onClose}>

@@ -5,8 +5,6 @@ import { WeekCalendar } from '@/features/offerings/week-calendar'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, TERM_KIND_LABELS, type Level } from '@/lib/labels'
 import { formatSlot } from '@/lib/schedule'
-import { AddToClassesButton } from './add-to-classes-button'
-import type { Student } from './student-table'
 
 type Classes = components['schemas']['StudentHistory']['classes']
 
@@ -16,7 +14,7 @@ const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).joi
 
 // Kelas kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program.
 // The newest term opens as a week calendar, the way a student reads their timetable; earlier terms are the record.
-export function ClassList({ classes, level, student, locked }: { classes: Classes; level: Level; student: Student; locked: boolean }) {
+export function ClassList({ classes, level }: { classes: Classes; level: Level }) {
   // Newest term first already; group consecutive rows of one term
   const terms: { name: string; rows: Classes }[] = []
   for (const c of classes) {
@@ -56,7 +54,6 @@ export function ClassList({ classes, level, student, locked }: { classes: Classe
         Kelas kuliah
       </h2>
       {terms.length === 0 && <Empty />}
-      <AddToClassesButton student={student} locked={locked} />
       {terms.map((t, i) => (
         <div key={t.name} className="flex flex-col gap-1">
           <h3 className="text-sm text-muted-foreground">{t.name}</h3>

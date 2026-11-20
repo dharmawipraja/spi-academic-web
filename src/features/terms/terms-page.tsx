@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita } from '@/lib/format'
+import { currentYearWita, formatTanggal } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
 
@@ -27,7 +27,14 @@ const PAGE_SIZE = 20
 const schema = z.object({
   academicYear: z.number({ error: 'Tahun akademik wajib diisi' }).int().min(2000, 'Tahun tidak valid').max(2100, 'Tahun tidak valid'),
   kind: z.enum(['ganjil', 'genap']),
-})
+  startsOn: z.string().min(1, 'Tanggal mulai wajib diisi'),
+  endsOn: z.string().min(1, 'Tanggal selesai wajib diisi'),
+}).refine((v) => !v.startsOn || !v.endsOn || v.endsOn > v.startsOn, { message: 'Tanggal selesai harus setelah tanggal mulai', path: ['endsOn'] })
+
+// SPI's usual days, which the form fills in: Ganjil August to January, Genap February to July (as the API's usualTermDates)
+const usualDates = (year: number, kind: 'ganjil' | 'genap') => kind === 'ganjil'
+  ? { startsOn: `${year}-08-01`, endsOn: `${year + 1}-01-31` }
+  : { startsOn: `${year + 1}-02-01`, endsOn: `${year + 1}-07-31` }
 
 function TermFormDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient()
@@ -41,9 +48,16 @@ function TermFormDialog({ onClose }: { onClose: () => void }) {
   })
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { academicYear: currentYearWita(), kind: 'ganjil' as const },
+    defaultValues: { academicYear: currentYearWita(), kind: 'ganjil' as const, ...usualDates(currentYearWita(), 'ganjil') },
   })
   const year = useWatch({ control: form.control, name: 'academicYear' })
+  // A new year or Jenis fills in that semester's usual days again; staff change them after if SPI's calendar differs
+  const refill = (y: number, k: 'ganjil' | 'genap') => {
+    if (!Number.isInteger(y)) return
+    const d = usualDates(y, k)
+    form.setValue('startsOn', d.startsOn)
+    form.setValue('endsOn', d.endsOn)
+  }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -63,7 +77,11 @@ function TermFormDialog({ onClose }: { onClose: () => void }) {
                     id="academicYear"
                     type="number"
                     value={Number.isNaN(field.value) ? '' : field.value}
-                    onChange={(e) => field.onChange(e.target.value === '' ? NaN : Number(e.target.value))}
+                    onChange={(e) => {
+                      const y = e.target.value === '' ? NaN : Number(e.target.value)
+                      field.onChange(y)
+                      refill(y, form.getValues('kind'))
+                    }}
                     aria-invalid={fieldState.invalid}
                   />
                   {Number.isInteger(year) && <p className="text-sm text-muted-foreground">{`${year}/${year + 1}`}</p>}
@@ -76,8 +94,8 @@ function TermFormDialog({ onClose }: { onClose: () => void }) {
               control={form.control}
               render={({ field }) => (
                 <Field>
-                  <FieldLabel htmlFor="kind">Semester</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <FieldLabel htmlFor="kind">Jenis</FieldLabel>
+                  <Select value={field.value} onValueChange={(v) => { field.onChange(v); refill(form.getValues('academicYear'), v as 'ganjil' | 'genap') }}>
                     <SelectTrigger id="kind">
                       <SelectValue />
                     </SelectTrigger>
@@ -92,6 +110,22 @@ function TermFormDialog({ onClose }: { onClose: () => void }) {
                 </Field>
               )}
             />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(['startsOn', 'endsOn'] as const).map((name) => (
+                <Controller
+                  key={name}
+                  name={name}
+                  control={form.control}
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor={name}>{name === 'startsOn' ? 'Tanggal mulai' : 'Tanggal selesai'}</FieldLabel>
+                      <Input id={name} type="date" min="2000-01-01" {...field} aria-invalid={fieldState.invalid} />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+              ))}
+            </div>
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="button" variant="outline" onClick={onClose}>
@@ -147,7 +181,11 @@ export function TermsPage() {
         empty="Belum ada semester."
         columns={[
           { label: 'Nama', cell: (t) => t.name },
-          { label: 'Status', cell: (t) => t.isActive && <Badge>Aktif</Badge> },
+          { label: 'Tanggal', cell: (t) => (t.startsOn && t.endsOn ? `${formatTanggal(t.startsOn)} – ${formatTanggal(t.endsOn)}` : '-') },
+          {
+            label: 'Status',
+            cell: (t) => (t.isActive ? <Badge>Aktif</Badge> : t.closed ? <Badge variant="secondary">Sudah lewat</Badge> : null),
+          },
           {
             label: 'Aksi',
             cell: (t) => (
@@ -157,13 +195,16 @@ export function TermsPage() {
                     Nonaktifkan
                   </Button>
                 ) : (
-                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'activate', term: t })}>
-                    Aktifkan
-                  </Button>
+                  // A semester that is over is history: it can't be activated again
+                  !t.closed && (
+                    <Button variant="outline" size="sm" aria-label={`Aktifkan ${t.name}`} onClick={() => setDialog({ kind: 'activate', term: t })}>
+                      Aktifkan
+                    </Button>
+                  )
                 )}
                 {/* The active semester can't be deleted; Nonaktifkan first */}
                 {!t.isActive && (
-                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'delete', term: t })}>
+                  <Button variant="outline" size="sm" aria-label={`Hapus ${t.name}`} onClick={() => setDialog({ kind: 'delete', term: t })}>
                     Hapus
                   </Button>
                 )}
@@ -178,7 +219,7 @@ export function TermsPage() {
       {dialog?.kind === 'activate' && (
         <ConfirmDialog
           title={`Aktifkan ${dialog.term.name}?`}
-          description="Semester aktif saat ini akan dinonaktifkan."
+          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: kelas kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa diaktifkan kembali. Sesudahnya, buat kelas kuliah semester ini di halaman Kelas Kuliah."
           confirmLabel="Aktifkan"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'activate', term: dialog.term })}
