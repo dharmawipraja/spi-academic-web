@@ -103,7 +103,14 @@ export function CohortsPage() {
         query={query}
         empty="Tidak ada kelas."
         columns={[
-          { label: 'Kelas', cell: (c) => c.name },
+          {
+            label: 'Kelas',
+            cell: (c) => (
+              <Link to="/manajemen/kelas/$id" params={{ id: c.id }} className="underline-offset-4 hover:underline">
+                {c.name}
+              </Link>
+            ),
+          },
           { label: 'Semester', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
             label: 'Mahasiswa',

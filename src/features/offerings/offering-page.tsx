@@ -101,19 +101,23 @@ export function OfferingPage({ id }: { id: string }) {
       )}
 
       {locked ? (
-        <section className="flex flex-col gap-1 text-sm">
+        <section id="dosen" className="flex flex-col gap-1 text-sm">
           <h2 className="font-medium">Dosen dan jadwal</h2>
           <p>{data.lecturers.length ? data.lecturers.map((l) => l.name).join(', ') : 'Belum ada dosen'}</p>
           {data.slots.length ? data.slots.map((sl) => <p key={`${sl.day}${sl.startsAt}`}>{formatSlot(sl)}</p>) : <p>Belum ada jadwal</p>}
         </section>
       ) : (
         <>
-          <LecturersEditor offeringId={id} initial={data.lecturers} />
-          <SlotsEditor offering={data} />
+          <div id="dosen">
+            <LecturersEditor offeringId={id} initial={data.lecturers} />
+          </div>
+          <div id="jadwal">
+            <SlotsEditor offering={data} />
+          </div>
         </>
       )}
 
-      <section className="flex flex-col gap-2">
+      <section id="mahasiswa" className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <h2 className="font-medium">
             Mahasiswa ({data.studentCount})

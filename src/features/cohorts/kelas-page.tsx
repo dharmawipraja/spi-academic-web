@@ -1,0 +1,281 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, getRouteApi } from '@tanstack/react-router'
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { KelasTimetable } from '@/features/offerings/kelas-timetable'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { formatSlot } from '@/lib/schedule'
+import { canGetClasses, editable } from '@/lib/semester-setup'
+
+type Offering = components['schemas']['ClassOffering']
+const route = getRouteApi('/_auth/manajemen/kelas/$id')
+const AUTO_JOIN = 'Mahasiswa otomatis ikut semua mata kuliah kelasnya, tidak perlu dimasukkan satu per satu.'
+const NO_CLASH = new Set<string>()
+
+export function KelasPage({ id }: { id: string }) {
+  const qc = useQueryClient()
+  const search = route.useSearch()
+  const navigate = route.useNavigate()
+  const tab = search.tab ?? 'mata-kuliah'
+  const [cancelling, setCancelling] = useState<Offering | null>(null)
+
+  // shortcut: finds the kelas in the first 100 of the list, add GET /cohorts/{id} if there are ever more kelas
+  const cohorts = useQuery({
+    queryKey: ['cohorts', 'kelas-page'],
+    queryFn: async () => unwrap(await api.GET('/api/cohorts', { params: { query: { page: 1, pageSize: 100 } } })),
+  })
+  // shortcut: terms come from the first 100 of the list, newest first
+  const terms = useQuery({
+    queryKey: ['terms', 'all'],
+    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
+  })
+  const termList = terms.data?.items
+  const term = termList?.find((t) => t.id === search.termId) ?? termList?.find((t) => t.isActive) ?? termList?.[0]
+  const termId = term?.id
+
+  const plan = useQuery({
+    queryKey: ['class-offerings', 'plan', termId],
+    enabled: !!termId,
+    queryFn: async () => unwrap(await api.GET('/api/class-offerings/plan', { params: { query: { termId: termId as string } } })),
+  })
+  const offerings = useQuery({
+    queryKey: ['class-offerings', termId, 'kelas', id],
+    enabled: !!termId,
+    queryFn: async () => {
+      // shortcut: one page of 100 classes for one kelas; a kelas has a few dozen at most
+      const r = unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId: id, page: 1, pageSize: 100 } } }))
+      return r.items
+    },
+  })
+  const students = useQuery({
+    queryKey: ['students', 'kelas', id],
+    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { kelas: [id], pageSize: 100 } } })),
+  })
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['class-offerings'] })
+    qc.invalidateQueries({ queryKey: ['cohorts'] })
+  }
+  const setCancelled = useMutation({
+    mutationFn: async ({ offeringId, cancel }: { offeringId: string; cancel: boolean }) => {
+      const params = { params: { path: { id: offeringId } } }
+      return unwrap(cancel ? await api.POST('/api/class-offerings/{id}/cancel', params) : await api.POST('/api/class-offerings/{id}/restore', params))
+    },
+    onSuccess: (_, v) => {
+      toast.success(v.cancel ? 'Mata kuliah dibatalkan' : 'Mata kuliah dipulihkan')
+      refresh()
+    },
+    onError: (e) => toast.error(e.message),
+    onSettled: () => setCancelling(null),
+  })
+  const generate = useMutation({
+    mutationFn: async (semester: number) =>
+      unwrap(await api.POST('/api/class-offerings/generate', { body: { termId: termId as string, cohorts: [{ cohortId: id, semester }] } })),
+    onSuccess: ({ items }) => {
+      refresh()
+      for (const r of items) {
+        if (r.skipped) toast.error(`${r.cohort.name}: ${r.skipped}`)
+        else toast.success(`${r.offeringsCreated} mata kuliah dibuat, ${r.enrollmentsCreated} kali mahasiswa dimasukkan`)
+      }
+    },
+    onError: (e) => toast.error(e.message),
+  })
+
+  if (cohorts.isLoading || terms.isLoading) return <p className="text-muted-foreground">Memuat...</p>
+  const cohort = cohorts.data?.items.find((c) => c.id === id)
+  if (!cohort) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p>Kelas tidak ditemukan</p>
+        <Link to="/manajemen/kelas" className="underline">
+          Kembali ke Kelas
+        </Link>
+      </div>
+    )
+  }
+  const canEdit = !!term && editable(term)
+  const planRow = plan.data?.items.find((r) => r.cohort.id === id)
+  const items = offerings.data ?? []
+  const live = items.filter((o) => !o.cancelled)
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <Link to="/manajemen/kelas" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            Kelas
+          </Link>
+          <h1 className="text-xl font-semibold">{cohort.name}</h1>
+          <p className="text-sm text-muted-foreground">
+            {cohort.jurusan.name} · {LEVEL_LABELS[cohort.level]} · masuk {cohort.intakeYear} · sekarang semester ke-{cohort.currentSemester}
+            {term && ` (${term.name})`}
+          </p>
+        </div>
+        {termList && term && (
+          <Select value={term.id} onValueChange={(v) => navigate({ search: (p) => ({ ...p, termId: v }), replace: true })}>
+            <SelectTrigger className="w-52" aria-label="Semester">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {termList.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+      {term && !canEdit && <p className="rounded-md border bg-muted/50 p-3 text-sm">{term.name} sudah lewat, jadi hanya bisa dilihat.</p>}
+
+      <Tabs value={tab} onValueChange={(v) => navigate({ search: (p) => ({ ...p, tab: v as typeof tab }), replace: true })}>
+        <TabsList>
+          <TabsTrigger value="mata-kuliah">Mata kuliah</TabsTrigger>
+          <TabsTrigger value="mahasiswa">Mahasiswa</TabsTrigger>
+          <TabsTrigger value="jadwal">Jadwal minggu ini</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="mata-kuliah" className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">{AUTO_JOIN}</p>
+          {canEdit && planRow && !planRow.generated && cohort.inHouseCount > 0 && (
+            <div>
+              <Button disabled={!canGetClasses(planRow) || generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>
+                Buat mata kuliah dari kurikulum
+              </Button>
+            </div>
+          )}
+          {canEdit && planRow && planRow.generated && planRow.missingCourses > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 p-3 text-sm">
+              <span>Kurikulum punya {planRow.missingCourses} mata kuliah yang belum ada di kelas ini.</span>
+              <Button size="sm" disabled={generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>
+                Tambahkan yang baru
+              </Button>
+            </div>
+          )}
+          {offerings.isLoading ? (
+            <p className="text-sm text-muted-foreground">Memuat...</p>
+          ) : items.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Belum ada mata kuliah di {term?.name}.</p>
+          ) : (
+            <ul className="divide-y rounded-md border">
+              {items.map((o) => (
+                <li key={o.id} className={`flex flex-wrap items-start justify-between gap-2 p-3 text-sm ${o.cancelled ? 'opacity-60' : ''}`}>
+                  <div className="flex flex-col gap-0.5">
+                    <Link to="/manajemen/jadwal/$id" params={{ id: o.id }} className="font-medium underline-offset-4 hover:underline">
+                      {o.course.code} {o.course.name}
+                    </Link>
+                    <span className="text-muted-foreground">
+                      {o.course.sks} SKS · {o.studentCount} mahasiswa{o.cancelled && ' · dibatalkan'}
+                    </span>
+                    <span>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : <span className="text-destructive">Belum ada dosen</span>}</span>
+                    <span>{o.slots.length ? o.slots.map(formatSlot).join('; ') : <span className="text-destructive">Belum ada jadwal</span>}</span>
+                  </div>
+                  <OfferingMenu o={o} pending={setCancelled.isPending} onCancel={() => setCancelling(o)} onRestore={() => setCancelled.mutate({ offeringId: o.id, cancel: false })} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+
+        <TabsContent value="mahasiswa" className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">{AUTO_JOIN}</p>
+          <Link to="/manajemen/mahasiswa" search={{ kelas: [id] }} className="text-sm underline-offset-4 hover:underline">
+            Buka di halaman Mahasiswa
+          </Link>
+          {students.isLoading ? (
+            <p className="text-sm text-muted-foreground">Memuat...</p>
+          ) : !students.data?.items.length ? (
+            <p className="text-sm text-muted-foreground">Belum ada mahasiswa.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="p-2 font-medium">Nama</th>
+                  <th className="p-2 font-medium">NIM</th>
+                  <th className="p-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.data.items.map((s) => (
+                  <tr key={s.id} className="border-t">
+                    <td className="p-2">{s.name}</td>
+                    <td className="p-2 tabular-nums">{s.nim}</td>
+                    <td className="p-2">
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </TabsContent>
+
+        <TabsContent value="jadwal">
+          {live.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada mata kuliah untuk dijadwalkan.</p> : <KelasTimetable offerings={live} clashed={NO_CLASH} onPickKelas={() => {}} />}
+        </TabsContent>
+      </Tabs>
+
+      {cancelling && (
+        <ConfirmDialog
+          title={`Batalkan ${cancelling.course.code} ${cancelling.course.name} untuk kelas ${cohort.name}?`}
+          description="Mata kuliah ini hilang dari daftar, jadwal, dan KRS mahasiswanya, dan Buat mata kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
+          confirmLabel="Batalkan mata kuliah ini"
+          pending={setCancelled.isPending}
+          onConfirm={() => setCancelled.mutate({ offeringId: cancelling.id, cancel: true })}
+          onClose={() => setCancelling(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function OfferingMenu({ o, pending, onCancel, onRestore }: { o: Offering; pending: boolean; onCancel: () => void; onRestore: () => void }) {
+  const link = (hash: string, label: string) => (
+    <DropdownMenuItem asChild>
+      <Link to="/manajemen/jadwal/$id" params={{ id: o.id }} hash={hash}>
+        {label}
+      </Link>
+    </DropdownMenuItem>
+  )
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" aria-label={`Ubah ${o.course.name}`}>
+          Ubah <ChevronDown />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {!o.cancelled && !o.termClosed && (
+          <>
+            {link('dosen', 'Ganti dosen')}
+            {link('jadwal', 'Ubah jadwal')}
+          </>
+        )}
+        {link('mahasiswa', 'Lihat mahasiswa')}
+        {!o.cancelled && !o.termClosed && link('mahasiswa', 'Tambah mahasiswa dari kelas lain')}
+        {!o.termClosed && (
+          <>
+            <DropdownMenuSeparator />
+            {o.cancelled ? (
+              <DropdownMenuItem disabled={pending} onSelect={onRestore}>
+                Pulihkan
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem variant="destructive" onSelect={onCancel}>
+                Batalkan mata kuliah ini
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
