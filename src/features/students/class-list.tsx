@@ -1,11 +1,10 @@
 import { Empty } from '@/components/detail-sections'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { WeekGrid } from '@/features/offerings/week-grid'
-import { WeekView } from '@/features/offerings/week-view'
+import { WeekCalendar } from '@/features/offerings/week-calendar'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, TERM_KIND_LABELS, type Level } from '@/lib/labels'
-import { formatSlot, slotEntries } from '@/lib/schedule'
+import { formatSlot } from '@/lib/schedule'
 import { AddToClassesButton } from './add-to-classes-button'
 import type { Student } from './student-table'
 
@@ -51,28 +50,6 @@ export function ClassList({ classes, level, student, locked }: { classes: Classe
     </Table>
   )
 
-  const calendar = (rows: Classes) => {
-    const entries = slotEntries(rows, (c) => ({ title: `${c.course.code} ${c.course.name}`, subtitle: lecturerNames(c) }))
-    const unscheduled = rows.filter((c) => !c.slots.length)
-    return (
-      <div className="@container flex flex-col gap-2">
-        {entries.length > 0 && (
-          <>
-            <div className="hidden @xl:block">
-              <WeekGrid entries={entries} />
-            </div>
-            <div className="@xl:hidden">
-              <WeekView entries={entries} />
-            </div>
-          </>
-        )}
-        {unscheduled.length > 0 && (
-          <p className="text-sm text-muted-foreground">Belum ada jadwal: {unscheduled.map((c) => `${c.course.code} ${c.course.name}`).join(', ')}</p>
-        )}
-      </div>
-    )
-  }
-
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="kelas-kuliah">
       <h2 id="kelas-kuliah" className="font-medium">
@@ -89,7 +66,9 @@ export function ClassList({ classes, level, student, locked }: { classes: Classe
                 <TabsTrigger value="kalender">Kalender</TabsTrigger>
                 <TabsTrigger value="daftar">Daftar</TabsTrigger>
               </TabsList>
-              <TabsContent value="kalender">{calendar(t.rows)}</TabsContent>
+              <TabsContent value="kalender">
+                <WeekCalendar classes={t.rows} />
+              </TabsContent>
               <TabsContent value="daftar">{table(t.rows)}</TabsContent>
             </Tabs>
           ) : (

@@ -5,11 +5,14 @@ import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
 import { formatSlot } from '@/lib/schedule'
 import { GenerateDialog } from './generate-dialog'
+import { KelasTimetable } from './kelas-timetable'
+import { WeekCalendar } from './week-calendar'
 
 const PAGE_SIZE = 20
 const route = getRouteApi('/_auth/manajemen/kelas-kuliah/')
@@ -25,6 +28,7 @@ export function OfferingsPage() {
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const { termId: pickedTerm, cohortId } = search
+  const calendar = search.view === 'kalender'
   const page = list.page
   const [generating, setGenerating] = useState(false)
 
@@ -33,11 +37,25 @@ export function OfferingsPage() {
 
   const query = useQuery({
     queryKey: ['class-offerings', termId, cohortId, page],
-    enabled: !!termId,
+    enabled: !!termId && !calendar,
     queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page, pageSize: PAGE_SIZE } } })),
     placeholderData: keepPreviousData,
   })
   const { data } = query
+  // The calendar shows the whole term at once, so it needs every class, not one page
+  const all = useQuery({
+    queryKey: ['class-offerings', termId, cohortId, 'all'],
+    enabled: !!termId && calendar,
+    queryFn: async () => {
+      // shortcut: pages of 100 one after another; fine for a few hundred classes, add an unpaged endpoint if a term nears 1000
+      const items: NonNullable<typeof data>['items'] = []
+      for (let p = 1; ; p++) {
+        const r = unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page: p, pageSize: 100 } } }))
+        items.push(...r.items)
+        if (!r.items.length || items.length >= r.total) return items
+      }
+    },
+  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,8 +97,26 @@ export function OfferingsPage() {
             ))}
           </SelectContent>
         </Select>
+        <Tabs value={calendar ? 'kalender' : 'daftar'} onValueChange={(v) => list.set({ view: v === 'kalender' ? 'kalender' : undefined })} className="ml-auto">
+          <TabsList aria-label="Tampilan kelas kuliah">
+            <TabsTrigger value="daftar">Daftar</TabsTrigger>
+            <TabsTrigger value="kalender">Kalender</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
-      {terms.isError ? (
+      {calendar ? (
+        terms.isError || all.isError ? (
+          <p className="text-sm text-destructive">Gagal memuat jadwal kelas kuliah.</p>
+        ) : !all.data ? (
+          <p className="text-sm text-muted-foreground">Memuat jadwal…</p>
+        ) : all.data.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada kelas kuliah.</p>
+        ) : cohortId ? (
+          <WeekCalendar classes={all.data} />
+        ) : (
+          <KelasTimetable offerings={all.data} onPickKelas={(id) => list.set({ cohortId: id })} />
+        )
+      ) : terms.isError ? (
         <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
       ) : (
         <DataTable
@@ -114,7 +150,7 @@ export function OfferingsPage() {
           ]}
         />
       )}
-      {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
+      {!calendar && data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
       {generating && termId && <GenerateDialog termId={termId} onClose={() => setGenerating(false)} />}
     </div>
