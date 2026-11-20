@@ -129,5 +129,6 @@ export const lamaOptions = (block: number, nextFree: boolean): (1 | 2)[] => (nex
 
 export const slotFor = (day: number, block: number, lama: 1 | 2) => ({ day, startsAt: JAM_KULIAH[block].startsAt, endsAt: JAM_KULIAH[block + lama - 1].endsAt })
 
+// True only for what slotFor can build: one block, or a morning/afternoon pair (never across lunch)
 export const isBlockSlot = (s: { startsAt: string; endsAt: string }) =>
-  JAM_KULIAH.some((b) => b.startsAt === s.startsAt) && JAM_KULIAH.some((b) => b.endsAt === s.endsAt) && s.endsAt > s.startsAt
+  JAM_KULIAH.some((_, b) => lamaOptions(b, true).some((l) => { const f = slotFor(1, b, l); return f.startsAt === s.startsAt && f.endsAt === s.endsAt }))
