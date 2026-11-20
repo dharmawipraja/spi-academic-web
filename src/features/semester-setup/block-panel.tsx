@@ -1,0 +1,233 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { toClashClass } from '@/features/offerings/use-term-offerings'
+import { useRooms } from '@/features/rooms/use-rooms'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import {
+  DAY_LABELS,
+  JAM_KULIAH,
+  blocksOverlapped,
+  cellKey,
+  clashLine,
+  findClashes,
+  gridCells,
+  isBlockSlot,
+  jam,
+  lamaOptions,
+  slotClashes,
+  slotFor,
+  slotTimeError,
+  slotsWith,
+  weekError,
+} from '@/lib/schedule'
+
+type Offering = components['schemas']['ClassOffering']
+// The box clicked: a day and block, and the slot already there (class id and its row index) when it is filled.
+// block is null for a slot listed under the grid.
+export type PanelTarget = { day: number; block: number | null; offeringId?: string; index?: number }
+
+const MAX_SLOTS = 14
+const NO_ROOM = 'none'
+
+export function BlockPanel({ target, kelasClasses, live, onClose }: { target: PanelTarget; kelasClasses: Offering[]; live: Offering[]; onClose: () => void }) {
+  const qc = useQueryClient()
+  const rooms = useRooms()
+  const { day } = target
+  const editing = live.find((o) => o.id === target.offeringId)
+  const old = editing && target.index !== undefined ? editing.slots[target.index] : undefined
+  // A 2-block slot opens at its own first block, whichever of its two boxes was clicked; a slot at its own times
+  // opens in Atur jam sendiri, with the clicked box to fall back to
+  const block = old && old.day <= 6 && isBlockSlot(old) ? blocksOverlapped(old)[0] : target.block
+  const unscheduled = kelasClasses.filter((o) => o.slots.length === 0)
+
+  const [offeringId, setOfferingId] = useState(editing?.id ?? unscheduled[0]?.id ?? '')
+  const [roomId, setRoomId] = useState(old?.roomId ?? '')
+  const [lama, setLama] = useState<1 | 2>(old && isBlockSlot(old) ? (blocksOverlapped(old).length as 1 | 2) : 1)
+  const [custom, setCustom] = useState(block === null || (!!old && !isBlockSlot(old)))
+  const [startsAt, setStartsAt] = useState(old?.startsAt ?? JAM_KULIAH[target.block ?? 0].startsAt)
+  const [endsAt, setEndsAt] = useState(old?.endsAt ?? JAM_KULIAH[target.block ?? 0].endsAt)
+
+  // The next block is free when no class of this kelas is there, not counting the slot being changed
+  const { cells } = gridCells(kelasClasses)
+  const isSelf = (o: { id: string }, i: number) => o.id === editing?.id && i === target.index
+  const nextFree = block !== null && block < JAM_KULIAH.length - 1 && !(cells.get(cellKey(day, block + 1)) ?? []).some((p) => !isSelf(p.item, p.index))
+  const lamaOpts = block !== null ? lamaOptions(block, nextFree) : []
+  const lamaNow = lamaOpts.includes(lama) ? lama : 1
+  const time = custom || block === null ? { startsAt, endsAt } : slotFor(day, block, lamaNow)
+
+  const cls = live.find((o) => o.id === offeringId)
+  const next = { day, startsAt: time.startsAt, endsAt: time.endsAt, roomId: roomId || null }
+  const slots = cls ? slotsWith(cls.slots, editing ? (target.index ?? null) : null, next) : []
+  const timeError = custom ? (!startsAt || !endsAt ? 'Isi jam mulai dan jam selesai' : slotTimeError(time)) : null
+  const error = timeError ?? (cls && !editing && cls.slots.length >= MAX_SLOTS ? `Paling banyak ${MAX_SLOTS} jadwal per mata kuliah.` : weekError(slots))
+
+  const overlaps = (s: { day: number; startsAt: string; endsAt: string }) => s.day === day && s.startsAt < time.endsAt && time.startsAt < s.endsAt
+  const busy = new Set(live.flatMap((o) => o.slots.filter((s, i) => !isSelf(o, i) && s.roomId && overlaps(s)).map((s) => s.roomId)))
+  const roomList = [...(rooms.data?.items ?? [])].sort((a, b) => Number(busy.has(a.id)) - Number(busy.has(b.id)))
+  const roomName = (id: string | null) => rooms.data?.items.find((r) => r.id === id)?.name ?? null
+
+  // This class with its new list against every other live class of the term; warned about, never blocking
+  const clashes =
+    cls && !timeError
+      ? slotClashes(
+          findClashes([toClashClass({ ...cls, slots: slots.map((s) => ({ ...s, room: roomName(s.roomId) })) }), ...live.filter((o) => o.id !== cls.id).map(toClashClass)]),
+          cls.id,
+          next,
+        )
+      : []
+
+  const save = useMutation({
+    mutationFn: async (v: { slots: typeof slots; done: string }) =>
+      unwrap(await api.PUT('/api/class-offerings/{id}/slots', { params: { path: { id: cls!.id } }, body: { slots: v.slots } })),
+    onSuccess: (_d, v) => {
+      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      toast.success(v.done)
+      onClose()
+    },
+    onError: (e) => toast.error(e.message),
+  })
+
+  const title = old ?? JAM_KULIAH[target.block ?? 0]
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {DAY_LABELS[day]}, {jam(title.startsAt)} – {jam(title.endsAt)}
+          </DialogTitle>
+          <DialogDescription>{editing ? 'Ubah ruang atau jamnya, atau hapus dari jadwal.' : 'Pilih mata kuliah dan ruangnya.'}</DialogDescription>
+        </DialogHeader>
+
+        <Field>
+          <FieldLabel htmlFor="panel-mk">Mata kuliah</FieldLabel>
+          <Select value={offeringId} onValueChange={setOfferingId} disabled={!!editing}>
+            <SelectTrigger id="panel-mk" className="w-full">
+              <SelectValue placeholder="Pilih mata kuliah" />
+            </SelectTrigger>
+            <SelectContent>
+              {[...unscheduled, ...kelasClasses.filter((o) => o.slots.length > 0)].map((o) => (
+                <SelectItem key={o.id} value={o.id}>
+                  {o.course.code} {o.course.name}
+                  {o.slots.length > 0 && o.id !== editing?.id && <span className="text-muted-foreground"> · sudah ada jadwal</span>}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="panel-ruang">Ruang</FieldLabel>
+          <Select value={roomId || NO_ROOM} onValueChange={(v) => setRoomId(v === NO_ROOM ? '' : v)}>
+            <SelectTrigger id="panel-ruang" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_ROOM}>Tanpa ruang</SelectItem>
+              {roomList.map((r) => (
+                <SelectItem key={r.id} value={r.id}>
+                  {r.name}
+                  {busy.has(r.id) && <span className="text-muted-foreground"> · sudah dipakai di jam ini</span>}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+
+        {custom ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <Field className="w-32">
+              <FieldLabel htmlFor="panel-mulai">Jam mulai</FieldLabel>
+              <Input id="panel-mulai" type="time" aria-invalid={!!timeError} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+            </Field>
+            <Field className="w-32">
+              <FieldLabel htmlFor="panel-selesai">Jam selesai</FieldLabel>
+              <Input id="panel-selesai" type="time" aria-invalid={!!timeError} value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+            </Field>
+            {block !== null && (
+              <Button variant="link" className="px-0" onClick={() => setCustom(false)}>
+                Pakai jam kuliah
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-end gap-2">
+            <Field className="flex-1">
+              <FieldLabel htmlFor="panel-lama">Lama</FieldLabel>
+              <Select value={String(lamaNow)} onValueChange={(v) => setLama(Number(v) as 1 | 2)}>
+                <SelectTrigger id="panel-lama" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {lamaOpts.map((l) => {
+                    const s = slotFor(day, block!, l)
+                    return (
+                      <SelectItem key={l} value={String(l)}>
+                        {l} jam kuliah ({jam(s.startsAt)} – {jam(s.endsAt)})
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Button
+              variant="link"
+              className="px-0"
+              onClick={() => {
+                setStartsAt(time.startsAt)
+                setEndsAt(time.endsAt)
+                setCustom(true)
+              }}
+            >
+              Atur jam sendiri
+            </Button>
+          </div>
+        )}
+
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        {cls && !timeError && (
+          <div role="status" className="text-sm">
+            {clashes.length === 0 ? (
+              <p className="text-green-700 dark:text-green-400">✓ Ruang dan dosen kosong di jam ini</p>
+            ) : (
+              <ul className="flex flex-col gap-1 text-orange-800 dark:text-orange-300">
+                {clashes.map((c, i) => (
+                  <li key={i}>⚠ {clashLine(c)}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <DialogFooter className="sm:justify-between">
+          {editing && target.index !== undefined ? (
+            <Button
+              variant="outline"
+              className="text-destructive"
+              disabled={save.isPending}
+              onClick={() => save.mutate({ slots: slotsWith(editing.slots, target.index!, null), done: 'Dihapus dari jadwal' })}
+            >
+              Hapus dari jadwal
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>
+              Batal
+            </Button>
+            <Button disabled={!cls || !!error || save.isPending} onClick={() => save.mutate({ slots, done: 'Jadwal disimpan' })}>
+              Simpan
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

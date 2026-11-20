@@ -132,3 +132,34 @@ export const slotFor = (day: number, block: number, lama: 1 | 2) => ({ day, star
 // True only for what slotFor can build: one block, or a morning/afternoon pair (never across lunch)
 export const isBlockSlot = (s: { startsAt: string; endsAt: string }) =>
   JAM_KULIAH.some((_, b) => lamaOptions(b, true).some((l) => { const f = slotFor(1, b, l); return f.startsAt === s.startsAt && f.endsAt === s.endsAt }))
+
+// "08:00" -> "08.00", as the jadwal screens write times
+export const jam = (hhmm: string) => hhmm.replace(':', '.')
+
+export const cellKey = (day: number, block: number) => `${day}-${block}`
+
+// Where the week grid draws each slot: in every Senin–Sabtu block it overlaps. A slot touching no block (evening,
+// the break, Minggu) is listed under the grid instead, so it never vanishes.
+export function gridCells<T extends { slots: { day: number; startsAt: string; endsAt: string }[] }>(items: T[]) {
+  const cells = new Map<string, { item: T; index: number }[]>()
+  const outside: { item: T; index: number }[] = []
+  for (const item of items)
+    item.slots.forEach((s, index) => {
+      const blocks = s.day <= 6 ? blocksOverlapped(s) : []
+      if (blocks.length === 0) outside.push({ item, index })
+      for (const b of blocks) cells.set(cellKey(s.day, b), [...(cells.get(cellKey(s.day, b)) ?? []), { item, index }])
+    })
+  return { cells, outside }
+}
+
+type SlotRow = { day: number; startsAt: string; endsAt: string; roomId: string | null }
+// A class's whole slot list for PUT /slots with one row added (index null), replaced, or removed (next null)
+export function slotsWith(slots: SlotRow[], index: number | null, next: SlotRow | null): SlotRow[] {
+  const rows = slots.map(({ day, startsAt, endsAt, roomId }) => ({ day, startsAt, endsAt, roomId }))
+  if (index === null) return next ? [...rows, next] : rows
+  return next ? rows.map((r, i) => (i === index ? next : r)) : rows.filter((_, i) => i !== index)
+}
+
+// The clashes of one slot of one class, for its card in the grid and the panel's live line
+export const slotClashes = (clashes: Clash[], id: string, s: { day: number; startsAt: string; endsAt: string }) =>
+  clashes.filter((c) => c.day === s.day && [c.a, c.b].some((x) => x.id === id && x.startsAt === s.startsAt && x.endsAt === s.endsAt))

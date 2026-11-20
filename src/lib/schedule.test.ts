@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -99,4 +99,47 @@ test('isBlockSlot is true only on block edges', () => {
   expect(isBlockSlot({ startsAt: '13:00', endsAt: '17:00' })).toBe(true)
   expect(isBlockSlot({ startsAt: '15:00', endsAt: '17:00' })).toBe(true)
   expect(isBlockSlot({ startsAt: '10:00', endsAt: '12:00' })).toBe(true)
+})
+
+const slot = (day: number, startsAt: string, endsAt: string, roomId: string | null = null) => ({ day, startsAt, endsAt, roomId, room: roomId })
+
+test('gridCells puts a slot in every block it overlaps and the rest under the grid', () => {
+  const a = { id: 'a', slots: [slot(1, '08:00', '12:00'), slot(2, '09:00', '11:00')] }
+  const b = { id: 'b', slots: [slot(1, '08:00', '09:00'), slot(1, '17:00', '19:00'), slot(7, '08:00', '10:00'), slot(3, '12:00', '13:00')] }
+  const { cells, outside } = gridCells([a, b])
+  const at = (day: number, block: number) => (cells.get(cellKey(day, block)) ?? []).map((p) => `${p.item.id}${p.index}`)
+  expect(at(1, 0)).toEqual(['a0', 'b0'])
+  expect(at(1, 1)).toEqual(['a0'])
+  expect(at(2, 0)).toEqual(['a1'])
+  expect(at(2, 1)).toEqual(['a1'])
+  expect(at(1, 2)).toEqual([])
+  // 17:00-19:00, a Minggu slot and one inside the break touch no block of the grid
+  expect(outside.map((p) => `${p.item.id}${p.index}`)).toEqual(['b1', 'b2', 'b3'])
+})
+
+test('slotsWith adds, replaces or removes one row and keeps the others, in the API body shape', () => {
+  const rows = [slot(1, '08:00', '10:00', 'r1'), slot(3, '13:00', '15:00')]
+  const next = { day: 5, startsAt: '10:00', endsAt: '12:00', roomId: 'r2' }
+  expect(slotsWith(rows, null, next)).toEqual([
+    { day: 1, startsAt: '08:00', endsAt: '10:00', roomId: 'r1' },
+    { day: 3, startsAt: '13:00', endsAt: '15:00', roomId: null },
+    next,
+  ])
+  expect(slotsWith(rows, 1, next)).toEqual([{ day: 1, startsAt: '08:00', endsAt: '10:00', roomId: 'r1' }, next])
+  expect(slotsWith(rows, 0, null)).toEqual([{ day: 3, startsAt: '13:00', endsAt: '15:00', roomId: null }])
+})
+
+test('jam writes a time the way the screens say it', () => {
+  expect(jam('08:00')).toBe('08.00')
+})
+
+test('slotClashes keeps only the clashes of one slot of one class', () => {
+  const k = { id: 'k', name: 'FBS A' }
+  const dosen = [{ id: 'd', name: 'Bu Sari' }]
+  const a = { id: 'a', title: 'A', kelas: k, lecturers: dosen, slots: [slot(1, '08:00', '10:00'), slot(2, '08:00', '10:00')] }
+  const b = { id: 'b', title: 'B', kelas: { id: 'k2', name: 'FBP A' }, lecturers: dosen, slots: [slot(1, '09:00', '11:00')] }
+  const all = findClashes([a, b])
+  expect(slotClashes(all, 'a', a.slots[0]).map((c) => c.kind)).toEqual(['dosen'])
+  expect(slotClashes(all, 'b', b.slots[0]).map((c) => c.kind)).toEqual(['dosen'])
+  expect(slotClashes(all, 'a', a.slots[1])).toEqual([])
 })
