@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { useState } from 'react'
 import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
@@ -10,7 +9,6 @@ import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
 import { clashLine, findClashes, formatSlot } from '@/lib/schedule'
-import { GenerateDialog } from './generate-dialog'
 import { KelasTimetable } from './kelas-timetable'
 import { toClashClass, useTermOfferings } from './use-term-offerings'
 import { WeekCalendar } from './week-calendar'
@@ -31,7 +29,6 @@ export function OfferingsPage() {
   const { termId: pickedTerm, cohortId } = search
   const calendar = search.view === 'kalender'
   const page = list.page
-  const [generating, setGenerating] = useState(false)
 
   // Default to the active term, else the newest (the API lists newest first).
   const termId = pickedTerm ?? (terms.data?.items.find((t) => t.isActive) ?? terms.data?.items[0])?.id
@@ -66,9 +63,11 @@ export function OfferingsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Jadwal</h1>
-        <Button disabled={!termId || blocked !== null} onClick={() => setGenerating(true)}>
-          Buat mata kuliah
-        </Button>
+        {termId && (
+          <Button asChild>
+            <Link to="/manajemen/semester/$id" params={{ id: termId }}>Siapkan semester ini</Link>
+          </Button>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
         <Select
@@ -116,7 +115,7 @@ export function OfferingsPage() {
           <Link to="/manajemen/semester" className="underline underline-offset-4">
             Semester
           </Link>
-          , lalu buat mata kuliahnya di sini.
+          , lalu siapkan mata kuliahnya lewat Siapkan semester.
         </p>
       )}
       {blocked === 'no_active' && (
@@ -195,8 +194,6 @@ export function OfferingsPage() {
         />
       )}
       {!calendar && data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
-
-      {generating && termId && <GenerateDialog termId={termId} onClose={() => setGenerating(false)} />}
     </div>
   )
 }

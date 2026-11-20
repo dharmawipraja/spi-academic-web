@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -21,7 +21,7 @@ import { TERM_KIND_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
 
 type Term = components['schemas']['Term']
-type Dialog = { kind: 'create' } | { kind: 'activate' | 'deactivate' | 'delete'; term: Term }
+type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'activate' | 'deactivate' | 'delete'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -36,19 +36,28 @@ const usualDates = (year: number, kind: 'ganjil' | 'genap') => kind === 'ganjil'
   ? { startsOn: `${year}-08-01`, endsOn: `${year + 1}-01-31` }
   : { startsOn: `${year + 1}-02-01`, endsOn: `${year + 1}-07-31` }
 
-function TermFormDialog({ onClose }: { onClose: () => void }) {
+// The term after the latest one: ganjil -> genap of the same year, genap -> ganjil of the next
+// shortcut: the latest is read from the page shown (newest first), fine until old terms sit above newer ones
+const nextTerm = (terms?: Term[]): { academicYear: number; kind: 'ganjil' | 'genap' } | undefined => {
+  const last = terms?.[0]
+  if (!last) return { academicYear: currentYearWita(), kind: 'ganjil' }
+  return last.kind === 'ganjil' ? { academicYear: last.academicYear, kind: 'genap' } : { academicYear: last.academicYear + 1, kind: 'ganjil' }
+}
+
+function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; initial?: { academicYear: number; kind: 'ganjil' | 'genap' }; onSaved?: (t: Term) => void }) {
   const qc = useQueryClient()
   const create = useMutation({
     mutationFn: async (body: z.infer<typeof schema>) => unwrap(await api.POST('/api/terms', { body })),
-    onSuccess: () => {
+    onSuccess: (t) => {
       qc.invalidateQueries({ queryKey: ['terms'] })
       onClose()
+      onSaved?.(t)
     },
     onError: (e) => toast.error(e.message),
   })
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { academicYear: currentYearWita(), kind: 'ganjil' as const, ...usualDates(currentYearWita(), 'ganjil') },
+    defaultValues: { academicYear: initial?.academicYear ?? currentYearWita(), kind: initial?.kind ?? ('ganjil' as const), ...usualDates(initial?.academicYear ?? currentYearWita(), initial?.kind ?? 'ganjil') },
   })
   const year = useWatch({ control: form.control, name: 'academicYear' })
   // A new year or Jenis fills in that semester's usual days again; staff change them after if SPI's calendar differs
@@ -172,7 +181,10 @@ export function TermsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Semester</h1>
-        <Button onClick={() => setDialog({ kind: 'create' })}>Tambah Semester</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setDialog({ kind: 'create' })}>Tambah Semester</Button>
+          <Button onClick={() => setDialog({ kind: 'create', next: nextTerm(data?.items) })}>Siapkan semester berikutnya</Button>
+        </div>
       </div>
       <DataTable
         rows={data?.items ?? []}
@@ -180,7 +192,14 @@ export function TermsPage() {
         query={query}
         empty="Belum ada semester."
         columns={[
-          { label: 'Nama', cell: (t) => t.name },
+          {
+            label: 'Nama',
+            cell: (t) => (
+              <Link to="/manajemen/semester/$id" params={{ id: t.id }} className="font-medium underline-offset-4 hover:underline">
+                {t.name}
+              </Link>
+            ),
+          },
           { label: 'Tanggal', cell: (t) => (t.startsOn && t.endsOn ? `${formatTanggal(t.startsOn)} – ${formatTanggal(t.endsOn)}` : '-') },
           {
             label: 'Status',
@@ -215,7 +234,13 @@ export function TermsPage() {
       />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
-      {dialog?.kind === 'create' && <TermFormDialog onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'create' && (
+        <TermFormDialog
+          initial={dialog.next}
+          onClose={() => setDialog(null)}
+          onSaved={dialog.next ? (t) => navigate({ to: '/manajemen/semester/$id', params: { id: t.id } }) : undefined}
+        />
+      )}
       {dialog?.kind === 'activate' && (
         <ConfirmDialog
           title={`Mulai semester ${dialog.term.name}?`}
