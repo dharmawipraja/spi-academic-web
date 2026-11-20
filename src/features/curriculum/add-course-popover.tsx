@@ -1,0 +1,145 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { api, ApiError, unwrap } from '@/lib/api/client'
+import { useDebounced } from '@/lib/use-debounced'
+
+const schema = z.object({
+  code: z.string().trim().min(1, 'Kode wajib diisi'),
+  name: z.string().trim().min(1, 'Nama wajib diisi'),
+  sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS harus angka 1 sampai 20').max(20, 'SKS harus angka 1 sampai 20'),
+})
+type Values = z.input<typeof schema>
+
+type Props = {
+  semester: number
+  // Where a course already sits, e.g. "sekarang di Semester 3"; empty when nowhere
+  whereIs: (courseId: string) => string
+  inColumn: (courseId: string) => boolean
+  // Adds the course to this column; rejects with the API's message
+  onAdd: (course: { id: string; code: string; name: string; sks: number }) => Promise<void>
+}
+
+export function AddCoursePopover({ semester, whereIs, inColumn, onAdd }: Props) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [creating, setCreating] = useState(false)
+  const q = useDebounced(query.trim())
+  const { data } = useQuery({
+    queryKey: ['courses', 'picker', q],
+    queryFn: async () => unwrap(await api.GET('/api/courses', { params: { query: { search: q || undefined, pageSize: 20 } } })),
+    enabled: open,
+  })
+  const matches = data?.items.filter((c) => !inColumn(c.id)) ?? []
+
+  const form = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { code: '', name: '', sks: 2 } })
+  const create = form.handleSubmit(async (v) => {
+    try {
+      // No weights: the API's defaults apply
+      const course = unwrap(await api.POST('/api/courses', { body: v }))
+      await onAdd(course)
+      close(false)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.'
+      form.setError(e instanceof ApiError && e.code === 'COURSE_CODE_TAKEN' ? 'code' : 'root', { message })
+    }
+  })
+
+  function close(next: boolean) {
+    setOpen(next)
+    if (!next) {
+      setQuery('')
+      setCreating(false)
+      form.reset()
+    }
+  }
+  const add = async (course: NonNullable<typeof data>['items'][number]) => {
+    try {
+      await onAdd(course)
+      close(false)
+    } catch {
+      // onAdd already toasted the failure
+    }
+  }
+
+  return (
+    <Popover open={open} onOpenChange={close}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="w-full border-dashed">
+          <Plus /> Tambah mata kuliah
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-2" align="start">
+        <p className="px-2 pb-1 text-sm font-medium">Tambah ke Semester {semester}</p>
+        {creating ? (
+          <form onSubmit={create} noValidate className="flex flex-col gap-3 p-2">
+            <FieldGroup>
+              {(['code', 'name', 'sks'] as const).map((name) => (
+                <Controller
+                  key={name}
+                  name={name}
+                  control={form.control}
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor={`new-${name}`}>{{ code: 'Kode', name: 'Nama', sks: 'SKS' }[name]}</FieldLabel>
+                      <Input {...field} value={field.value as string | number} id={`new-${name}`} type={name === 'sks' ? 'number' : 'text'} aria-invalid={fieldState.invalid} />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+              ))}
+            </FieldGroup>
+            {form.formState.errors.root && <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>}
+            <p className="text-xs text-muted-foreground">Bobot nilai pakai standar (bisa diubah nanti di Mata kuliah).</p>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setCreating(false)}>
+                Kembali
+              </Button>
+              <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>
+                Buat dan tambahkan
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <Command shouldFilter={false}>
+            <CommandInput placeholder="Cari nama atau kode" value={query} onValueChange={setQuery} />
+            <CommandList>
+              {data && matches.length === 0 && <CommandEmpty>Mata kuliah tidak ditemukan.</CommandEmpty>}
+              <CommandGroup>
+                {matches.map((c) => (
+                  <CommandItem key={c.id} value={c.id} onSelect={() => add(c)} className="flex-col items-start gap-0">
+                    <span>{c.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {[c.code, `${c.sks} SKS`, whereIs(c.id)].filter(Boolean).join(' · ')}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+              {query.trim() && (
+                <CommandGroup heading="Tidak ada di daftar?">
+                  <CommandItem
+                    value="__create"
+                    onSelect={() => {
+                      form.setValue('name', query.trim())
+                      setCreating(true)
+                    }}
+                  >
+                    Buat mata kuliah baru "{query.trim()}"
+                  </CommandItem>
+                </CommandGroup>
+              )}
+            </CommandList>
+          </Command>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+}
