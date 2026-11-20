@@ -142,7 +142,7 @@ export function KelasPage({ id }: { id: string }) {
       <Tabs value={tab} onValueChange={(v) => navigate({ search: (p) => ({ ...p, tab: v as typeof tab }), replace: true })}>
         <TabsList>
           <TabsTrigger value="mata-kuliah">Mata kuliah ({live.length})</TabsTrigger>
-          <TabsTrigger value="mahasiswa">Mahasiswa ({students.data?.total ?? 0})</TabsTrigger>
+          <TabsTrigger value="mahasiswa">Mahasiswa{students.data ? ` (${students.data.total})` : ''}</TabsTrigger>
           <TabsTrigger value="jadwal">Jadwal minggu ini</TabsTrigger>
         </TabsList>
 

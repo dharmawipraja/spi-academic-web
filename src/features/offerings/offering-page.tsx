@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -44,9 +44,14 @@ export function OfferingPage({ id }: { id: string }) {
 
   // The sections only exist once the class has loaded, so the router's own hash scroll misses them on a cold load
   const hash = useLocation({ select: (l) => l.hash })
+  const scrolled = useRef('')
   useEffect(() => {
-    if (data && hash) document.getElementById(hash)?.scrollIntoView()
-  }, [data, hash])
+    // Once per class and hash, so a refetch after a save does not jump back
+    const key = `${id}#${hash}`
+    if (!data || !hash || scrolled.current === key) return
+    scrolled.current = key
+    document.getElementById(hash)?.scrollIntoView()
+  }, [data, hash, id])
 
   if (error instanceof ApiError && error.status === 404) {
     return (
