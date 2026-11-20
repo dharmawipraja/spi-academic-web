@@ -37,7 +37,7 @@ const usualDates = (year: number, kind: 'ganjil' | 'genap') => kind === 'ganjil'
   : { startsOn: `${year + 1}-02-01`, endsOn: `${year + 1}-07-31` }
 
 // The term after the latest one: ganjil -> genap of the same year, genap -> ganjil of the next
-// shortcut: the latest is read from the page shown (newest first), fine until old terms sit above newer ones
+// shortcut: the list is newest first and read up to 100 terms, fine for decades of semesters
 const nextTerm = (terms?: Term[]): { academicYear: number; kind: 'ganjil' | 'genap' } | undefined => {
   const last = terms?.[0]
   if (!last) return { academicYear: currentYearWita(), kind: 'ganjil' }
@@ -165,6 +165,11 @@ export function TermsPage() {
     placeholderData: keepPreviousData,
   })
   const { data } = query
+  // The latest term across all pages (same query as the Siapkan page), not just the page on screen
+  const all = useQuery({
+    queryKey: ['terms', 'all'],
+    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
+  })
   const act = useMutation({
     mutationFn: async ({ kind, term }: { kind: 'activate' | 'deactivate' | 'delete'; term: Term }) => {
       const params = { params: { path: { id: term.id } } }
@@ -183,7 +188,7 @@ export function TermsPage() {
         <h1 className="text-xl font-semibold">Semester</h1>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setDialog({ kind: 'create' })}>Tambah Semester</Button>
-          <Button onClick={() => setDialog({ kind: 'create', next: nextTerm(data?.items) })}>Siapkan semester berikutnya</Button>
+          <Button disabled={!all.data} onClick={() => setDialog({ kind: 'create', next: nextTerm(all.data?.items) })}>Siapkan semester berikutnya</Button>
         </div>
       </div>
       <DataTable
