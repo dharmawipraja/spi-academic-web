@@ -26,3 +26,41 @@ type Slot = { day: number; startsAt: string; endsAt: string; room: string | null
 export function slotEntries<T extends { slots: Slot[] }>(items: T[], describe: (item: T) => { title: string; subtitle: string }) {
   return items.flatMap((item) => item.slots.map((s) => ({ ...s, ...describe(item) })))
 }
+
+// "08:30" -> 510
+export const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+
+// Whole hours the week grid shows: 08:00-17:00 at least, wider when a class starts earlier or ends later
+export function hourRange(items: { startsAt: string; endsAt: string }[]): [number, number] {
+  return [
+    Math.min(8, ...items.map((i) => Math.floor(minutes(i.startsAt) / 60))),
+    Math.max(17, ...items.map((i) => Math.ceil(minutes(i.endsAt) / 60))),
+  ]
+}
+
+// One day's entries in side-by-side lanes, so two classes at the same time (a clash) both stay visible.
+// Lanes are counted per group of entries that overlap, so a clash at 08:00 doesn't narrow the 13:00 class.
+export function placeInLanes<T extends { startsAt: string; endsAt: string }>(items: T[]): { item: T; lane: number; lanes: number }[] {
+  const out: { item: T; lane: number; lanes: number }[] = []
+  let group: { item: T; lane: number; lanes: number }[] = []
+  let laneEnds: number[] = []
+  let groupEnd = -1
+  const flush = () => {
+    for (const g of group) g.lanes = laneEnds.length
+    out.push(...group)
+    group = []
+    laneEnds = []
+  }
+  for (const item of [...items].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+    const start = minutes(item.startsAt)
+    const end = minutes(item.endsAt)
+    if (start >= groupEnd) flush()
+    let lane = laneEnds.findIndex((e) => e <= start)
+    if (lane === -1) lane = laneEnds.push(end) - 1
+    else laneEnds[lane] = end
+    group.push({ item, lane, lanes: 0 })
+    groupEnd = Math.max(groupEnd, end)
+  }
+  flush()
+  return out
+}

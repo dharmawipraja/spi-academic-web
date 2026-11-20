@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatSlot, groupByDay, slotEntries, slotTimeError } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -22,4 +22,21 @@ test('slotEntries makes one entry per slot', () => {
   const slot = (day: number) => ({ day, startsAt: '07:30', endsAt: '09:00', room: null })
   const e = slotEntries([{ n: 'A', slots: [slot(1), slot(3)] }, { n: 'B', slots: [] }], (i) => ({ title: i.n, subtitle: 's' }))
   expect(e.map((x) => [x.day, x.title])).toEqual([[1, 'A'], [3, 'A']])
+})
+
+test('hourRange keeps 08:00-17:00 and widens for early or late classes', () => {
+  expect(hourRange([])).toEqual([8, 17])
+  expect(hourRange([{ startsAt: '10:00', endsAt: '12:00' }])).toEqual([8, 17])
+  expect(hourRange([{ startsAt: '07:30', endsAt: '09:00' }, { startsAt: '16:00', endsAt: '18:15' }])).toEqual([7, 19])
+})
+
+test('placeInLanes puts overlapping classes side by side, and only those', () => {
+  const at = (startsAt: string, endsAt: string) => ({ startsAt, endsAt })
+  const placed = placeInLanes([at('08:00', '12:00'), at('10:00', '12:00'), at('13:00', '15:00'), at('12:00', '13:00')])
+  expect(placed.map((p) => [p.item.startsAt, p.lane, p.lanes])).toEqual([
+    ['08:00', 0, 2], ['10:00', 1, 2], // a clash: two lanes
+    ['12:00', 0, 1], ['13:00', 0, 1], // touching is not overlapping
+  ])
+  // A third class after the first ends reuses its lane
+  expect(placeInLanes([at('08:00', '10:00'), at('09:00', '12:00'), at('10:00', '11:00')]).map((p) => [p.lane, p.lanes])).toEqual([[0, 2], [1, 2], [0, 2]])
 })
