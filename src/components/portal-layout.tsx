@@ -18,11 +18,11 @@ import {
   Presentation,
   ScrollText,
   UserCog,
+  UserRound,
   Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,6 +47,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { logout } from '@/lib/auth'
 import { navGroups, navItems, PORTALS, portalsForRoles, type PortalKey } from '@/lib/portals'
 
@@ -60,6 +61,9 @@ const readOpen = (name: string): boolean => {
 
 function NavSection({ name, children }: { name: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(() => readOpen(name))
+  // Collapsed to icons, the group label is hidden, so a folded group's pages would be out of reach
+  const { state, isMobile } = useSidebar()
+  const iconsOnly = state === 'collapsed' && !isMobile
   const toggle = () => {
     setOpen(!open)
     try {
@@ -76,7 +80,7 @@ function NavSection({ name, children }: { name: string; children: React.ReactNod
           <ChevronDown className={`transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
         </button>
       </SidebarGroupLabel>
-      {open && <SidebarGroupContent>{children}</SidebarGroupContent>}
+      {(open || iconsOnly) && <SidebarGroupContent>{children}</SidebarGroupContent>}
     </SidebarGroup>
   )
 }
@@ -111,7 +115,7 @@ function NavIcon({ to }: { to: string }) {
 function Identity({ portal }: { portal: PortalKey }) {
   return (
     <>
-      <img src="/spi-logo.webp" alt="" className="h-8 w-auto shrink-0" />
+      <img src="/spi-logo.webp" alt="" className="h-8 w-auto shrink-0 object-contain group-data-[collapsible=icon]:w-8" />
       <span className="grid flex-1 text-left leading-tight">
         <span className="truncate font-medium">SPI Portal</span>
         <span className="truncate text-xs text-sidebar-foreground/70">{PORTALS[portal].label}</span>
@@ -128,7 +132,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
   const portals = portalsForRoles(me.roles)
 
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -149,7 +153,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <div className="flex h-12 items-center gap-2 p-2 text-sm">
+              <div className="flex h-12 items-center gap-2 overflow-hidden p-2 text-sm group-data-[collapsible=icon]:p-0">
                 <Identity portal={portal} />
               </div>
             )}
@@ -164,6 +168,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton
                     asChild
+                    tooltip={item.label}
                     isActive={item.to === PORTALS[portal].path ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/')}
                   >
                     <Link to={item.to} onClick={() => setOpenMobile(false)}>
@@ -185,12 +190,15 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
         })}
       </SidebarContent>
       <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="justify-between hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground">
+            <SidebarMenuButton aria-label={`Akun ${me.name}`}>
+              <UserRound />
               <span className="truncate">{me.name}</span>
-              <ChevronsUpDown />
-            </Button>
+              <ChevronsUpDown className="ml-auto" />
+            </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuLabel>{me.name}</DropdownMenuLabel>
@@ -212,15 +220,19 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   )
 }
 
-// The sidebar turns into a sheet below 768px; SidebarTrigger is its menu button.
+// The sidebar turns into a sheet below 768px; SidebarTrigger is its menu button. From 768px it collapses to icons (Ctrl/Cmd+B).
 export function PortalLayout({ portal }: { portal: PortalKey }) {
   return (
-    <SidebarProvider>
+    // The sidebar writes sidebar_state when toggled; reading it back keeps it collapsed across reloads
+    <SidebarProvider defaultOpen={!document.cookie.split('; ').includes('sidebar_state=false')}>
+      <TooltipProvider>
       <PortalSidebar portal={portal} />
       {/* min-w-0: a wide table scrolls inside its own box instead of stretching the whole page past the window */}
       <SidebarInset className="min-w-0">
@@ -233,6 +245,7 @@ export function PortalLayout({ portal }: { portal: PortalKey }) {
           <Outlet />
         </div>
       </SidebarInset>
+      </TooltipProvider>
     </SidebarProvider>
   )
 }
