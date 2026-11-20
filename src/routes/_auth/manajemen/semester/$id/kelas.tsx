@@ -1,15 +1,8 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import { KelasStep } from '@/features/semester-setup/kelas-step'
 
-// Placeholder until the real step screen replaces it
 export const Route = createFileRoute('/_auth/manajemen/semester/$id/kelas')({
   component: function Page() {
-    return (
-      <p className="text-sm">
-        Segera hadir.{' '}
-        <Link to="/manajemen/semester/$id" params={{ id: Route.useParams().id }} className="underline underline-offset-4">
-          Kembali ke daftar langkah
-        </Link>
-      </p>
-    )
+    return <KelasStep id={Route.useParams().id} />
   },
 })
