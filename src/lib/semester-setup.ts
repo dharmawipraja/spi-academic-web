@@ -61,11 +61,13 @@ export function setupSteps(input: Input): SetupStep[] {
     {
       key: 'kelas',
       title: 'Cek kelas yang ikut',
-      done: withStudents.length > 0,
+      done: getting.length > 0 && getting.every((r) => r.generated),
       summary:
-        withStudents.length > 0
+        getting.length > 0
           ? `${getting.length} kelas · ${getting.reduce((n, r) => n + r.activeStudents, 0)} mahasiswa`
-          : 'Belum ada kelas dengan mahasiswa In house',
+          : withStudents.length > 0
+            ? 'Kurikulum kelasnya masih kosong'
+            : 'Belum ada kelas dengan mahasiswa In house',
     },
     {
       key: 'mata_kuliah',

@@ -40,6 +40,14 @@ describe('setupSteps', () => {
     expect(step(run({ plan: [row({ missingCourses: 2 })] }), 'mata_kuliah').done).toBe(false)
     expect(step(run({ plan: [row()] }), 'mata_kuliah').done).toBe(true)
   })
+  it('kelas not done when a kelas that can get classes has none yet', () => {
+    expect(step(run({ plan: [row(), row({ generated: false })] }), 'kelas').done).toBe(false)
+  })
+  it('kelas not done when every kelas with students has an empty kurikulum', () => {
+    const s = step(run({ plan: [row({ packageCourses: 0, generated: false })] }), 'kelas')
+    expect(s.done).toBe(false)
+    expect(s.summary).toBe('Kurikulum kelasnya masih kosong')
+  })
   it('nothing to do', () => {
     for (const plan of [[], [row({ activeStudents: 0 })]]) {
       const steps = run({ plan })
@@ -100,6 +108,10 @@ describe('nextTermCard', () => {
   it('saatnya at 59 days, null at 61', () => {
     expect(nextTermCard([active], '2026-12-03')).toEqual({ kind: 'saatnya' }) // 59 days
     expect(nextTermCard([active], '2026-12-01')).toBeNull() // 61 days
+  })
+  it('saatnya when the active term already ended; null without endsOn', () => {
+    expect(nextTermCard([active], '2027-03-01')).toEqual({ kind: 'saatnya' })
+    expect(nextTermCard([{ ...active, endsOn: null }], '2026-11-21')).toBeNull()
   })
   it('upcoming with no active term', () => {
     expect(nextTermCard([next], '2026-11-21')).toEqual({ kind: 'siapkan', term: next })
