@@ -116,7 +116,7 @@ export function CurriculumPage() {
           jurusanId={selected}
           level={level}
           semester={editing}
-          title={`Ubah paket ${jurusan?.items.find((j) => j.id === selected)?.code ?? ''} ${LEVEL_LABELS[level]} semester ke-${editing}`}
+          title={`Ubah kurikulum ${jurusan?.items.find((j) => j.id === selected)?.code ?? ''} ${LEVEL_LABELS[level]} semester ke-${editing}`}
           courses={editingCourses}
           onClose={() => setEditing(null)}
         />

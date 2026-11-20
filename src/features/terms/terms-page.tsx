@@ -219,7 +219,7 @@ export function TermsPage() {
       {dialog?.kind === 'activate' && (
         <ConfirmDialog
           title={`Mulai semester ${dialog.term.name}?`}
-          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: mata kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa diaktifkan kembali. Sesudahnya, buat mata kuliah semester ini di halaman Jadwal."
+          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: mata kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa dimulai kembali. Sesudahnya, buat mata kuliah semester ini di halaman Jadwal."
           confirmLabel="Mulai semester"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'activate', term: dialog.term })}
@@ -229,7 +229,7 @@ export function TermsPage() {
       {dialog?.kind === 'deactivate' && (
         <ConfirmDialog
           title={`Nonaktifkan ${dialog.term.name}?`}
-          description="Tidak akan ada semester aktif sampai Anda mengaktifkan satu. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, mata kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya mata kuliah tidak bisa pindah kelas."
+          description="Tidak akan ada semester aktif sampai Anda memulai satu semester. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, mata kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya mata kuliah semester tidak bisa pindah kelas."
           confirmLabel="Nonaktifkan"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'deactivate', term: dialog.term })}

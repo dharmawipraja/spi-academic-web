@@ -112,7 +112,7 @@ export function OfferingsPage() {
       </div>
       {blocked === 'none' && (
         <p className="rounded-md border bg-muted/50 p-3 text-sm">
-          Belum ada semester. Tambahkan dan aktifkan semesternya dulu di halaman{' '}
+          Belum ada semester. Tambahkan semesternya, lalu mulai semesternya di halaman{' '}
           <Link to="/manajemen/semester" className="underline underline-offset-4">
             Semester
           </Link>

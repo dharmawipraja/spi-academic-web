@@ -36,7 +36,7 @@ export function AddStudentDialog({ offeringId, enrolled, onClose }: { offeringId
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Tambah Mahasiswa</DialogTitle>
-          <DialogDescription>Mahasiswa In house dari kelas mana pun, misalnya untuk mengulang. Yang sudah mengambil mata kuliah ini di mata kuliah lain semester ini ditolak.</DialogDescription>
+          <DialogDescription>Mahasiswa In house dari kelas mana pun, misalnya untuk mengulang. Yang sudah mengambil mata kuliah ini di kelas lain semester ini ditolak.</DialogDescription>
         </DialogHeader>
         <Input aria-label="Cari mahasiswa" placeholder="Cari NIM atau nama" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
         <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
