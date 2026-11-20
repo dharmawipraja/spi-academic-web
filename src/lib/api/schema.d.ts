@@ -1933,7 +1933,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mata kuliah masih dipakai di kurikulum atau mata kuliah */
+                /** @description Mata kuliah masih dipakai di kurikulum atau di jadwal semester (COURSE_IN_USE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
