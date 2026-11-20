@@ -80,4 +80,4 @@ Set `VITE_SENTRY_DSN` at build time to turn on error reporting in the browser. L
 
 ## Deploying
 
-Coolify builds the `Dockerfile` from `main` when someone runs the CI workflow on GitHub with **deploy** ticked; a push alone deploys nothing. The image serves the app with Caddy (`Caddyfile`), which adds the security headers and passes `/api` to the API container named in `API_UPSTREAM`. Set `VITE_SENTRY_DSN` as a build variable there. See [`../academic-api/deploy/README.md`](../academic-api/deploy/README.md).
+Coolify builds the `Dockerfile` from a release, a tagged commit on `main`, when the Release or Deploy workflow on GitHub deploys it; a push alone deploys nothing. The image serves the app with Caddy (`Caddyfile`), which adds the security headers and passes `/api` to the API container named in `API_UPSTREAM`. Set `VITE_SENTRY_DSN` as a build variable there. See [`../academic-api/deploy/README.md`](../academic-api/deploy/README.md).
