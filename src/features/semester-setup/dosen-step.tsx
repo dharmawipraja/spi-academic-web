@@ -46,11 +46,13 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   }
   const fill = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-offerings/fill-lecturers', { body: { termId: id } })),
-    onSuccess: ({ filled, notFound }) => {
+    onSuccess: ({ filled, notFound, several }) => {
       done()
-      if (filled === 0 && notFound === 0) toast.info('Semua mata kuliah sudah ada dosennya.')
-      else if (filled === 0) toast.info(`Belum ada yang bisa diisi: ${notFound} mata kuliah belum pernah diajar sebelumnya atau dosennya sudah tidak aktif. Pilih dosennya satu per satu.`)
-      else toast.success(`${filled} mata kuliah diisi.${notFound > 0 ? ` ${notFound} belum pernah diajar sebelumnya, pilih manual.` : ''}`)
+      // Why the rest stayed empty: nobody has the mata kuliah on their list, or more than one dosen does
+      const left = [notFound > 0 && `${notFound} belum ada dosen aktif dengan mata kuliah ini di daftarnya`, several > 0 && `${several} punya lebih dari satu dosen`].filter(Boolean).join(', ')
+      if (filled === 0 && !left) toast.info('Semua mata kuliah sudah ada dosennya.')
+      else if (filled === 0) toast.info(`Belum ada yang bisa diisi: ${left}. Pilih dosennya satu per satu.`)
+      else toast.success(`${filled} mata kuliah diisi.${left ? ` Masih kosong: ${left}; pilih manual.` : ''}`)
     },
     onError: (e) => toast.error(e.message),
   })
@@ -80,7 +82,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
         {canEdit && (
           <>
             <Button variant="outline" disabled={fill.isPending} onClick={() => fill.mutate()}>
-              Isi dengan dosen yang terakhir mengajar
+              Isi dosen otomatis
             </Button>
             <Button variant={kosong ? 'secondary' : 'outline'} aria-pressed={kosong} onClick={() => onKosong(!kosong)}>
               Tampilkan yang belum ada dosen ({empty})
@@ -111,6 +113,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
                   <div className="w-16 text-muted-foreground">{o.course.sks} SKS</div>
                   <div className="w-full sm:w-64">
                     <DosenPicker
+                      courseId={o.course.id}
                       label={`Dosen ${o.course.name}`}
                       value={local[o.id] ?? o.lecturers}
                       disabled={!canEdit}

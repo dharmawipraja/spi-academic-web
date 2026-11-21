@@ -8,18 +8,21 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { useDebounced } from '@/lib/use-debounced'
 
-type Lecturer = components['schemas']['ClassOffering']['lecturers'][number]
+type Lecturer = components['schemas']['ClassOffering']['lecturers'][number] & { teaches?: boolean }
 
-/** Multi-select of dosen: the button shows the first name and "+N" for the rest; a pick or removal calls onChange at once. */
-export function DosenPicker({ value, onChange, disabled, label }: { value: Lecturer[]; onChange: (ids: string[], next: Lecturer[]) => void; disabled?: boolean; label?: string }) {
+/**
+ * Multi-select of dosen: the button shows the first name and "+N" for the rest; a pick or removal calls onChange at once.
+ * Dosen with the mata kuliah (courseId) on their list come first, marked.
+ */
+export function DosenPicker({ courseId, value, onChange, disabled, label }: { courseId: string; value: Lecturer[]; onChange: (ids: string[], next: Lecturer[]) => void; disabled?: boolean; label?: string }) {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const search = useDebounced(input.trim())
   // Same query as the per-class LecturersEditor, so both share the cache
   const { data } = useQuery({
-    queryKey: ['lecturers', 'search', search],
+    queryKey: ['lecturers', 'search', courseId, search],
     enabled: open,
-    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, pageSize: 10 } } })),
+    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, courseId, pageSize: 10 } } })),
   })
   const chosen = new Set(value.map((l) => l.id))
   // Chosen dosen first, so one can always be unticked, then the search hits
@@ -64,7 +67,8 @@ export function DosenPicker({ value, onChange, disabled, label }: { value: Lectu
             <CommandGroup>
               {options.map((l) => (
                 <CommandItem key={l.id} value={l.id} keywords={[l.name]} data-checked={chosen.has(l.id)} onSelect={() => toggle(l)}>
-                  {l.name}
+                  <span className="flex-1">{l.name}</span>
+                  {l.teaches && <span className="text-xs text-muted-foreground">mengajar MK ini</span>}
                 </CommandItem>
               ))}
             </CommandGroup>

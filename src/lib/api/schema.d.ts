@@ -1228,7 +1228,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mata kuliah tanpa dosen diisi dengan dosen aktif yang terakhir mengajar mata kuliahnya: filled kelas terisi, notFound tetap kosong */
+                /** @description Mata kuliah tanpa dosen diisi dengan dosen aktif yang terakhir mengajarnya bila mata kuliah itu masih ada di daftarnya, atau satu-satunya dosen yang punya mata kuliah itu di daftarnya: filled terisi, notFound tetap kosong (tidak ada dosen), several tetap kosong (lebih dari satu dosen) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4945,6 +4945,7 @@ export interface paths {
                     pageSize?: number;
                     search?: string;
                     all?: "1";
+                    courseId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8987,6 +8988,7 @@ export interface components {
         FillLecturersResult: {
             filled: number;
             notFound: number;
+            several: number;
         };
         SlotInput: {
             day: number;
@@ -9265,6 +9267,7 @@ export interface components {
             email: string | null;
             supervising: number;
             active: boolean;
+            teaches: boolean;
         };
         LaporanPreview: components["schemas"]["LaporanResult"] & {
             needsReturnDate: boolean;

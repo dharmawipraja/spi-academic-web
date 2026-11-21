@@ -120,7 +120,7 @@ export function OfferingPage({ id }: { id: string }) {
       ) : (
         <>
           <div id="dosen">
-            <LecturersEditor offeringId={id} initial={data.lecturers} />
+            <LecturersEditor offeringId={id} courseId={data.course.id} initial={data.lecturers} />
           </div>
           <div id="jadwal">
             <SlotsEditor offering={data} />

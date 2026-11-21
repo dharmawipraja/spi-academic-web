@@ -27,7 +27,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'cohort.imported': 'Kelas diimpor',
   'class_offering.generated': 'Mata kuliah semester dibuat',
   'class_offering.lecturers_changed': 'Dosen mata kuliah diubah',
-  'class_offering.lecturers_filled': 'Dosen diisi dari yang terakhir mengajar',
+  'class_offering.lecturers_filled': 'Dosen diisi otomatis',
   'class_offering.schedule_changed': 'Jadwal mata kuliah diubah',
   'class_offering.deleted': 'Mata kuliah dihapus',
   'class_offering.cancelled': 'Mata kuliah dibatalkan',

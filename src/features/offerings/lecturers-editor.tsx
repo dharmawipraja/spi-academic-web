@@ -12,7 +12,8 @@ import { useDebounced } from '@/lib/use-debounced'
 
 type Lecturer = components['schemas']['ClassOffering']['lecturers'][number]
 
-export function LecturersEditor({ offeringId, initial }: { offeringId: string; initial: Lecturer[] }) {
+// Dosen with this mata kuliah (courseId) on their list come first, marked "mengajar MK ini"
+export function LecturersEditor({ offeringId, courseId, initial }: { offeringId: string; courseId: string; initial: Lecturer[] }) {
   const qc = useQueryClient()
   const [chosen, setChosen] = useState(initial)
   const [searchInput, setSearchInput] = useState('')
@@ -20,8 +21,8 @@ export function LecturersEditor({ offeringId, initial }: { offeringId: string; i
 
   const { data } = useQuery({
     // Its own key part: ['lecturers', 'all' | 'active'] is the pickers' list, which a search for "all" would otherwise read
-    queryKey: ['lecturers', 'search', search],
-    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, pageSize: 10 } } })),
+    queryKey: ['lecturers', 'search', courseId, search],
+    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, courseId, pageSize: 10 } } })),
   })
   // Every pick or removal is saved at once, so a chip on screen is always a dosen of the class
   const save = useMutation({
@@ -59,6 +60,7 @@ export function LecturersEditor({ offeringId, initial }: { offeringId: string; i
         {candidates.map((l) => (
           <Button key={l.id} variant="outline" size="sm" disabled={save.isPending} aria-label={`Tambah dosen ${l.name}`} onClick={() => save.mutate([...chosen, { id: l.id, name: l.name }])}>
             {l.name}
+            {l.teaches && <span className="text-xs text-muted-foreground">· mengajar MK ini</span>}
           </Button>
         ))}
         {data && candidates.length === 0 && (
