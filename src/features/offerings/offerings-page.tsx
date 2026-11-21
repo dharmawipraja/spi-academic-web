@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
+import { todayWita } from '@/lib/format'
 import { startWeek } from '@/lib/meetings'
 import { formatSlot } from '@/lib/schedule'
 import { MeetingsCalendar } from './meetings-calendar'
@@ -57,7 +58,8 @@ export function OfferingsPage() {
   const live = all.data?.filter((o) => !o.cancelled) ?? []
   const shown = cohortId ? live.filter((o) => o.cohort.id === cohortId) : live
   // The Kalender shows a real week of meetings (pertemuan); `week` in the URL keeps it across a refresh
-  const [today] = useState(() => new Date().toLocaleDateString('en-CA'))
+  // WITA's today (ARCHITECTURE's Time rule), taken once so render stays pure
+  const [today] = useState(() => todayWita())
   const from = startWeek(search.week, term, today)
 
   return (
@@ -73,7 +75,8 @@ export function OfferingsPage() {
       <div className="flex flex-wrap gap-2">
         <Select
           value={termId ?? ''}
-          onValueChange={(v) => list.set({ termId: v })}
+          // Another semester opens on its own current week, not the old one's
+          onValueChange={(v) => list.set({ termId: v, week: undefined })}
         >
           <SelectTrigger className="w-56" aria-label="Filter semester">
             <SelectValue placeholder="Pilih semester" />

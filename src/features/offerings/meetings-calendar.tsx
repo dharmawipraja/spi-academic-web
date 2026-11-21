@@ -19,7 +19,7 @@ type WeekMeeting = components['schemas']['WeekMeeting']
  * The staff Kalender: a real week built from meetings (pertemuan), every kelas at once or one kelas. A changed meeting is
  * marked, a cancelled one faded, a moved one shows at its new date and faded at its old one. Clicking opens Ubah pertemuan.
  */
-// today: the browser's own day (SPI's staff are in WITA), YYYY-MM-DD
+// today: WITA's today (todayWita), YYYY-MM-DD
 export function MeetingsCalendar({ termId, from, today, offerings, cohortId, onWeek, onPickKelas }: {
   termId: string
   today: string

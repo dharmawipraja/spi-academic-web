@@ -22,7 +22,7 @@ export function meetingLabels(m: Meeting, usualRoom?: string | null): string[] {
   const out: string[] = []
   if (m.needsCheck) out.push('Perlu dicek')
   if (m.cancelledReason) out.push(`Batal · ${m.cancelledReason}`)
-  if (m.changes.includes('tanggal')) out.push(`Pengganti dari ${formatHariTanggal(m.originalDate)}`)
+  if (m.changes.includes('tanggal')) out.push(`Pengganti dari ${formatHariTanggal(m.originalDate)}${m.makeUpReason ? ` (${m.makeUpReason})` : ''}`)
   if (m.changes.includes('jam')) out.push('Jam diubah')
   if (m.changes.includes('ruang')) out.push(usualRoom ? `Ruang diganti (biasanya ${usualRoom})` : 'Ruang diganti')
   if (m.changes.includes('dosen')) out.push('Dosen pengganti')
@@ -51,7 +51,8 @@ export function weekEntries<M extends Meeting>(meetings: M[], from: string, to: 
 
 /** The Monday the Kalender opens on: the week asked for, else today's week kept within the semester's dates. */
 export function startWeek(week: string | undefined, term: { startsOn: string | null; endsOn: string | null } | undefined, today: string): string {
-  if (week && /^\d{4}-\d{2}-\d{2}$/.test(week)) return weekOf(week).from
+  // A real calendar day only: a hand-typed 2027-13-45 would otherwise break the date arithmetic
+  if (week && /^\d{4}-\d{2}-\d{2}$/.test(week) && !Number.isNaN(Date.parse(week)) && new Date(Date.parse(week)).toISOString().slice(0, 10) === week) return weekOf(week).from
   let day = today
   if (term?.startsOn && day < term.startsOn) day = term.startsOn
   if (term?.endsOn && day > term.endsOn) day = term.endsOn

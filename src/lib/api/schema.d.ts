@@ -9580,6 +9580,7 @@ export interface components {
             edited: boolean;
             cancelledReason: string | null;
             needsCheck: boolean;
+            makeUpReason: string | null;
             changes: ("tanggal" | "jam" | "ruang" | "dosen")[];
         };
         RestoredOffering: components["schemas"]["ClassOffering"] & {

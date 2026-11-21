@@ -4,7 +4,7 @@ import { addDays, formatHariTanggal, meetingLabels, startWeek, usualRoomOf, week
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
-  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, changes: [],
+  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, makeUpReason: null, changes: [],
 }
 
 test('formatHariTanggal reads a day as staff say it', () => {
@@ -51,4 +51,14 @@ test('startWeek opens on the week asked for, else this week kept within the seme
   expect(startWeek(undefined, term, '2027-06-01')).toBe('2027-07-26')
   expect(startWeek(undefined, term, '2028-03-01')).toBe('2028-01-31')
   expect(startWeek('kemarin', undefined, '2027-10-20')).toBe('2027-10-18')
+})
+
+test('a make-up names why its first date was cancelled', () => {
+  expect(meetingLabels({ ...base, date: '2027-03-18', changes: ['tanggal'], makeUpReason: 'Nyepi' })).toEqual(['Pengganti dari Senin 15 Mar (Nyepi)'])
+})
+
+test('startWeek ignores a week in the URL that is not a real date', () => {
+  const term = { startsOn: '2027-08-01', endsOn: '2028-01-31' }
+  expect(startWeek('2027-13-45', term, '2027-10-20')).toBe('2027-10-18')
+  expect(startWeek('2027-02-30', term, '2027-10-20')).toBe('2027-10-18')
 })
