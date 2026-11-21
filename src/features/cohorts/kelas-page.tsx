@@ -143,7 +143,8 @@ export function KelasPage({ id }: { id: string }) {
         <TabsList>
           <TabsTrigger value="mata-kuliah">Mata kuliah ({live.length})</TabsTrigger>
           <TabsTrigger value="mahasiswa">Mahasiswa{students.data ? ` (${students.data.total})` : ''}</TabsTrigger>
-          <TabsTrigger value="jadwal">Jadwal minggu ini</TabsTrigger>
+          {/* The usual week (weekly jadwal); the dated week, with one-off changes, is the Kalender on the Jadwal page */}
+          <TabsTrigger value="jadwal">Jadwal mingguan</TabsTrigger>
         </TabsList>
 
         <TabsContent value="mata-kuliah" className="flex flex-col gap-3">
