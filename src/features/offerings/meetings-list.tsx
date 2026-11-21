@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { formatHariTanggal, meetingLabels, usualRoomOf } from '@/lib/meetings'
+import { fillState, formatHariTanggal, meetingLabels, usualRoomOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { jam } from '@/lib/schedule'
 import { MeetingForm } from './meeting-form'
@@ -56,6 +57,16 @@ export function MeetingsList({ offering, locked }: { offering: Offering; locked:
                         </Badge>
                       ))}
                     </span>
+                  )}
+                  {m.attendance && (
+                    <span className={`w-24 text-xs ${m.attendance.filled === 0 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}>{fillState(m)}</span>
+                  )}
+                  {m.attendance && (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/manajemen/pertemuan/$id" params={{ id: m.id }} aria-label={`Absensi pertemuan ${formatHariTanggal(m.date)}`}>
+                        Absensi
+                      </Link>
+                    </Button>
                   )}
                   {!locked && (
                     <Button variant="outline" size="sm" aria-label={`Ubah pertemuan ${formatHariTanggal(m.date)}`} onClick={() => setOpen(m)}>
