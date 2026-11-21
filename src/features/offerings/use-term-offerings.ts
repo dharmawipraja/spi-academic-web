@@ -29,3 +29,12 @@ export const toClashClass = (o: Pick<Offering, 'id' | 'course' | 'cohort' | 'lec
   lecturers: o.lecturers,
   slots: o.slots,
 })
+
+// The meetings (pertemuan) of every mata kuliah in the term between two dates, for the Kalender and a meeting's clash check.
+// Under ['class-offerings'], so any class or meeting write refreshes it.
+export const useMeetingsBetween = (termId: string | undefined, from: string, to: string, enabled = true) =>
+  useQuery({
+    queryKey: ['class-offerings', 'meetings', termId, from, to],
+    enabled: !!termId && !!from && !!to && enabled,
+    queryFn: async () => unwrap(await api.GET('/api/class-meetings', { params: { query: { termId: termId as string, from, to } } })),
+  })
