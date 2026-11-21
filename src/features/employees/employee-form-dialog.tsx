@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouteContext, useRouter } from '@tanstack/react-router'
 import { PencilIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -89,7 +89,7 @@ export function EmployeeFormDialog({
   const [coursesDirty, setCoursesDirty] = useState(false)
   const [confirmOff, setConfirmOff] = useState(false)
   const dirty = (editing && form.formState.isDirty) || coursesDirty
-  const pickedRoles = form.watch('roles')
+  const pickedRoles = useWatch({ control: form.control, name: 'roles' })
   const [asking, setAsking] = useState(false)
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   // Gone means nothing is left unsaved, whichever way the panel closed
