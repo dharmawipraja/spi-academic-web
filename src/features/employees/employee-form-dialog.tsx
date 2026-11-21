@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { type DetailSection, DetailSections, Empty } from '@/components/detail-sections'
 import { DiscardDialog } from '@/components/unsaved-changes'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +16,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegen
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { RoleChecklist } from '@/features/users/user-form-dialog'
+import { type CourseRef, CourseMultiPicker } from './course-multi-picker'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { refreshMe } from '@/lib/auth'
 import type { components } from '@/lib/api/schema'
@@ -30,6 +32,7 @@ const schema = z.object({
   employeeNumber: z.string().trim(),
   position: z.string().trim(),
   roles: z.array(z.string()),
+  courses: z.array(z.custom<CourseRef>()),
   sendEmail: z.boolean(),
 })
 type Values = z.infer<typeof schema>
@@ -41,6 +44,7 @@ const valuesOf = (e?: Employee): Values => ({
   employeeNumber: e?.employeeNumber ?? '',
   position: e?.position ?? '',
   roles: [],
+  courses: e?.courses ?? [],
   sendEmail: true,
 })
 
@@ -79,7 +83,13 @@ export function EmployeeFormDialog({
   const [current, setCurrent] = useState(employee)
   const [editing, setEditing] = useState(!employee)
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: valuesOf(employee) })
-  const dirty = editing && form.formState.isDirty
+  // Staf Akademik sets a dosen's mata kuliah and status; Admin Sistem too, besides everything else
+  const isAdmin = me.roles.includes('admin_sistem')
+  const mayDosen = isAdmin || me.roles.includes('staf_akademik')
+  const [coursesDirty, setCoursesDirty] = useState(false)
+  const [confirmOff, setConfirmOff] = useState(false)
+  const dirty = (editing && form.formState.isDirty) || coursesDirty
+  const pickedRoles = form.watch('roles')
   const [asking, setAsking] = useState(false)
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
   // Gone means nothing is left unsaved, whichever way the panel closed
@@ -109,6 +119,7 @@ export function EmployeeFormDialog({
             employeeNumber: v.employeeNumber || undefined,
             position: v.position || undefined,
             roles: v.roles as Employee['roles'],
+            courseIds: v.roles.includes('dosen') ? v.courses.map((c) => c.id) : undefined,
             sendEmail: v.sendEmail,
           },
         }),
@@ -129,6 +140,29 @@ export function EmployeeFormDialog({
       else toast.error(e.message)
     },
   })
+
+  // A saved record from the mata kuliah or status actions: the detail shows it, and the list and dosen pickers refetch
+  const saved = (r: Employee, message: string) => {
+    qc.invalidateQueries({ queryKey: ['employees'] })
+    qc.invalidateQueries({ queryKey: ['lecturers'] })
+    toast.success(message)
+    setCurrent(r)
+    form.reset(valuesOf(r))
+  }
+  const setStatus = useMutation({
+    mutationFn: async (isActive: boolean) =>
+      unwrap(await api.PATCH('/api/employees/{userId}/status', { params: { path: { userId: current!.userId } }, body: { isActive } })),
+    onSuccess: (r) => {
+      setConfirmOff(false)
+      saved(r, `${r.name} ${r.isActive ? 'diaktifkan' : 'dinonaktifkan'}`)
+    },
+    onError: (e) => {
+      setConfirmOff(false)
+      toast.error(e.message)
+    },
+  })
+  // Nonaktif ends the whole login, so Staf Akademik may switch only a dosen-only account (the API says the same)
+  const statusLocked = !!current && !isAdmin && !(current.roles.length === 1 && current.roles[0] === 'dosen')
 
   // Batal on a record drops the changes and goes back to its detail; on Tambah it closes the panel
   const cancel = () => {
@@ -159,7 +193,8 @@ export function EmployeeFormDialog({
       <SheetContent
         className="gap-0 sm:max-w-md"
         // A click outside would drop unsaved changes without a word; the page asks when that click opens another row
-        onInteractOutside={(e) => dirty && e.preventDefault()}
+        // Its own confirm dialog takes focus outside the panel, which would otherwise close it (and the dialog with it)
+        onInteractOutside={(e) => (dirty || confirmOff) && e.preventDefault()}
         {...(current ? {} : { 'aria-describedby': undefined })}
         // A record opens with focus on the panel itself; only Tambah starts in the first field.
         onOpenAutoFocus={(e) => {
@@ -180,8 +215,23 @@ export function EmployeeFormDialog({
         </SheetHeader>
         {current && !editing ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <EmployeeDetail employee={current} />
-            <SheetFooter className="flex-row justify-end border-t">
+            <EmployeeDetail
+              employee={current}
+              courses={mayDosen && current.roles.includes('dosen') ? <CoursesEditor employee={current} onDirtyChange={setCoursesDirty} onSaved={(r) => saved(r, `Mata kuliah ${r.name} disimpan`)} /> : undefined}
+            />
+            {mayDosen && current.roles.includes('dosen') && statusLocked && <p className="px-4 pb-2 text-xs text-muted-foreground">Status akun ini diubah oleh Admin Sistem</p>}
+            <SheetFooter className="flex-row flex-wrap justify-end border-t">
+              {mayDosen && current.roles.includes('dosen') && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mr-auto"
+                  disabled={statusLocked || setStatus.isPending}
+                  onClick={() => (current.isActive ? setConfirmOff(true) : setStatus.mutate(true))}
+                >
+                  {current.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                </Button>
+              )}
               <Button type="button" variant="outline" onClick={onClose}>
                 Tutup
               </Button>
@@ -226,6 +276,18 @@ export function EmployeeFormDialog({
                       )}
                     />
                   )}
+                  {!current && pickedRoles.includes('dosen') && (
+                    <Controller
+                      name="courses"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Field>
+                          <FieldLabel htmlFor="courses">Mata kuliah yang diajar (opsional)</FieldLabel>
+                          <CourseMultiPicker id="courses" value={field.value} onChange={field.onChange} />
+                        </Field>
+                      )}
+                    />
+                  )}
                 </FieldGroup>
               </FieldSet>
               <FieldSeparator />
@@ -263,11 +325,73 @@ export function EmployeeFormDialog({
         )}
       </SheetContent>
       {asking && <DiscardDialog onConfirm={onClose} onClose={() => setAsking(false)} />}
+      {confirmOff && current && (
+        <ConfirmDialog
+          title={`Nonaktifkan ${current.name}?`}
+          description={`${current.name} tidak bisa masuk lagi sampai diaktifkan kembali.`}
+          confirmLabel="Nonaktifkan"
+          pending={setStatus.isPending}
+          onConfirm={() => setStatus.mutate(false)}
+          onClose={() => setConfirmOff(false)}
+        />
+      )}
     </Sheet>
   )
 }
 
-function EmployeeDetail({ employee: e }: { employee: Employee }) {
+// A dosen's mata kuliah, with Ubah turning the row into the picker; saved as a whole with Simpan
+function CoursesEditor({ employee, onSaved, onDirtyChange }: { employee: Employee; onSaved: (r: Employee) => void; onDirtyChange: (dirty: boolean) => void }) {
+  const [draft, setDraft] = useState<CourseRef[] | null>(null)
+  const dirty = draft !== null && draft.map((c) => c.id).join() !== employee.courses.map((c) => c.id).join()
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange])
+  const save = useMutation({
+    mutationFn: async (next: CourseRef[]) =>
+      unwrap(await api.PUT('/api/employees/{userId}/courses', { params: { path: { userId: employee.userId } }, body: { courseIds: next.map((c) => c.id) } })),
+    onSuccess: (r) => {
+      setDraft(null)
+      onSaved(r)
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  if (draft === null) {
+    return (
+      <div className="flex flex-wrap items-center gap-1">
+        {employee.courses.length ? <CourseCodes courses={employee.courses} /> : <Empty />}
+        <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(employee.courses)}>
+          <PencilIcon />
+          Ubah mata kuliah
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <CourseMultiPicker value={draft} onChange={setDraft} disabled={save.isPending} />
+      <div className="flex gap-2">
+        <Button type="button" size="sm" disabled={save.isPending} onClick={() => save.mutate(draft)}>
+          Simpan
+        </Button>
+        <Button type="button" size="sm" variant="outline" disabled={save.isPending} onClick={() => setDraft(null)}>
+          Batal
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+const CourseCodes = ({ courses }: { courses: CourseRef[] }) => (
+  <div className="flex flex-wrap gap-1">
+    {courses.map((c) => (
+      <Badge key={c.id} variant="secondary" className="font-mono" title={c.name}>
+        {c.code}
+      </Badge>
+    ))}
+  </div>
+)
+
+// `courses` replaces the Mata kuliah value with an editor for those who may change it
+function EmployeeDetail({ employee: e, courses }: { employee: Employee; courses?: React.ReactNode }) {
   const sections: DetailSection[] = [
     {
       title: 'Identitas',
@@ -281,6 +405,7 @@ function EmployeeDetail({ employee: e }: { employee: Employee }) {
       rows: [
         { label: 'Jabatan', value: e.position ?? <Empty /> },
         { label: 'Peran', value: <RoleBadges roles={e.roles} /> },
+        ...(e.roles.includes('dosen') ? [{ label: 'Mata kuliah', value: courses ?? (e.courses.length ? <CourseCodes courses={e.courses} /> : <Empty />) }] : []),
         { label: 'Status akun', value: <StatusBadge active={e.isActive} /> },
       ],
     },
