@@ -1,0 +1,151 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { UnsavedChangesGuard } from '@/components/unsaved-changes'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { api, ApiError, unwrap } from '@/lib/api/client'
+import { ATTENDANCE_LABELS, STATUSES, changedStatuses, countStatuses, fillAllHadir } from '@/lib/attendance'
+import type { AttendanceView, Draft } from '@/lib/attendance'
+import { formatHariTanggal } from '@/lib/meetings'
+import { jam } from '@/lib/schedule'
+
+const TONE = { hadir: 'bg-emerald-600 text-white', izin: 'bg-sky-600 text-white', sakit: 'bg-amber-500 text-white', alpa: 'bg-destructive text-white' } as const
+
+const draftOf = (v: AttendanceView): Draft => Object.fromEntries(v.students.map((s) => [s.studentProfileId, s.status]))
+
+/**
+ * Absensi of one meeting: four status buttons per student, Semua hadir, a Materi note, Simpan. The same screen for a dosen
+ * (their meetings) and Staf Akademik (any); read-only with the reason when it can't be filled now. Fits a phone.
+ */
+export function AttendancePage({ meetingId, back }: { meetingId: string; back: { to: '/dosen/kelas/$id' | '/manajemen/jadwal/$id'; label: string } }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['class-offerings', 'attendance', meetingId],
+    queryFn: async () => unwrap(await api.GET('/api/class-meetings/{id}/attendance', { params: { path: { id: meetingId } } })),
+  })
+  if (error instanceof ApiError && error.status === 404) return <p>Pertemuan tidak ditemukan.</p>
+  if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
+  if (!data) return <p className="text-sm text-destructive">Gagal memuat absensi.</p>
+  // Keyed by the saved list, so a save (or another person's, on reload) starts the draft afresh
+  return <AttendanceForm key={JSON.stringify([data.meeting.materi, data.students])} view={data} back={back} />
+}
+
+function AttendanceForm({ view, back }: { view: AttendanceView; back: { to: '/dosen/kelas/$id' | '/manajemen/jadwal/$id'; label: string } }) {
+  const qc = useQueryClient()
+  const m = view.meeting
+  const saved = draftOf(view)
+  const [draft, setDraft] = useState<Draft>(saved)
+  const [materi, setMateri] = useState(m.materi ?? '')
+  const changes = changedStatuses(saved, draft)
+  const materiChanged = (materi.trim() || null) !== m.materi
+  const dirty = changes.length > 0 || materiChanged
+  const rows = view.students.map((s) => ({ ...s, status: draft[s.studentProfileId] ?? null }))
+  const counts = countStatuses(rows)
+
+  const save = useMutation({
+    mutationFn: async () =>
+      unwrap(await api.PUT('/api/class-meetings/{id}/attendance', { params: { path: { id: m.id } }, body: { materi: materi.trim() || null, statuses: changes } })),
+    onSuccess: (next) => {
+      qc.setQueryData(['class-offerings', 'attendance', m.id], next)
+      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      toast.success('Absensi disimpan')
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const set = (id: string, status: Draft[string]) => setDraft({ ...draft, [id]: status })
+
+  return (
+    <div className="flex flex-col gap-4">
+      <UnsavedChangesGuard when={dirty} />
+      <div>
+        <Link to={back.to} params={{ id: m.offering.id }} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          {back.label}
+        </Link>
+        <h1 className="text-xl font-semibold wrap-break-word">
+          Absensi {m.number ? `pertemuan ${m.number}` : 'pertemuan'} · {formatHariTanggal(m.date)}
+        </h1>
+        <p className="text-sm text-muted-foreground wrap-break-word">
+          {m.offering.course.code} {m.offering.course.name} · {m.offering.cohort.name} · {jam(m.startsAt)}–{jam(m.endsAt)}
+          {m.room ? ` · ${m.room.name}` : ''}
+        </p>
+      </div>
+      {view.readOnlyReason && <p className="rounded-md border bg-muted/50 p-3 text-sm">{view.readOnlyReason}</p>}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" role="status">
+        <span>Hadir {counts.hadir}</span>
+        <span>Izin {counts.izin}</span>
+        <span>Sakit {counts.sakit}</span>
+        <span>Alpa {counts.alpa}</span>
+        <span className="text-muted-foreground">Belum diisi {counts.empty}</span>
+        {view.editable && counts.empty > 0 && (
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => setDraft(fillAllHadir(draft, view.students))}>
+            Semua hadir
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="materi">Materi (opsional)</Label>
+        <Textarea id="materi" value={materi} maxLength={1000} disabled={!view.editable} placeholder="Apa yang diajarkan di pertemuan ini" onChange={(e) => setMateri(e.target.value)} />
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Tidak ada mahasiswa di pertemuan ini.</p>
+      ) : (
+        <ul className="divide-y rounded-md border">
+          {rows.map((s) => (
+            <li key={s.studentProfileId} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium wrap-break-word">{s.name}</p>
+                <p className="font-mono text-xs text-muted-foreground">{s.nim}</p>
+              </div>
+              <div className="flex flex-wrap gap-1" role="group" aria-label={`Status ${s.name}`}>
+                {STATUSES.map((st) => (
+                  <Button
+                    key={st}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!view.editable}
+                    aria-pressed={s.status === st}
+                    aria-label={`${ATTENDANCE_LABELS[st]} ${s.name}`}
+                    className={s.status === st ? `${TONE[st]} border-transparent hover:opacity-90` : ''}
+                    onClick={() => set(s.studentProfileId, st)}
+                  >
+                    {ATTENDANCE_LABELS[st]}
+                  </Button>
+                ))}
+                {/* Always takes its space, so the status buttons don't shift under the pointer once one is set */}
+                {view.editable && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className={s.status ? '' : 'invisible'}
+                    aria-hidden={!s.status}
+                    tabIndex={s.status ? undefined : -1}
+                    aria-label={`Kosongkan ${s.name}`}
+                    onClick={() => set(s.studentProfileId, null)}
+                  >
+                    Kosongkan
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {view.editable && (
+        <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background py-3">
+          {dirty && <span className="mr-auto self-center text-sm text-amber-700 dark:text-amber-400">Belum disimpan</span>}
+          <Button disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+            Simpan
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -38,6 +38,7 @@ import { Route as AuthManajemenWisudaRouteImport } from './routes/_auth/manajeme
 import { Route as AuthPendaftaranIndexRouteImport } from './routes/_auth/pendaftaran/index'
 import { Route as AuthDosenKelasIndexRouteImport } from './routes/_auth/dosen/kelas/index'
 import { Route as AuthDosenKelasIdRouteImport } from './routes/_auth/dosen/kelas/$id'
+import { Route as AuthDosenPertemuanIdRouteImport } from './routes/_auth/dosen/pertemuan/$id'
 import { Route as AuthManajemenJadwalIndexRouteImport } from './routes/_auth/manajemen/jadwal/index'
 import { Route as AuthManajemenJadwalIdRouteImport } from './routes/_auth/manajemen/jadwal/$id'
 import { Route as AuthManajemenKelasIndexRouteImport } from './routes/_auth/manajemen/kelas/index'
@@ -45,6 +46,7 @@ import { Route as AuthManajemenKelasIdRouteImport } from './routes/_auth/manajem
 import { Route as AuthManajemenMahasiswaIndexRouteImport } from './routes/_auth/manajemen/mahasiswa/index'
 import { Route as AuthManajemenMahasiswaIdRouteImport } from './routes/_auth/manajemen/mahasiswa/$id'
 import { Route as AuthManajemenMahasiswaBaruRouteImport } from './routes/_auth/manajemen/mahasiswa/baru'
+import { Route as AuthManajemenPertemuanIdRouteImport } from './routes/_auth/manajemen/pertemuan/$id'
 import { Route as AuthManajemenSemesterIndexRouteImport } from './routes/_auth/manajemen/semester/index'
 import { Route as AuthManajemenSemesterIdIndexRouteImport } from './routes/_auth/manajemen/semester/$id/index'
 import { Route as AuthManajemenSemesterIdDosenRouteImport } from './routes/_auth/manajemen/semester/$id/dosen'
@@ -196,6 +198,11 @@ const AuthDosenKelasIdRoute = AuthDosenKelasIdRouteImport.update({
   path: '/kelas/$id',
   getParentRoute: () => AuthDosenRoute,
 } as any)
+const AuthDosenPertemuanIdRoute = AuthDosenPertemuanIdRouteImport.update({
+  id: '/pertemuan/$id',
+  path: '/pertemuan/$id',
+  getParentRoute: () => AuthDosenRoute,
+} as any)
 const AuthManajemenJadwalIndexRoute =
   AuthManajemenJadwalIndexRouteImport.update({
     id: '/jadwal/',
@@ -233,6 +240,12 @@ const AuthManajemenMahasiswaBaruRoute =
   AuthManajemenMahasiswaBaruRouteImport.update({
     id: '/mahasiswa/baru',
     path: '/mahasiswa/baru',
+    getParentRoute: () => AuthManajemenRoute,
+  } as any)
+const AuthManajemenPertemuanIdRoute =
+  AuthManajemenPertemuanIdRouteImport.update({
+    id: '/pertemuan/$id',
+    path: '/pertemuan/$id',
     getParentRoute: () => AuthManajemenRoute,
   } as any)
 const AuthManajemenSemesterIndexRoute =
@@ -300,10 +313,12 @@ export interface FileRoutesByFullPath {
   '/manajemen/': typeof AuthManajemenIndexRoute
   '/pendaftaran/': typeof AuthPendaftaranIndexRoute
   '/dosen/kelas/$id': typeof AuthDosenKelasIdRoute
+  '/dosen/pertemuan/$id': typeof AuthDosenPertemuanIdRoute
   '/manajemen/jadwal/$id': typeof AuthManajemenJadwalIdRoute
   '/manajemen/kelas/$id': typeof AuthManajemenKelasIdRoute
   '/manajemen/mahasiswa/$id': typeof AuthManajemenMahasiswaIdRoute
   '/manajemen/mahasiswa/baru': typeof AuthManajemenMahasiswaBaruRoute
+  '/manajemen/pertemuan/$id': typeof AuthManajemenPertemuanIdRoute
   '/dosen/kelas/': typeof AuthDosenKelasIndexRoute
   '/manajemen/jadwal/': typeof AuthManajemenJadwalIndexRoute
   '/manajemen/kelas/': typeof AuthManajemenKelasIndexRoute
@@ -339,10 +354,12 @@ export interface FileRoutesByTo {
   '/manajemen': typeof AuthManajemenIndexRoute
   '/pendaftaran': typeof AuthPendaftaranIndexRoute
   '/dosen/kelas/$id': typeof AuthDosenKelasIdRoute
+  '/dosen/pertemuan/$id': typeof AuthDosenPertemuanIdRoute
   '/manajemen/jadwal/$id': typeof AuthManajemenJadwalIdRoute
   '/manajemen/kelas/$id': typeof AuthManajemenKelasIdRoute
   '/manajemen/mahasiswa/$id': typeof AuthManajemenMahasiswaIdRoute
   '/manajemen/mahasiswa/baru': typeof AuthManajemenMahasiswaBaruRoute
+  '/manajemen/pertemuan/$id': typeof AuthManajemenPertemuanIdRoute
   '/dosen/kelas': typeof AuthDosenKelasIndexRoute
   '/manajemen/jadwal': typeof AuthManajemenJadwalIndexRoute
   '/manajemen/kelas': typeof AuthManajemenKelasIndexRoute
@@ -384,10 +401,12 @@ export interface FileRoutesById {
   '/_auth/manajemen/': typeof AuthManajemenIndexRoute
   '/_auth/pendaftaran/': typeof AuthPendaftaranIndexRoute
   '/_auth/dosen/kelas/$id': typeof AuthDosenKelasIdRoute
+  '/_auth/dosen/pertemuan/$id': typeof AuthDosenPertemuanIdRoute
   '/_auth/manajemen/jadwal/$id': typeof AuthManajemenJadwalIdRoute
   '/_auth/manajemen/kelas/$id': typeof AuthManajemenKelasIdRoute
   '/_auth/manajemen/mahasiswa/$id': typeof AuthManajemenMahasiswaIdRoute
   '/_auth/manajemen/mahasiswa/baru': typeof AuthManajemenMahasiswaBaruRoute
+  '/_auth/manajemen/pertemuan/$id': typeof AuthManajemenPertemuanIdRoute
   '/_auth/dosen/kelas/': typeof AuthDosenKelasIndexRoute
   '/_auth/manajemen/jadwal/': typeof AuthManajemenJadwalIndexRoute
   '/_auth/manajemen/kelas/': typeof AuthManajemenKelasIndexRoute
@@ -429,10 +448,12 @@ export interface FileRouteTypes {
     | '/manajemen/'
     | '/pendaftaran/'
     | '/dosen/kelas/$id'
+    | '/dosen/pertemuan/$id'
     | '/manajemen/jadwal/$id'
     | '/manajemen/kelas/$id'
     | '/manajemen/mahasiswa/$id'
     | '/manajemen/mahasiswa/baru'
+    | '/manajemen/pertemuan/$id'
     | '/dosen/kelas/'
     | '/manajemen/jadwal/'
     | '/manajemen/kelas/'
@@ -468,10 +489,12 @@ export interface FileRouteTypes {
     | '/manajemen'
     | '/pendaftaran'
     | '/dosen/kelas/$id'
+    | '/dosen/pertemuan/$id'
     | '/manajemen/jadwal/$id'
     | '/manajemen/kelas/$id'
     | '/manajemen/mahasiswa/$id'
     | '/manajemen/mahasiswa/baru'
+    | '/manajemen/pertemuan/$id'
     | '/dosen/kelas'
     | '/manajemen/jadwal'
     | '/manajemen/kelas'
@@ -512,10 +535,12 @@ export interface FileRouteTypes {
     | '/_auth/manajemen/'
     | '/_auth/pendaftaran/'
     | '/_auth/dosen/kelas/$id'
+    | '/_auth/dosen/pertemuan/$id'
     | '/_auth/manajemen/jadwal/$id'
     | '/_auth/manajemen/kelas/$id'
     | '/_auth/manajemen/mahasiswa/$id'
     | '/_auth/manajemen/mahasiswa/baru'
+    | '/_auth/manajemen/pertemuan/$id'
     | '/_auth/dosen/kelas/'
     | '/_auth/manajemen/jadwal/'
     | '/_auth/manajemen/kelas/'
@@ -741,6 +766,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthDosenKelasIdRouteImport
       parentRoute: typeof AuthDosenRoute
     }
+    '/_auth/dosen/pertemuan/$id': {
+      id: '/_auth/dosen/pertemuan/$id'
+      path: '/pertemuan/$id'
+      fullPath: '/dosen/pertemuan/$id'
+      preLoaderRoute: typeof AuthDosenPertemuanIdRouteImport
+      parentRoute: typeof AuthDosenRoute
+    }
     '/_auth/manajemen/jadwal/': {
       id: '/_auth/manajemen/jadwal/'
       path: '/jadwal'
@@ -788,6 +820,13 @@ declare module '@tanstack/react-router' {
       path: '/mahasiswa/baru'
       fullPath: '/manajemen/mahasiswa/baru'
       preLoaderRoute: typeof AuthManajemenMahasiswaBaruRouteImport
+      parentRoute: typeof AuthManajemenRoute
+    }
+    '/_auth/manajemen/pertemuan/$id': {
+      id: '/_auth/manajemen/pertemuan/$id'
+      path: '/pertemuan/$id'
+      fullPath: '/manajemen/pertemuan/$id'
+      preLoaderRoute: typeof AuthManajemenPertemuanIdRouteImport
       parentRoute: typeof AuthManajemenRoute
     }
     '/_auth/manajemen/semester/': {
@@ -840,6 +879,7 @@ interface AuthDosenRouteChildren {
   AuthDosenMagangRoute: typeof AuthDosenMagangRoute
   AuthDosenIndexRoute: typeof AuthDosenIndexRoute
   AuthDosenKelasIdRoute: typeof AuthDosenKelasIdRoute
+  AuthDosenPertemuanIdRoute: typeof AuthDosenPertemuanIdRoute
   AuthDosenKelasIndexRoute: typeof AuthDosenKelasIndexRoute
 }
 
@@ -848,6 +888,7 @@ const AuthDosenRouteChildren: AuthDosenRouteChildren = {
   AuthDosenMagangRoute: AuthDosenMagangRoute,
   AuthDosenIndexRoute: AuthDosenIndexRoute,
   AuthDosenKelasIdRoute: AuthDosenKelasIdRoute,
+  AuthDosenPertemuanIdRoute: AuthDosenPertemuanIdRoute,
   AuthDosenKelasIndexRoute: AuthDosenKelasIndexRoute,
 }
 
@@ -887,6 +928,7 @@ interface AuthManajemenRouteChildren {
   AuthManajemenKelasIdRoute: typeof AuthManajemenKelasIdRoute
   AuthManajemenMahasiswaIdRoute: typeof AuthManajemenMahasiswaIdRoute
   AuthManajemenMahasiswaBaruRoute: typeof AuthManajemenMahasiswaBaruRoute
+  AuthManajemenPertemuanIdRoute: typeof AuthManajemenPertemuanIdRoute
   AuthManajemenJadwalIndexRoute: typeof AuthManajemenJadwalIndexRoute
   AuthManajemenKelasIndexRoute: typeof AuthManajemenKelasIndexRoute
   AuthManajemenMahasiswaIndexRoute: typeof AuthManajemenMahasiswaIndexRoute
@@ -914,6 +956,7 @@ const AuthManajemenRouteChildren: AuthManajemenRouteChildren = {
   AuthManajemenKelasIdRoute: AuthManajemenKelasIdRoute,
   AuthManajemenMahasiswaIdRoute: AuthManajemenMahasiswaIdRoute,
   AuthManajemenMahasiswaBaruRoute: AuthManajemenMahasiswaBaruRoute,
+  AuthManajemenPertemuanIdRoute: AuthManajemenPertemuanIdRoute,
   AuthManajemenJadwalIndexRoute: AuthManajemenJadwalIndexRoute,
   AuthManajemenKelasIndexRoute: AuthManajemenKelasIndexRoute,
   AuthManajemenMahasiswaIndexRoute: AuthManajemenMahasiswaIndexRoute,

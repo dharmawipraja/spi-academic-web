@@ -39,6 +39,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'class_meeting.restored': 'Pertemuan tidak jadi dibatalkan',
   'class_meeting.reset': 'Pertemuan dikembalikan ke jadwal',
   'class_meeting.deleted': 'Pertemuan dihapus',
+  'class_meeting.attendance_saved': 'Absensi pertemuan disimpan',
   'enrollment.created': 'Mahasiswa ditambahkan ke mata kuliah',
   'enrollment.deleted': 'Mahasiswa dihapus dari mata kuliah',
   'student.created': 'Mahasiswa dibuat',

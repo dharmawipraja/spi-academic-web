@@ -58,3 +58,7 @@ export function startWeek(week: string | undefined, term: { startsOn: string | n
   if (term?.endsOn && day > term.endsOn) day = term.endsOn
   return weekOf(day).from
 }
+
+/** How a meeting's absensi stands: "21/24 diisi", "Belum diisi" when held with none; null for one not held yet. */
+export const fillState = (m: Pick<Meeting, 'attendance' | 'cancelledReason'>): string | null =>
+  m.cancelledReason ? `Batal · ${m.cancelledReason}` : !m.attendance ? null : m.attendance.filled === 0 ? 'Belum diisi' : `${m.attendance.filled}/${m.attendance.listed} diisi`

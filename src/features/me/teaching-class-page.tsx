@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { StudentList } from '@/features/offerings/student-list'
+import { DosenMeetings } from './dosen-meetings'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import { formatSlot } from '@/lib/schedule'
 
@@ -39,6 +40,7 @@ export function TeachingClassPage({ id }: { id: string }) {
           </p>
         ))}
       </div>
+      <DosenMeetings offeringId={data.id} />
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Mahasiswa ({data.studentCount})</h2>
         <StudentList students={data.students} />

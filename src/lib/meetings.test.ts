@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import type { Meeting } from './meetings'
-import { addDays, formatHariTanggal, meetingLabels, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
+import { addDays, fillState, formatHariTanggal, meetingLabels, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
-  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, makeUpReason: null, changes: [],
+  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, makeUpReason: null, changes: [], attendance: null,
 }
 
 test('formatHariTanggal reads a day as staff say it', () => {
@@ -61,4 +61,11 @@ test('startWeek ignores a week in the URL that is not a real date', () => {
   const term = { startsOn: '2027-08-01', endsOn: '2028-01-31' }
   expect(startWeek('2027-13-45', term, '2027-10-20')).toBe('2027-10-18')
   expect(startWeek('2027-02-30', term, '2027-10-20')).toBe('2027-10-18')
+})
+
+test('fillState says how a meeting\'s absensi stands', () => {
+  expect(fillState({ ...base, attendance: { filled: 21, listed: 24 } })).toBe('21/24 diisi')
+  expect(fillState({ ...base, attendance: { filled: 0, listed: 24 } })).toBe('Belum diisi')
+  expect(fillState(base)).toBeNull()
+  expect(fillState({ ...base, cancelledReason: 'Nyepi' })).toBe('Batal · Nyepi')
 })

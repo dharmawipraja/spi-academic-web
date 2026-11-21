@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { formatSlot } from '@/lib/schedule'
+import { PenggantiMeetings } from './dosen-meetings'
 import { useMyTeaching } from './use-my'
 
 export function TeachingPage() {
@@ -12,6 +13,7 @@ export function TeachingPage() {
       <h1 className="text-xl font-semibold">Kelas Saya</h1>
       <p className="text-sm text-muted-foreground">{data.term.name}</p>
       {data.items.length === 0 && <p className="text-muted-foreground">Belum ada kelas yang Anda ampu</p>}
+      <PenggantiMeetings />
       {data.items.map((o) => (
         <Link key={o.id} to="/dosen/kelas/$id" params={{ id: o.id }} className="rounded-md border p-3 hover:bg-muted">
           <p className="font-medium wrap-break-word">
