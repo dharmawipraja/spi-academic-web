@@ -111,7 +111,7 @@ export function CohortsPage() {
               </Link>
             ),
           },
-          { label: 'Semester', cell: (c) => `Semester ke-${c.currentSemester}` },
+          { label: 'Semester sekarang', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
             label: 'Mahasiswa',
             cell: (c) => (

@@ -146,7 +146,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
             />
             {cohort?.hasClasses ? (
               <Field>
-                <FieldLabel>Semester</FieldLabel>
+                <FieldLabel>Semester sekarang</FieldLabel>
                 <p className="text-sm">Semester ke-{cohort.currentSemester}</p>
                 <FieldDescription>Kelas ini sudah punya mata kuliah, jadi semesternya mengikuti mata kuliah itu.</FieldDescription>
               </Field>
@@ -156,7 +156,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
               control={form.control}
               render={({ field }) => (
                 <Field>
-                  <FieldLabel htmlFor="currentSemester">Semester</FieldLabel>
+                  <FieldLabel htmlFor="currentSemester">Semester sekarang</FieldLabel>
                   <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
                     <SelectTrigger id="currentSemester">
                       <SelectValue />

@@ -189,7 +189,7 @@ export function OfferingsPage() {
             },
             { label: 'Dosen', cell: (o) => (o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : 'Belum ada') },
             { label: 'Jadwal', cell: (o) => (o.slots.length ? o.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : 'Belum ada') },
-            { label: 'Mahasiswa', cell: (o) => o.studentCount },
+            { label: 'Mahasiswa', cell: (o) => (o.leftCount > 0 ? `${o.studentCount} · ${o.leftCount} berhenti ikut` : o.studentCount) },
           ]}
         />
       )}

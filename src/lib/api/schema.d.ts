@@ -8775,6 +8775,7 @@ export interface components {
             }[];
             slots: components["schemas"]["ScheduleSlot"][];
             studentCount: number;
+            leftCount: number;
             cancelled: boolean;
             termClosed: boolean;
         };

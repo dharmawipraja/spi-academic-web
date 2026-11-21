@@ -35,6 +35,8 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
         unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: latest.current[offeringId] } }))
       } catch (e) {
         toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
+        // A dosen switched off meanwhile (NOT_A_LECTURER) must drop out of the picker list
+        void qc.invalidateQueries({ queryKey: ['lecturers'] })
       } finally {
         await done()
         // The row shows the server list again once its last save has settled, failed or not

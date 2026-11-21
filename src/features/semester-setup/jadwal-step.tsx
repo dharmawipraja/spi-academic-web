@@ -102,11 +102,8 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
           <>
             <span className="block">{dosenOf(p.item)}</span>
             <span className="block">{s.room ?? 'Tanpa ruang'}</span>
-            {own.map((c, i) => (
-              <span key={i} className="mt-1 block">
-                Bentrok: {clashLine(c)}
-              </span>
-            ))}
+            {/* One short line on the card; the full reason is in the tooltip and in the panel */}
+            {own.length > 0 && <span className="mt-1 block">Bentrok: {own.map((c) => `${c.kind} ${c.who}`).join(', ')}</span>}
           </>
         ) : (
           <span className="block opacity-70">(lanjutan){own.length > 0 && ', bentrok'}</span>
@@ -114,13 +111,14 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
       </>
     )
     const cls = `${CARD} ${own.length ? CARD_CLASH : CARD_OK}`
+    const why = own.length ? own.map((c) => `Bentrok: ${clashLine(c)}`).join('\n') : undefined
     // Same element type and key as the empty box, so focus stays on the box after it fills or empties
     return canEdit ? (
-      <button key={key} type="button" className={`${cls} ${CLICK}`} onClick={() => setTarget({ day: box.day, block: box.block, offeringId: p.item.id, index: p.index })}>
+      <button key={key} type="button" title={why} className={`${cls} ${CLICK}`} onClick={() => setTarget({ day: box.day, block: box.block, offeringId: p.item.id, index: p.index })}>
         {body}
       </button>
     ) : (
-      <div key={key} className={cls}>
+      <div key={key} title={why} className={cls}>
         {body}
       </div>
     )

@@ -185,7 +185,7 @@ export function KelasPage({ id }: { id: string }) {
                       {o.course.code} {o.course.name}
                     </Link>
                     <span className="text-muted-foreground">
-                      {o.course.sks} SKS · {o.studentCount} mahasiswa{o.cancelled && ' · dibatalkan'}
+                      {o.course.sks} SKS · {o.studentCount} mahasiswa{o.leftCount > 0 && ` · ${o.leftCount} berhenti ikut`}{o.cancelled && ' · dibatalkan'}
                     </span>
                     <span>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : <span className="text-destructive">Belum ada dosen</span>}</span>
                     <span>{o.slots.length ? o.slots.map(formatSlot).join('; ') : <span className="text-destructive">Belum ada jadwal</span>}</span>
