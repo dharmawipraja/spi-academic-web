@@ -3,6 +3,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { restoredMessage } from '@/features/offerings/restored-message'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -69,8 +70,8 @@ export function KelasPage({ id }: { id: string }) {
       const params = { params: { path: { id: offeringId } } }
       return unwrap(cancel ? await api.POST('/api/class-offerings/{id}/cancel', params) : await api.POST('/api/class-offerings/{id}/restore', params))
     },
-    onSuccess: (_, v) => {
-      toast.success(v.cancel ? 'Mata kuliah dibatalkan' : 'Mata kuliah dipulihkan')
+    onSuccess: (r, v) => {
+      toast.success(v.cancel ? 'Mata kuliah dibatalkan' : restoredMessage(r))
       refresh()
     },
     onError: (e) => toast.error(e.message),

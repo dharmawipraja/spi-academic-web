@@ -1677,13 +1677,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Mata kuliah dipulihkan bersama mahasiswanya */
+                /** @description Mata kuliah dipulihkan bersama mahasiswanya; dosen yang sudah tidak aktif dilepas (droppedLecturers) */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ClassOffering"];
+                        "application/json": components["schemas"]["RestoredOffering"];
                     };
                 };
                 /** @description Belum masuk */
@@ -8996,6 +8996,9 @@ export interface components {
             endsAt: string;
             /** Format: uuid */
             roomId: string | null;
+        };
+        RestoredOffering: components["schemas"]["ClassOffering"] & {
+            droppedLecturers: string[];
         };
         CoursePage: {
             items: components["schemas"]["Course"][];

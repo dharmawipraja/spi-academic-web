@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { restoredMessage } from '@/features/offerings/restored-message'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { api, ApiError, unwrap } from '@/lib/api/client'
@@ -27,8 +28,8 @@ export function OfferingPage({ id }: { id: string }) {
   const setCancelled = useMutation({
     mutationFn: async (cancel: boolean) =>
       unwrap(cancel ? await api.POST('/api/class-offerings/{id}/cancel', { params: { path: { id } } }) : await api.POST('/api/class-offerings/{id}/restore', { params: { path: { id } } })),
-    onSuccess: (_, cancel) => {
-      toast.success(cancel ? 'Mata kuliah dibatalkan' : 'Mata kuliah dipulihkan')
+    onSuccess: (r, cancel) => {
+      toast.success(cancel ? 'Mata kuliah dibatalkan' : restoredMessage(r))
       qc.invalidateQueries({ queryKey: ['class-offerings'] })
     },
     onError: (e) => toast.error(e.message),
