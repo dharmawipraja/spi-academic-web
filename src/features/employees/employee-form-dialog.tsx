@@ -163,6 +163,8 @@ export function EmployeeFormDialog({
   })
   // Nonaktif ends the whole login, so Staf Akademik may switch only a dosen-only account (the API says the same)
   const statusLocked = !!current && !isAdmin && !(current.roles.length === 1 && current.roles[0] === 'dosen')
+  // Admin Sistem switches any employee but themselves; Staf Akademik sees the button on dosen (greyed when locked)
+  const showStatus = !!current && current.userId !== me.id && (isAdmin || (mayDosen && current.roles.includes('dosen')))
 
   // Batal on a record drops the changes and goes back to its detail; on Tambah it closes the panel
   const cancel = () => {
@@ -219,9 +221,9 @@ export function EmployeeFormDialog({
               employee={current}
               courses={mayDosen && current.roles.includes('dosen') ? <CoursesEditor employee={current} onDirtyChange={setCoursesDirty} onSaved={(r) => saved(r, `Mata kuliah ${r.name} disimpan`)} /> : undefined}
             />
-            {mayDosen && current.roles.includes('dosen') && statusLocked && <p className="px-4 pb-2 text-xs text-muted-foreground">Status akun ini diubah oleh Admin Sistem</p>}
+            {showStatus && statusLocked && <p className="px-4 pb-2 text-xs text-muted-foreground">Status akun ini diubah oleh Admin Sistem</p>}
             <SheetFooter className="flex-row flex-wrap justify-end border-t">
-              {mayDosen && current.roles.includes('dosen') && (
+              {showStatus && (
                 <Button
                   type="button"
                   variant="outline"
