@@ -72,6 +72,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'partner.updated': 'Mitra diubah',
   'partner.mou_uploaded': 'Dokumen MoU diunggah',
   'employee.updated': 'Pegawai diubah',
+  'employee.courses_set': 'Mata kuliah dosen diatur',
   'employee.imported': 'Pegawai diimpor',
   'employee.exported': 'Data pegawai diunduh',
 }

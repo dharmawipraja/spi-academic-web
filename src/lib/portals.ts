@@ -1,4 +1,4 @@
-import type { Role } from '@/lib/roles'
+import { type Role, employeesLabel } from '@/lib/roles'
 
 export type PortalKey = 'manajemen' | 'dosen' | 'mahasiswa' | 'pendaftaran'
 
@@ -61,8 +61,8 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       dasar('Mata kuliah', 'mata-kuliah'),
       dasar('Ruang', 'ruang'),
       dasar('Jurusan', 'jurusan'),
-      // Staf Akademik looks employees up here, Admin Sistem also manages them.
-      item('Data dasar', ['staf_akademik', 'admin_sistem'])('Pegawai', 'pegawai'),
+      // Staf Akademik sees and edits dosen here, Admin Sistem manages every employee.
+      item('Data dasar', ['staf_akademik', 'admin_sistem'])(employeesLabel(roles), 'pegawai'),
       km('Magang', 'magang'),
       km('Wisuda', 'wisuda'),
       item('Kemitraan', staf)('Mitra', 'mitra'),

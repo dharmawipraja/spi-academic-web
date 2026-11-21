@@ -63,9 +63,9 @@ export function LecturersEditor({ offeringId, initial }: { offeringId: string; i
         ))}
         {data && candidates.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            {search ? 'Dosen tidak ditemukan.' : 'Belum ada dosen lain.'} Dosen ditambahkan di halaman{' '}
+            {search ? 'Dosen tidak ditemukan.' : 'Belum ada dosen lain.'} Dosen baru ditambahkan oleh Admin Sistem; daftarnya ada di halaman{' '}
             <Link to="/manajemen/pegawai" className="underline underline-offset-4">
-              Pegawai
+              Dosen
             </Link>
             .
           </p>
