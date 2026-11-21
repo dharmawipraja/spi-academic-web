@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
@@ -8,10 +9,10 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCohorts } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
-import { clashLine, findClashes, formatSlot } from '@/lib/schedule'
-import { KelasTimetable } from './kelas-timetable'
-import { toClashClass, useTermOfferings } from './use-term-offerings'
-import { WeekCalendar } from './week-calendar'
+import { startWeek } from '@/lib/meetings'
+import { formatSlot } from '@/lib/schedule'
+import { MeetingsCalendar } from './meetings-calendar'
+import { useTermOfferings } from './use-term-offerings'
 
 const PAGE_SIZE = 20
 const route = getRouteApi('/_auth/manajemen/jadwal/')
@@ -55,9 +56,9 @@ export function OfferingsPage() {
   // A cancelled class has no place in the timetable
   const live = all.data?.filter((o) => !o.cancelled) ?? []
   const shown = cohortId ? live.filter((o) => o.cohort.id === cohortId) : live
-  // Clashes are warned about, never blocked (the owner, 2026-11-20); with one kelas shown, those that touch its classes
-  const clashes = findClashes(live.map(toClashClass)).filter((c) => !cohortId || shown.some((o) => o.id === c.a.id || o.id === c.b.id))
-  const clashed = new Set(clashes.flatMap((c) => [`${c.a.id}|${c.day}|${c.a.startsAt}`, `${c.b.id}|${c.day}|${c.b.startsAt}`]))
+  // The Kalender shows a real week of meetings (pertemuan); `week` in the URL keeps it across a refresh
+  const [today] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const from = startWeek(search.week, term, today)
 
   return (
     <div className="flex flex-col gap-4">
@@ -138,23 +139,15 @@ export function OfferingsPage() {
         ) : !shown.length ? (
           <p className="text-sm text-muted-foreground">Belum ada mata kuliah di semester ini.</p>
         ) : (
-          <div className="flex flex-col gap-3">
-            {clashes.length > 0 && (
-              <details className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-                <summary className="cursor-pointer font-medium text-destructive">{clashes.length} jadwal bentrok</summary>
-                <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
-                  {clashes.map((c, i) => (
-                    <li key={i}>{clashLine(c)}</li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            {cohortId ? (
-              <WeekCalendar classes={shown} describe={(o) => ({ title: `${o.course.code} ${o.course.name}`, subtitle: o.lecturers.map((l) => l.name).join(', ') })} offeringIdOf={(o) => o.id} />
-            ) : (
-              <KelasTimetable offerings={shown} clashed={clashed} onPickKelas={(id) => list.set({ cohortId: id })} />
-            )}
-          </div>
+          <MeetingsCalendar
+            termId={termId}
+            from={from}
+            today={today}
+            offerings={live}
+            cohortId={cohortId}
+            onWeek={(week) => navigate({ search: (s) => ({ ...s, week }), replace: true })}
+            onPickKelas={(id) => list.set({ cohortId: id })}
+          />
         )
       ) : terms.isError ? (
         <p className="text-sm text-destructive">Gagal memuat mata kuliah.</p>

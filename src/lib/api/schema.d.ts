@@ -9861,6 +9861,7 @@ export interface components {
             offering: {
                 id: string;
                 course: {
+                    id: string;
                     code: string;
                     name: string;
                 };

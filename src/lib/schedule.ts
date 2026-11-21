@@ -1,5 +1,13 @@
 export const DAY_LABELS: Record<number, string> = { 1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu', 7: 'Minggu' }
 
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+/** A `YYYY-MM-DD` day as staff say it: "Senin 15 Mar". */
+export function formatHariTanggal(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  return `${DAY_LABELS[d.getUTCDay() || 7]} ${d.getUTCDate()} ${BULAN[d.getUTCMonth()]}`
+}
+
 export function formatSlot(s: { day: number; startsAt: string; endsAt: string; room: string | null }): string {
   return `${DAY_LABELS[s.day]} ${s.startsAt}-${s.endsAt}${s.room ? `, ${s.room}` : ''}`
 }
@@ -80,10 +88,11 @@ export type ClashClass = {
   title: string
   kelas: { id: string; name: string }
   lecturers: { id: string; name: string }[]
-  slots: { day: number; startsAt: string; endsAt: string; roomId: string | null; room: string | null }[]
+  // day: a weekday (Senin 1 to Minggu 7) for the weekly jadwal, or a `YYYY-MM-DD` date for meetings
+  slots: { day: number | string; startsAt: string; endsAt: string; roomId: string | null; room: string | null }[]
 }
 type ClashSide = { id: string; title: string; kelas: string; startsAt: string; endsAt: string }
-export type Clash = { kind: 'kelas' | 'dosen' | 'ruang'; who: string; day: number; a: ClashSide; b: ClashSide }
+export type Clash = { kind: 'kelas' | 'dosen' | 'ruang'; who: string; day: number | string; a: ClashSide; b: ClashSide }
 
 // Two classes that share a kelas, a dosen or a room at overlapping times on one day. Only warned about, never blocked
 // (the owner, 2026-11-20): merging two kelas in one room may be meant. Pairwise over every row: fine for a semester's
@@ -110,7 +119,7 @@ const CLASH_KIND = { kelas: 'Kelas', dosen: 'Dosen', ruang: 'Ruang' } as const
 
 /** "Dosen Bu Sari: MK101 (FBS D2 2026 A) dan MK201 (FBS D2 2026 B), Senin 08:00-10:00 dan 09:00-11:00" */
 export const clashLine = (c: Clash) =>
-  `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${DAY_LABELS[c.day]} ${c.a.startsAt}-${c.a.endsAt} dan ${c.b.startsAt}-${c.b.endsAt}`
+  `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${typeof c.day === 'string' ? formatHariTanggal(c.day) : DAY_LABELS[c.day]} ${c.a.startsAt}-${c.a.endsAt} dan ${c.b.startsAt}-${c.b.endsAt}`
 
 // shortcut: fixed in code, make it a setting if SPI's hours change
 export const JAM_KULIAH: readonly { startsAt: string; endsAt: string }[] = [

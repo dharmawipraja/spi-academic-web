@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -21,7 +22,8 @@ const NO_ROOM = 'none'
 export type MeetingOffering = { id: string; termId: string; courseId: string; title: string; cohort: { id: string; name: string } }
 
 /** Ubah pertemuan: one meeting's date, time, room and dosen, or cancel it, without touching the weekly jadwal. */
-export function MeetingForm({ meeting, offering, usualRoom, onClose }: { meeting: Meeting; offering: MeetingOffering; usualRoom?: string | null; onClose: () => void }) {
+// linkToOffering: from the Kalender, a link to the mata kuliah's own page
+export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onClose }: { meeting: Meeting; offering: MeetingOffering; usualRoom?: string | null; linkToOffering?: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const rooms = useRooms()
   const terms = useQuery({ queryKey: ['terms', 'all'], queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })) })
@@ -89,7 +91,14 @@ export function MeetingForm({ meeting, offering, usualRoom, onClose }: { meeting
             {meeting.number ? `Pertemuan ${meeting.number}` : 'Pertemuan'} · {formatHariTanggal(meeting.date)}
           </SheetTitle>
           <SheetDescription>
-            {offering.title} · {offering.cohort.name}
+            {linkToOffering ? (
+              <Link to="/manajemen/jadwal/$id" params={{ id: offering.id }} className="underline underline-offset-4">
+                {offering.title}
+              </Link>
+            ) : (
+              offering.title
+            )}{' '}
+            · {offering.cohort.name}
             {labels.length > 0 && <span className="block">{labels.join(' · ')}</span>}
           </SheetDescription>
         </SheetHeader>

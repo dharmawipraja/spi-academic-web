@@ -1,15 +1,13 @@
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS } from '@/lib/schedule'
+import { formatHariTanggal } from '@/lib/schedule'
 
 export type Meeting = components['schemas']['Meeting']
 
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+export { formatHariTanggal }
 
-/** A `YYYY-MM-DD` day as staff say it: "Senin 15 Mar". */
-export function formatHariTanggal(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`)
-  return `${DAY_LABELS[d.getUTCDay() || 7]} ${d.getUTCDate()} ${BULAN[d.getUTCMonth()]}`
-}
+const DAY_MS = 24 * 60 * 60 * 1000
+/** A `YYYY-MM-DD` day n days later (or earlier). */
+export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)
 
 /** The weekday (Senin 1 to Minggu 7) of a `YYYY-MM-DD` day. */
 export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7
@@ -29,4 +27,33 @@ export function meetingLabels(m: Meeting, usualRoom?: string | null): string[] {
   if (m.changes.includes('ruang')) out.push(usualRoom ? `Ruang diganti (biasanya ${usualRoom})` : 'Ruang diganti')
   if (m.changes.includes('dosen')) out.push('Dosen pengganti')
   return out
+}
+
+/** The Senin to Minggu around a day. */
+export function weekOf(date: string): { from: string; to: string } {
+  const from = addDays(date, 1 - weekdayOf(date))
+  return { from, to: addDays(from, 6) }
+}
+
+/**
+ * A week's meetings as the Kalender places them: each at its date, and a moved one also faded (ghost) at its original
+ * date when that falls in the week, so the usual slot says where it went. Ordered by date, then time.
+ */
+export function weekEntries<M extends Meeting>(meetings: M[], from: string, to: string): { meeting: M; date: string; ghost: boolean }[] {
+  const inWeek = (d: string) => d >= from && d <= to
+  return meetings
+    .flatMap((m) => [
+      ...(inWeek(m.date) ? [{ meeting: m, date: m.date, ghost: false }] : []),
+      ...(m.originalDate !== m.date && inWeek(m.originalDate) ? [{ meeting: m, date: m.originalDate, ghost: true }] : []),
+    ])
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.ghost ? a.meeting.originalStartsAt : a.meeting.startsAt).localeCompare(b.ghost ? b.meeting.originalStartsAt : b.meeting.startsAt))
+}
+
+/** The Monday the Kalender opens on: the week asked for, else today's week kept within the semester's dates. */
+export function startWeek(week: string | undefined, term: { startsOn: string | null; endsOn: string | null } | undefined, today: string): string {
+  if (week && /^\d{4}-\d{2}-\d{2}$/.test(week)) return weekOf(week).from
+  let day = today
+  if (term?.startsOn && day < term.startsOn) day = term.startsOn
+  if (term?.endsOn && day > term.endsOn) day = term.endsOn
+  return weekOf(day).from
 }

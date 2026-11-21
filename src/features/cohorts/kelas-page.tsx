@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { KelasTimetable } from '@/features/offerings/kelas-timetable'
+import { slotEntries } from '@/features/offerings/use-term-offerings'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
@@ -19,7 +20,6 @@ import { canGetClasses, editable, generateSummary, needsActiveTerm } from '@/lib
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
 const AUTO_JOIN = 'Mahasiswa otomatis ikut semua mata kuliah kelasnya, tidak perlu dimasukkan satu per satu.'
-const NO_CLASH = new Set<string>()
 
 export function KelasPage({ id }: { id: string }) {
   const qc = useQueryClient()
@@ -232,7 +232,7 @@ export function KelasPage({ id }: { id: string }) {
         </TabsContent>
 
         <TabsContent value="jadwal">
-          {live.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada mata kuliah untuk dijadwalkan.</p> : <KelasTimetable offerings={live} clashed={NO_CLASH} onPickKelas={() => {}} />}
+          {live.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada mata kuliah untuk dijadwalkan.</p> : <KelasTimetable offerings={live} entries={slotEntries(live)} onPickKelas={() => {}} />}
         </TabsContent>
       </Tabs>
 

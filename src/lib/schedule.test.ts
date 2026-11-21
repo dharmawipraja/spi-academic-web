@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import type { ClashClass } from './schedule'
 import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
@@ -142,4 +143,12 @@ test('slotClashes keeps only the clashes of one slot of one class', () => {
   expect(slotClashes(all, 'a', a.slots[0]).map((c) => c.kind)).toEqual(['dosen'])
   expect(slotClashes(all, 'b', b.slots[0]).map((c) => c.kind)).toEqual(['dosen'])
   expect(slotClashes(all, 'a', a.slots[1])).toEqual([])
+})
+
+test('findClashes on dates: the same room on one date clashes, on two dates it does not; clashLine names the date', () => {
+  const one = (id: string, day: string, roomId: string): ClashClass => ({ id, title: id, kelas: { id: `k${id}`, name: `K${id}` }, lecturers: [], slots: [{ day, startsAt: '08:00', endsAt: '10:00', roomId, room: 'Lab' }] })
+  const same = findClashes([one('a', '2027-03-15', 'r'), one('b', '2027-03-15', 'r')])
+  expect(same.map((c) => c.kind)).toEqual(['ruang'])
+  expect(clashLine(same[0])).toBe('Ruang Lab: a (Ka) dan b (Kb), Senin 15 Mar 08:00-10:00 dan 08:00-10:00')
+  expect(findClashes([one('a', '2027-03-15', 'r'), one('b', '2027-03-22', 'r')])).toEqual([])
 })

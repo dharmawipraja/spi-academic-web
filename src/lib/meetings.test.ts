@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Meeting } from './meetings'
-import { formatHariTanggal, meetingLabels, usualRoomOf } from './meetings'
+import { addDays, formatHariTanggal, meetingLabels, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
@@ -28,4 +28,27 @@ test('usualRoomOf finds the weekly row the meeting came from', () => {
   expect(usualRoomOf(base, slots)).toBe('Ruang 101')
   expect(usualRoomOf({ ...base, originalStartsAt: '13:00' }, slots)).toBe('Lab')
   expect(usualRoomOf({ ...base, originalDate: '2027-03-17' }, slots)).toBeNull()
+})
+
+test('weekOf gives the Senin to Minggu around a day, and addDays steps across months', () => {
+  expect(weekOf('2027-03-17')).toEqual({ from: '2027-03-15', to: '2027-03-21' })
+  expect(weekOf('2027-03-21')).toEqual({ from: '2027-03-15', to: '2027-03-21' })
+  expect(weekOf('2027-03-15')).toEqual({ from: '2027-03-15', to: '2027-03-21' })
+  expect(addDays('2027-01-29', 7)).toBe('2027-02-05')
+})
+
+test('weekEntries puts a moved meeting at its new date, and faded at its original date when that is in the week too', () => {
+  const moved = { ...base, id: 'x', date: '2027-03-18', changes: ['tanggal' as const] }
+  expect(weekEntries([base, moved], '2027-03-15', '2027-03-21').map((e) => [e.meeting.id, e.date, e.ghost])).toEqual([['m', '2027-03-15', false], ['x', '2027-03-15', true], ['x', '2027-03-18', false]])
+  expect(weekEntries([moved], '2027-03-22', '2027-03-28')).toEqual([])
+  expect(weekEntries([{ ...moved, date: '2027-03-24' }], '2027-03-22', '2027-03-28').map((e) => [e.date, e.ghost])).toEqual([['2027-03-24', false]])
+})
+
+test('startWeek opens on the week asked for, else this week kept within the semester', () => {
+  const term = { startsOn: '2027-08-01', endsOn: '2028-01-31' }
+  expect(startWeek('2027-09-08', term, '2027-10-20')).toBe('2027-09-06')
+  expect(startWeek(undefined, term, '2027-10-20')).toBe('2027-10-18')
+  expect(startWeek(undefined, term, '2027-06-01')).toBe('2027-07-26')
+  expect(startWeek(undefined, term, '2028-03-01')).toBe('2028-01-31')
+  expect(startWeek('kemarin', undefined, '2027-10-20')).toBe('2027-10-18')
 })
