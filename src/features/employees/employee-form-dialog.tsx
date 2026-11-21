@@ -232,11 +232,13 @@ export function EmployeeFormDialog({
                   {current.isActive ? 'Nonaktifkan' : 'Aktifkan'}
                 </Button>
               )}
-              <Button type="button" variant="outline" onClick={onClose}>
+              {/* An unsaved mata kuliah change asks first, like Escape and the close button */}
+              <Button type="button" variant="outline" onClick={() => (dirty ? setAsking(true) : onClose())}>
                 Tutup
               </Button>
               {canManage && (
-                <Button type="button" onClick={() => setEditing(true)}>
+                // Ubah would drop an unsaved mata kuliah change; Simpan or Batal it first
+                <Button type="button" disabled={coursesDirty} onClick={() => setEditing(true)}>
                   <PencilIcon />
                   Ubah
                 </Button>
