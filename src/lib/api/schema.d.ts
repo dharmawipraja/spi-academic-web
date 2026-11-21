@@ -5226,7 +5226,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        materi: string | null;
+                        materi?: string | null;
                         statuses: {
                             /** Format: uuid */
                             studentProfileId: string;
