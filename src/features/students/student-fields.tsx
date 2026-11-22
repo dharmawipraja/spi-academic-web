@@ -3,7 +3,7 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useCohorts, useJurusan } from '@/features/master/lookups'
-import { LEVELS, LEVEL_LABELS, type Level } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVELS, LEVEL_LABELS, type IntakeWave, type Level } from '@/lib/labels'
 import { INTAKE_YEARS, NO_COHORT, NO_ORIGIN, type ProgramInput, kelasMove, levelsBelow } from '@/lib/student-form'
 import { SelectField } from './select-field'
 import type { Student } from './student-table'
@@ -31,20 +31,20 @@ export function TextField({ name, label, required, hint, mono, numeric, type, mi
   )
 }
 
-// Jurusan, Program, Tahun masuk, Angkatan, Kelas and Asal. With `current`, the entry being changed; without, a new one.
+// Jurusan, Program, Tahun masuk, Gelombang masuk, Angkatan, Kelas and Asal. With `current`, the entry being changed; without, a new one.
 export function ProgramFields({ current }: { current?: Student }) {
   const form = useFormContext<ProgramInput>()
   const { control } = form
   const jurusan = useJurusan()
-  const [level, jurusanId, year, cohortId] = useWatch({ control, name: ['level', 'jurusanId', 'intakeYear', 'cohortId'] })
+  const [level, jurusanId, year, wave, cohortId] = useWatch({ control, name: ['level', 'jurusanId', 'intakeYear', 'intakeWave', 'cohortId'] })
   // What a graduate finished is locked; the next program is a new row, made with Lanjut program
   const graduated = current?.status === 'lulus' || current?.status === 'naik_program'
   const ready = Boolean(jurusanId && level && year)
   const cohorts = useCohorts(ready ? { jurusanId, level: level as Level } : undefined)
-  const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
+  const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year) && c.intakeWave === (wave ?? 'reguler')) ?? []) : []
   // A select shows its placeholder only while empty, so the chosen kelas itself reads as loading rather than blank
   const loading = ready && cohorts.isLoading
-  // A kelas only fits one jurusan, program and tahun masuk, so changing those clears it
+  // A kelas only fits one jurusan, program, tahun masuk and gelombang masuk, so changing those clears it
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
   // Asal is set on a new entry, or on one that did not continue from another
   const showOrigin = !current || !current.origin.fromProfileId
@@ -61,7 +61,7 @@ export function ProgramFields({ current }: { current?: Student }) {
         to: cohortId === NO_COHORT ? null : cohortId,
         toName: cohortOptions.find((c) => c.id === cohortId)?.name ?? 'baru',
         status: current.status,
-        cleared: cohortId === NO_COHORT && (year !== String(current.intakeYear) || jurusanId !== current.jurusan.id || level !== current.level),
+        cleared: cohortId === NO_COHORT && (year !== String(current.intakeYear) || wave !== current.intakeWave || jurusanId !== current.jurusan.id || level !== current.level),
       })
     : null
   // A stored year outside the list still shows
@@ -72,6 +72,7 @@ export function ProgramFields({ current }: { current?: Student }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField control={control} name="level" label="Program" options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABELS[l] }))} onChange={programChosen} disabled={graduated} required />
         <SelectField control={control} name="intakeYear" label="Tahun masuk" options={years.map((y) => ({ value: String(y), label: String(y) }))} onChange={clearCohort} required />
+        <SelectField control={control} name="intakeWave" label="Gelombang masuk" options={INTAKE_WAVES.map((w) => ({ value: w, label: INTAKE_WAVE_LABELS[w] }))} onChange={clearCohort} required />
         <TextField name="angkatan" label="Angkatan" required numeric hint="Nomor angkatan, contoh 26" />
         {/* A Naik program entry never sits in a kelas again (the API answers PROGRAM_LOCKED) */}
         <SelectField
@@ -84,7 +85,7 @@ export function ProgramFields({ current }: { current?: Student }) {
       </div>
       {showOrigin && <SelectField control={control} name="cameFromLevel" label="Asal" options={[{ value: NO_ORIGIN, label: 'Baru' }, ...levelsBelow(level as Level).map((l) => ({ value: l, label: `Lanjut dari ${LEVEL_LABELS[l]}` }))]} disabled={!level} />}
       {ready && cohorts.isSuccess && cohortOptions.length === 0 && (
-        <FieldDescription>Belum ada kelas untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {LEVEL_LABELS[level as Level]} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
+        <FieldDescription>Belum ada kelas {INTAKE_WAVE_LABELS[(wave ?? 'reguler') as IntakeWave]} untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {LEVEL_LABELS[level as Level]} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
       )}
       {move && <FieldDescription>{move.note}</FieldDescription>}
       {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus atau Naik program tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}

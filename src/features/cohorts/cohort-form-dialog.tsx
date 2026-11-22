@@ -12,7 +12,7 @@ import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita } from '@/lib/format'
-import { LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
 
 export type Cohort = components['schemas']['Cohort']
 
@@ -20,12 +20,13 @@ const schema = z.object({
   jurusanId: z.string().min(1, 'Jurusan wajib dipilih'),
   level: z.enum(LEVELS),
   intakeYear: z.coerce.number().int('Tahun masuk harus bilangan bulat').min(2000, 'Tahun masuk tidak valid').max(2100, 'Tahun masuk tidak valid'),
+  intakeWave: z.enum(INTAKE_WAVES),
   label: z.string().trim().min(1, 'Kelas wajib diisi'),
   currentSemester: z.coerce.number().int().min(1),
 })
 type Values = z.input<typeof schema>
 
-// Creates a cohort when `cohort` is absent; editing only changes label and semester.
+// Creates a cohort when `cohort` is absent; editing changes label, semester and, while it has no students, gelombang masuk.
 export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose: () => void }) {
   const qc = useQueryClient()
   const jurusan = useJurusan()
@@ -36,7 +37,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
             await api.PATCH('/api/cohorts/{id}', {
               params: { path: { id: cohort.id } },
               // Once the kelas has mata kuliah its semester follows them (the API refuses a change)
-              body: cohort.hasClasses ? { label: v.label } : { label: v.label, currentSemester: v.currentSemester },
+              body: { label: v.label, ...(!cohort.hasClasses && { currentSemester: v.currentSemester }), ...(v.intakeWave !== cohort.intakeWave && { intakeWave: v.intakeWave }) },
             }),
           )
         : unwrap(await api.POST('/api/cohorts', { body: v })),
@@ -52,6 +53,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
       jurusanId: cohort?.jurusan.id ?? '',
       level: cohort?.level ?? 'd2',
       intakeYear: cohort?.intakeYear ?? currentYearWita(),
+      intakeWave: cohort?.intakeWave ?? 'reguler',
       label: cohort?.label ?? '',
       currentSemester: cohort?.currentSemester ?? 1,
     },
@@ -132,6 +134,31 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                 />
               </>
             )}
+            <Controller
+              name="intakeWave"
+              control={form.control}
+              render={({ field }) => (
+                <Field>
+                  <FieldLabel htmlFor="intakeWave">Gelombang masuk</FieldLabel>
+                  {/* Its students share its gelombang, so it changes only while the kelas is empty (the API refuses otherwise) */}
+                  <Select value={field.value} onValueChange={field.onChange} disabled={!!cohort?.studentCount}>
+                    <SelectTrigger id="intakeWave">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {INTAKE_WAVES.map((w) => (
+                        <SelectItem key={w} value={w}>
+                          {INTAKE_WAVE_LABELS[w]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldDescription>
+                    {cohort?.studentCount ? 'Kelas ini sudah punya mahasiswa, jadi gelombang masuknya tetap.' : 'Reguler mulai di semester Ganjil, Non-reguler di semester Genap. Nama kelas Non-reguler diawali NR-, mis. FBS D1 2026 NR-A.'}
+                  </FieldDescription>
+                </Field>
+              )}
+            />
             <Controller
               name="label"
               control={form.control}

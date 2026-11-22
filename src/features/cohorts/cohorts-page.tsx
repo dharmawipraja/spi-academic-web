@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
-import { LEVEL_LABELS, LEVELS, type Level } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVELS, type IntakeWave, type Level } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
 import { type Cohort, CohortFormDialog } from './cohort-form-dialog'
 
@@ -26,10 +26,10 @@ export function CohortsPage() {
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
-  const { jurusanId, level, year = '' } = search
+  const { jurusanId, level, wave, year = '' } = search
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  const params = { page: list.page, pageSize: PAGE_SIZE, jurusanId, level, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
+  const params = { page: list.page, pageSize: PAGE_SIZE, jurusanId, level, intakeWave: wave, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
   const query = useQuery({
     queryKey: ['cohorts', params],
     queryFn: async () => unwrap(await api.GET('/api/cohorts', { params: { query: params } })),
@@ -83,6 +83,19 @@ export function CohortsPage() {
             {LEVELS.map((l) => (
               <SelectItem key={l} value={l}>
                 {LEVEL_LABELS[l]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={wave ?? 'all'} onValueChange={(v) => list.set({ wave: v === 'all' ? undefined : (v as IntakeWave) })}>
+          <SelectTrigger className="w-40" aria-label="Filter gelombang masuk">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua gelombang</SelectItem>
+            {INTAKE_WAVES.map((w) => (
+              <SelectItem key={w} value={w}>
+                {INTAKE_WAVE_LABELS[w]}
               </SelectItem>
             ))}
           </SelectContent>

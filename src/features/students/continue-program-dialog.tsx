@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { useCohorts } from '@/features/master/lookups'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { currentYearWita } from '@/lib/format'
-import { LEVEL_LABELS } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS } from '@/lib/labels'
 import { type ContinueFormInput, type ContinueFormValues, INTAKE_YEARS, NO_COHORT, continueFormSchema, levelsAbove } from '@/lib/student-form'
 import { refreshStudentViews } from '@/lib/student-views'
 import { SelectField } from './select-field'
@@ -22,13 +22,13 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
   const qc = useQueryClient()
   const form = useForm<ContinueFormInput, unknown, ContinueFormValues>({
     resolver: zodResolver(continueFormSchema),
-    defaultValues: { level: '', jurusanId: student.jurusan.id, intakeYear: String(student.intakeYear || currentYearWita()), angkatan: student.angkatan ? String(student.angkatan) : '', cohortId: NO_COHORT },
+    defaultValues: { level: '', jurusanId: student.jurusan.id, intakeYear: String(student.intakeYear || currentYearWita()), intakeWave: student.intakeWave, angkatan: student.angkatan ? String(student.angkatan) : '', cohortId: NO_COHORT },
   })
-  const [level, jurusanId, year] = useWatch({ control: form.control, name: ['level', 'jurusanId', 'intakeYear'] })
+  const [level, jurusanId, year, wave] = useWatch({ control: form.control, name: ['level', 'jurusanId', 'intakeYear', 'intakeWave'] })
   const ready = Boolean(jurusanId && level && year)
   const cohorts = useCohorts(ready ? { jurusanId, level: level as ContinueFormValues['level'] } : undefined)
-  const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year)) ?? []) : []
-  // A kelas only fits one jurusan, program and tahun masuk, so changing those clears it
+  const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year) && c.intakeWave === wave) ?? []) : []
+  // A kelas only fits one jurusan, program, tahun masuk and gelombang masuk, so changing those clears it
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
   const save = useMutation({
     mutationFn: async (v: ContinueFormValues) =>
@@ -39,6 +39,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
             level: v.level,
             jurusanId: v.jurusanId,
             intakeYear: Number(v.intakeYear),
+            intakeWave: v.intakeWave,
             angkatan: Number(v.angkatan),
             cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
           },
@@ -80,6 +81,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
             </div>
             <div className="grid grid-cols-2 gap-4">
               <SelectField control={form.control} name="intakeYear" label="Tahun masuk" options={INTAKE_YEARS.map((y) => ({ value: String(y), label: String(y) }))} onChange={clearCohort} />
+              <SelectField control={form.control} name="intakeWave" label="Gelombang masuk" options={INTAKE_WAVES.map((w) => ({ value: w, label: INTAKE_WAVE_LABELS[w] }))} onChange={clearCohort} />
               <Controller
                 name="angkatan"
                 control={form.control}

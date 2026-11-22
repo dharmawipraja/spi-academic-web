@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Empty } from '@/components/detail-sections'
-import { LEVEL_LABELS, type Level } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, LEVEL_LABELS, type Level } from '@/lib/labels'
 import { originLabel } from '@/lib/origin'
 import { NO_COHORT, NO_ORIGIN, type ProgramInput, type ProgramValues, changedFields, kelasMove, programSchema } from '@/lib/student-form'
 import { type CardProps, CardForm, Rows, SectionCard } from './section-card'
@@ -17,6 +17,7 @@ const valuesOf = (s: Student): ProgramInput => ({
   jurusanId: s.jurusan.id,
   level: s.level,
   intakeYear: String(s.intakeYear),
+  intakeWave: s.intakeWave,
   angkatan: String(s.angkatan),
   cohortId: s.cohort?.id ?? NO_COHORT,
   cameFromLevel: s.origin.fromLevel ?? NO_ORIGIN,
@@ -25,6 +26,7 @@ const toApi = (v: ProgramInput) => ({
   jurusanId: v.jurusanId,
   level: v.level as Level,
   intakeYear: Number(v.intakeYear),
+  intakeWave: v.intakeWave,
   angkatan: Number(v.angkatan),
   cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
   cameFromLevel: v.cameFromLevel === NO_ORIGIN ? null : (v.cameFromLevel as Level),
@@ -40,6 +42,7 @@ export function ProgramCard(p: CardProps) {
           { label: 'Jurusan', value: `${s.jurusan.code} - ${s.jurusan.name}` },
           { label: 'Program', value: LEVEL_LABELS[s.level] },
           { label: 'Tahun masuk', value: s.intakeYear },
+          { label: 'Gelombang masuk', value: INTAKE_WAVE_LABELS[s.intakeWave] },
           { label: 'Angkatan', value: s.angkatan },
           { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
           { label: 'Asal', value: originLabel(s.origin) },

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { currentYearWita, todayWita } from './format'
-import { LEVELS, MANUAL_STATUSES, type Level } from './labels'
+import { INTAKE_WAVES, LEVELS, MANUAL_STATUSES, type Level } from './labels'
 
 // Next year down to 2000, for the Tahun masuk select
 export const INTAKE_YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
@@ -46,6 +46,7 @@ const studentFields = z.object({
   statusSince: z.string(),
   statusReason: z.string().trim().max(300, 'Alasan maksimal 300 karakter'),
   intakeYear: z.string().min(1, 'Wajib dipilih'),
+  intakeWave: z.enum(INTAKE_WAVES).default('reguler'),
   level: required.pipe(z.enum(LEVELS)),
   // 'baru' or the program the student came from
   cameFromLevel: z.string().default('baru'),
@@ -65,7 +66,7 @@ const sinceRule = (v: { status: string; statusSince: string }, ctx: z.Refinement
 
 // One small form per card on the student record, and one for Tambah
 export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
-export const programSchema = studentFields.pick({ intakeYear: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
+export const programSchema = studentFields.pick({ intakeYear: true, intakeWave: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
 export const statusSchema = studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule)
 export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true })
 export type DataDiriInput = z.input<typeof dataDiriSchema>
@@ -120,6 +121,7 @@ export const continueFormSchema = z.object({
   level: required.pipe(z.enum(LEVELS)),
   jurusanId: z.string().min(1, 'Wajib dipilih'),
   intakeYear: z.string().min(1, 'Wajib dipilih'),
+  intakeWave: z.enum(INTAKE_WAVES),
   angkatan,
   cohortId: z.string(),
 })

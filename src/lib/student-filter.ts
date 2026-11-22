@@ -1,16 +1,17 @@
 import { z } from 'zod'
 import type { paths } from '@/lib/api/schema'
-import { MAGANG_STATES, ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_WORD_LABELS, WISUDA_WORDS } from '@/lib/labels'
+import { MAGANG_STATES, ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_WORD_LABELS, WISUDA_WORDS } from '@/lib/labels'
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
-export const STUDENT_SORTS = ['nim', 'name', 'gender', 'intakeYear', 'angkatan', 'level', 'jurusan', 'status', 'ojtPartner', 'supervisor', 'balance', 'balanceUpdatedAt', 'magangStartedOn', 'magangEndedOn'] as const satisfies readonly SortKey[]
+export const STUDENT_SORTS = ['nim', 'name', 'gender', 'intakeYear', 'intakeWave', 'angkatan', 'level', 'jurusan', 'status', 'ojtPartner', 'supervisor', 'balance', 'balanceUpdatedAt', 'magangStartedOn', 'magangEndedOn'] as const satisfies readonly SortKey[]
 
 // The Mahasiswa list URL: ?q=ayu&status=["training"]&sort=name&page=2. Filter keys match the API's.
 export const studentSearch = z.object({
   ...listSearchShape,
   sort: sortParam(STUDENT_SORTS),
   intakeYear: facetParam(z.string().regex(/^\d{4}$/)),
+  intakeWave: facetParam(z.enum(INTAKE_WAVES)),
   level: facetParam(z.enum(LEVELS)),
   jurusan: facetParam(z.string().max(20)),
   status: facetParam(z.enum(STUDENT_STATUSES)),
@@ -35,6 +36,7 @@ export const FACETS: Facet<StudentFacetKey>[] = [
   { key: 'jurusan', label: 'Jurusan', name: (v) => v },
   { key: 'level', label: 'Program', name: lookup(LEVEL_LABELS) },
   { key: 'intakeYear', label: 'Tahun masuk', name: (v) => v },
+  { key: 'intakeWave', label: 'Gelombang masuk', name: lookup(INTAKE_WAVE_LABELS) },
   { key: 'origin', label: 'Asal', name: lookup({ baru: 'Baru', lanjut: 'Lanjut program' }) },
   { key: 'wisuda', label: 'Status wisuda', name: lookup(WISUDA_WORD_LABELS) },
   { key: 'alumni', label: 'Status alumni', name: lookup(ALUMNI_STATUS_LABELS) },
@@ -47,7 +49,7 @@ export const FACETS: Facet<StudentFacetKey>[] = [
 ]
 
 // The first four sit in view; the rest open under "Filter lain"
-export const MORE_FACETS: readonly StudentFacetKey[] = ['origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas']
+export const MORE_FACETS: readonly StudentFacetKey[] = ['intakeWave', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas']
 
 type NotLulusInput =
   | { statuses: readonly string[] }

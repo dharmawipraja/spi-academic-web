@@ -28,7 +28,7 @@ test('the three statuses are three filters', () => {
 })
 
 test('the four filters in view come first, the rest sit under Filter lain', () => {
-  expect(FACETS.map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas'])
+  expect(FACETS.map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear', 'intakeWave', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas'])
   expect(FACETS.filter((f) => !MORE_FACETS.includes(f.key)).map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear'])
   expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['jurusan', 'level', 'angkatan', 'kelas', 'partner', 'supervisor'])
 })
@@ -53,4 +53,10 @@ describe('notLulus', () => {
     expect(notLulus({ total: 7, statusFilter: ['lulus', 'naik_program'], statusCounts })).toBe(3)
     expect(notLulus({ total: 2, statusCounts: [] })).toBe(2)
   })
+})
+
+test('the list filters by gelombang masuk', () => {
+  expect(FACETS.find((x) => x.key === 'intakeWave')!.name('non_reguler')).toBe('Non-reguler')
+  expect(studentSearch.parse({ intakeWave: ['non_reguler', 'malam'] })).toEqual({})
+  expect(studentSearch.parse({ intakeWave: ['non_reguler'], sort: 'intakeWave' })).toEqual({ intakeWave: ['non_reguler'], sort: 'intakeWave' })
 })

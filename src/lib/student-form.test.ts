@@ -3,7 +3,7 @@ import { canCancelContinue, canContinue, changedFields, continueFormSchema, data
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
   expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['email', 'gender', 'name', 'nik', 'nim', 'phone'])
-  expect(Object.keys(programSchema.shape).sort()).toEqual(['angkatan', 'cameFromLevel', 'cohortId', 'intakeYear', 'jurusanId', 'level'])
+  expect(Object.keys(programSchema.shape).sort()).toEqual(['angkatan', 'cameFromLevel', 'cohortId', 'intakeWave', 'intakeYear', 'jurusanId', 'level'])
   for (const k of ['totalFee', 'paidAmount']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
   for (const k of ['status', 'statusSince', 'statusReason', 'ojtPartnerId', 'supervisorId']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
 })
@@ -72,7 +72,7 @@ describe('newStudentSchema', () => {
 
 describe('continueFormSchema', () => {
   it('asks for the next program, jurusan, tahun masuk and angkatan; the kelas may stay empty', () => {
-    const ok = { level: 'd2', jurusanId: 'j', intakeYear: '2027', angkatan: '27', cohortId: 'k' }
+    const ok = { level: 'd2', jurusanId: 'j', intakeYear: '2027', intakeWave: 'reguler', angkatan: '27', cohortId: 'k' }
     expect(continueFormSchema.safeParse(ok).success).toBe(true)
     expect(continueFormSchema.safeParse({ ...ok, level: '' }).error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['level', 'Wajib dipilih']])
     expect(continueFormSchema.safeParse({ ...ok, angkatan: '2027' }).success).toBe(false)
@@ -212,4 +212,11 @@ describe('levelsBelow', () => {
     expect(levelsBelow('d2')).toEqual(['d1'])
     expect(levelsBelow('d3')).toEqual(['d1', 'd2'])
   })
+})
+
+test('gelombang masuk is Reguler or Non-reguler, Reguler unless picked', () => {
+  const base = { intakeYear: '2026', angkatan: '26', jurusanId: 'j', level: 'd1', cohortId: 'none' }
+  expect(programSchema.parse(base).intakeWave).toBe('reguler')
+  expect(programSchema.parse({ ...base, intakeWave: 'non_reguler' }).intakeWave).toBe('non_reguler')
+  expect(programSchema.safeParse({ ...base, intakeWave: 'malam' }).success).toBe(false)
 })

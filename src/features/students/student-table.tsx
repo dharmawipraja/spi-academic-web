@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { Column } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
-import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES } from '@/lib/labels'
+import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, INTAKE_WAVE_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES } from '@/lib/labels'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
 import { magangColumn } from '@/lib/magang'
 import { originLabel } from '@/lib/origin'
@@ -66,6 +66,7 @@ export const LIST_COLUMNS: Column<Student, SortKey>[] = [
       </>
     ),
   },
+  { key: 'intakeWave', label: 'Gelombang', cell: (s) => INTAKE_WAVE_LABELS[s.intakeWave] },
   {
     key: 'status',
     label: 'Perkuliahan',
