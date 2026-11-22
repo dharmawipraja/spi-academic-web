@@ -173,10 +173,10 @@ export function TermsPage() {
   })
   // Beranda's "Siapkan" lands here with ?baru to open the new-term dialog, once
   const baru = route.useSearch().baru
+  // The dialog opens while rendering; the effect then drops ?baru from the URL so it doesn't open again
+  if (baru && all.data && !dialog) setDialog({ kind: 'create', next: nextTerm(all.data.items) })
   useEffect(() => {
-    if (!baru || !all.data) return
-    setDialog({ kind: 'create', next: nextTerm(all.data.items) })
-    navigate({ search: (s) => ({ ...s, baru: undefined }), replace: true })
+    if (baru && all.data) navigate({ search: (s) => ({ ...s, baru: undefined }), replace: true })
   }, [baru, all.data, navigate])
   // A term already made and not started yet is where setup continues; only without one does the button make the next term
   const card = all.data ? nextTermCard(all.data.items, todayWita()) : null

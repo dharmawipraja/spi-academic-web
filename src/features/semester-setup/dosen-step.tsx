@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
@@ -20,10 +20,9 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   const latest = useRef<Record<string, string[]>>({})
   // Rows that were empty when the filter went on stay visible until it is toggled again, so a second dosen can be added
   const [keep, setKeep] = useState<Set<string> | null>(null)
-  useEffect(() => {
-    if (!kosong) setKeep(null)
-    else if (!keep && offerings) setKeep(new Set(offerings.filter((o) => !o.cancelled && o.lecturers.length === 0).map((o) => o.id)))
-  }, [kosong, keep, offerings])
+  // Adjusted while rendering (React's pattern for state that follows a prop), guarded so it settles in one pass
+  if (!kosong && keep) setKeep(null)
+  else if (kosong && !keep && offerings) setKeep(new Set(offerings.filter((o) => !o.cancelled && o.lecturers.length === 0).map((o) => o.id)))
   const done = () => qc.invalidateQueries({ queryKey: ['class-offerings'] })
 
   const save = (offeringId: string, userIds: string[], next: Lecturers) => {
@@ -40,7 +39,11 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
       } finally {
         await done()
         // The row shows the server list again once its last save has settled, failed or not
-        if (--inflight.current[offeringId] === 0) setLocal(({ [offeringId]: _, ...rest }) => rest)
+        if (--inflight.current[offeringId] === 0) setLocal((l) => {
+          const rest = { ...l }
+          delete rest[offeringId]
+          return rest
+        })
       }
     })
   }
