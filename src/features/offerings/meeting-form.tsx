@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { DosenPicker } from '@/features/semester-setup/dosen-picker'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { api, unwrap } from '@/lib/api/client'
-import { formatHariTanggal, meetingLabels, weekdayOf } from '@/lib/meetings'
+import { fillState, formatHariTanggal, meetingLabels, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { useMeetingsBetween } from './use-term-offerings'
 import { JAM_KULIAH, clashLine, findClashes, jam, slotTimeError } from '@/lib/schedule'
@@ -103,6 +103,17 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-4 p-4">
+          {/* Held and not cancelled (the API sends attendance only then): the Kalender's one-click way to the absensi */}
+          {meeting.attendance && (
+            <div className="flex items-center justify-between gap-2 rounded-md border p-3">
+              <span className={`text-sm ${meeting.attendance.filled === 0 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}>Absensi: {fillState(meeting)}</span>
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/manajemen/pertemuan/$id" params={{ id: meeting.id }}>
+                  Absensi
+                </Link>
+              </Button>
+            </div>
+          )}
           <p className="text-sm text-muted-foreground">Hanya pertemuan ini yang berubah; jadwal mingguan tetap.</p>
           <div className="flex flex-col gap-1">
             <Label htmlFor="meeting-date">Tanggal</Label>

@@ -86,7 +86,7 @@ export function OfferingPage({ id }: { id: string }) {
           </p>
           <Link
             to="/manajemen/jadwal"
-            search={{ termId: data.term.id, cohortId: data.cohort.id, view: 'kalender' }}
+            search={{ termId: data.term.id, cohortId: data.cohort.id }}
             className="text-sm underline-offset-4 hover:underline"
           >
             Lihat jadwal seminggu kelas {data.cohort.name}

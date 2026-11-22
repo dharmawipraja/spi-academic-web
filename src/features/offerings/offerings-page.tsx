@@ -29,7 +29,8 @@ export function OfferingsPage() {
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const { termId: pickedTerm, cohortId } = search
-  const calendar = search.view === 'kalender'
+  // Kalender is the default view; ?view=daftar opens the list
+  const calendar = search.view !== 'daftar'
   const page = list.page
 
   // Default to the active term, else the newest (the API lists newest first).
@@ -106,10 +107,10 @@ export function OfferingsPage() {
             ))}
           </SelectContent>
         </Select>
-        <Tabs value={calendar ? 'kalender' : 'daftar'} onValueChange={(v) => list.set({ view: v === 'kalender' ? 'kalender' : undefined })} className="ml-auto">
+        <Tabs value={calendar ? 'kalender' : 'daftar'} onValueChange={(v) => list.set({ view: v === 'daftar' ? 'daftar' : undefined })} className="ml-auto">
           <TabsList aria-label="Tampilan mata kuliah">
-            <TabsTrigger value="daftar">Daftar</TabsTrigger>
             <TabsTrigger value="kalender">Kalender</TabsTrigger>
+            <TabsTrigger value="daftar">Daftar</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
