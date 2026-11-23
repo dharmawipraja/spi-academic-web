@@ -56,7 +56,7 @@ function ProgramForm(p: CardProps) {
   // Taken once per Ubah: the save sends only what changed from what staff saw, so a colleague's change in between stays
   const [defaults] = useState(() => valuesOf(p.student))
   const form = useForm<ProgramInput, unknown, ProgramValues>({ resolver: zodResolver(programSchema), defaultValues: defaults })
-  const patch = useStudentPatch(p.student.id)
+  const patch = useStudentPatch(p.student)
   const [error, setError] = useState<string>()
   const submit = async (v: ProgramValues) => {
     setError(undefined)

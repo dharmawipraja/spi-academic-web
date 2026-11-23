@@ -30,7 +30,7 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
     resolver: zodResolver(statusSchema),
     defaultValues: defaults,
   })
-  const patch = useStudentPatch(student.id)
+  const patch = useStudentPatch(student)
   const [error, setError] = useState<string>()
   const watched = useWatch({ control: form.control })
   const status = watched.status ?? defaults.status

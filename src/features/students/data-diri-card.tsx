@@ -42,7 +42,7 @@ function DataDiriForm(p: Props) {
   // Taken once per Ubah: the save sends only what changed from what staff saw, so a colleague's change in between stays
   const [defaults] = useState(() => valuesOf(p.student))
   const form = useForm<DataDiriInput, unknown, DataDiriValues>({ resolver: zodResolver(dataDiriSchema), defaultValues: defaults })
-  const patch = useStudentPatch(p.student.id)
+  const patch = useStudentPatch(p.student)
   const nim = useWatch({ control: form.control, name: 'nim' })
   const locked = p.student.paidAmount !== null
   const [error, setError] = useState<string>()
