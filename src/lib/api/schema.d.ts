@@ -8803,6 +8803,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/students/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Perubahan pada semua program mahasiswa dan wisudanya, terbaru lebih dulu, dan siapa yang menambahkannya */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudentChangePage"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/terms": {
         parameters: {
             query?: never;
@@ -10690,6 +10766,29 @@ export interface components {
                 reason: string | null;
                 by: string | null;
                 editable: boolean;
+            }[];
+        };
+        StudentChangePage: {
+            items: components["schemas"]["StudentChange"][];
+            page: number;
+            pageSize: number;
+            total: number;
+            created: {
+                by: string | null;
+                at: string;
+            } | null;
+        };
+        StudentChange: {
+            id: string;
+            action: string;
+            at: string;
+            by: string | null;
+            /** @enum {string} */
+            level: "d1" | "d2" | "d3";
+            changes: {
+                field: string;
+                from: string | number | boolean | null;
+                to: string | number | boolean | null;
             }[];
         };
         TermPage: {

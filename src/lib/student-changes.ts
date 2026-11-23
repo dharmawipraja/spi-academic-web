@@ -1,0 +1,82 @@
+import type { components } from './api/schema'
+import { formatTanggal, formatTanggalWita } from './format'
+import { ALUMNI_STATUS_LABELS, GENDER_LABELS, INTAKE_WAVE_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS } from './labels'
+
+export type StudentChange = components['schemas']['StudentChange']
+type Value = StudentChange['changes'][number]['from']
+
+// The fields of a student's audit rows a reader knows; any other one (a count, an internal flag) is left out
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nama lengkap',
+  nim: 'NIM',
+  nik: 'NIK',
+  gender: 'Gender',
+  phone: 'No HP',
+  email: 'Email',
+  jurusanId: 'Jurusan',
+  level: 'Program',
+  intakeYear: 'Tahun masuk',
+  intakeWave: 'Gelombang masuk',
+  angkatan: 'Angkatan',
+  cohortId: 'Kelas',
+  cameFromLevel: 'Asal',
+  status: 'Status',
+  statusSince: 'Sejak',
+  statusReason: 'Alasan',
+  reason: 'Alasan',
+  startedOn: 'Mulai',
+  endedOn: 'Selesai magang',
+  ojtPartnerId: 'Tempat magang',
+  partnerId: 'Tempat magang',
+  supervisorId: 'Dosen pembimbing',
+  laporanName: 'Laporan akhir',
+  laporanReceivedOn: 'Laporan diterima',
+  alumniStatus: 'Status alumni',
+  alumniSince: 'Alumni sejak',
+  workplace: 'Tempat kerja',
+  roundId: 'Gelombang wisuda',
+  feePaidAt: 'Biaya wisuda',
+  tidakIkutReason: 'Alasan tidak ikut',
+  batalReason: 'Alasan batal',
+}
+
+// A field some steps use in their own sense: a status fix's day is its Sejak, and only Koreksi kehadiran's outcome is the
+// wisuda attendance (a laporan upload's is a different word)
+const STEP_FIELD_LABELS: Record<string, Record<string, string>> = {
+  'student.period_fixed': { startedOn: 'Sejak' },
+  'graduation.attendance_fixed': { outcome: 'Kehadiran wisuda' },
+}
+
+// Enum values by field, as the rest of the page words them
+const VALUE_LABELS: Record<string, Record<string, string>> = {
+  gender: GENDER_LABELS,
+  level: LEVEL_LABELS,
+  cameFromLevel: LEVEL_LABELS,
+  intakeWave: INTAKE_WAVE_LABELS,
+  status: STUDENT_STATUS_LABELS,
+  alumniStatus: ALUMNI_STATUS_LABELS,
+  outcome: { hadir: 'Hadir', tidak_hadir: 'Tidak hadir', tidak_ikut: 'Tidak ikut' },
+}
+
+function valueText(field: string, v: Value): string {
+  if (v === null || v === '') return '(kosong)'
+  if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak'
+  if (typeof v === 'number') return String(v)
+  if (field === 'feePaidAt') return `dibayar ${formatTanggalWita(v)}`
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return formatTanggal(v)
+  return VALUE_LABELS[field]?.[v] ?? v
+}
+
+/** One line per change a reader knows: "Status: In house → Training"; a field filled from empty shows only its new value */
+export function changeLines({ action, changes }: Pick<StudentChange, 'action' | 'changes'>): string[] {
+  return changes.flatMap(({ field, from, to }) => {
+    const label = STEP_FIELD_LABELS[action]?.[field] ?? FIELD_LABELS[field]
+    if (!label) return []
+    return [from === null ? `${label}: ${valueText(field, to)}` : `${label}: ${valueText(field, from)} → ${valueText(field, to)}`]
+  })
+}
+
+// Only the step is shown for these: adding a student lists the whole record, and Lanjut program and its Urungkan put two
+// different program entries side by side ("Status: Lulus → (kosong)"), which reads as a change that never happened
+const STEP_ONLY = new Set(['student.created', 'student.imported', 'student.continued', 'student.continue_cancelled'])
+export const stepOnly = (action: string) => STEP_ONLY.has(action)

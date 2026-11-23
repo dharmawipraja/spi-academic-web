@@ -16,6 +16,7 @@ import { levelsLabel } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelContinueDialog } from './cancel-continue-dialog'
+import { ChangeHistory } from './change-history'
 import { ClassList } from './class-list'
 import { ContinueProgramDialog } from './continue-program-dialog'
 import { DataDiriCard } from './data-diri-card'
@@ -181,6 +182,7 @@ export function StudentPage({ id }: { id: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           <DataDiriCard {...card('dataDiri')} scope={several ? `Berlaku untuk ${levels}` : undefined} otherLevels={several ? levelsLabel(h.programs.filter((p) => p.id !== id).map((p) => p.level)) : undefined} />
           <PaymentCard student={s} scope={several ? `Satu akun untuk ${levels}` : undefined} />
+          <ChangeHistory id={id} several={several} />
         </div>
       </div>
 
