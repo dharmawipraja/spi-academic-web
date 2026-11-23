@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/password-input'
 import { login, meQueryOptions } from '@/lib/auth'
 import { resolveAccess, safeRedirect } from '@/lib/guards'
 
@@ -66,7 +67,7 @@ function LoginPage() {
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="password">Kata sandi</FieldLabel>
-                    <Input {...field} id="password" type="password" autoComplete="current-password" aria-invalid={fieldState.invalid} />
+                    <PasswordInput {...field} id="password" autoComplete="current-password" aria-invalid={fieldState.invalid} />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}

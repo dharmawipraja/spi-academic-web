@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/password-input'
 import { changePassword, meQueryOptions } from '@/lib/auth'
 import { resolveAccess } from '@/lib/guards'
 import { homePathForRoles } from '@/lib/portals'
@@ -63,7 +63,7 @@ function ChangePasswordPage() {
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor={name}>{label}</FieldLabel>
-                      <Input {...field} id={name} type="password" autoComplete={autoComplete} aria-invalid={fieldState.invalid} />
+                      <PasswordInput {...field} id={name} autoComplete={autoComplete} aria-invalid={fieldState.invalid} />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
                   )}
