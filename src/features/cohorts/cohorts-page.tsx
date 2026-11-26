@@ -124,6 +124,8 @@ export function CohortsPage() {
               </Link>
             ),
           },
+          // The name is staff's own code, so the program it belongs to is spelled out here
+          { label: 'Program', cell: (c) => `${c.jurusan.code} ${LEVEL_LABELS[c.level]} ${c.intakeYear} ${INTAKE_WAVE_LABELS[c.intakeWave]}` },
           { label: 'Semester sekarang', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
             label: 'Mahasiswa',

@@ -5,7 +5,7 @@ test('changeLines words each known field as the page does, and leaves out the re
   expect(changeLines({ action: 'student.updated', changes: [
     { field: 'status', from: 'in_house', to: 'training' },
     { field: 'phone', from: '081', to: '082' },
-    { field: 'cohortId', from: null, to: 'FBS D1 2026 A' },
+    { field: 'cohortId', from: null, to: 'FBS1-26A' },
     { field: 'statusReason', from: 'Sakit', to: null },
     { field: 'statusSince', from: '2026-11-03', to: '2026-11-04' },
     { field: 'classesJoined', from: null, to: 3 },
@@ -13,7 +13,7 @@ test('changeLines words each known field as the page does, and leaves out the re
   ] })).toEqual([
     'Status: In house → Training',
     'No HP: 081 → 082',
-    'Kelas: FBS D1 2026 A',
+    'Kelas: FBS1-26A',
     'Alasan: Sakit → (kosong)',
     'Sejak: 3 Nov 2026 → 4 Nov 2026',
   ])

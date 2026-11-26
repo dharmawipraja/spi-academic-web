@@ -447,7 +447,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Kelas ini sudah ada */
+                /** @description Kode kelas sudah dipakai kelas lain (COHORT_EXISTS) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -615,7 +615,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Kelas ini sudah ada (COHORT_EXISTS), sudah punya mata kuliah (COHORT_HAS_CLASSES) atau sudah punya mahasiswa saat mengubah gelombang masuk (COHORT_HAS_STUDENTS) */
+                /** @description Kode kelas sudah dipakai kelas lain (COHORT_EXISTS), sudah punya mata kuliah (COHORT_HAS_CLASSES) atau sudah punya mahasiswa saat mengubah gelombang masuk (COHORT_HAS_STUDENTS) */
                 409: {
                     headers: {
                         [name: string]: unknown;

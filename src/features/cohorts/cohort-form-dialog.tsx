@@ -16,12 +16,17 @@ import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS
 
 export type Cohort = components['schemas']['Cohort']
 
+// The API's KelasCode rule (academic-api src/lib/fields.ts), so the form says what's wrong before saving
+const KELAS_CODE = 'Kelas 1-12 karakter: huruf, angka, spasi atau tanda hubung, diawali huruf atau angka'
 const schema = z.object({
   jurusanId: z.string().min(1, 'Jurusan wajib dipilih'),
   level: z.enum(LEVELS),
   intakeYear: z.coerce.number().int('Tahun masuk harus bilangan bulat').min(2000, 'Tahun masuk tidak valid').max(2100, 'Tahun masuk tidak valid'),
   intakeWave: z.enum(INTAKE_WAVES),
-  label: z.string().trim().min(1, 'Kelas wajib diisi'),
+  label: z
+    .string()
+    .transform((v) => v.trim().replace(/\s+/g, ' ').toUpperCase())
+    .pipe(z.string().min(1, 'Kelas wajib diisi').max(12, KELAS_CODE).regex(/^[A-Z0-9](?:[A-Z0-9-]| (?=[A-Z0-9-]))*$/, KELAS_CODE)),
   currentSemester: z.coerce.number().int().min(1),
 })
 type Values = z.input<typeof schema>
@@ -154,7 +159,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                     </SelectContent>
                   </Select>
                   <FieldDescription>
-                    {cohort?.studentCount ? 'Kelas ini sudah punya mahasiswa, jadi gelombang masuknya tetap.' : 'Reguler mulai di semester Ganjil, Non-reguler di semester Genap. Nama kelas Non-reguler diawali NR-, mis. FBS D1 2026 NR-A.'}
+                    {cohort?.studentCount ? 'Kelas ini sudah punya mahasiswa, jadi gelombang masuknya tetap.' : 'Reguler mulai di semester Ganjil, Non-reguler di semester Genap.'}
                   </FieldDescription>
                 </Field>
               )}
@@ -166,7 +171,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="label">Kelas</FieldLabel>
                   <Input {...field} id="label" aria-invalid={fieldState.invalid} />
-                  <FieldDescription>Huruf kelasnya, mis. A untuk FBS D2 2026 A</FieldDescription>
+                  <FieldDescription>Kode kelas, mis. FBS-D2 26A. Nama ini yang tampil di semua halaman dan tidak boleh sama dengan kelas lain.</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}

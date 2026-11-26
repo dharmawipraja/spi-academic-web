@@ -117,7 +117,7 @@ export function findClashes(classes: ClashClass[]): Clash[] {
 
 const CLASH_KIND = { kelas: 'Kelas', dosen: 'Dosen', ruang: 'Ruang' } as const
 
-/** "Dosen Bu Sari: MK101 (FBS D2 2026 A) dan MK201 (FBS D2 2026 B), Senin 08:00-10:00 dan 09:00-11:00" */
+/** "Dosen Bu Sari: MK101 (FBS2-26A) dan MK201 (FBS2-26B), Senin 08:00-10:00 dan 09:00-11:00" */
 export const clashLine = (c: Clash) =>
   `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${typeof c.day === 'string' ? formatHariTanggal(c.day) : DAY_LABELS[c.day]} ${c.a.startsAt}-${c.a.endsAt} dan ${c.b.startsAt}-${c.b.endsAt}`
 
