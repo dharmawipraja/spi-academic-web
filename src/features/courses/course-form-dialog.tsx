@@ -15,6 +15,7 @@ export type Course = components['schemas']['Course']
 const WEIGHTS = [
   ['kehadiran', 'Kehadiran'],
   ['tugas', 'Tugas'],
+  ['sikap', 'Sikap'],
   ['praktik', 'Praktik'],
   ['ujian', 'Ujian'],
 ] as const
@@ -26,6 +27,7 @@ const schema = z.object({
   sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS harus angka 1 sampai 20').max(20, 'SKS harus angka 1 sampai 20'),
   kehadiran: weight,
   tugas: weight,
+  sikap: weight,
   praktik: weight,
   ujian: weight,
 })
@@ -36,8 +38,8 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
   const qc = useQueryClient()
   const save = useMutation({
     mutationFn: async (v: z.output<typeof schema>) => {
-      const { kehadiran, tugas, praktik, ujian, ...rest } = v
-      const body = { ...rest, weights: { kehadiran, tugas, praktik, ujian } }
+      const { kehadiran, tugas, sikap, praktik, ujian, ...rest } = v
+      const body = { ...rest, weights: { kehadiran, tugas, sikap, praktik, ujian } }
       return course
         ? unwrap(await api.PATCH('/api/courses/{id}', { params: { path: { id: course.id } }, body }))
         : unwrap(await api.POST('/api/courses', { body }))
@@ -55,13 +57,15 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
       code: course?.code ?? '',
       name: course?.name ?? '',
       sks: course?.sks ?? 2,
-      kehadiran: course?.weights.kehadiran ?? 10,
-      tugas: course?.weights.tugas ?? 20,
-      praktik: course?.weights.praktik ?? 40,
-      ujian: course?.weights.ujian ?? 30,
+      // SPI's default split (2026-11-27), as the API's DEFAULT_COURSE_WEIGHTS
+      kehadiran: course?.weights.kehadiran ?? 20,
+      tugas: course?.weights.tugas ?? 10,
+      sikap: course?.weights.sikap ?? 10,
+      praktik: course?.weights.praktik ?? 35,
+      ujian: course?.weights.ujian ?? 25,
     },
   })
-  const watched = useWatch({ control: form.control, name: ['kehadiran', 'tugas', 'praktik', 'ujian'] })
+  const watched = useWatch({ control: form.control, name: ['kehadiran', 'tugas', 'sikap', 'praktik', 'ujian'] })
   const total = watched.reduce<number>((sum, w) => sum + (Number(w) || 0), 0)
 
   const text = (name: 'code' | 'name' | 'sks' | (typeof WEIGHTS)[number][0], label: string, type = 'text') => (

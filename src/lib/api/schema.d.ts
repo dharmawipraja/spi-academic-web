@@ -9992,6 +9992,7 @@ export interface components {
         CourseWeights: {
             kehadiran: number;
             tugas: number;
+            sikap: number;
             praktik: number;
             ujian: number;
         };
