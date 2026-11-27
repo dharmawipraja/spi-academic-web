@@ -20,7 +20,7 @@ import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from
 import { formatSlot } from '@/lib/schedule'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
-import { canGetClasses, editable, generateSummary, needsActiveTerm } from '@/lib/semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm, noClassesReason } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -172,6 +172,19 @@ export function KelasPage({ id }: { id: string }) {
               <Button disabled={!canGetClasses(planRow) || generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>
                 Buat mata kuliah dari kurikulum
               </Button>
+            </div>
+          )}
+          {/* Why there is no Buat mata kuliah (or it can't run): the button alone would leave staff guessing */}
+          {canEdit && !q1 && items.length === 0 && noClassesReason(cohort, planRow) && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 p-3 text-sm">
+              <span className="flex-1">{noClassesReason(cohort, planRow)}</span>
+              {cohort.inHouseCount > 0 && planRow && planRow.packageCourses === 0 && planRow.emptyPrograms[0] && (
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/manajemen/kurikulum" search={{ jurusanId: planRow.jurusanId, level: planRow.emptyPrograms[0] }} hash={`semester-${planRow.proposedSemester}`}>
+                    Isi kurikulumnya
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
           {canEdit && !q1 && planRow && planRow.generated && planRow.missingCourses > 0 && (

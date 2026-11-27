@@ -111,3 +111,21 @@ export function offProposalWarning(runs: { name: string; semester: number; propo
   const list = off.map((r) => `${r.name}: semester ke-${r.semester} (usulan ke-${r.proposed})`).join('; ')
   return `${list}. Mata kuliahnya diambil dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua mata kuliahnya dibatalkan.`
 }
+
+/**
+ * Why a kelas can't get its mata kuliah made this term, for the Kelas page, which otherwise shows no button and no reason.
+ * Classes are made only for In house members (a magang student sits in none), from a kurikulum with courses, up to the
+ * programs' last semester. Null when Buat mata kuliah can run.
+ */
+export function noClassesReason(k: { studentCount: number; inHouseCount: number }, row?: ClassPlanRow): string | null {
+  if (k.studentCount === 0) return 'Kelas ini belum punya mahasiswa. Tambahkan mahasiswanya di tab Mahasiswa, lalu buat mata kuliahnya.'
+  if (k.inHouseCount === 0) {
+    return row?.trainingStudents
+      ? `Mata kuliah belum bisa dibuat: ${row.trainingStudents} mahasiswanya sedang magang, dan mata kuliah hanya diikuti mahasiswa In house. Buat setelah ada yang kembali In house.`
+      : 'Mata kuliah belum bisa dibuat: tidak ada mahasiswanya yang In house (sedang Cuti atau sudah Keluar). Buat setelah ada yang In house.'
+  }
+  if (!row) return null
+  if (row.proposedSemester > row.maxSemester) return `Mata kuliah tidak dibuat: kelas ini sudah melewati semester terakhir programnya (semester ke-${row.maxSemester}).`
+  if (row.packageCourses === 0) return `Mata kuliah belum bisa dibuat: kurikulum semester ${row.proposedSemester} untuk program kelas ini masih kosong.`
+  return null
+}

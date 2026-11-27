@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { canGetClasses, editable, generateSummary, needsActiveTerm, nextTermCard, offProposalWarning, setupSteps } from './semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, offProposalWarning, setupSteps } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -160,5 +160,19 @@ describe('offProposalWarning', () => {
   it('names each kelas changed from the proposal and what that means', () => {
     expect(offProposalWarning([{ name: 'A', semester: 2, proposed: 2 }, { name: 'FBS-26B', semester: 3, proposed: 2 }]))
       .toBe('FBS-26B: semester ke-3 (usulan ke-2). Mata kuliahnya diambil dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua mata kuliahnya dibatalkan.')
+  })
+})
+
+describe('noClassesReason', () => {
+  const k = { studentCount: 3, inHouseCount: 2 }
+  it('is null when Buat mata kuliah can run', () => {
+    expect(noClassesReason(k, row({ proposedSemester: 1, maxSemester: 2, packageCourses: 4 }))).toBeNull()
+  })
+  it('says why, in the order staff can fix it', () => {
+    expect(noClassesReason({ studentCount: 0, inHouseCount: 0 })).toMatch(/belum punya mahasiswa/)
+    expect(noClassesReason({ studentCount: 1, inHouseCount: 0 }, row({ trainingStudents: 1 }))).toMatch(/^Mata kuliah belum bisa dibuat: 1 mahasiswanya sedang magang/)
+    expect(noClassesReason({ studentCount: 1, inHouseCount: 0 })).toMatch(/Cuti atau sudah Keluar/)
+    expect(noClassesReason(k, row({ proposedSemester: 3, maxSemester: 2 }))).toMatch(/semester terakhir programnya \(semester ke-2\)/)
+    expect(noClassesReason(k, row({ proposedSemester: 2, maxSemester: 2, packageCourses: 0 }))).toMatch(/kurikulum semester 2 .* masih kosong/)
   })
 })
