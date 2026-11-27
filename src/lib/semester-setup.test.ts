@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { canGetClasses, editable, generateSummary, needsActiveTerm, nextTermCard, setupSteps } from './semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm, nextTermCard, offProposalWarning, setupSteps } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -150,5 +150,15 @@ describe('generateSummary', () => {
   })
   it('no summary when every kelas was skipped', () => {
     expect(generateSummary([item('A', 0, 'x'), item('B', 0, 'y')])).toEqual({ summary: null, skips: ['A: x', 'B: y'] })
+  })
+})
+
+describe('offProposalWarning', () => {
+  it('is null while every kelas keeps the proposed semester', () => {
+    expect(offProposalWarning([{ name: 'A', semester: 2, proposed: 2 }])).toBeNull()
+  })
+  it('names each kelas changed from the proposal and what that means', () => {
+    expect(offProposalWarning([{ name: 'A', semester: 2, proposed: 2 }, { name: 'FBS-26B', semester: 3, proposed: 2 }]))
+      .toBe('FBS-26B: semester ke-3 (usulan ke-2). Mata kuliahnya diambil dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua mata kuliahnya dibatalkan.')
   })
 })

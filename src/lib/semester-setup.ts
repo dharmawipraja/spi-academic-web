@@ -99,3 +99,15 @@ export function generateSummary(items: GenerateItem[]): { summary: string | null
   const created = made.reduce((n, r) => n + r.offeringsCreated, 0)
   return { summary: made.length ? `${made.length} kelas: ${created} mata kuliah dibuat${skips.length ? `; ${skips.length} dilewati` : ''}` : null, skips }
 }
+
+/**
+ * Buat mata kuliah for kelas whose semester staff changed from the proposal: the classes come from that semester's
+ * kurikulum, and the kelas can't change semester again until every one of them is cancelled, so the page asks first.
+ * Null when every kelas keeps its proposal.
+ */
+export function offProposalWarning(runs: { name: string; semester: number; proposed: number }[]): string | null {
+  const off = runs.filter((r) => r.semester !== r.proposed)
+  if (!off.length) return null
+  const list = off.map((r) => `${r.name}: semester ke-${r.semester} (usulan ke-${r.proposed})`).join('; ')
+  return `${list}. Mata kuliahnya diambil dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua mata kuliahnya dibatalkan.`
+}

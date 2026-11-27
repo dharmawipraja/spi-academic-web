@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -14,6 +15,7 @@ import { refreshStudentViews } from '@/lib/student-views'
 import { useDebounced } from '@/lib/use-debounced'
 
 type Kelas = components['schemas']['Cohort']
+type Student = components['schemas']['StudentSummary']
 
 /**
  * Tambah mahasiswa ke kelas: students who can sit in it (its jurusan and intake, not Lulus, Keluar or Naik program), those
@@ -25,7 +27,10 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounced(searchInput.trim())
   const [all, setAll] = useState(false)
-  const [picked, setPicked] = useState<Set<string>>(new Set())
+  // Ticked students by id, kept whole: one stays ticked after the switch hides it, and still counts as moving
+  const [picked, setPicked] = useState<Map<string, Student>>(new Map())
+  // Students who have a kelas move here: staff confirm that first, naming each and the kelas they leave
+  const [confirming, setConfirming] = useState(false)
 
   const query = {
     search: search || undefined,
@@ -44,16 +49,16 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
   })
   // Students who can be added first; this kelas's own members last, shown so staff see who is already in
   const rows = [...(data?.items ?? [])].sort((a, b) => Number(a.cohort?.id === kelas.id) - Number(b.cohort?.id === kelas.id))
-  const toggle = (id: string) => setPicked((p) => (p.has(id) ? new Set([...p].filter((x) => x !== id)) : new Set(p).add(id)))
-  // Ticked students from another kelas: adding moves them, so the footer says so
-  const moving = rows.filter((s) => picked.has(s.id) && s.cohort)
+  const toggle = (s: Student) => setPicked((p) => { const next = new Map(p); if (!next.delete(s.id)) next.set(s.id, s); return next })
+  // Ticked students from another kelas: adding moves them, so the footer says so and staff confirm it
+  const moving = [...picked.values()].filter((s) => s.cohort)
 
   const add = useMutation({
     mutationFn: async (ids: string[]) => {
       const failed: string[] = []
       // One at a time: each save locks the student and both kelas, as Ubah kelas does
       for (const id of ids) {
-        const s = rows.find((r) => r.id === id)
+        const s = picked.get(id)
         const { error } = await api.PATCH('/api/students/{id}', { params: { path: { id } }, body: { cohortId: kelas.id } })
         if (error) failed.push(`${s?.name ?? id}: ${error.error.message}`)
       }
@@ -90,7 +95,7 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
             return (
               <li key={s.id}>
                 <label className={`flex items-center gap-3 p-2 ${here ? 'text-muted-foreground' : 'cursor-pointer hover:bg-muted/50'}`}>
-                  <Checkbox checked={here || picked.has(s.id)} disabled={here} onCheckedChange={() => toggle(s.id)} aria-label={`Pilih ${s.name} (${s.nim})`} />
+                  <Checkbox checked={here || picked.has(s.id)} disabled={here} onCheckedChange={() => toggle(s)} aria-label={`Pilih ${s.name} (${s.nim})`} />
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{s.name}</span> <span className="font-mono text-xs text-muted-foreground">{s.nim}</span>
                     <span className="block text-xs text-muted-foreground">
@@ -120,12 +125,22 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
             <Button variant="outline" disabled={add.isPending} onClick={onClose}>
               Batal
             </Button>
-            <Button disabled={picked.size === 0 || add.isPending} onClick={() => add.mutate([...picked])}>
+            <Button disabled={picked.size === 0 || add.isPending} onClick={() => (moving.length ? setConfirming(true) : add.mutate([...picked.keys()]))}>
               {add.isPending ? 'Menyimpan...' : picked.size ? `Tambahkan ${picked.size} mahasiswa` : 'Tambahkan mahasiswa'}
             </Button>
           </div>
         </DialogFooter>
       </DialogContent>
+      {confirming && (
+        <ConfirmDialog
+          title={`Pindahkan ${moving.length} mahasiswa ke kelas ${kelas.name}?`}
+          description={`${moving.map((s) => `${s.name} (dari ${s.cohort!.name})`).join(', ')} keluar dari kelas lamanya dan dari mata kuliahnya mulai semester yang berjalan; mata kuliah ${kelas.name} untuk programnya menggantikannya.${picked.size > moving.length ? ` ${picked.size - moving.length} mahasiswa lain yang belum punya kelas ikut ditambahkan.` : ''}`}
+          confirmLabel="Ya, pindahkan"
+          pending={add.isPending}
+          onConfirm={() => add.mutate([...picked.keys()], { onSettled: () => setConfirming(false) })}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </Dialog>
   )
 }

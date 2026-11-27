@@ -4,12 +4,13 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { BackArrow } from '@/components/back-arrow'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { canGetClasses, editable, generateSummary, needsActiveTerm } from '@/lib/semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm, offProposalWarning } from '@/lib/semester-setup'
 import { useSetupData } from './use-setup-data'
 
 type PlanRow = components['schemas']['ClassPlanRow']
@@ -29,6 +30,8 @@ export function KelasStep({ id }: { id: string }) {
   const jurusan = useJurusan()
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [semesters, setSemesters] = useState<Record<string, string>>({})
+  // The warning shown before Buat mata kuliah when a kelas's semester was changed from the proposal
+  const [offProposal, setOffProposal] = useState<string | null>(null)
 
   const generate = useMutation({
     mutationFn: async (cohorts: { cohortId: string; semester: number }[]) =>
@@ -135,7 +138,11 @@ export function KelasStep({ id }: { id: string }) {
             <div>
               <Button
                 disabled={generate.isPending}
-                onClick={() => generate.mutate(todo.map((r) => ({ cohortId: r.cohort.id, semester: semesterOf(r) })))}
+                onClick={() => {
+                  const warning = offProposalWarning(todo.map((r) => ({ name: r.cohort.name, semester: semesterOf(r), proposed: r.proposedSemester })))
+                  if (warning) setOffProposal(warning)
+                  else generate.mutate(todo.map((r) => ({ cohortId: r.cohort.id, semester: semesterOf(r) })))
+                }}
               >
                 {generate.isPending ? 'Membuat...' : `Buat mata kuliah untuk ${todo.length} kelas`}
               </Button>
@@ -198,6 +205,16 @@ export function KelasStep({ id }: { id: string }) {
           )
         })}
       </section>
+      {offProposal && (
+        <ConfirmDialog
+          title="Buat mata kuliah dengan semester yang berbeda dari usulan?"
+          description={offProposal}
+          confirmLabel="Ya, buat mata kuliahnya"
+          pending={generate.isPending}
+          onConfirm={() => generate.mutate(todo.map((r) => ({ cohortId: r.cohort.id, semester: semesterOf(r) })), { onSettled: () => setOffProposal(null) })}
+          onClose={() => setOffProposal(null)}
+        />
+      )}
     </div>
   )
 }
