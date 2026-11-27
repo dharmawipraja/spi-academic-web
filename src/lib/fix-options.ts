@@ -1,0 +1,79 @@
+import type { components } from '@/lib/api/schema'
+import { STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS } from './labels'
+import { canCancelContinue } from './student-form'
+
+type Student = components['schemas']['StudentSummary']
+type History = components['schemas']['StudentHistory']
+
+// Where a fix is done: an action the page already opens, a card's own edit, or a box further down the page
+export type FixTarget = 'status' | 'undo_lulus' | 'cancel_continue' | 'edit_program' | 'edit_data' | 'magang' | 'riwayat_status' | 'wisuda'
+// The boxes further down the student page a fix points to, by element id
+export const FIX_ANCHORS = { magang: 'kotak-magang', riwayat_status: 'kotak-riwayat-status' } as const
+
+export type FixOption = { key: string; problem: string; ok: boolean; how: string; target?: FixTarget }
+
+const MAGANG_STEP: Record<NonNullable<History['magangUndo']>, string> = {
+  mulai: 'Mulai magang',
+  pindah: 'Pindah tempat',
+  kembali: 'Kembali dari tempat magang',
+  berhenti: 'Berhenti magang',
+}
+
+/**
+ * Perbaiki kesalahan: for each kind of mistake on this program entry, whether it can be fixed now, how, and if not, why.
+ * The same rules as the buttons and links elsewhere on the page (entry-actions.ts, the API's refusals), said in one place
+ * so staff who made a mistake find the fix, or learn why there is none, without knowing which Urungkan it is.
+ */
+export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' | 'periods' | 'classes'>): FixOption[] {
+  const final = s.status === 'lulus' || s.status === 'naik_program'
+  const hasClasses = h.classes.some((c) => c.profileId === s.id)
+  const g = s.graduation
+  const out: FixOption[] = []
+
+  out.push(
+    final
+      ? { key: 'status', problem: 'Status perkuliahan salah', ok: false, how: `Status ${STUDENT_STATUS_LABELS[s.status]} tidak diubah langsung. ${s.status === 'lulus' ? 'Bila Lulus-nya keliru, lihat "Lulus keliru" di bawah.' : 'Bila lanjut programnya keliru, urungkan dari data program yang baru.'}` }
+      : { key: 'status', problem: 'Status perkuliahan salah', ok: true, how: 'Pilih status yang benar. Training dimulai lewat Mulai magang, Lulus lewat laporan akhir.', target: 'status' },
+  )
+
+  const fixableDay = h.periods.some((p) => p.editable)
+  out.push({ key: 'tanggal', problem: 'Tanggal status salah', ok: fixableDay, how: fixableDay ? 'Pakai Perbaiki pada barisnya di Riwayat status.' : 'Tidak ada tanggal status yang bisa dipindah: tanggal Lulus dan tanggal yang diapit status lain tidak diperbaiki.', target: fixableDay ? 'riwayat_status' : undefined })
+
+  if (h.magang.length) {
+    out.push(
+      h.magangUndo
+        ? { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: true, how: `Pakai Urungkan ${MAGANG_STEP[h.magangUndo].toLowerCase()} di kotak Magang.`, target: 'magang' }
+        : { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: false, how: final ? 'Magangnya sudah selesai dengan status ini; urungkan dulu Lulus atau lanjut programnya.' : 'Langkah terakhirnya sudah tidak bisa diurungkan (sudah ada langkah sesudahnya).' },
+    )
+    out.push(
+      final
+        ? { key: 'magang_data', problem: 'Tempat, dosen atau tanggal magang salah tercatat', ok: false, how: 'Data magang mahasiswa yang sudah Lulus atau Naik program dikunci.' }
+        : { key: 'magang_data', problem: 'Tempat, dosen atau tanggal magang salah tercatat', ok: true, how: 'Pakai Perbaiki di kotak Magang.', target: 'magang' },
+    )
+  }
+
+  if (s.status === 'lulus' && g) {
+    const via = g.lulusVia === 'luluskan' ? 'Urungkan lulus' : 'Urungkan unggah laporan'
+    const why = g.feePaid ? 'biaya wisudanya sudah ditandai bayar: hapus tanda bayarnya dulu di halaman Wisuda'
+      : s.alumni ? 'status alumninya sudah diisi: hapus dulu status alumninya'
+      : s.hasLaterProgram ? 'ia sudah Lanjut program: urungkan dulu lanjut programnya dari data program yang baru'
+      : !['belum_bayar', 'belum_lunas', 'menunggu'].includes(g.word) ? `ia sudah tercatat ${WISUDA_WORD_LABELS[g.word]} di gelombang wisuda`
+      : null
+    out.push(why ? { key: 'lulus', problem: 'Lulus keliru', ok: false, how: `${via} tidak bisa: ${why}.` } : { key: 'lulus', problem: 'Lulus keliru', ok: true, how: `${via}: laporan, Lulus dan data wisudanya dibatalkan.`, target: 'undo_lulus' })
+  }
+
+  if (s.origin.kind === 'lanjut') {
+    const ok = canCancelContinue(s) && !hasClasses
+    const why = s.hasLaterProgram ? 'program ini sudah dilanjutkan lagi' : s.status !== 'in_house' ? `statusnya sudah ${STUDENT_STATUS_LABELS[s.status]}` : hasClasses ? 'program ini sudah punya kelas kuliah' : 'program ini sudah punya data magang atau wisuda'
+    out.push(ok ? { key: 'lanjut', problem: 'Lanjut program keliru', ok: true, how: 'Urungkan lanjut program: data program ini dihapus dan program sebelumnya kembali seperti semula.', target: 'cancel_continue' } : { key: 'lanjut', problem: 'Lanjut program keliru', ok: false, how: `Urungkan lanjut program tidak bisa: ${why}.` })
+  }
+
+  out.push(
+    final
+      ? { key: 'program', problem: 'Program, jurusan atau kelas salah', ok: false, how: `Program, jurusan dan kelas data yang sudah ${STUDENT_STATUS_LABELS[s.status]} dikunci; tahun masuk dan angkatan masih bisa diubah di kotak Program.`, target: 'edit_program' }
+      : { key: 'program', problem: 'Program, jurusan, tahun masuk atau kelas salah', ok: true, how: hasClasses ? 'Ubah di kotak Program. Program dan jurusan hanya bisa diubah sebelum ia punya kelas kuliah; kelas bisa dipindah kapan saja.' : 'Ubah di kotak Program.', target: 'edit_program' },
+  )
+  out.push({ key: 'data', problem: 'Nama, NIM, NIK, gender, email atau No HP salah', ok: true, how: 'Ubah di kotak Data diri.', target: 'edit_data' })
+  if (g) out.push({ key: 'wisuda', problem: 'Langkah wisuda keliru (tanda bayar, Tidak ikut, Batal)', ok: true, how: 'Pakai Urungkan atau aksi lawannya di halaman Wisuda, pada baris mahasiswa ini.', target: 'wisuda' })
+  return out
+}

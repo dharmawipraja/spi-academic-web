@@ -13,7 +13,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { EntryAction } from '@/lib/entry-actions'
 import { GENDER_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
-import { levelsLabel } from '@/lib/student-record'
+import { levelsLabel, summaryLine } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import { AlumniDialog } from './alumni-dialog'
 import { CancelContinueDialog } from './cancel-continue-dialog'
@@ -22,6 +22,8 @@ import { ClassList } from './class-list'
 import { ContinueProgramDialog } from './continue-program-dialog'
 import { KelasHistory } from './kelas-history'
 import { DataDiriCard } from './data-diri-card'
+import { FixPanel } from './fix-panel'
+import { FIX_ANCHORS } from '@/lib/fix-options'
 import { type Open, MagangCard } from './magang-card'
 import { PaymentCard } from './payment-card'
 import { ProgramCard } from './program-card'
@@ -156,6 +158,8 @@ export function StudentPage({ id }: { id: string }) {
           <span className="font-mono">{s.nim}</span> · {GENDER_LABELS[s.gender]}
           {several && ` · ${h.programs.length} program`}
         </p>
+        {/* The student in one sentence, before the boxes that each tell part of it */}
+        <p className="mt-2 text-sm">{summaryLine(s, h.magang, h.periods)}</p>
       </div>
 
       {/* In API order, which is program order (the chain's first entry first); shown even for one, so the program is always named */}
@@ -178,15 +182,20 @@ export function StudentPage({ id }: { id: string }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <RecordSteps student={s} locked={editing !== null} onAction={onAction} />
-          <StatusHistory student={s} periods={h.periods} locked={editing !== null} />
+          <div id={FIX_ANCHORS.riwayat_status} className="scroll-mt-4">
+            <StatusHistory student={s} periods={h.periods} locked={editing !== null} />
+          </div>
           <ProgramCard {...card('program')} />
           <KelasHistory kelas={h.kelas} several={several} />
+          <div id={FIX_ANCHORS.magang} className="scroll-mt-4">
           <MagangCard student={s} history={h.magang} undo={h.magangUndo} periods={h.periods} locked={editing !== null} open={magang} onOpen={setMagang} onUpload={() => setAction('upload')} />
+          </div>
           <ClassList classes={h.classes} level={s.level} missing={s.missingClasses} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <DataDiriCard {...card('dataDiri')} scope={several ? `Berlaku untuk ${levels}` : undefined} otherLevels={several ? levelsLabel(h.programs.filter((p) => p.id !== id).map((p) => p.level)) : undefined} />
           <PaymentCard student={s} scope={several ? `Satu akun untuk ${levels}` : undefined} />
+          <FixPanel student={s} history={h} locked={editing !== null} onAction={onAction} onEdit={setEditing} />
           <ChangeHistory id={id} several={several} />
         </div>
       </div>

@@ -15,7 +15,7 @@ import { useSetupData } from './use-setup-data'
 
 type PlanRow = components['schemas']['ClassPlanRow']
 const LEVEL_NAME = { d1: 'D1', d2: 'D2', d3: 'D3' } as const
-const AUTO_JOIN = 'Mahasiswa otomatis ikut semua mata kuliah kelasnya, tidak perlu dimasukkan satu per satu.'
+const AUTO_JOIN = 'Mahasiswa otomatis ikut kelas kuliah di kelasnya, tidak perlu dimasukkan satu per satu.'
 const WARN = 'text-amber-700 dark:text-amber-400'
 
 function whyNot(r: PlanRow): string | null {
@@ -70,7 +70,7 @@ export function KelasStep({ id }: { id: string }) {
           <BackArrow />
           Siapkan Semester {term.name}
         </Link>
-        <h1 className="text-xl font-semibold">Kelas dan mata kuliahnya</h1>
+        <h1 className="text-xl font-semibold">Buat kelas kuliah</h1>
         <p className="text-sm text-muted-foreground">{AUTO_JOIN}</p>
       </div>
 
@@ -96,10 +96,10 @@ export function KelasStep({ id }: { id: string }) {
                   {grey && <div>{reason}</div>}
                   {r.cutiPrograms.length > 0 && (
                     <div className={WARN}>
-                      Mahasiswa {r.cutiPrograms.map((l) => LEVEL_NAME[l]).join(', ')} di kelas ini semuanya Cuti, jadi mata kuliah programnya tidak dibuat. Bila ada yang kembali In house, tambahkan mata kuliahnya di bagian Mata kuliah tiap kelas.
+                      Mahasiswa {r.cutiPrograms.map((l) => LEVEL_NAME[l]).join(', ')} di kelas ini semuanya Cuti, jadi kelas kuliah programnya tidak dibuat. Bila ada yang kembali In house, tambahkan kelas kuliahnya di bagian Kelas kuliah tiap kelas.
                     </div>
                   )}
-                  {r.generated && <div className="text-muted-foreground">Mata kuliahnya sudah dibuat.</div>}
+                  {r.generated && <div className="text-muted-foreground">Kelas kuliahnya sudah dibuat.</div>}
                 </div>
                 {!grey && (
                   <div className="flex items-center gap-2">
@@ -129,7 +129,7 @@ export function KelasStep({ id }: { id: string }) {
         {canEdit && todo.length > 0 && (
           q1 ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
-              <p className="flex-1">Belum ada semester yang berjalan. Mulai semester ini dulu (langkah 6), lalu kembali ke sini untuk membuat mata kuliahnya.</p>
+              <p className="flex-1">Belum ada semester yang berjalan. Mulai semester ini dulu (langkah 6), lalu kembali ke sini untuk membuat kelas kuliahnya.</p>
               <Button asChild variant="outline">
                 <Link to="/manajemen/semester/$id" params={{ id }}>Ke langkah 6</Link>
               </Button>
@@ -144,7 +144,7 @@ export function KelasStep({ id }: { id: string }) {
                   else generate.mutate(todo.map((r) => ({ cohortId: r.cohort.id, semester: semesterOf(r) })))
                 }}
               >
-                {generate.isPending ? 'Membuat...' : `Buat mata kuliah untuk ${todo.length} kelas`}
+                {generate.isPending ? 'Membuat...' : `Buat kelas kuliah untuk ${todo.length} kelas`}
               </Button>
             </div>
           )
@@ -152,8 +152,8 @@ export function KelasStep({ id }: { id: string }) {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Mata kuliah tiap kelas</h2>
-        {withClasses.length === 0 && <p className="text-sm text-muted-foreground">Belum ada mata kuliah yang dibuat.</p>}
+        <h2 className="font-medium">Kelas kuliah tiap kelas</h2>
+        {withClasses.length === 0 && <p className="text-sm text-muted-foreground">Belum ada kelas kuliah yang dibuat.</p>}
         {ready.length > 0 && <p className="text-sm text-muted-foreground">{ready.length} kelas siap</p>}
         {[...problem, ...ready].map((r) => {
           const own = offerings.filter((o) => o.cohort.id === r.cohort.id && !o.cancelled)
@@ -165,7 +165,7 @@ export function KelasStep({ id }: { id: string }) {
               ))}
             </ul>
           )
-          const head = `${r.cohort.name} · semester ke-${n} · ${own.length} mata kuliah`
+          const head = `${r.cohort.name} · semester ke-${n} · ${own.length} kelas kuliah`
           if (!isProblem(r))
             return (
               <div key={r.cohort.id} className="rounded-lg border p-3 text-sm">
@@ -195,7 +195,7 @@ export function KelasStep({ id }: { id: string }) {
               )}
               {r.packageCourses > 0 && r.missingCourses > 0 && (
                 <div className={`mt-2 flex flex-wrap items-center gap-2 ${WARN}`}>
-                  <span>{r.missingCourses} mata kuliah baru di kurikulum belum dibuat</span>
+                  <span>{r.missingCourses} mata kuliah baru di kurikulum belum punya kelas kuliah</span>
                   {canEdit && !q1 && (
                     <Button variant="outline" size="sm" disabled={generate.isPending} onClick={() => run(r)}>Tambahkan yang baru</Button>
                   )}
@@ -207,9 +207,9 @@ export function KelasStep({ id }: { id: string }) {
       </section>
       {offProposal && (
         <ConfirmDialog
-          title="Buat mata kuliah dengan semester yang berbeda dari usulan?"
+          title="Buat kelas kuliah dengan semester yang berbeda dari usulan?"
           description={offProposal}
-          confirmLabel="Ya, buat mata kuliahnya"
+          confirmLabel="Ya, buat kelas kuliahnya"
           pending={generate.isPending}
           onConfirm={() => generate.mutate(todo.map((r) => ({ cohortId: r.cohort.id, semester: semesterOf(r) })), { onSettled: () => setOffProposal(null) })}
           onClose={() => setOffProposal(null)}

@@ -66,7 +66,7 @@ export function OfferingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Jadwal</h1>
+        <h1 className="text-xl font-semibold">Kelas kuliah &amp; jadwal</h1>
         {termId && (
           <Button asChild>
             <Link to="/manajemen/semester/$id" params={{ id: termId }}>Siapkan semester ini</Link>
@@ -108,7 +108,7 @@ export function OfferingsPage() {
           </SelectContent>
         </Select>
         <Tabs value={calendar ? 'kalender' : 'daftar'} onValueChange={(v) => list.set({ view: v === 'daftar' ? 'daftar' : undefined })} className="ml-auto">
-          <TabsList aria-label="Tampilan mata kuliah">
+          <TabsList aria-label="Tampilan kelas kuliah">
             <TabsTrigger value="kalender">Kalender</TabsTrigger>
             <TabsTrigger value="daftar">Daftar</TabsTrigger>
           </TabsList>
@@ -120,7 +120,7 @@ export function OfferingsPage() {
           <Link to="/manajemen/semester" className="underline underline-offset-4">
             Semester
           </Link>
-          , lalu siapkan mata kuliahnya lewat Siapkan semester.
+          , lalu siapkan kelas kuliahnya lewat Siapkan semester.
         </p>
       )}
       {blocked === 'no_active' && (
@@ -129,19 +129,19 @@ export function OfferingsPage() {
           <Link to="/manajemen/semester" className="underline underline-offset-4">
             Semester
           </Link>{' '}
-          sebelum membuat mata kuliah.
+          sebelum membuat kelas kuliah.
         </p>
       )}
-      {blocked === 'closed' && <p className="rounded-md border bg-muted/50 p-3 text-sm">{term?.name} sudah lewat, jadi mata kuliahnya hanya bisa dilihat.</p>}
+      {blocked === 'closed' && <p className="rounded-md border bg-muted/50 p-3 text-sm">{term?.name} sudah lewat, jadi kelas kuliahnya hanya bisa dilihat.</p>}
       {calendar ? (
         terms.isError || all.isError ? (
-          <p className="text-sm text-destructive">Gagal memuat jadwal mata kuliah.</p>
+          <p className="text-sm text-destructive">Gagal memuat jadwal kelas kuliah.</p>
         ) : !termId ? (
           !terms.data && <p className="text-sm text-muted-foreground">Memuat…</p>
         ) : !all.data ? (
           <p className="text-sm text-muted-foreground">Memuat jadwal…</p>
         ) : !shown.length ? (
-          <p className="text-sm text-muted-foreground">Belum ada mata kuliah di semester ini.</p>
+          <p className="text-sm text-muted-foreground">Belum ada kelas kuliah di semester ini.</p>
         ) : (
           <MeetingsCalendar
             termId={termId}
@@ -154,7 +154,7 @@ export function OfferingsPage() {
           />
         )
       ) : terms.isError ? (
-        <p className="text-sm text-destructive">Gagal memuat mata kuliah.</p>
+        <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
       ) : (
         <DataTable
           rows={data?.items ?? []}
@@ -163,7 +163,7 @@ export function OfferingsPage() {
           dir={list.dir}
           onSort={list.sortBy}
           query={query}
-          empty={termId ? 'Belum ada mata kuliah di semester ini.' : terms.data ? 'Belum ada semester.' : 'Memuat…'}
+          empty={termId ? 'Belum ada kelas kuliah di semester ini.' : terms.data ? 'Belum ada semester.' : 'Memuat…'}
           onOpen={(o) => navigate({ to: '/manajemen/jadwal/$id', params: { id: o.id } })}
           columns={[
             {

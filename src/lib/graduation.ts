@@ -43,7 +43,7 @@ export const wisudaWords = (action: WisudaAction): ActionWords => ({ title: WISU
 
 // Tidak ikut and Batal wisuda are saved with a reason; the confirm says what the others do
 const REASON_TEXT: Partial<Record<WisudaAction, (who: string) => string>> = {
-  tidak_ikut: (w) => `${w} tidak ikut gelombang ini dan menunggu gelombang berikutnya. Alasannya tersimpan di catatan.`,
+  tidak_ikut: (w) => `${w} tidak ikut gelombang ini dan menunggu gelombang wisuda berikutnya. Alasannya tersimpan di catatan.`,
   batal: (w) => `${w} tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan.`,
 }
 const EFFECT: Partial<Record<WisudaAction, string>> = {
@@ -98,7 +98,7 @@ export function phaseLine(r: Round): { text: string; action?: 'tutup' } {
     case 'upacara_lewat':
       return { text: 'Upacara sudah lewat. Catat kehadiran untuk menutup gelombang.', action: 'tutup' }
     case 'selesai':
-      return { text: `Ditutup${r.closedAt ? ` ${dayMonth(r.closedAt)}` : ''}: ${counts.sudah_diwisuda} diwisuda, ${counts.tidak_hadir + counts.tidak_ikut} menunggu gelombang berikutnya.` }
+      return { text: `Ditutup${r.closedAt ? ` ${dayMonth(r.closedAt)}` : ''}: ${counts.sudah_diwisuda} diwisuda, ${counts.tidak_hadir + counts.tidak_ikut} menunggu gelombang wisuda berikutnya.` }
   }
 }
 
@@ -119,7 +119,7 @@ export function waitingText(c: Pick<Candidate, 'waitingBecause' | 'lastRoundName
     case 'tidak_hadir':
       return `Tidak hadir di ${c.lastRoundName ?? 'gelombang sebelumnya'}`
     case 'belum_ada_gelombang':
-      return 'Belum ada gelombang'
+      return 'Belum ada gelombang wisuda'
     default:
       return ''
   }
@@ -149,7 +149,7 @@ export function laporanPreviewLine(name: string, p: Pick<LaporanPreview, 'outcom
     case 'lulus_gelombang':
       return `${name} Lulus dan masuk ${p.roundName}`
     case 'lulus_menunggu':
-      return `${name} Lulus dan menunggu gelombang berikutnya`
+      return `${name} Lulus dan menunggu gelombang wisuda berikutnya`
     case 'belum_lunas':
       return `Laporan disimpan. ${name} Lulus setelah biaya kuliah lunas${p.sisa === null ? '' : ` (sisa ${formatRupiah(p.sisa)})`}.`
     case 'ganti_file':
@@ -224,7 +224,7 @@ export function attendanceNote(r: Pick<AttendanceRow, 'note' | 'reason' | 'sisa'
 export function closeSentence(o: { diwisuda: number; tidakHadir: string[]; menunggu: number; alumni: number; alumniBatal: number }): string {
   const noShow = o.tidakHadir.length ? ` Tidak hadir: ${namesLine(o.tidakHadir)} (${o.tidakHadir.length}).` : ''
   const batal = o.alumniBatal > 0 ? `, dan ${o.alumniBatal} yang Batal wisuda` : ''
-  return `${o.diwisuda} diwisuda.${noShow} ${o.menunggu} menunggu gelombang berikutnya. ${o.alumni + o.alumniBatal} menjadi Alumni: ${o.alumni} yang lulus di gelombang ini, hadir atau tidak${batal}.`
+  return `${o.diwisuda} diwisuda.${noShow} ${o.menunggu} menunggu gelombang wisuda berikutnya. ${o.alumni + o.alumniBatal} menjadi Alumni: ${o.alumni} yang lulus di gelombang ini, hadir atau tidak${batal}.`
 }
 
 /** HADIR_NOT_ALLOWED carries `details.ids`: the ticked students who cannot be Hadir. Returns the ticks without them, and who was refused. A missing or odd `details` refuses nobody. */
@@ -247,7 +247,7 @@ const shortDay = (d: string) => dayMonth(`${d}T00:00:00+08:00`)
 export function portalLines(g: MyGraduation): { headline: string | null; steps: { mark: 'done' | 'todo'; text: string; detail?: string }[]; sentence: string | null } {
   const none = { headline: null, steps: [], sentence: null }
   const paid = g.feePaidOn ? ' Biaya wisuda sudah dibayar.' : ''
-  const next = 'Kamu otomatis ikut gelombang berikutnya.'
+  const next = 'Kamu otomatis ikut gelombang wisuda berikutnya.'
   const reason = g.reason ? ` (${g.reason})` : ''
   const lastRound = g.lastRoundName ?? g.round?.name ?? 'gelombang sebelumnya'
   if (g.word === null) {
@@ -293,4 +293,22 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
     case 'sudah_diwisuda':
       return { headline, steps: [], sentence: `Kamu sudah diwisuda di ${g.round?.name ?? lastRound}.` }
   }
+}
+
+/**
+ * What the gelombang wisuda ask of staff now, for the Beranda: a ceremony that has passed needs its kehadiran recorded and
+ * the gelombang closed; a registration closing within `soonDays` with students still unpaid needs a reminder.
+ */
+export type RoundFollowUp = { kind: 'tutup' | 'bayar'; round: Round; text: string }
+export function roundFollowUps(rounds: Round[], today: string, soonDays = 14): RoundFollowUp[] {
+  const soon = new Date(`${today}T00:00:00Z`)
+  soon.setUTCDate(soon.getUTCDate() + soonDays)
+  const limit = soon.toISOString().slice(0, 10)
+  return rounds.flatMap((r): RoundFollowUp[] => {
+    if (r.phase === 'upacara_lewat') return [{ kind: 'tutup' as const, round: r, text: `Upacara ${r.name} sudah lewat: catat kehadiran lalu tutup gelombang wisudanya.` }]
+    if (r.phase === 'pendaftaran_dibuka' && r.registrationClosesOn <= limit && r.counts.belum_bayar > 0) {
+      return [{ kind: 'bayar' as const, round: r, text: `Pendaftaran ${r.name} tutup ${dayMonth(`${r.registrationClosesOn}T00:00:00+08:00`)}: ${r.counts.belum_bayar} mahasiswa belum bayar biaya wisuda.` }]
+    }
+    return []
+  })
 }

@@ -87,7 +87,7 @@ export function RoomsPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold">Ruang</h1>
-          <p className="text-sm text-muted-foreground">Ruang kelas, dapur, lab, dan ruang praktik yang dipilih di jadwal mata kuliah.</p>
+          <p className="text-sm text-muted-foreground">Ruang kelas, dapur, lab, dan ruang praktik yang dipilih di jadwal kelas kuliah.</p>
         </div>
         <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Ruang</Button>
       </div>
@@ -98,7 +98,7 @@ export function RoomsPage() {
         dir={sorted.dir}
         onSort={sorted.sortBy}
         query={query}
-        empty="Belum ada ruang. Tambahkan ruangnya dulu, lalu pilih di jadwal mata kuliah."
+        empty="Belum ada ruang. Tambahkan ruangnya dulu, lalu pilih di jadwal kelas kuliah."
         columns={[
           { key: 'name', label: 'Nama', cell: (r) => r.name },
           {
@@ -120,7 +120,7 @@ export function RoomsPage() {
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
           title={`Hapus ${dialog.room.name}?`}
-          description="Ruang yang masih dipakai jadwal mata kuliah tidak bisa dihapus."
+          description="Ruang yang masih dipakai jadwal kelas kuliah tidak bisa dihapus."
           confirmLabel="Hapus"
           pending={remove.isPending}
           onConfirm={() => remove.mutate(dialog.room.id)}

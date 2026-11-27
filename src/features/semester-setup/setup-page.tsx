@@ -78,7 +78,7 @@ export function SetupPage({ id }: { id: string }) {
                 {s.summary}
               </div>
               {s.key === 'kelas' && (
-                <div className="text-sm text-muted-foreground">Mahasiswa otomatis ikut semua mata kuliah kelasnya, tidak perlu dimasukkan satu per satu.</div>
+                <div className="text-sm text-muted-foreground">Mahasiswa otomatis ikut kelas kuliah di kelasnya, tidak perlu dimasukkan satu per satu.</div>
               )}
             </div>
             <div className="self-center">{action(s.key, s.done)}</div>

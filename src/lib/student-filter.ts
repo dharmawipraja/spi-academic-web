@@ -23,7 +23,8 @@ export const studentSearch = z.object({
   // A dosen id, or 'none' for students without a pembimbing
   supervisor: facetParam(z.union([z.uuid(), z.literal('none')])),
   // The open kelas's id; the Kelas page links here with one
-  kelas: facetParam(z.uuid()),
+  // or 'none' for no kelas (Tanpa kelas)
+  kelas: facetParam(z.union([z.uuid(), z.literal('none')])),
 })
 export type StudentSearch = z.infer<typeof studentSearch>
 export type StudentFacetKey = FacetKeys<StudentSearch>
@@ -70,7 +71,8 @@ export const magangSearch = studentSearch
   .extend({
     list: z.enum(MAGANG_STATES).optional().catch(undefined),
     angkatan: facetParam(z.string().regex(/^\d{1,3}$/)),
-    kelas: facetParam(z.uuid()),
+    // or 'none' for no kelas (Tanpa kelas)
+  kelas: facetParam(z.union([z.uuid(), z.literal('none')])),
     partner: facetParam(z.uuid()),
     // "Lebih dari 6 bulan": a running magang begun over six months ago, or with no known Mulai
     lama6: z.literal(true).optional().catch(undefined),

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
-import { levelsLabel, magangStatusLine, periodLine, recordSteps, syaratLulus } from './student-record'
+import { levelsLabel, magangStatusLine, periodLine, recordSteps, summaryLine, syaratLulus } from './student-record'
 
 type Student = components['schemas']['StudentSummary']
 
@@ -30,7 +30,7 @@ test('each wisuda word shows in its own words, and unknown dates are left out', 
   expect(w({ word: 'belum_bayar' })[0].date).toBeUndefined() // imported
   expect(w({ word: 'belum_bayar' })[1]).toMatchObject({ status: 'Belum bayar', lines: [], checklist: [{ key: 'laporan' }, { key: 'biaya_wisuda', mark: 'todo', text: 'Biaya wisuda belum dibayar' }, { key: 'biaya_kuliah' }] })
   expect(w({ word: 'belum_lunas', roundName: 'Gelombang 3', feePaid: true })[1]).toMatchObject({ status: 'Biaya kuliah belum lunas', lines: ['Gelombang 3'] })
-  expect(w({ word: 'menunggu', waitingBecause: 'lulus_setelah_tutup' })[1]).toMatchObject({ status: 'Menunggu gelombang berikutnya', lines: ['Lulus setelah Pendaftaran tutup'] })
+  expect(w({ word: 'menunggu', waitingBecause: 'lulus_setelah_tutup' })[1]).toMatchObject({ status: 'Menunggu gelombang wisuda berikutnya', lines: ['Lulus setelah Pendaftaran tutup'] })
   expect(w({ word: 'batal', feePaid: true })[1]).toMatchObject({ status: 'Batal wisuda', lines: [] })
   // The why is shown: the waiting sentence is the staff panel's (waitingText), and the Tidak ikut and Batal reasons are named
   expect(w({ word: 'menunggu', roundName: 'Gelombang 2', lastRoundName: 'Gelombang 2', waitingBecause: 'tidak_ikut', reason: 'Sakit' })[1]).toMatchObject({ lines: ['Tidak ikut Gelombang 2 (Sakit)'] })
@@ -110,4 +110,12 @@ test('the Magang card line when no magang is under way: back and waiting, lapora
   expect(magangStatusLine(entry({ status: 'lulus', magang: { laporan: { receivedOn: '2026-09-05' } } }), back, [])).toBe(`Magang selesai · laporan diterima ${formatTanggal('2026-09-05')}`)
   expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'belum' } }), [], [])).toBe('Belum magang')
   expect(magangStatusLine(entry({ status: 'cuti' }), [], [])).toBe('Tidak sedang magang')
+})
+
+test('summaryLine says the student in one sentence for each status', () => {
+  const t = summaryLine({ ...base, ojtPartner: { id: 'h', name: 'Hotel A' }, supervisor: { id: 'd', name: 'Bu Sari' }, magang: { state: 'sedang', placeSince: '2026-09-01' } } as unknown as Student, [], [])
+  expect(t).toBe(`Sedang magang di Hotel A sejak ${formatTanggal('2026-09-01')}, pembimbing Bu Sari. Lulus setelah laporan akhir diterima dan biaya kuliah lunas.`)
+  expect(summaryLine({ ...base, status: 'in_house', statusSince: '2026-08-01', cohort: { id: 'k', name: 'FBS1-26A' }, magang: { state: 'belum' } } as unknown as Student, [], [])).toBe(`In house sejak ${formatTanggal('2026-08-01')} · kelas FBS1-26A · Belum magang.`)
+  expect(summaryLine({ ...base, status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit' } as unknown as Student, [], [])).toBe(`Cuti sejak ${formatTanggal('2026-10-01')} (Sakit).`)
+  expect(summaryLine({ ...base, status: 'lulus', statusSince: '2026-11-01', graduation: { word: 'terdaftar', roundName: 'Gelombang 1 · 2027' } } as unknown as Student, [], [])).toBe(`Lulus ${formatTanggal('2026-11-01')} · wisuda: Terdaftar (Gelombang 1 · 2027).`)
 })

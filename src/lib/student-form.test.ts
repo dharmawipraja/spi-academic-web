@@ -156,16 +156,16 @@ describe('kelasMove', () => {
     expect(kelasMove({ ...base, to: 'a' })).toBeNull()
   })
   it('moves the classes along for an In house student going to another kelas', () => {
-    expect(kelasMove(base)).toEqual({ note: 'Mata kuliahnya ikut pindah ke kelas FBS1-26B.', toast: 'mata kuliahnya ikut pindah ke FBS1-26B' })
-    expect(kelasMove({ ...base, from: null })).toEqual({ note: 'Ia masuk mata kuliah kelas FBS1-26B.', toast: 'ia masuk mata kuliah FBS1-26B' })
+    expect(kelasMove(base)).toEqual({ note: 'Kelas kuliahnya ikut pindah ke kelas FBS1-26B.', toast: 'kelas kuliahnya ikut pindah ke FBS1-26B' })
+    expect(kelasMove({ ...base, from: null })).toEqual({ note: 'Ia masuk kelas kuliah di kelas FBS1-26B.', toast: 'ia masuk kelas kuliah di FBS1-26B' })
   })
   it('says the classes are lost when the kelas becomes empty, and why when a program change emptied it', () => {
-    expect(kelasMove({ ...base, to: null, toName: undefined })).toEqual({ note: 'Ia keluar dari mata kuliah kelas lamanya dan tidak masuk mata kuliah lain.', toast: 'ia keluar dari mata kuliah kelas lamanya' })
-    expect(kelasMove({ ...base, to: null, toName: undefined, cleared: true })?.note).toBe('Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah. Ia keluar dari mata kuliah kelas lamanya dan tidak masuk mata kuliah lain.')
+    expect(kelasMove({ ...base, to: null, toName: undefined })).toEqual({ note: 'Ia keluar dari kelas kuliah di kelas lamanya dan tidak masuk kelas kuliah lain.', toast: 'ia keluar dari kelas kuliah di kelas lamanya' })
+    expect(kelasMove({ ...base, to: null, toName: undefined, cleared: true })?.note).toBe('Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah. Ia keluar dari kelas kuliah di kelas lamanya dan tidak masuk kelas kuliah lain.')
   })
   it('joins no classes for a student who is not In house, a Lulus one included', () => {
     for (const status of ['training', 'cuti', 'keluar', 'lulus']) {
-      expect(kelasMove({ ...base, status })).toEqual({ note: 'Ia keluar dari mata kuliah kelas lamanya. Mata kuliah kelas FBS1-26B hanya diikuti mahasiswa In house.', toast: 'ia keluar dari mata kuliah kelas lamanya' })
+      expect(kelasMove({ ...base, status })).toEqual({ note: 'Ia keluar dari kelas kuliah di kelas lamanya. Kelas kuliah di kelas FBS1-26B hanya diikuti mahasiswa In house.', toast: 'ia keluar dari kelas kuliah di kelas lamanya' })
     }
   })
 })

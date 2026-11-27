@@ -54,9 +54,9 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
       done()
       // Why the rest stayed empty: nobody has the mata kuliah on their list, or more than one dosen does
       const left = [notFound > 0 && `${notFound} belum ada dosen aktif dengan mata kuliah ini di daftarnya`, several > 0 && `${several} punya lebih dari satu dosen`].filter(Boolean).join(', ')
-      if (filled === 0 && !left) toast.info('Semua mata kuliah sudah ada dosennya.')
+      if (filled === 0 && !left) toast.info('Semua kelas kuliah sudah ada dosennya.')
       else if (filled === 0) toast.info(`Belum ada yang bisa diisi: ${left}. Pilih dosennya satu per satu.`)
-      else toast.success(`${filled} mata kuliah diisi.${left ? ` Masih kosong: ${left}; pilih manual.` : ''}`)
+      else toast.success(`${filled} kelas kuliah diisi.${left ? ` Masih kosong: ${left}; pilih manual.` : ''}`)
     },
     onError: (e) => toast.error(e.message),
   })
@@ -80,7 +80,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
           Siapkan Semester {term.name}
         </Link>
         <h1 className="text-xl font-semibold">Pilih dosen</h1>
-        <p className="text-sm text-muted-foreground">Pilih siapa yang mengajar tiap mata kuliah. Tersimpan langsung saat dipilih.</p>
+        <p className="text-sm text-muted-foreground">Pilih siapa yang mengajar tiap kelas kuliah. Tersimpan langsung saat dipilih.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -99,8 +99,8 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
         </span>
       </div>
 
-      {live.length === 0 && <p className="text-sm text-muted-foreground">Belum ada mata kuliah.</p>}
-      {live.length > 0 && shown.length === 0 && <p className="text-sm text-muted-foreground">Semua mata kuliah sudah ada dosennya.</p>}
+      {live.length === 0 && <p className="text-sm text-muted-foreground">Belum ada kelas kuliah.</p>}
+      {live.length > 0 && shown.length === 0 && <p className="text-sm text-muted-foreground">Semua kelas kuliah sudah ada dosennya.</p>}
       {[...cohorts].map(([cohortId, rows]) => {
         const p = plan.find((r) => r.cohort.id === cohortId)
         return (

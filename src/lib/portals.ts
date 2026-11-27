@@ -56,7 +56,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       semester('Semester', 'semester'),
       semester('Kelas', 'kelas'),
       semester('Mahasiswa', 'mahasiswa'),
-      semester('Jadwal', 'jadwal'),
+      semester('Kelas kuliah & jadwal', 'jadwal'),
       dasar('Kurikulum', 'kurikulum'),
       dasar('Mata kuliah', 'mata-kuliah'),
       dasar('Ruang', 'ruang'),
@@ -70,7 +70,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       admin('Log Audit', 'audit'),
     )
   }
-  if (portal === 'dosen') items.push({ label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Kelas Saya', to: `${base}/kelas` }, { label: 'Magang', to: `${base}/magang` })
+  if (portal === 'dosen') items.push({ label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Kelas kuliah saya', to: `${base}/kelas` }, { label: 'Magang', to: `${base}/magang` })
   if (portal === 'mahasiswa') items.push({ label: 'KRS', to: `${base}/krs` }, { label: 'Jadwal', to: `${base}/jadwal` })
   return items.filter((i) => !i.roles || i.roles.some((r) => roles.includes(r)))
 }

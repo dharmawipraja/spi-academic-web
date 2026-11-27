@@ -116,7 +116,7 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
         </ul>
         {moving.length > 0 && (
           <p className="text-sm text-amber-700 dark:text-amber-400">
-            {moving.length} mahasiswa pindah dari kelas lain; mata kuliahnya ikut pindah ke {kelas.name}.
+            {moving.length} mahasiswa pindah dari kelas lain; kelas kuliahnya ikut pindah ke {kelas.name}.
           </p>
         )}
         <DialogFooter className="items-center sm:justify-between">
@@ -134,7 +134,7 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
       {confirming && (
         <ConfirmDialog
           title={`Pindahkan ${moving.length} mahasiswa ke kelas ${kelas.name}?`}
-          description={`${moving.map((s) => `${s.name} (dari ${s.cohort!.name})`).join(', ')} keluar dari kelas lamanya dan dari mata kuliahnya mulai semester yang berjalan; mata kuliah ${kelas.name} untuk programnya menggantikannya.${picked.size > moving.length ? ` ${picked.size - moving.length} mahasiswa lain yang belum punya kelas ikut ditambahkan.` : ''}`}
+          description={`${moving.map((s) => `${s.name} (dari ${s.cohort!.name})`).join(', ')} keluar dari kelas lamanya dan dari kelas kuliahnya mulai semester yang berjalan; kelas kuliah ${kelas.name} untuk programnya menggantikannya.${picked.size > moving.length ? ` ${picked.size - moving.length} mahasiswa lain yang belum punya kelas ikut ditambahkan.` : ''}`}
           confirmLabel="Ya, pindahkan"
           pending={add.isPending}
           onConfirm={() => add.mutate([...picked.keys()], { onSettled: () => setConfirming(false) })}

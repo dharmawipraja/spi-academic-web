@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { toast } from 'sonner'
 import { BackArrow } from '@/components/back-arrow'
 import { DataTable } from '@/components/data-table'
@@ -14,7 +14,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { fileNameOf, downloadBlob } from '@/lib/download'
 import { type Candidate, CLOSED_CHIPS, type Round, actionFits, canFixAttendance, phaseLine, visibleCandidates } from '@/lib/graduation'
 import { type ListSearch, useListSearch } from '@/lib/list-search'
-import { WISUDA_WORD_LABELS } from '@/lib/labels'
+import { WISUDA_WORDS, WISUDA_WORD_HELP, WISUDA_WORD_LABELS } from '@/lib/labels'
 import { kasirText } from '@/lib/magang'
 import { WISUDA_ACTION_LABELS, type WisudaAction } from '@/lib/entry-actions'
 import { refreshStudentViews } from '@/lib/student-views'
@@ -50,7 +50,7 @@ export function WisudaPage() {
   const all = rounds.data?.rounds ?? []
   const open = all.find((r) => !r.closedAt)
   const history = all.filter((r) => r.closedAt).sort((a, b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? ''))
-  // No ?round= opens the open gelombang; with none open, the waiting list (under the "Buka gelombang baru" banner)
+  // No ?round= opens the open gelombang; with none open, the waiting list (under the "Buka gelombang wisuda baru" banner)
   const asked = search.round
   const current = all.find((r) => r.id === asked) ?? (asked === 'menunggu' || asked === 'batal' || !rounds.data ? undefined : open)
   const view = asked === 'menunggu' || asked === 'batal' ? asked : (current?.id ?? (rounds.data ? 'menunggu' : ''))
@@ -105,7 +105,7 @@ export function WisudaPage() {
   const latestClosed = !!current?.closedAt && current.id === history[0]?.id
   const waitingCount = rounds.data?.waiting ?? 0
   const batalCount = batal.data?.length ?? 0
-  const title = kind === 'menunggu' ? 'Menunggu gelombang berikutnya' : kind === 'batal' ? 'Batal wisuda' : (current?.name ?? 'Pilih gelombang')
+  const title = kind === 'menunggu' ? 'Menunggu gelombang wisuda berikutnya' : kind === 'batal' ? 'Batal wisuda' : (current?.name ?? 'Pilih gelombang wisuda')
   const filtering = list.text !== '' || !!search.word
 
   const chips = (r: Round) => {
@@ -138,7 +138,7 @@ export function WisudaPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="max-h-96 overflow-y-auto">
-              {open ? <DropdownMenuItem onSelect={() => go(undefined)}>{open.name}</DropdownMenuItem> : <DropdownMenuItem onSelect={() => setForm({})}>Buka gelombang baru</DropdownMenuItem>}
+              {open ? <DropdownMenuItem onSelect={() => go(undefined)}>{open.name}</DropdownMenuItem> : <DropdownMenuItem onSelect={() => setForm({})}>Buka gelombang wisuda baru</DropdownMenuItem>}
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Riwayat</DropdownMenuLabel>
               {history.length === 0 && <DropdownMenuItem disabled>Belum ada gelombang yang ditutup</DropdownMenuItem>}
@@ -148,13 +148,25 @@ export function WisudaPage() {
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => go('menunggu')}>Menunggu gelombang berikutnya ({waitingCount})</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => go('menunggu')}>Menunggu gelombang wisuda berikutnya ({waitingCount})</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => go('batal')}>Batal wisuda ({batalCount})</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button onClick={() => setUploading(true)}>Unggah laporan akhir</Button>
         </div>
       </div>
+      {/* The seven words, so staff can read a row without the panduan */}
+      <details className="rounded-md border px-3 py-2 text-sm">
+        <summary className="cursor-pointer font-medium">Arti status wisuda</summary>
+        <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[max-content_1fr]">
+          {WISUDA_WORDS.map((w) => (
+            <Fragment key={w}>
+              <dt className="font-medium">{WISUDA_WORD_LABELS[w]}</dt>
+              <dd className="text-muted-foreground">{WISUDA_WORD_HELP[w]}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </details>
 
       {rounds.isError && <p className="text-sm text-destructive">Gagal memuat gelombang.</p>}
 
@@ -189,7 +201,7 @@ export function WisudaPage() {
           <section className="flex flex-col items-start gap-2 rounded-lg border p-4">
             <p className="font-medium">Belum ada gelombang yang dibuka</p>
             <p className="text-sm text-muted-foreground">Mahasiswa yang Lulus menunggu di daftar di bawah. Saat gelombang dibuka, semuanya ikut.</p>
-            <Button onClick={() => setForm({})}>Buka gelombang baru</Button>
+            <Button onClick={() => setForm({})}>Buka gelombang wisuda baru</Button>
           </section>
         )
       )}
@@ -265,7 +277,7 @@ export function WisudaPage() {
       {kind !== 'menunggu' && kind !== 'batal' && (
         <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <button type="button" className="hover:underline" onClick={() => go('menunggu')}>
-            Menunggu gelombang berikutnya ({waitingCount}) ›
+            Menunggu gelombang wisuda berikutnya ({waitingCount}) ›
           </button>
           <button type="button" className="hover:underline" onClick={() => go('batal')}>
             Batal wisuda ({batalCount}) ›

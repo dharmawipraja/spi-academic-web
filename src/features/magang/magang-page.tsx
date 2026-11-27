@@ -32,6 +32,11 @@ const route = getRouteApi('/_auth/manajemen/magang')
 
 // Belum: the oldest angkatan first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
 // earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
+const LIST_NOTES: Partial<Record<MagangList, string>> = {
+  menunggu_laporan: 'Sudah kembali dari tempat magang. Setelah laporan akhirnya masuk, unggah lewat ⋯ di barisnya: bila biaya kuliah sudah lunas ia langsung Lulus, bila belum ia pindah ke Menunggu lunas.',
+  menunggu_lunas: 'Laporan akhirnya sudah diterima; ia Lulus setelah biaya kuliahnya lunas. Pembayaran dicatat di kasir, bukan di sini, dan terbaca di sini paling lambat 15 menit. Setelah lunas, centang lalu Luluskan.',
+}
+
 const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
 const DIALOGS: Record<Exclude<MagangAct, 'upload'>, ComponentType<MagangDialogProps>> ={ start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
@@ -154,6 +159,8 @@ export function MagangPage() {
           })}
         </TabsList>
       </Tabs>
+      {/* What each list waits for, and what staff do next, said where the list is */}
+      {LIST_NOTES[current] && <p className="text-sm text-muted-foreground">{LIST_NOTES[current]}</p>}
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <div className="flex flex-wrap items-start gap-2">
         <div className="flex-1">

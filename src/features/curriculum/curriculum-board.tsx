@@ -125,7 +125,7 @@ export function CurriculumBoard() {
             Kurikulum {selectedJurusan?.name} {LEVEL_LABELS[level]}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Mata kuliah yang dipelajari di tiap semester. Saat semester baru disiapkan, mata kuliah ini otomatis dibuat untuk kelasnya.
+            Mata kuliah yang dipelajari di tiap semester. Saat semester baru disiapkan, kelas kuliahnya otomatis dibuat untuk kelas yang memakai kurikulum ini.
           </p>
         </div>
         <Button variant="outline" onClick={() => setImporting(true)}>
@@ -225,7 +225,7 @@ export function CurriculumBoard() {
           })}
         </div>
       )}
-      <p className="text-sm text-muted-foreground">Perubahan hanya berlaku untuk mata kuliah yang dibuat setelah ini.</p>
+      <p className="text-sm text-muted-foreground">Perubahan hanya berlaku untuk kelas kuliah yang dibuat setelah ini.</p>
       {importing && (
         <ImportDialog
           title="Impor Kurikulum"

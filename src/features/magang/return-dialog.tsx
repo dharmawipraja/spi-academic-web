@@ -15,7 +15,7 @@ export function ReturnDialog(p: MagangDialogProps) {
     <MagangDialog {...p} title="Kembali dari tempat magang" canSave={!dateError(on, undefined, min)} send={async () => unwrap(await api.POST('/api/magang/return', { body: { target: p.target, on } }))}>
       <DateField id="magang-finished" label="Kembali dari tempat magang" value={on} min={min} onChange={setOn} />
       {/* Back In house rejoins the kelas's classes by itself (the owner, 2026-11-20) */}
-      <FieldDescription>{kelas ? `Ia langsung ikut lagi mata kuliah ${kelas} semester ini.` : 'Mahasiswa yang punya kelas langsung ikut lagi mata kuliah kelasnya semester ini.'}</FieldDescription>
+      <FieldDescription>{kelas ? `Ia langsung ikut lagi kelas kuliah di ${kelas} semester ini.` : 'Mahasiswa yang punya kelas langsung ikut lagi mata kuliah kelasnya semester ini.'}</FieldDescription>
     </MagangDialog>
   )
 }

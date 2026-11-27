@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, actionFits, attendanceCounts, attendanceNote, canFixAttendance, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, canFixAttendance, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
 
 test('a wisuda action asks for a reason on Tidak ikut and Batal wisuda, with who it is for and who was left out', () => {
   expect(wisudaAsk('tidak_ikut', ['Kadek Sari'])).toEqual({
     step: 'reason',
     title: 'Tidak ikut',
-    description: 'Kadek Sari tidak ikut gelombang ini dan menunggu gelombang berikutnya. Alasannya tersimpan di catatan.',
+    description: 'Kadek Sari tidak ikut gelombang ini dan menunggu gelombang wisuda berikutnya. Alasannya tersimpan di catatan.',
     confirmLabel: 'Tidak ikut',
   })
   expect(wisudaAsk('batal', ['A', 'B'], 1)).toEqual({
@@ -54,7 +54,7 @@ test('phaseLine gives each phase its sentence and, once the ceremony has passed,
   expect(phaseLine(round({ phase: 'upacara_lewat' }))).toEqual({ text: 'Upacara sudah lewat. Catat kehadiran untuk menutup gelombang.', action: 'tutup' })
   expect(
     phaseLine(round({ phase: 'selesai', closedAt: '2027-04-22T05:00:00.000Z', counts: { ...round({}).counts, sudah_diwisuda: 148, tidak_hadir: 2, tidak_ikut: 30 } })),
-  ).toEqual({ text: 'Ditutup 22 Apr: 148 diwisuda, 32 menunggu gelombang berikutnya.' })
+  ).toEqual({ text: 'Ditutup 22 Apr: 148 diwisuda, 32 menunggu gelombang wisuda berikutnya.' })
 })
 
 test('phaseLine leaves out what is not known', () => {
@@ -89,7 +89,7 @@ test('the WhatsApp link turns a stored No HP starting 0 or 62 into wa.me/62…',
 test('the laporan dialog reads what will happen from the preview, and names its button', () => {
   const p = (o: object) => ({ outcome: 'lulus_gelombang', roundName: 'Gelombang 1 · 2027', sisa: null, ...o }) as Parameters<typeof laporanPreviewLine>[1]
   expect(laporanPreviewLine('Fajar', p({}))).toBe('Fajar Lulus dan masuk Gelombang 1 · 2027')
-  expect(laporanPreviewLine('Fajar', p({ outcome: 'lulus_menunggu', roundName: null }))).toBe('Fajar Lulus dan menunggu gelombang berikutnya')
+  expect(laporanPreviewLine('Fajar', p({ outcome: 'lulus_menunggu', roundName: null }))).toBe('Fajar Lulus dan menunggu gelombang wisuda berikutnya')
   expect(laporanPreviewLine('Fajar', p({ outcome: 'belum_lunas', sisa: 500000 }))).toBe('Laporan disimpan. Fajar Lulus setelah biaya kuliah lunas (sisa Rp 500.000).')
   expect(laporanPreviewLine('Fajar', p({ outcome: 'ganti_file' }))).toBe('Laporan diganti. Status Fajar tidak berubah.')
   expect(laporanButton('Fajar', 'lulus_gelombang')).toBe('Unggah dan luluskan Fajar')
@@ -148,9 +148,9 @@ test('attendanceNote says why a row is unticked or cannot be ticked', () => {
 
 test('closeSentence names the no-shows and counts the two Alumni groups apart', () => {
   expect(closeSentence({ diwisuda: 148, tidakHadir: ['Eka Putri', 'Gede'], menunggu: 32, alumni: 180, alumniBatal: 2 })).toBe(
-    '148 diwisuda. Tidak hadir: Eka Putri, Gede (2). 32 menunggu gelombang berikutnya. 182 menjadi Alumni: 180 yang lulus di gelombang ini, hadir atau tidak, dan 2 yang Batal wisuda.',
+    '148 diwisuda. Tidak hadir: Eka Putri, Gede (2). 32 menunggu gelombang wisuda berikutnya. 182 menjadi Alumni: 180 yang lulus di gelombang ini, hadir atau tidak, dan 2 yang Batal wisuda.',
   )
-  expect(closeSentence({ diwisuda: 10, tidakHadir: [], menunggu: 0, alumni: 10, alumniBatal: 0 })).toBe('10 diwisuda. 0 menunggu gelombang berikutnya. 10 menjadi Alumni: 10 yang lulus di gelombang ini, hadir atau tidak.')
+  expect(closeSentence({ diwisuda: 10, tidakHadir: [], menunggu: 0, alumni: 10, alumniBatal: 0 })).toBe('10 diwisuda. 0 menunggu gelombang wisuda berikutnya. 10 menjadi Alumni: 10 yang lulus di gelombang ini, hadir atau tidak.')
 })
 
 test('Koreksi kehadiran is offered to Hadir, Tidak hadir and the automatic belum lunas Tidak ikut', () => {
@@ -213,17 +213,17 @@ test('portalLines: belum_lunas asks for the kuliah fee, terdaftar is all done', 
 })
 
 test('portalLines: Tidak ikut names the reason and says the next gelombang follows', () => {
-  expect(portalLines(mine({ word: 'tidak_ikut', reason: 'sakit' })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang berikutnya.')
-  expect(portalLines(mine({ word: 'tidak_ikut', reason: null })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027. Kamu otomatis ikut gelombang berikutnya.')
+  expect(portalLines(mine({ word: 'tidak_ikut', reason: 'sakit' })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang wisuda berikutnya.')
+  expect(portalLines(mine({ word: 'tidak_ikut', reason: null })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027. Kamu otomatis ikut gelombang wisuda berikutnya.')
 })
 
 test('portalLines: Menunggu has one sentence per reason, and mentions a carried fee', () => {
   const w = (waitingBecause: MyGraduation['waitingBecause'], o: Partial<MyGraduation> = {}) => portalLines(mine({ word: 'menunggu', round: null, waitingBecause, lastRoundName: 'Gelombang 1 · 2027', ...o }))
-  expect(w('lulus_setelah_tutup').sentence).toBe('Pendaftaran gelombang sebelumnya sudah tutup ketika kamu Lulus. Kamu otomatis ikut gelombang berikutnya.')
-  expect(w('tidak_ikut', { reason: 'sakit' }).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang berikutnya.')
-  expect(w('tidak_hadir').sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang berikutnya.')
+  expect(w('lulus_setelah_tutup').sentence).toBe('Pendaftaran gelombang sebelumnya sudah tutup ketika kamu Lulus. Kamu otomatis ikut gelombang wisuda berikutnya.')
+  expect(w('tidak_ikut', { reason: 'sakit' }).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang wisuda berikutnya.')
+  expect(w('tidak_hadir').sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang wisuda berikutnya.')
   expect(w('belum_ada_gelombang').sentence).toBe('Belum ada gelombang wisuda. Kamu otomatis ikut gelombang yang dibuka berikutnya.')
-  expect(w('tidak_hadir', { feePaidOn: '2027-03-10' }).sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang berikutnya. Biaya wisuda sudah dibayar.')
+  expect(w('tidak_hadir', { feePaidOn: '2027-03-10' }).sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang wisuda berikutnya. Biaya wisuda sudah dibayar.')
   expect(w('belum_ada_gelombang').steps).toEqual([])
 })
 
@@ -236,4 +236,16 @@ test('ceremonyLine: the day in WITA, or that it is still to be announced', () =>
   expect(ceremonyLine({ ceremonyAt: '2027-04-24T01:00:00.000Z', location: 'Nusa Dua' })).toBe('Sabtu, 24 Apr 2027 · 09.00 WITA · Nusa Dua')
   expect(ceremonyLine({ ceremonyAt: '2027-04-24T01:00:00.000Z', location: null })).toBe('Sabtu, 24 Apr 2027 · 09.00 WITA')
   expect(ceremonyLine({ ceremonyAt: null, location: 'Nusa Dua' })).toBe('Tanggal upacara diumumkan menyusul')
+})
+
+test('roundFollowUps: a passed ceremony to close, and a registration closing soon with students unpaid', () => {
+  const lewat = round({ id: 'a', name: 'Gelombang 1', phase: 'upacara_lewat' })
+  const soon = round({ id: 'b', name: 'Gelombang 2', phase: 'pendaftaran_dibuka', registrationClosesOn: '2027-03-31' })
+  const later = round({ id: 'c', name: 'Gelombang 3', phase: 'pendaftaran_dibuka', registrationClosesOn: '2027-06-30' })
+  expect(roundFollowUps([lewat, soon, later], '2027-03-20').map((f) => [f.kind, f.text])).toEqual([
+    ['tutup', 'Upacara Gelombang 1 sudah lewat: catat kehadiran lalu tutup gelombang wisudanya.'],
+    ['bayar', 'Pendaftaran Gelombang 2 tutup 31 Mar: 23 mahasiswa belum bayar biaya wisuda.'],
+  ])
+  // Nobody unpaid: nothing to chase
+  expect(roundFollowUps([round({ phase: 'pendaftaran_dibuka', registrationClosesOn: '2027-03-31', counts: { ...soon.counts, belum_bayar: 0 } })], '2027-03-20')).toEqual([])
 })

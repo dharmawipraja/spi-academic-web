@@ -69,7 +69,7 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
   const next = { day, startsAt: time.startsAt, endsAt: time.endsAt, roomId: roomId || null }
   const slots = cls ? slotsWith(cls.slots, editing ? (target.index ?? null) : null, next) : []
   const timeError = custom ? (!startsAt || !endsAt ? 'Isi jam mulai dan jam selesai' : slotTimeError(time)) : null
-  const error = timeError ?? (cls && !editing && cls.slots.length >= MAX_SLOTS ? `Paling banyak ${MAX_SLOTS} jadwal per mata kuliah.` : weekError(slots))
+  const error = timeError ?? (cls && !editing && cls.slots.length >= MAX_SLOTS ? `Paling banyak ${MAX_SLOTS} jadwal per kelas kuliah.` : weekError(slots))
 
   const overlaps = (s: { day: number; startsAt: string; endsAt: string }) => s.day === day && s.startsAt < time.endsAt && time.startsAt < s.endsAt
   const busy = new Set(live.flatMap((o) => o.slots.filter((s, i) => !isSelf(o, i) && s.roomId && overlaps(s)).map((s) => s.roomId)))
@@ -107,7 +107,7 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
           <DialogTitle>
             {DAY_LABELS[day]}, {jam(title.startsAt)} – {jam(title.endsAt)}
           </DialogTitle>
-          <DialogDescription>{editing ? 'Ubah ruang atau jamnya, atau hapus dari jadwal.' : 'Pilih mata kuliah dan ruangnya.'}</DialogDescription>
+          <DialogDescription>{editing ? 'Ubah ruang atau jamnya, atau hapus dari jadwal.' : 'Pilih kelas kuliah dan ruangnya.'}</DialogDescription>
         </DialogHeader>
 
         <Field>

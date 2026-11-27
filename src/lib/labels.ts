@@ -42,9 +42,19 @@ export const WISUDA_WORD_LABELS: Record<WisudaWord, string> = {
   belum_lunas: 'Biaya kuliah belum lunas',
   terdaftar: 'Terdaftar',
   tidak_ikut: 'Tidak ikut',
-  menunggu: 'Menunggu gelombang berikutnya',
+  menunggu: 'Menunggu gelombang wisuda berikutnya',
   sudah_diwisuda: 'Sudah diwisuda',
   batal: 'Batal wisuda',
+}
+// What each wisuda word means and what happens next, for the Wisuda page's legend
+export const WISUDA_WORD_HELP: Record<WisudaWord, string> = {
+  belum_bayar: 'Sudah Lulus dan masuk gelombang wisuda ini, tetapi biaya wisudanya belum ditandai bayar.',
+  belum_lunas: 'Biaya wisuda sudah ditandai bayar, tetapi biaya kuliahnya di kasir belum lunas: belum bisa diwisuda sampai lunas.',
+  terdaftar: 'Biaya wisuda sudah dibayar: ikut upacara gelombang ini.',
+  tidak_ikut: 'Tidak ikut gelombang ini (alasannya dicatat); otomatis ikut gelombang wisuda berikutnya.',
+  menunggu: 'Belum masuk gelombang yang terbuka: Lulus setelah pendaftarannya tutup, tidak hadir atau tidak ikut gelombang yang sudah ditutup, atau belum ada gelombang wisuda yang dibuka.',
+  sudah_diwisuda: 'Hadir di upacara dan diwisuda; menjadi Alumni.',
+  batal: 'Tidak akan diwisuda (alasannya dicatat). Ikutkan wisuda lagi mengembalikannya.',
 }
 const AMBER = 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
 const EMERALD = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'

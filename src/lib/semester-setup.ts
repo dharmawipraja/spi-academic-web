@@ -51,10 +51,10 @@ export function setupSteps(input: Input): SetupStep[] {
   const live = offerings.filter((o) => !o.cancelled)
   const lack = (n: number, what: string) =>
     live.length === 0
-      ? 'Belum ada mata kuliah'
+      ? 'Belum ada kelas kuliah'
       : n === 0
-        ? `Semua mata kuliah sudah ada ${what}`
-        : `${n} dari ${live.length} mata kuliah belum ada ${what}`
+        ? `Semua kelas kuliah sudah ada ${what}`
+        : `${n} dari ${live.length} kelas kuliah belum ada ${what}`
   const noDosen = live.filter((o) => o.lecturers.length === 0).length
   const noJadwal = live.filter((o) => o.slots.length === 0).length
 
@@ -71,7 +71,7 @@ export function setupSteps(input: Input): SetupStep[] {
       done: getting.length > 0 && notMade === 0,
       summary:
         notMade > 0
-          ? `${notMade} dari ${getting.length} kelas belum dibuat mata kuliahnya`
+          ? `${notMade} dari ${getting.length} kelas belum dibuat kelas kuliahnya`
           : getting.length > 0
             ? `${getting.length} kelas · ${getting.reduce((n, r) => n + r.activeStudents, 0)} mahasiswa`
             : withStudents.length > 0
@@ -80,11 +80,11 @@ export function setupSteps(input: Input): SetupStep[] {
     },
     {
       key: 'mata_kuliah',
-      title: 'Mata kuliah tiap kelas',
+      title: 'Kelas kuliah tiap kelas',
       done: mataKuliahDone,
       summary: mataKuliahDone
-        ? 'Mata kuliah semua kelas sudah dibuat'
-        : mataKuliahWrong || 'Mata kuliah belum dibuat',
+        ? 'Kelas kuliah semua kelas sudah dibuat'
+        : mataKuliahWrong || 'Kelas kuliah belum dibuat',
     },
     { key: 'dosen', title: 'Pilih dosen', done: live.length > 0 && noDosen === 0, summary: lack(noDosen, 'dosennya') },
     { key: 'jadwal', title: 'Atur jadwal & ruang', done: live.length > 0 && noJadwal === 0, summary: lack(noJadwal, 'jadwalnya') },
@@ -97,7 +97,7 @@ export function generateSummary(items: GenerateItem[]): { summary: string | null
   const made = items.filter((r) => !r.skipped)
   const skips = items.filter((r) => r.skipped).map((r) => `${r.cohort.name}: ${r.skipped}`)
   const created = made.reduce((n, r) => n + r.offeringsCreated, 0)
-  return { summary: made.length ? `${made.length} kelas: ${created} mata kuliah dibuat${skips.length ? `; ${skips.length} dilewati` : ''}` : null, skips }
+  return { summary: made.length ? `${made.length} kelas: ${created} kelas kuliah dibuat${skips.length ? `; ${skips.length} dilewati` : ''}` : null, skips }
 }
 
 /**
@@ -109,7 +109,7 @@ export function offProposalWarning(runs: { name: string; semester: number; propo
   const off = runs.filter((r) => r.semester !== r.proposed)
   if (!off.length) return null
   const list = off.map((r) => `${r.name}: semester ke-${r.semester} (usulan ke-${r.proposed})`).join('; ')
-  return `${list}. Mata kuliahnya diambil dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua mata kuliahnya dibatalkan.`
+  return `${list}. Kelas kuliahnya dibuat dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua kelas kuliahnya dibatalkan.`
 }
 
 /**
@@ -118,14 +118,22 @@ export function offProposalWarning(runs: { name: string; semester: number; propo
  * programs' last semester. Null when Buat mata kuliah can run.
  */
 export function noClassesReason(k: { studentCount: number; inHouseCount: number }, row?: ClassPlanRow): string | null {
-  if (k.studentCount === 0) return 'Kelas ini belum punya mahasiswa. Tambahkan mahasiswanya di tab Mahasiswa, lalu buat mata kuliahnya.'
+  if (k.studentCount === 0) return 'Kelas ini belum punya mahasiswa. Tambahkan mahasiswanya di tab Mahasiswa, lalu buat kelas kuliahnya.'
   if (k.inHouseCount === 0) {
     return row?.trainingStudents
-      ? `Mata kuliah belum bisa dibuat: ${row.trainingStudents} mahasiswanya sedang magang, dan mata kuliah hanya diikuti mahasiswa In house. Buat setelah ada yang kembali In house.`
-      : 'Mata kuliah belum bisa dibuat: tidak ada mahasiswanya yang In house (sedang Cuti atau sudah Keluar). Buat setelah ada yang In house.'
+      ? `Kelas kuliah belum bisa dibuat: ${row.trainingStudents} mahasiswanya sedang magang, dan kelas kuliah hanya diikuti mahasiswa In house. Buat setelah ada yang kembali In house.`
+      : 'Kelas kuliah belum bisa dibuat: tidak ada mahasiswanya yang In house (sedang Cuti atau sudah Keluar). Buat setelah ada yang In house.'
   }
   if (!row) return null
-  if (row.proposedSemester > row.maxSemester) return `Mata kuliah tidak dibuat: kelas ini sudah melewati semester terakhir programnya (semester ke-${row.maxSemester}).`
-  if (row.packageCourses === 0) return `Mata kuliah belum bisa dibuat: kurikulum semester ${row.proposedSemester} untuk program kelas ini masih kosong.`
+  if (row.proposedSemester > row.maxSemester) return `Kelas kuliah tidak dibuat: kelas ini sudah melewati semester terakhir programnya (semester ke-${row.maxSemester}).`
+  if (row.packageCourses === 0) return `Kelas kuliah belum bisa dibuat: kurikulum semester ${row.proposedSemester} untuk program kelas ini masih kosong.`
   return null
+}
+
+/**
+ * The programs whose kurikulum puts a course in a semester, for a kelas kuliah of a kelas that mixes programs: only their
+ * students sit in it, so the kelas page names them next to it ("untuk D1, D3").
+ */
+export function coursePrograms(packages: { level: 'd1' | 'd2' | 'd3'; semester: number; courses: { id: string }[] }[], courseId: string, semester: number): ('d1' | 'd2' | 'd3')[] {
+  return [...new Set(packages.filter((p) => p.semester === semester && p.courses.some((c) => c.id === courseId)).map((p) => p.level))].sort()
 }

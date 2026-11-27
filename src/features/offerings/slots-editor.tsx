@@ -118,7 +118,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
           </ul>
         </div>
       )}
-      {rows.length >= MAX_SLOTS && <p className="text-sm text-muted-foreground">Paling banyak {MAX_SLOTS} jadwal per mata kuliah.</p>}
+      {rows.length >= MAX_SLOTS && <p className="text-sm text-muted-foreground">Paling banyak {MAX_SLOTS} jadwal per kelas kuliah.</p>}
       <div className="flex gap-2">
         <Button variant="outline" disabled={rows.length >= MAX_SLOTS} onClick={() => setRows([...rows, { day: 1, startsAt: '', endsAt: '', roomId: '' }])}>
           Tambah jadwal

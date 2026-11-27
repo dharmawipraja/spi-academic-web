@@ -134,17 +134,17 @@ export type ContinueFormValues = z.output<typeof continueFormSchema>
 // masuk, gelombang or jurusan change emptied the kelas.
 export function kelasMove(m: { from: string | null; to: string | null; toName?: string; status: string; cleared: boolean }): { note: string; toast: string } | null {
   if (m.from === m.to) return null
-  const leave = m.from ? 'Ia keluar dari mata kuliah kelas lamanya' : ''
+  const leave = m.from ? 'Ia keluar dari kelas kuliah di kelas lamanya' : ''
   if (!m.to) {
-    return { note: [m.cleared ? 'Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah.' : '', `${leave} dan tidak masuk mata kuliah lain.`].filter(Boolean).join(' '), toast: 'ia keluar dari mata kuliah kelas lamanya' }
+    return { note: [m.cleared ? 'Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah.' : '', `${leave} dan tidak masuk kelas kuliah lain.`].filter(Boolean).join(' '), toast: 'ia keluar dari kelas kuliah di kelas lamanya' }
   }
   if (m.status === 'in_house') {
     return m.from
-      ? { note: `Mata kuliahnya ikut pindah ke kelas ${m.toName}.`, toast: `mata kuliahnya ikut pindah ke ${m.toName}` }
-      : { note: `Ia masuk mata kuliah kelas ${m.toName}.`, toast: `ia masuk mata kuliah ${m.toName}` }
+      ? { note: `Kelas kuliahnya ikut pindah ke kelas ${m.toName}.`, toast: `kelas kuliahnya ikut pindah ke ${m.toName}` }
+      : { note: `Ia masuk kelas kuliah di kelas ${m.toName}.`, toast: `ia masuk kelas kuliah di ${m.toName}` }
   }
-  const only = `Mata kuliah kelas ${m.toName} hanya diikuti mahasiswa In house.`
-  return m.from ? { note: `${leave}. ${only}`, toast: 'ia keluar dari mata kuliah kelas lamanya' } : { note: only, toast: '' }
+  const only = `Kelas kuliah di kelas ${m.toName} hanya diikuti mahasiswa In house.`
+  return m.from ? { note: `${leave}. ${only}`, toast: 'ia keluar dari kelas kuliah di kelas lamanya' } : { note: only, toast: '' }
 }
 
 // Asal options: the programs below the chosen one

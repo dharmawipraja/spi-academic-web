@@ -19,8 +19,9 @@ const FIELDS = ['status', 'statusSince', 'statusReason'] as const
 
 const NOTES: Record<string, string> = {
   training: 'Bila tinggal laporan akhirnya, Training bisa langsung berakhir dengan unggah laporan akhir (biaya kuliah harus sudah lunas).',
-  cuti: 'Cuti disimpan dengan alasannya. Selama Cuti, mahasiswa tidak bisa mulai magang atau diluluskan.',
-  keluar: 'Mahasiswa Keluar tidak bisa masuk aplikasi lagi.',
+  in_house: 'Ia langsung ikut lagi kelas kuliah di kelasnya semester ini.',
+  cuti: 'Cuti disimpan dengan alasannya. Namanya tetap di kelas kuliah semester ini dengan tanda, tetapi tidak dihitung; magang yang sedang berjalan berakhir sebagai Berhenti. Selama Cuti, mahasiswa tidak bisa mulai magang atau diluluskan.',
+  keluar: 'Mahasiswa Keluar tidak bisa masuk aplikasi lagi. Namanya tetap di kelas kuliah semester ini dengan tanda, tetapi tidak dihitung; magang yang sedang berjalan berakhir sebagai Berhenti.',
 }
 
 // Changes the status, or only corrects its Sejak and Alasan
@@ -100,7 +101,7 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
               ) : (
                 <TextField name="statusSince" label="Sejak" type="date" min="2000-01-01" max={todayWita()} hint="Hari ini atau sebelumnya: status dicatat pada hari mulainya" />
               )}
-              {NOTES[status] && <p className="text-sm text-muted-foreground">{NOTES[status]}</p>}
+              {NOTES[status] && (status !== 'in_house' || student.status !== 'in_house') && <p className="text-sm text-muted-foreground">{NOTES[status]}</p>}
             </FieldGroup>
           </form>
         </FormProvider>

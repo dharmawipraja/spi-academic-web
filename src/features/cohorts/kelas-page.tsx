@@ -20,11 +20,11 @@ import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from
 import { formatSlot } from '@/lib/schedule'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
-import { canGetClasses, editable, generateSummary, needsActiveTerm, noClassesReason } from '@/lib/semester-setup'
+import { canGetClasses, coursePrograms, editable, generateSummary, needsActiveTerm, noClassesReason } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
-const AUTO_JOIN = 'Mahasiswa otomatis ikut semua mata kuliah kelasnya, tidak perlu dimasukkan satu per satu.'
+const AUTO_JOIN = 'Mahasiswa otomatis ikut kelas kuliah di kelasnya, tidak perlu dimasukkan satu per satu.'
 
 export function KelasPage({ id }: { id: string }) {
   const qc = useQueryClient()
@@ -62,6 +62,12 @@ export function KelasPage({ id }: { id: string }) {
       return r.items
     },
   })
+  // The kurikulum of the kelas's jurusan, to say which programs each kelas kuliah is for when the kelas mixes programs
+  const packages = useQuery({
+    queryKey: ['curriculum-packages', 'jurusan', cohorts.data?.items.find((c) => c.id === id)?.jurusan.id],
+    enabled: !!cohorts.data,
+    queryFn: async () => unwrap(await api.GET('/api/curriculum-packages', { params: { query: { jurusanId: cohorts.data!.items.find((c) => c.id === id)!.jurusan.id, pageSize: 100 } } })).items,
+  })
   const students = useQuery({
     queryKey: ['students', 'kelas', id],
     queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { kelas: [id], pageSize: 100 } } })),
@@ -77,7 +83,7 @@ export function KelasPage({ id }: { id: string }) {
       return unwrap(cancel ? await api.POST('/api/class-offerings/{id}/cancel', params) : await api.POST('/api/class-offerings/{id}/restore', params))
     },
     onSuccess: (r, v) => {
-      toast.success(v.cancel ? 'Mata kuliah dibatalkan' : restoredMessage(r))
+      toast.success(v.cancel ? 'Kelas kuliah dibatalkan' : restoredMessage(r))
       refresh()
     },
     onError: (e) => toast.error(e.message),
@@ -149,7 +155,7 @@ export function KelasPage({ id }: { id: string }) {
 
       <Tabs value={tab} onValueChange={(v) => navigate({ search: (p) => ({ ...p, tab: v as typeof tab }), replace: true })}>
         <TabsList>
-          <TabsTrigger value="mata-kuliah">Mata kuliah ({live.length})</TabsTrigger>
+          <TabsTrigger value="mata-kuliah">Kelas kuliah ({live.length})</TabsTrigger>
           <TabsTrigger value="mahasiswa">Mahasiswa{students.data ? ` (${students.data.total})` : ''}</TabsTrigger>
           {/* The usual week (weekly jadwal); the dated week, with one-off changes, is the Kalender on the Jadwal page */}
           <TabsTrigger value="jadwal">Jadwal mingguan</TabsTrigger>
@@ -159,7 +165,7 @@ export function KelasPage({ id }: { id: string }) {
           <p className="text-sm text-muted-foreground">{AUTO_JOIN}</p>
           {canEdit && q1 && (planRow?.missingCourses || (planRow && !planRow.generated && cohort.inHouseCount > 0)) ? (
             <div className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-              <p className="flex-1">Belum ada semester yang berjalan. Mulai semester ini dulu, lalu buat mata kuliahnya.</p>
+              <p className="flex-1">Belum ada semester yang berjalan. Mulai semester ini dulu, lalu buat kelas kuliahnya.</p>
               <Button asChild variant="outline" size="sm">
                 <Link to="/manajemen/semester/$id" params={{ id: term.id }}>
                   Ke halaman Siapkan
@@ -170,7 +176,7 @@ export function KelasPage({ id }: { id: string }) {
           {canEdit && !q1 && planRow && !planRow.generated && cohort.inHouseCount > 0 && (
             <div>
               <Button disabled={!canGetClasses(planRow) || generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>
-                Buat mata kuliah dari kurikulum
+                Buat kelas kuliah dari kurikulum
               </Button>
             </div>
           )}
@@ -189,7 +195,7 @@ export function KelasPage({ id }: { id: string }) {
           )}
           {canEdit && !q1 && planRow && planRow.generated && planRow.missingCourses > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 p-3 text-sm">
-              <span>Kurikulum punya {planRow.missingCourses} mata kuliah yang belum ada di kelas ini.</span>
+              <span>{planRow.missingCourses} mata kuliah kurikulum belum punya kelas kuliah di kelas ini.</span>
               <Button size="sm" disabled={generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>
                 Tambahkan yang baru
               </Button>
@@ -198,7 +204,7 @@ export function KelasPage({ id }: { id: string }) {
           {offerings.isLoading ? (
             <p className="text-sm text-muted-foreground">Memuat...</p>
           ) : items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada mata kuliah di {term?.name}.</p>
+            <p className="text-sm text-muted-foreground">Belum ada kelas kuliah di {term?.name}.</p>
           ) : (
             <ul className="divide-y rounded-md border">
               {items.map((o) => (
@@ -208,6 +214,10 @@ export function KelasPage({ id }: { id: string }) {
                       {o.course.code} {o.course.name}
                     </Link>
                     <span className="text-muted-foreground">
+                      {cohort.programs.length > 1 && packages.data && (() => {
+                        const p = coursePrograms(packages.data, o.course.id, o.semester)
+                        return p.length ? `untuk ${p.map((l) => LEVEL_LABELS[l]).join(', ')} · ` : ''
+                      })()}
                       {o.course.sks} SKS · {o.studentCount} mahasiswa{o.leftCount > 0 && ` · ${o.leftCount} berhenti ikut`}{o.cancelled && ' · dibatalkan'}
                     </span>
                     <span>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : <span className="text-destructive">Belum ada dosen</span>}</span>
@@ -240,7 +250,7 @@ export function KelasPage({ id }: { id: string }) {
         </TabsContent>
 
         <TabsContent value="jadwal">
-          {live.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada mata kuliah untuk dijadwalkan.</p> : <KelasTimetable offerings={live} entries={slotEntries(live)} onPickKelas={() => {}} />}
+          {live.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada kelas kuliah untuk dijadwalkan.</p> : <KelasTimetable offerings={live} entries={slotEntries(live)} onPickKelas={() => {}} />}
         </TabsContent>
       </Tabs>
 
@@ -248,8 +258,8 @@ export function KelasPage({ id }: { id: string }) {
       {cancelling && (
         <ConfirmDialog
           title={`Batalkan ${cancelling.course.code} ${cancelling.course.name} untuk kelas ${cohort.name}?`}
-          description="Mata kuliah ini hilang dari daftar, jadwal, dan KRS mahasiswanya, dan Buat mata kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
-          confirmLabel="Batalkan mata kuliah ini"
+          description="Kelas kuliah ini hilang dari daftar, jadwal, dan KRS mahasiswanya, dan Buat kelas kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
+          confirmLabel="Batalkan kelas kuliah ini"
           pending={setCancelled.isPending}
           onConfirm={() => setCancelled.mutate({ offeringId: cancelling.id, cancel: true })}
           onClose={() => setCancelling(null)}
@@ -292,7 +302,7 @@ function OfferingMenu({ o, pending, onCancel, onRestore }: { o: Offering; pendin
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem variant="destructive" onSelect={onCancel}>
-                Batalkan mata kuliah ini
+                Batalkan kelas kuliah ini
               </DropdownMenuItem>
             )}
           </>
@@ -357,7 +367,7 @@ function KelasStudents({ kelas, students }: { kelas: components['schemas']['Coho
       {removing && (
         <ConfirmDialog
           title={`Keluarkan ${removing.name} dari kelas ${kelas.name}?`}
-          description="Ia keluar dari mata kuliah kelas ini mulai semester yang berjalan dan tidak masuk kelas lain. Masukkan lagi lewat Tambah mahasiswa bila perlu."
+          description="Ia keluar dari kelas kuliah di kelas ini mulai semester yang berjalan dan tidak masuk kelas lain. Masukkan lagi lewat Tambah mahasiswa bila perlu."
           confirmLabel="Keluarkan"
           pending={remove.isPending}
           onConfirm={() => remove.mutate(removing)}

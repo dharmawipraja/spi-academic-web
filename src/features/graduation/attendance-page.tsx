@@ -54,7 +54,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
     onSuccess: (r) => {
       // Leaves the mounted attendance sheet alone, so it never refetches for a closed gelombang
       void refreshStudentViews(qc)
-      toast.success(`${round?.name ?? 'Gelombang'} ditutup: ${r.diwisuda} diwisuda, ${r.menunggu} menunggu gelombang berikutnya, ${r.alumni + r.alumniBatal} menjadi Alumni.`, { duration: 6000, description: kasirText(r.kasirSyncedAt) || undefined })
+      toast.success(`${round?.name ?? 'Gelombang'} ditutup: ${r.diwisuda} diwisuda, ${r.menunggu} menunggu gelombang wisuda berikutnya, ${r.alumni + r.alumniBatal} menjadi Alumni.`, { duration: 6000, description: kasirText(r.kasirSyncedAt) || undefined })
       void navigate({ to: '/manajemen/wisuda', search: { round: roundId }, ignoreBlocker: true })
     },
     onError: (e) => {

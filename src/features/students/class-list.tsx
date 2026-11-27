@@ -54,12 +54,12 @@ export function ClassList({ classes, level, missing = 0 }: { classes: Classes; l
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="mata-kuliah">
       <h2 id="mata-kuliah" className="font-medium">
-        Mata kuliah
+        Kelas kuliah
       </h2>
       {missing > 0 && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          {missing} mata kuliah {LEVEL_LABELS[level]} semester ini belum dibuat di kelasnya, jadi mahasiswa ini belum masuk ke sana. Tambahkan lewat{' '}
-          <Link to="/manajemen/semester" className="underline underline-offset-4">Siapkan semester</Link>, bagian Mata kuliah tiap kelas.
+          {missing} mata kuliah {LEVEL_LABELS[level]} semester ini belum punya kelas kuliah di kelasnya, jadi mahasiswa ini belum masuk ke sana. Tambahkan lewat{' '}
+          <Link to="/manajemen/semester" className="underline underline-offset-4">Siapkan semester</Link>, bagian Kelas kuliah tiap kelas.
         </p>
       )}
       {terms.length === 0 && <Empty />}
@@ -68,7 +68,7 @@ export function ClassList({ classes, level, missing = 0 }: { classes: Classes; l
           <h3 className="text-sm text-muted-foreground">{t.name}</h3>
           {i === 0 ? (
             <Tabs defaultValue="kalender">
-              <TabsList aria-label={`Tampilan mata kuliah ${t.name}`}>
+              <TabsList aria-label={`Tampilan kelas kuliah ${t.name}`}>
                 <TabsTrigger value="kalender">Kalender</TabsTrigger>
                 <TabsTrigger value="daftar">Daftar</TabsTrigger>
               </TabsList>

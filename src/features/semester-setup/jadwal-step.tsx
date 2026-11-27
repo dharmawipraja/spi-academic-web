@@ -55,7 +55,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
       <h1 className="text-xl font-semibold">Atur jadwal &amp; ruang</h1>
       <p className="text-sm text-muted-foreground">
         {canEdit
-          ? 'Klik kotak kosong, lalu pilih mata kuliah dan ruangnya. Kalau dosen atau ruang sudah dipakai di jam itu, akan muncul tanda oranye.'
+          ? 'Klik kotak kosong, lalu pilih kelas kuliah dan ruangnya. Kalau dosen atau ruang sudah dipakai di jam itu, akan muncul tanda oranye.'
           : 'Semester ini sudah ditutup, jadwalnya hanya bisa dilihat.'}
       </p>
     </div>
@@ -72,7 +72,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <p className="text-sm text-muted-foreground">Belum ada mata kuliah.</p>
+        <p className="text-sm text-muted-foreground">Belum ada kelas kuliah.</p>
         <div>{back}</div>
       </div>
     )
@@ -182,7 +182,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <section className="flex flex-col gap-2 lg:w-56 lg:shrink-0">
           <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Belum ada jadwal ({unscheduled.length})</h2>
-          {unscheduled.length === 0 && <p className="text-sm text-muted-foreground">Semua mata kuliah kelas ini sudah ada jadwal.</p>}
+          {unscheduled.length === 0 && <p className="text-sm text-muted-foreground">Semua kelas kuliah di kelas ini sudah ada jadwal.</p>}
           <ul className="flex flex-col gap-2">
             {unscheduled.map((o) => (
               <li key={o.id} className="rounded-md border border-dashed bg-muted/30 p-2 text-xs">

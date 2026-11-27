@@ -25,7 +25,7 @@ export function AttendanceFixDialog({ c, roundId, onClose }: { c: Candidate; rou
       description={
         hadir
           ? `${c.name} menjadi Hadir dan Sudah diwisuda.${c.outcome === 'tidak_ikut' ? ' Ini hanya bisa bila kasir menunjukkan biaya kuliahnya lunas.' : ''} Status Alumni tidak berubah.`
-          : `${c.name} menjadi Tidak hadir dan menunggu gelombang berikutnya. Bila ada gelombang yang dibuka, ia ikut gelombang itu. Status Alumni tidak berubah.`
+          : `${c.name} menjadi Tidak hadir dan menunggu gelombang wisuda berikutnya. Bila ada gelombang yang dibuka, ia ikut gelombang itu. Status Alumni tidak berubah.`
       }
       confirmLabel={`Koreksi kehadiran: ${c.name} menjadi ${hadir ? 'Hadir' : 'Tidak hadir'}`}
       placeholder="Contoh: hadir, tetapi lupa dicatat"

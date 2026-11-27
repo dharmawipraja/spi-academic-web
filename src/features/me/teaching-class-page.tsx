@@ -17,7 +17,7 @@ export function TeachingClassPage({ id }: { id: string }) {
         <p>Kelas kuliah tidak ditemukan</p>
         <Link to="/dosen/kelas" className="inline-flex items-center gap-1 underline">
           <BackArrow />
-          Kembali ke Kelas Saya
+          Kembali ke Kelas kuliah saya
         </Link>
       </div>
     )
@@ -29,7 +29,7 @@ export function TeachingClassPage({ id }: { id: string }) {
       <div>
         <Link to="/dosen/kelas" className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
           <BackArrow />
-          Kelas Saya
+          Kelas kuliah saya
         </Link>
         <h1 className="text-xl font-semibold wrap-break-word">
           {data.course.code} {data.course.name}

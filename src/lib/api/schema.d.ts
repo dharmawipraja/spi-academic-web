@@ -3422,7 +3422,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Mahasiswa yang menunggu gelombang berikutnya, urut NIM */
+                /** @description Mahasiswa yang menunggu gelombang wisuda berikutnya, urut NIM */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3475,7 +3475,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Excel mahasiswa yang menunggu gelombang berikutnya, dengan alasannya */
+                /** @description Excel mahasiswa yang menunggu gelombang wisuda berikutnya, dengan alasannya */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3740,7 +3740,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Gelombang wisuda, yang terbuka dulu, dan jumlah mahasiswa yang menunggu gelombang berikutnya */
+                /** @description Gelombang wisuda, yang terbuka dulu, dan jumlah mahasiswa yang menunggu gelombang wisuda berikutnya */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4193,7 +4193,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Gelombang ditutup: yang hadir Sudah diwisuda, yang lain menunggu gelombang berikutnya, dan mahasiswa yang belum punya Status alumni menjadi Alumni */
+                /** @description Gelombang ditutup: yang hadir Sudah diwisuda, yang lain menunggu gelombang wisuda berikutnya, dan mahasiswa yang belum punya Status alumni menjadi Alumni */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5918,7 +5918,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Laporan akhir diterima: Lulus (masuk gelombang yang terbuka atau menunggu gelombang berikutnya) bila biaya kuliah lunas, atau tetap In house menunggu lunas; mahasiswa Training sekaligus kembali dari tempat magang. Mahasiswa Lulus: hanya filenya yang diganti */
+                /** @description Laporan akhir diterima: Lulus (masuk gelombang yang terbuka atau menunggu gelombang wisuda berikutnya) bila biaya kuliah lunas, atau tetap In house menunggu lunas; mahasiswa Training sekaligus kembali dari tempat magang. Mahasiswa Lulus: hanya filenya yang diganti */
                 200: {
                     headers: {
                         [name: string]: unknown;

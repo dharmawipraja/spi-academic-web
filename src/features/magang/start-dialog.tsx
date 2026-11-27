@@ -25,6 +25,7 @@ export function StartDialog(p: MagangDialogProps) {
       <PartnerField value={partner} current={again?.ojtPartner} addLink onChange={setPartner} />
       <SupervisorField value={supervisor} current={again?.supervisor} onChange={setSupervisor} />
       <DateField id="magang-since" label="Mulai" value={since} note="Hari ini, atau tanggal magang yang sudah berjalan." onChange={setSince} />
+      <FieldDescription>Selama magang ia tidak ikut kelas kuliah: namanya tetap di daftar kelas kuliah semester ini dengan tanda, dan ia ikut lagi setelah Kembali dari tempat magang.</FieldDescription>
     </MagangDialog>
   )
 }

@@ -1,0 +1,38 @@
+import { expect, test } from 'vitest'
+import type { components } from '@/lib/api/schema'
+import { fixOptions } from './fix-options'
+
+type Student = components['schemas']['StudentSummary']
+type History = Parameters<typeof fixOptions>[1]
+
+const student = (o: Partial<Student> = {}) =>
+  ({ id: 'p1', status: 'in_house', origin: { kind: 'baru' }, graduation: null, alumni: null, hasLaterProgram: false, ojtPartner: null, supervisor: null, ...o }) as unknown as Student
+const history = (o: Partial<History> = {}): History => ({ magang: [], magangUndo: null, periods: [], classes: [], ...o }) as History
+const by = (s: Student, h = history()) => Object.fromEntries(fixOptions(s, h).map((f) => [f.key, f]))
+
+test('an In house student: status, program and data can be fixed; nothing about magang or lulus is offered', () => {
+  const f = by(student(), history({ periods: [{ editable: true }] as History['periods'] }))
+  expect(Object.keys(f)).toEqual(['status', 'tanggal', 'program', 'data'])
+  expect([f.status.ok, f.status.target, f.tanggal.target, f.program.ok]).toEqual([true, 'status', 'riwayat_status', true])
+})
+
+test('magang: the latest step names its Urungkan; without one, says why', () => {
+  const magang = [{}] as History['magang']
+  expect(by(student({ status: 'training' }), history({ magang, magangUndo: 'pindah' })).magang_step).toMatchObject({ ok: true, how: 'Pakai Urungkan pindah tempat di kotak Magang.', target: 'magang' })
+  expect(by(student({ status: 'training' }), history({ magang })).magang_step).toMatchObject({ ok: false, how: 'Langkah terakhirnya sudah tidak bisa diurungkan (sudah ada langkah sesudahnya).' })
+})
+
+test('Lulus keliru: offered while nothing came after; otherwise names what is in the way, first things first', () => {
+  const lulus = (g: object, o: Partial<Student> = {}) => by(student({ status: 'lulus', graduation: { word: 'belum_bayar', feePaid: false, lulusVia: 'unggah', ...g } as unknown as Student['graduation'], ...o }), history({ magang: [{}] as History['magang'] })).lulus
+  expect(lulus({})).toMatchObject({ ok: true, target: 'undo_lulus', how: 'Urungkan unggah laporan: laporan, Lulus dan data wisudanya dibatalkan.' })
+  expect(lulus({ feePaid: true })).toMatchObject({ ok: false, how: 'Urungkan unggah laporan tidak bisa: biaya wisudanya sudah ditandai bayar: hapus tanda bayarnya dulu di halaman Wisuda.' })
+  expect(lulus({ word: 'sudah_diwisuda', lulusVia: 'luluskan' })).toMatchObject({ ok: false, how: 'Urungkan lulus tidak bisa: ia sudah tercatat Sudah diwisuda di gelombang wisuda.' })
+  expect(by(student({ status: 'lulus' })).status).toMatchObject({ ok: false })
+})
+
+test('Lanjut program keliru: only on a continued entry, refused once the new program has classes', () => {
+  const lanjut = student({ origin: { kind: 'lanjut' } as Student['origin'] })
+  expect(by(lanjut).lanjut).toMatchObject({ ok: true, target: 'cancel_continue' })
+  expect(by(lanjut, history({ classes: [{ profileId: 'p1' }] as History['classes'] })).lanjut).toMatchObject({ ok: false, how: 'Urungkan lanjut program tidak bisa: program ini sudah punya kelas kuliah.' })
+  expect(by(student()).lanjut).toBeUndefined()
+})

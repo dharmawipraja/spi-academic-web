@@ -10,7 +10,7 @@ export function TeachingPage() {
   if (!data.term) return <p className="text-muted-foreground">Belum ada semester aktif</p>
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="text-xl font-semibold">Kelas Saya</h1>
+      <h1 className="text-xl font-semibold">Kelas kuliah saya</h1>
       <p className="text-sm text-muted-foreground">{data.term.name}</p>
       {data.items.length === 0 && <p className="text-muted-foreground">Belum ada kelas yang Anda ampu</p>}
       <PenggantiMeetings />

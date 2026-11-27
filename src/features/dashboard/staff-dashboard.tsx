@@ -2,11 +2,14 @@ import { api, unwrap } from '@/lib/api/client'
 import { Button } from '@/components/ui/button'
 import { formatRupiah, todayWita } from '@/lib/format'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import type { paths } from '@/lib/api/schema'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { CheckCircle2Icon, ChevronRightIcon } from 'lucide-react'
 import { toClashClass, useTermOfferings } from '@/features/offerings/use-term-offerings'
 import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { findClashes } from '@/lib/schedule'
+import { roundFollowUps } from '@/lib/graduation'
 import { nextTermCard, setupSteps } from '@/lib/semester-setup'
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -22,6 +25,12 @@ const total = (q: { data?: { total: number } }) => q.data?.total ?? 0
 
 type StatProps = { label: string; value: number; danger?: boolean; extra?: React.ReactNode }
 const statClass = 'flex flex-col rounded-md border px-4 py-3 transition-colors hover:bg-muted/50'
+const followClass = 'flex items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/50'
+
+// How many students match a list filter (one row fetched: only the total is read), for a Perlu ditindaklanjuti line
+function useStudentTotal(key: string, query: NonNullable<paths['/api/students']['get']['parameters']['query']>, enabled: boolean) {
+  return useQuery({ queryKey: ['students', 'dashboard', key], enabled, queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { ...query, pageSize: 1 } } })).total })
+}
 function StatBody({ label, value, danger, extra }: StatProps) {
   return (
     <>
@@ -44,6 +53,11 @@ export function StaffDashboard() {
   const cohorts = useQuery({ queryKey: ['cohorts', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/cohorts', one)) })
   const dosen = useQuery({ queryKey: ['lecturers', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/lecturers', one)) })
   const rooms = useQuery({ queryKey: ['rooms', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/rooms', one)) })
+  // Perlu ditindaklanjuti: how many students each follow-up concerns
+  const lunasWaiting = useStudentTotal('lunas-waiting', { magang: ['menunggu_lunas'], payment: ['lunas'] }, staf)
+  const longMagang = useStudentTotal('long-magang', { magang: ['sedang'], lama6: 'true' }, staf)
+  const noKelas = useStudentTotal('no-kelas', { status: ['in_house'], kelas: ['none'] }, staf)
+  const rounds = useQuery({ queryKey: ['graduation', 'rounds'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/graduation-rounds')) })
   const terms = useQuery({
     queryKey: ['terms', 'all'],
     enabled: staf,
@@ -71,7 +85,7 @@ export function StaffDashboard() {
   const noDosen = live.filter((o) => !o.lecturers.length).length
   const noJadwal = live.filter((o) => !o.slots.length).length
   const clashes = findClashes(live.map(toClashClass)).length
-  const todo = [noDosen && `${noDosen} mata kuliah belum ada dosen`, noJadwal && `${noJadwal} mata kuliah belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
+  const todo = [noDosen && `${noDosen} kelas kuliah belum ada dosen`, noJadwal && `${noJadwal} kelas kuliah belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
   const items = [
     { label: 'Jurusan', to: '/manajemen/jurusan', done: total(jurusan) > 0 },
     { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0 },
@@ -83,9 +97,43 @@ export function StaffDashboard() {
   const doneSteps = upcoming && setup.plan && setup.offerings ? setupSteps({ term: upcoming, plan: setup.plan, offerings: setup.offerings, anyActiveTerm: setup.anyActiveTerm }).filter((x) => x.done).length : undefined
   const loading = [students, jurusan, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)
 
+  // Each line is a link to the list where it is done; its text and arrow go inside
+  const inner = (text: string) => (
+    <>
+      <span className="flex-1">{text}</span>
+      <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+    </>
+  )
+  const followUps: { key: string; row: ReactNode }[] = [
+    ...(lunasWaiting.data ? [{ key: 'lunas', row: <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas' }} className={followClass}>{inner(`${lunasWaiting.data} mahasiswa di Menunggu lunas sudah lunas di kasir. Luluskan mereka.`)}</Link> }] : []),
+    ...(noKelas.data ? [{ key: 'kelas', row: <Link to="/manajemen/mahasiswa" search={{ status: ['in_house'], kelas: ['none'] }} className={followClass}>{inner(`${noKelas.data} mahasiswa In house belum punya kelas, jadi tidak ikut kelas kuliah. Masukkan ke kelasnya.`)}</Link> }] : []),
+    ...(longMagang.data ? [{ key: 'magang', row: <Link to="/manajemen/magang" search={{ lama6: true }} className={followClass}>{inner(`${longMagang.data} mahasiswa magang lebih dari 6 bulan, atau tanggal mulainya belum diketahui. Cek apakah sudah kembali.`)}</Link> }] : []),
+    ...roundFollowUps(rounds.data?.rounds ?? [], todayWita()).map((f) => ({
+      key: `round-${f.round.id}-${f.kind}`,
+      row: f.kind === 'tutup'
+        ? <Link to="/manajemen/wisuda/$roundId/tutup" params={{ roundId: f.round.id }} className={followClass}>{inner(f.text)}</Link>
+        : <Link to="/manajemen/wisuda" search={{ round: f.round.id }} className={followClass}>{inner(f.text)}</Link>,
+    })),
+  ]
+  const followLoading = [lunasWaiting, longMagang, noKelas, rounds].some((q) => q.isLoading)
+
   return (
     <div className="flex flex-col gap-6">
       {greeting}
+      {!followLoading && (
+        <section aria-labelledby="tindak-lanjut" className="flex flex-col gap-2">
+          <h2 id="tindak-lanjut" className="font-medium">Perlu ditindaklanjuti</h2>
+          {followUps.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Tidak ada yang perlu ditindaklanjuti sekarang.</p>
+          ) : (
+            <ul className="divide-y rounded-md border">
+              {followUps.map((f) => (
+                <li key={f.key}>{f.row}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       {totals && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {/* The same number as the Mahasiswa list's Semua */}

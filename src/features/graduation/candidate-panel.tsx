@@ -51,7 +51,7 @@ export function CandidatePanel({ c, pending, onAct, onClose }: { c: Candidate; p
         ))}
       </ul>
       <p className="wrap-break-word">
-        {c.round ? `Gelombang: ${c.round.name}` : 'Belum masuk gelombang'}
+        {c.round ? `Gelombang: ${c.round.name}` : 'Belum masuk gelombang wisuda'}
         {why && <span className="block text-muted-foreground">{why}</span>}
       </p>
       <p>

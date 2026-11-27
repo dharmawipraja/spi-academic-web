@@ -129,3 +129,26 @@ export function magangStatusLine(s: Student, history: History['magang'], periods
 }
 
 export const recordSteps = (s: Student): [RecordStep, RecordStep, RecordStep] => [perkuliahan(s), wisuda(s), alumni(s)]
+
+/**
+ * The student in one sentence, under their name: the status and since when, where they study or train, and what is next
+ * for Lulus or wisuda. It joins what the status, Magang and Wisuda boxes each say, so staff read it before the details.
+ */
+export function summaryLine(s: Student, history: History['magang'], periods: History['periods']): string {
+  const since = dayText(s.statusSince)
+  switch (s.status) {
+    case 'training':
+      return `Sedang magang di ${s.ojtPartner?.name ?? 'tempat magang'} sejak ${dayText(s.magang.placeSince ?? s.magang.startedOn)}${s.supervisor ? `, pembimbing ${s.supervisor.name}` : ''}. Lulus setelah laporan akhir diterima dan biaya kuliah lunas.`
+    case 'in_house':
+      return `In house sejak ${since} · ${s.cohort ? `kelas ${s.cohort.name}` : 'belum punya kelas'} · ${magangStatusLine(s, history, periods)}.`
+    case 'cuti':
+    case 'keluar':
+      return `${STUDENT_STATUS_LABELS[s.status]} sejak ${since}${s.statusReason ? ` (${s.statusReason})` : ''}.`
+    case 'lulus': {
+      const g = s.graduation
+      return `Lulus ${since}${g ? ` · wisuda: ${WISUDA_WORD_LABELS[g.word]}${g.roundName ? ` (${g.roundName})` : ''}` : ''}${s.alumni ? ` · ${ALUMNI_STATUS_LABELS[s.alumni.status]}` : ''}.`
+    }
+    case 'naik_program':
+      return 'Naik program: sudah lanjut ke program berikutnya; data ini riwayat program sebelumnya.'
+  }
+}

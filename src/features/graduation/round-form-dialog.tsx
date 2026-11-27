@@ -16,7 +16,7 @@ import { changedFields } from '@/lib/student-form'
 import { refreshStudentViews } from '@/lib/student-views'
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Nama gelombang wajib diisi').max(100),
+  name: z.string().trim().min(1, 'Nama gelombang wisuda wajib diisi').max(100),
   registrationClosesOn: z.string().min(1, 'Pendaftaran tutup wajib diisi'),
   paymentInstructions: z.string().trim().min(1, 'Cara bayar wajib diisi').max(2000),
   ceremonyAt: z.string(),
@@ -28,7 +28,7 @@ type RoundUpdated = components['schemas']['RoundUpdated']
 const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
- * "Buka gelombang baru" without `round`; Ubah gelombang with one. The date and location can stay empty (TBA). A closed round keeps its
+ * "Buka gelombang wisuda baru" without `round`; Ubah gelombang with one. The date and location can stay empty (TBA). A closed round keeps its
  * Pendaftaran tutup and cara bayar. `waiting`: how many students wait for the next round, who all join when the Pendaftaran tutup moves.
  */
 export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDeleted }: { round?: Round; waiting?: number; onClose: () => void; onSaved: (round: Round) => void; onDeleted: () => void }) {
@@ -68,7 +68,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
     mutationFn: async () => unwrap(await api.DELETE('/api/graduation-rounds/{id}', { params: { path: { id: round!.id } } })),
     onSuccess: (r) => {
       refreshStudentViews(qc)
-      toast.success(`${round!.name} dihapus. ${r.returned} mahasiswa kembali menunggu gelombang berikutnya${r.tidakIkutDropped ? `; ${r.tidakIkutDropped} alasan Tidak ikut dihapus` : ''}.`)
+      toast.success(`${round!.name} dihapus. ${r.returned} mahasiswa kembali menunggu gelombang wisuda berikutnya${r.tidakIkutDropped ? `; ${r.tidakIkutDropped} alasan Tidak ikut dihapus` : ''}.`)
       onDeleted()
       onClose()
     },
@@ -103,15 +103,15 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
     <Dialog open onOpenChange={(open) => !open && !save.isPending && !remove.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{round ? `Ubah ${round.name}` : 'Buka gelombang baru'}</DialogTitle>
+          <DialogTitle>{round ? `Ubah ${round.name}` : 'Buka gelombang wisuda baru'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
-            {text('name', 'Nama gelombang', 'text', 'Contoh: Gelombang 1 · 2027')}
-            {text('registrationClosesOn', 'Pendaftaran tutup', 'date', closed ? 'Gelombang sudah ditutup: Pendaftaran tutup dan cara bayar tidak bisa diubah lagi' : 'Laporan yang masuk sampai tanggal ini ikut gelombang ini. Yang masuk setelahnya menunggu gelombang berikutnya.', closed)}
+            {text('name', 'Nama gelombang wisuda', 'text', 'Contoh: Gelombang 1 · 2027')}
+            {text('registrationClosesOn', 'Pendaftaran tutup', 'date', closed ? 'Gelombang sudah ditutup: Pendaftaran tutup dan cara bayar tidak bisa diubah lagi' : 'Laporan yang masuk sampai tanggal ini ikut gelombang ini. Yang masuk setelahnya menunggu gelombang wisuda berikutnya.', closed)}
             {joining && (
               <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
-                {waiting} mahasiswa yang menunggu gelombang berikutnya akan masuk gelombang ini saat disimpan.
+                {waiting} mahasiswa yang menunggu gelombang wisuda berikutnya akan masuk gelombang ini saat disimpan.
               </p>
             )}
             <Controller
@@ -139,7 +139,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>
-              {round ? 'Ubah gelombang' : 'Buka gelombang baru'}
+              {round ? 'Ubah gelombang wisuda' : 'Buka gelombang wisuda baru'}
             </Button>
           </DialogFooter>
         </form>
@@ -148,7 +148,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
       {deleting && round && (
         <ConfirmDialog
           title={`Hapus ${round.name}`}
-          description={`${inRound} mahasiswa kembali menunggu gelombang berikutnya. ${round.counts.tidak_ikut} alasan Tidak ikut yang tercatat di gelombang ini dihapus. Tanda bayar tidak hilang.`}
+          description={`${inRound} mahasiswa kembali menunggu gelombang wisuda berikutnya. ${round.counts.tidak_ikut} alasan Tidak ikut yang tercatat di gelombang ini dihapus. Tanda bayar tidak hilang.`}
           confirmLabel="Hapus gelombang"
           pending={remove.isPending}
           onConfirm={() => remove.mutate()}

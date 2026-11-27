@@ -152,7 +152,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
               <Field>
                 <FieldLabel>Semester sekarang</FieldLabel>
                 <p className="text-sm">Semester ke-{cohort.currentSemester}</p>
-                <FieldDescription>Kelas ini sudah punya mata kuliah, jadi semesternya mengikuti mata kuliah itu.</FieldDescription>
+                <FieldDescription>Kelas ini sudah punya kelas kuliah, jadi semesternya mengikuti kelas kuliah itu.</FieldDescription>
               </Field>
             ) : (
             <Controller
@@ -173,7 +173,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldDescription>Semester kelas ini sekarang. Setelah punya mata kuliah, angka ini mengikuti mata kuliahnya; semester magang tidak dihitung.</FieldDescription>
+                  <FieldDescription>Semester kelas ini sekarang. Setelah punya kelas kuliah, angka ini mengikuti kelas kuliahnya; semester magang tidak dihitung.</FieldDescription>
                 </Field>
               )}
             />

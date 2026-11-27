@@ -25,7 +25,7 @@ export function StartDialog({ term, running, steps, onClose }: { term: Term; run
       title={`Mulai semester ${term.name}?`}
       description={[
         'Setelah dimulai, mahasiswa dan dosen bisa melihat jadwalnya.',
-        running && running.id !== term.id ? `${running.name} yang sedang berjalan otomatis ditutup: mata kuliah dan pesertanya tidak bisa diubah lagi.` : '',
+        running && running.id !== term.id ? `${running.name} yang sedang berjalan otomatis ditutup: kelas kuliah dan pesertanya tidak bisa diubah lagi.` : '',
         missing.length ? `Yang belum selesai: ${missing.map((s) => `${s.title} (${s.summary})`).join('; ')}. Tetap bisa dilanjutkan.` : '',
       ].filter(Boolean).join(' ')}
       confirmLabel="Mulai semester"
