@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { BackArrow } from '@/components/back-arrow'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -68,11 +69,13 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
       <UnsavedChangesGuard when={dirty} />
       <div>
         {back.to === '/dosen/kelas' ? (
-          <Link to="/dosen/kelas" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link to="/dosen/kelas" className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <BackArrow />
             {back.label}
           </Link>
         ) : (
-          <Link to="/manajemen/jadwal/$id" params={{ id: m.offering.id }} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link to="/manajemen/jadwal/$id" params={{ id: m.offering.id }} className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <BackArrow />
             {back.label}
           </Link>
         )}

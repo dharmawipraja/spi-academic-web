@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef } from 'react'
 import { FormProvider, type Path, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
+import { BackArrow } from '@/components/back-arrow'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field'
@@ -112,8 +113,9 @@ export function NewStudentPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <UnsavedChangesGuard when={form.formState.isDirty && !save.isSuccess} />
-      <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        ← Mahasiswa
+      <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+        <BackArrow />
+        Mahasiswa
       </Link>
       <div>
         <h1 className="text-xl font-semibold">Tambah mahasiswa</h1>

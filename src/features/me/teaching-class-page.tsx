@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { BackArrow } from '@/components/back-arrow'
 import { StudentList } from '@/features/offerings/student-list'
 import { DosenMeetings } from './dosen-meetings'
 import { api, ApiError, unwrap } from '@/lib/api/client'
@@ -14,7 +15,8 @@ export function TeachingClassPage({ id }: { id: string }) {
     return (
       <div className="flex flex-col gap-2">
         <p>Kelas kuliah tidak ditemukan</p>
-        <Link to="/dosen/kelas" className="underline">
+        <Link to="/dosen/kelas" className="inline-flex items-center gap-1 underline">
+          <BackArrow />
           Kembali ke Kelas Saya
         </Link>
       </div>
@@ -25,7 +27,8 @@ export function TeachingClassPage({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <Link to="/dosen/kelas" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+        <Link to="/dosen/kelas" className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <BackArrow />
           Kelas Saya
         </Link>
         <h1 className="text-xl font-semibold wrap-break-word">

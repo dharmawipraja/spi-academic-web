@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { z } from 'zod'
+import { BackArrow } from '@/components/back-arrow'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -109,8 +110,9 @@ export function StudentPage({ id }: { id: string }) {
     if (!error) return <PageSkeleton />
     return (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
-        <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="text-muted-foreground underline-offset-4 hover:underline">
-          ← Mahasiswa
+        <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="inline-flex items-center gap-1 text-muted-foreground underline-offset-4 hover:underline">
+          <BackArrow />
+          Mahasiswa
         </Link>
         <p className="text-destructive">Data mahasiswa gagal dimuat.</p>
         <p className="text-muted-foreground">{error.message}</p>
@@ -145,8 +147,9 @@ export function StudentPage({ id }: { id: string }) {
     <div className="flex flex-col gap-4">
       <UnsavedChangesGuard when={dirty} />
       <div>
-        <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          ← Mahasiswa
+        <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <BackArrow />
+          Mahasiswa
         </Link>
         <h1 className="text-xl font-semibold">{s.name}</h1>
         <p className="text-sm text-muted-foreground">
@@ -224,7 +227,8 @@ function NotFound() {
   return (
     <div className="flex flex-col items-start gap-2">
       <p>Data mahasiswa ini tidak ditemukan</p>
-      <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="underline">
+      <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="inline-flex items-center gap-1 underline">
+        <BackArrow />
         Kembali ke daftar mahasiswa
       </Link>
     </div>

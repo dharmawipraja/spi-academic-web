@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
 import { editable } from '@/lib/semester-setup'
@@ -74,7 +75,8 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div>
-        <Link to="/manajemen/semester/$id" params={{ id }} className="text-xs text-muted-foreground underline-offset-4 hover:underline">
+        <Link to="/manajemen/semester/$id" params={{ id }} className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline">
+          <BackArrow />
           Siapkan Semester {term.name}
         </Link>
         <h1 className="text-xl font-semibold">Pilih dosen</h1>
@@ -132,7 +134,10 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
 
       <div className="flex flex-wrap justify-between gap-2">
         <Button asChild variant="outline">
-          <Link to="/manajemen/semester/$id" params={{ id }}>Kembali ke daftar langkah</Link>
+          <Link to="/manajemen/semester/$id" params={{ id }}>
+            <BackArrow />
+            Kembali ke daftar langkah
+          </Link>
         </Button>
         <Button asChild>
           <Link to="/manajemen/semester/$id/jadwal" params={{ id }}>Lanjut: Atur jadwal &amp; ruang</Link>

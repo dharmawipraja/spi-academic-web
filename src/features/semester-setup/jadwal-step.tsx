@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -47,7 +48,8 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
 
   const header = (
     <div>
-      <Link to="/manajemen/semester/$id" params={{ id }} className="text-xs text-muted-foreground underline-offset-4 hover:underline">
+      <Link to="/manajemen/semester/$id" params={{ id }} className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline">
+        <BackArrow />
         Siapkan Semester {term.name}
       </Link>
       <h1 className="text-xl font-semibold">Atur jadwal &amp; ruang</h1>
@@ -61,6 +63,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
   const back = (
     <Button asChild variant="outline">
       <Link to="/manajemen/semester/$id" params={{ id }}>
+        <BackArrow />
         Kembali ke daftar langkah
       </Link>
     </Button>

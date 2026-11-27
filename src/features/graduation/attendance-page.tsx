@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { BackArrow } from '@/components/back-arrow'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { useRowSort } from '@/lib/sort-rows'
@@ -69,8 +70,9 @@ export function AttendancePage({ roundId }: { roundId: string }) {
 
   const back = (
     <Button asChild variant="link" size="sm" className="self-start px-0">
-      <Link to="/manajemen/wisuda" search={{ round: roundId }}>
-        ‹ Kembali ke {round?.name ?? 'gelombang'}
+      <Link to="/manajemen/wisuda" search={{ round: roundId }} className="inline-flex items-center gap-1">
+        <BackArrow />
+        Kembali ke {round?.name ?? 'gelombang'}
       </Link>
     </Button>
   )

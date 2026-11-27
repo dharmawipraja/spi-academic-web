@@ -3,6 +3,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { BackArrow } from '@/components/back-arrow'
 import { DataTable } from '@/components/data-table'
 import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
@@ -196,7 +197,8 @@ export function WisudaPage() {
       {(kind === 'menunggu' || kind === 'batal') && (
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="link" size="sm" className="px-0" onClick={() => go(undefined)}>
-            ‹ Kembali ke gelombang
+            <BackArrow />
+            Kembali ke gelombang
           </Button>
           {kind === 'menunggu' && (
             <Button variant="outline" size="sm" disabled={download.isPending} onClick={() => download.mutate()}>

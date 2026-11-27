@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { BackArrow } from '@/components/back-arrow'
 import { restoredMessage } from '@/features/offerings/restored-message'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -60,7 +61,8 @@ export function OfferingPage({ id }: { id: string }) {
     return (
       <div className="flex flex-col gap-2">
         <p>Mata kuliah tidak ditemukan</p>
-        <Link to="/manajemen/jadwal" className="underline">
+        <Link to="/manajemen/jadwal" className="inline-flex items-center gap-1 underline">
+          <BackArrow />
           Kembali ke Jadwal
         </Link>
       </div>
@@ -75,7 +77,8 @@ export function OfferingPage({ id }: { id: string }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <Link to="/manajemen/jadwal" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link to="/manajemen/jadwal" className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <BackArrow />
             Jadwal
           </Link>
           <h1 className="text-xl font-semibold">

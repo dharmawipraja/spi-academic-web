@@ -7658,7 +7658,7 @@ export interface paths {
                     origin?: ("baru" | "lanjut")[];
                     magang?: components["schemas"]["MagangState"][];
                     partner?: string[];
-                    kelas?: string[];
+                    kelas?: (string | "none")[];
                     angkatan?: string[];
                     lama6?: "true" | "false";
                     sort?: "nim" | "name" | "gender" | "intakeYear" | "intakeWave" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt" | "magangStartedOn" | "magangEndedOn";
@@ -7844,7 +7844,7 @@ export interface paths {
                     origin?: ("baru" | "lanjut")[];
                     magang?: components["schemas"]["MagangState"][];
                     partner?: string[];
-                    kelas?: string[];
+                    kelas?: (string | "none")[];
                     angkatan?: string[];
                     lama6?: "true" | "false";
                     sort?: "nim" | "name" | "gender" | "intakeYear" | "intakeWave" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt" | "magangStartedOn" | "magangEndedOn";
@@ -10343,7 +10343,7 @@ export interface components {
             origin?: ("baru" | "lanjut")[];
             magang?: components["schemas"]["MagangState"][];
             partner?: string[];
-            kelas?: string[];
+            kelas?: (string | "none")[];
             angkatan?: number[];
             lama6?: boolean;
         };

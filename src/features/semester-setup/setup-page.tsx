@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { formatTanggal } from '@/lib/format'
 import { editable, setupSteps, type StepKey } from '@/lib/semester-setup'
@@ -41,7 +42,10 @@ export function SetupPage({ id }: { id: string }) {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div>
-        <Link to="/manajemen/semester" className="text-xs text-muted-foreground underline-offset-4 hover:underline">Semester</Link>
+        <Link to="/manajemen/semester" className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline">
+          <BackArrow />
+          Semester
+        </Link>
         <h1 className="text-xl font-semibold">
           {term.isActive ? `Semester ${term.name} · sedang berjalan` : term.closed ? `Semester ${term.name}` : `Siapkan Semester ${term.name}`}
         </h1>

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useJurusan } from '@/features/master/lookups'
@@ -62,7 +63,8 @@ export function KelasStep({ id }: { id: string }) {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div>
-        <Link to="/manajemen/semester/$id" params={{ id }} className="text-xs text-muted-foreground underline-offset-4 hover:underline">
+        <Link to="/manajemen/semester/$id" params={{ id }} className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:underline">
+          <BackArrow />
           Siapkan Semester {term.name}
         </Link>
         <h1 className="text-xl font-semibold">Kelas dan mata kuliahnya</h1>
