@@ -28,7 +28,7 @@ export function CancelContinueDialog({ student, onDone, onClose }: { student: St
         <DialogHeader>
           <DialogTitle>Urungkan lanjut program?</DialogTitle>
           <DialogDescription>
-            Data {LEVEL_LABELS[student.level]} {student.jurusan.code} dihapus dan data {from}{student.jurusan.code} kembali {back === 'Lulus' ? 'berstatus Lulus' : back}. Jika Total bayar diubah saat Lanjut program, perbaiki sendiri.
+            Data {LEVEL_LABELS[student.level]} {student.jurusan.code} dihapus dan data {from}{student.jurusan.code} kembali {back === 'Lulus' ? 'berstatus Lulus' : back}.
           </DialogDescription>
         </DialogHeader>
         {cancel.error && (

@@ -13,7 +13,8 @@ const ENDED_BY: Record<NonNullable<Kelas[number]['endedBy']>, string> = {
   removed: 'Keluar dari kelas',
 }
 
-// Riwayat kelas: every kelas of this program and the ones before it, newest first. The program is named only when the
+// Riwayat kelas: every kelas of this program and the ones before it, newest first. A program's first kelas shows no start
+// day (the API knows only when it was entered), so it reads "Awal program". The program is named only when the
 // student has more than one, as the Mata kuliah list does.
 export function KelasHistory({ kelas, several }: { kelas: Kelas; several: boolean }) {
   return (
@@ -30,7 +31,7 @@ export function KelasHistory({ kelas, several }: { kelas: Kelas; several: boolea
             </Link>
             {several && <span className="rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[k.level]}</span>}
             <span className="text-muted-foreground">
-              {formatTanggalWita(k.startedAt)} – {k.endedAt ? formatTanggalWita(k.endedAt) : 'sekarang'}
+              {k.startedAt ? formatTanggalWita(k.startedAt) : 'Awal program'} – {k.endedAt ? formatTanggalWita(k.endedAt) : 'sekarang'}
               {k.endedBy && ` · ${ENDED_BY[k.endedBy]}`}
             </span>
           </li>

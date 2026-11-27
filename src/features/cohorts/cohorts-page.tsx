@@ -110,7 +110,7 @@ export function CohortsPage() {
           },
           // The name is staff's own code, so the jurusan and intake it belongs to are spelled out here
           { label: 'Angkatan', cell: (c) => `${c.jurusan.code} ${c.intakeYear} ${INTAKE_WAVE_LABELS[c.intakeWave]}` },
-          { label: 'Program', cell: (c) => programsLabel(c.programs) },
+          { label: 'Program', cell: (c) => programsLabel(c.programs, c.graduateCount) },
           { label: 'Semester sekarang', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
             label: 'Mahasiswa',

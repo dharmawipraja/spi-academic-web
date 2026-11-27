@@ -143,7 +143,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="label">Kelas</FieldLabel>
                   <Input {...field} id="label" aria-invalid={fieldState.invalid} />
-                  <FieldDescription>Kode kelas, mis. FBS 26A. Nama ini yang tampil di semua halaman dan tidak boleh sama dengan kelas lain. Mahasiswa D1, D2 dan D3 dari jurusan dan tahun masuk ini boleh di kelas yang sama.</FieldDescription>
+                  <FieldDescription>Kode kelas, mis. FBS-26A. Nama ini yang tampil di semua halaman dan tidak boleh sama dengan kelas lain. Mahasiswa D1, D2 dan D3 dari jurusan dan tahun masuk ini boleh di kelas yang sama.</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}

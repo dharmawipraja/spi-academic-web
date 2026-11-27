@@ -118,7 +118,7 @@ export function KelasPage({ id }: { id: string }) {
           </Link>
           <h1 className="text-xl font-semibold">{cohort.name}</h1>
           <p className="text-sm text-muted-foreground">
-            {cohort.jurusan.name} · {programsLabel(cohort.programs)} · masuk {cohort.intakeYear}{cohort.intakeWave === 'non_reguler' ? ' Non-reguler' : ''} · {term?.isActive ? 'sekarang ' : ''}semester ke-{semester}
+            {cohort.jurusan.name} · {programsLabel(cohort.programs, cohort.graduateCount)} · masuk {cohort.intakeYear}{cohort.intakeWave === 'non_reguler' ? ' Non-reguler' : ''} · {term?.isActive ? 'sekarang ' : ''}semester ke-{semester}
             {term && ` (${term.name})`}
           </p>
         </div>
