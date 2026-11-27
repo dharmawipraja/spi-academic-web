@@ -74,13 +74,13 @@ export function ProgramFields({ current }: { current?: Student }) {
         <SelectField control={control} name="intakeYear" label="Tahun masuk" options={years.map((y) => ({ value: String(y), label: String(y) }))} onChange={clearCohort} required />
         <SelectField control={control} name="intakeWave" label="Gelombang masuk" options={INTAKE_WAVES.map((w) => ({ value: w, label: INTAKE_WAVE_LABELS[w] }))} onChange={clearCohort} required />
         <TextField name="angkatan" label="Angkatan" required numeric hint="Nomor angkatan, contoh 26" />
-        {/* A Naik program entry never sits in a kelas again (the API answers PROGRAM_LOCKED) */}
+        {/* A Lulus or Naik program entry never sits in a kelas again (the API answers PROGRAM_LOCKED) */}
         <SelectField
           control={control}
           name="cohortId"
           label="Kelas"
           options={loading ? [{ value: cohortId, label: 'Memuat kelas…' }] : [{ value: NO_COHORT, label: 'Tanpa kelas' }, ...cohortOptions.map((c) => ({ value: c.id, label: c.name }))]}
-          disabled={!ready || loading || current?.status === 'naik_program'}
+          disabled={!ready || loading || graduated}
         />
       </div>
       {showOrigin && <SelectField control={control} name="cameFromLevel" label="Asal" options={[{ value: NO_ORIGIN, label: 'Baru' }, ...levelsBelow(level as Level).map((l) => ({ value: l, label: `Lanjut dari ${LEVEL_LABELS[l]}` }))]} disabled={!level} />}
@@ -88,7 +88,7 @@ export function ProgramFields({ current }: { current?: Student }) {
         <FieldDescription>Belum ada kelas {INTAKE_WAVE_LABELS[(wave ?? 'reguler') as IntakeWave]} untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
       )}
       {move && <FieldDescription>{move.note}</FieldDescription>}
-      {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus atau Naik program tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
+      {graduated && <FieldDescription>Program, jurusan dan kelas mahasiswa yang sudah Lulus atau Naik program tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}
     </>
   )
 }

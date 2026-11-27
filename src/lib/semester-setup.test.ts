@@ -10,7 +10,7 @@ type Offering = components['schemas']['ClassOffering']
 const term = (o: Partial<Term> = {}): Term =>
   ({ id: 't', academicYear: 2026, kind: 'genap', name: 'Genap 2026/2027', isActive: false, startsOn: '2027-02-01', endsOn: '2027-07-31', closed: false, ...o }) as Term
 const row = (o: Partial<Row> = {}): Row =>
-  ({ cohort: { id: 'c', name: 'A' }, programs: ['d3'], emptyPrograms: [], activeStudents: 10, trainingStudents: 0, currentSemester: 1, proposedSemester: 2, maxSemester: 6, generated: true, jurusanId: 'j', missingCourses: 0, packageCourses: 5, existingClasses: 5, ...o }) as Row
+  ({ cohort: { id: 'c', name: 'A' }, programs: ['d3'], emptyPrograms: [], cutiPrograms: [], activeStudents: 10, trainingStudents: 0, currentSemester: 1, proposedSemester: 2, maxSemester: 6, generated: true, jurusanId: 'j', missingCourses: 0, packageCourses: 5, existingClasses: 5, ...o }) as Row
 const off = (o: Partial<Offering> = {}): Offering =>
   ({ cancelled: false, lecturers: [{}], slots: [{}], ...o }) as unknown as Offering
 const step = (steps: ReturnType<typeof setupSteps>, key: string) => steps.find((s) => s.key === key)!

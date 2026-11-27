@@ -44,7 +44,7 @@ export function ProgramCard(p: CardProps) {
           { label: 'Tahun masuk', value: s.intakeYear },
           { label: 'Gelombang masuk', value: INTAKE_WAVE_LABELS[s.intakeWave] },
           { label: 'Angkatan', value: s.angkatan },
-          { label: 'Kelas', value: s.cohort?.name ?? <Empty /> },
+          { label: 'Kelas', value: s.cohort?.name ?? (s.leftCohort ? `${s.leftCohort.name} (sampai Lulus)` : <Empty />) },
           { label: 'Asal', value: originLabel(s.origin) },
         ]}
       />

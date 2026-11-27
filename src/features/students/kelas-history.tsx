@@ -1,0 +1,41 @@
+import { Link } from '@tanstack/react-router'
+import { Empty } from '@/components/detail-sections'
+import type { components } from '@/lib/api/schema'
+import { formatTanggalWita } from '@/lib/format'
+import { LEVEL_LABELS } from '@/lib/labels'
+
+type Kelas = components['schemas']['StudentHistory']['kelas']
+
+const ENDED_BY: Record<NonNullable<Kelas[number]['endedBy']>, string> = {
+  moved: 'Pindah kelas',
+  lulus: 'Lulus',
+  naik_program: 'Naik program',
+  removed: 'Keluar dari kelas',
+}
+
+// Riwayat kelas: every kelas of this program and the ones before it, newest first. The program is named only when the
+// student has more than one, as the Mata kuliah list does.
+export function KelasHistory({ kelas, several }: { kelas: Kelas; several: boolean }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="riwayat-kelas">
+      <h2 id="riwayat-kelas" className="font-medium">
+        Riwayat kelas
+      </h2>
+      {kelas.length === 0 && <Empty />}
+      <ul className="flex flex-col gap-2 text-sm">
+        {kelas.map((k) => (
+          <li key={`${k.profileId}${k.startedAt}`} className="flex flex-wrap items-baseline gap-x-2">
+            <Link to="/manajemen/kelas/$id" params={{ id: k.cohort.id }} className="font-medium underline-offset-4 hover:underline">
+              {k.cohort.name}
+            </Link>
+            {several && <span className="rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[k.level]}</span>}
+            <span className="text-muted-foreground">
+              {formatTanggalWita(k.startedAt)} – {k.endedAt ? formatTanggalWita(k.endedAt) : 'sekarang'}
+              {k.endedBy && ` · ${ENDED_BY[k.endedBy]}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

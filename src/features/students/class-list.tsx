@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Empty } from '@/components/detail-sections'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -14,7 +15,9 @@ const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).joi
 
 // Mata kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program.
 // The newest term opens as a week calendar, the way a student reads their timetable; earlier terms are the record.
-export function ClassList({ classes, level }: { classes: Classes; level: Level }) {
+// missing: courses of the student's own kurikulum their kelas has no class for this term (a kelas mixes programs, so one
+// that joined after Buat kelas kuliah needs it run again)
+export function ClassList({ classes, level, missing = 0 }: { classes: Classes; level: Level; missing?: number }) {
   // Newest term first already; group consecutive rows of one term
   const terms: { name: string; rows: Classes }[] = []
   for (const c of classes) {
@@ -53,6 +56,12 @@ export function ClassList({ classes, level }: { classes: Classes; level: Level }
       <h2 id="mata-kuliah" className="font-medium">
         Mata kuliah
       </h2>
+      {missing > 0 && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          {missing} mata kuliah {LEVEL_LABELS[level]} semester ini belum dibuat di kelasnya, jadi mahasiswa ini belum masuk ke sana. Tambahkan lewat{' '}
+          <Link to="/manajemen/semester" className="underline underline-offset-4">Siapkan semester</Link>, bagian Mata kuliah tiap kelas.
+        </p>
+      )}
       {terms.length === 0 && <Empty />}
       {terms.map((t, i) => (
         <div key={t.name} className="flex flex-col gap-1">

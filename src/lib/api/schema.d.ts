@@ -9849,6 +9849,7 @@ export interface components {
             };
             programs: ("d1" | "d2" | "d3")[];
             emptyPrograms: ("d1" | "d2" | "d3")[];
+            cutiPrograms: ("d1" | "d2" | "d3")[];
             activeStudents: number;
             trainingStudents: number;
             currentSemester: number;
@@ -10565,6 +10566,11 @@ export interface components {
             outstandingBalance: number | null;
             balanceUpdatedAt: string | null;
             version?: string;
+            missingClasses?: number;
+            leftCohort?: {
+                id: string;
+                name: string;
+            } | null;
             kasirSyncedAt: string | null;
             email: string | null;
             phone: string | null;
@@ -10732,6 +10738,19 @@ export interface components {
                     name: string;
                 }[];
                 slots: components["schemas"]["ScheduleSlot"][];
+            }[];
+            kelas: {
+                profileId: string;
+                /** @enum {string} */
+                level: "d1" | "d2" | "d3";
+                cohort: {
+                    id: string;
+                    name: string;
+                };
+                startedAt: string;
+                endedAt: string | null;
+                /** @enum {string|null} */
+                endedBy: "moved" | "lulus" | "naik_program" | "removed" | null;
             }[];
             magang: {
                 id: string;

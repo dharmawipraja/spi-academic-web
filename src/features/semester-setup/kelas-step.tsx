@@ -89,6 +89,11 @@ export function KelasStep({ id }: { id: string }) {
                     {r.activeStudents} mahasiswa{r.trainingStudents > 0 && `, ${r.trainingStudents} sedang magang`}
                   </div>
                   {grey && <div>{reason}</div>}
+                  {r.cutiPrograms.length > 0 && (
+                    <div className={WARN}>
+                      Mahasiswa {r.cutiPrograms.map((l) => LEVEL_NAME[l]).join(', ')} di kelas ini semuanya Cuti, jadi mata kuliah programnya tidak dibuat. Bila ada yang kembali In house, tambahkan mata kuliahnya di bagian Mata kuliah tiap kelas.
+                    </div>
+                  )}
                   {r.generated && <div className="text-muted-foreground">Mata kuliahnya sudah dibuat.</div>}
                 </div>
                 {!grey && (

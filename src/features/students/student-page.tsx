@@ -19,6 +19,7 @@ import { CancelContinueDialog } from './cancel-continue-dialog'
 import { ChangeHistory } from './change-history'
 import { ClassList } from './class-list'
 import { ContinueProgramDialog } from './continue-program-dialog'
+import { KelasHistory } from './kelas-history'
 import { DataDiriCard } from './data-diri-card'
 import { type Open, MagangCard } from './magang-card'
 import { PaymentCard } from './payment-card'
@@ -176,8 +177,9 @@ export function StudentPage({ id }: { id: string }) {
           <RecordSteps student={s} locked={editing !== null} onAction={onAction} />
           <StatusHistory student={s} periods={h.periods} locked={editing !== null} />
           <ProgramCard {...card('program')} />
+          <KelasHistory kelas={h.kelas} several={several} />
           <MagangCard student={s} history={h.magang} undo={h.magangUndo} periods={h.periods} locked={editing !== null} open={magang} onOpen={setMagang} onUpload={() => setAction('upload')} />
-          <ClassList classes={h.classes} level={s.level} />
+          <ClassList classes={h.classes} level={s.level} missing={s.missingClasses} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <DataDiriCard {...card('dataDiri')} scope={several ? `Berlaku untuk ${levels}` : undefined} otherLevels={several ? levelsLabel(h.programs.filter((p) => p.id !== id).map((p) => p.level)) : undefined} />

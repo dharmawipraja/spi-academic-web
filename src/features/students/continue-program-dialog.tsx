@@ -22,7 +22,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
   const qc = useQueryClient()
   const form = useForm<ContinueFormInput, unknown, ContinueFormValues>({
     resolver: zodResolver(continueFormSchema),
-    defaultValues: { level: '', jurusanId: student.jurusan.id, intakeYear: String(student.intakeYear || currentYearWita()), intakeWave: student.intakeWave, angkatan: student.angkatan ? String(student.angkatan) : '', cohortId: student.cohort?.id ?? NO_COHORT },
+    defaultValues: { level: '', jurusanId: student.jurusan.id, intakeYear: String(student.intakeYear || currentYearWita()), intakeWave: student.intakeWave, angkatan: student.angkatan ? String(student.angkatan) : '', cohortId: student.cohort?.id ?? student.leftCohort?.id ?? NO_COHORT },
   })
   const [level, jurusanId, year, wave] = useWatch({ control: form.control, name: ['level', 'jurusanId', 'intakeYear', 'intakeWave'] })
   const ready = Boolean(jurusanId && level && year)
