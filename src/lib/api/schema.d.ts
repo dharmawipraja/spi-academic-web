@@ -22,6 +22,8 @@ export interface paths {
                     entityId?: string;
                     from?: string;
                     to?: string;
+                    sort?: "createdAt" | "actor" | "entity";
+                    dir?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -332,6 +334,8 @@ export interface paths {
                     jurusanId?: string;
                     intakeYear?: number;
                     intakeWave?: "reguler" | "non_reguler";
+                    sort?: "label" | "angkatan" | "currentSemester" | "studentCount";
+                    dir?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -982,6 +986,8 @@ export interface paths {
                     pageSize?: number;
                     termId: string;
                     cohortId?: string;
+                    sort?: "course" | "kelas" | "studentCount";
+                    dir?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -1904,6 +1910,8 @@ export interface paths {
                     page?: number;
                     pageSize?: number;
                     search?: string;
+                    sort?: "code" | "name" | "sks";
+                    dir?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -7201,6 +7209,8 @@ export interface paths {
                     page?: number;
                     pageSize?: number;
                     search?: string;
+                    sort?: "name" | "type" | "startDate" | "endDate" | "activeMagang";
+                    dir?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -8889,6 +8899,8 @@ export interface paths {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    sort?: "name" | "startsOn";
+                    dir?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -9361,6 +9373,8 @@ export interface paths {
                     search?: string;
                     role?: "admin_sistem" | "staf_akademik" | "pimpinan" | "dosen" | "mahasiswa" | "calon_mahasiswa";
                     isActive?: "true" | "false";
+                    sort?: "name" | "email" | "isActive";
+                    dir?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;

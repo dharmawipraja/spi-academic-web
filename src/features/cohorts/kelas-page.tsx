@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { restoredMessage } from '@/features/offerings/restored-message'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { SortButton } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -15,6 +16,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from '@/lib/labels'
 import { formatSlot } from '@/lib/schedule'
+import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { canGetClasses, editable, generateSummary, needsActiveTerm } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
@@ -209,28 +211,7 @@ export function KelasPage({ id }: { id: string }) {
           ) : !students.data?.items.length ? (
             <p className="text-sm text-muted-foreground">Belum ada mahasiswa.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th className="p-2 font-medium">Nama</th>
-                  <th className="p-2 font-medium">NIM</th>
-                  <th className="p-2 font-medium">Program</th>
-                  <th className="p-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.data.items.map((s) => (
-                  <tr key={s.id} className="border-t">
-                    <td className="p-2">{s.name}</td>
-                    <td className="p-2 tabular-nums">{s.nim}</td>
-                    <td className="p-2">{LEVEL_LABELS[s.level]}</td>
-                    <td className="p-2">
-                      <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <KelasStudents students={students.data.items} />
           )}
         </TabsContent>
 
@@ -293,5 +274,39 @@ function OfferingMenu({ o, pending, onCancel, onRestore }: { o: Offering; pendin
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+type Member = components['schemas']['StudentSummary']
+type MemberKey = 'name' | 'nim' | 'level' | 'status'
+const MEMBER_COLUMNS: { key: MemberKey; label: string }[] = [{ key: 'name', label: 'Nama' }, { key: 'nim', label: 'NIM' }, { key: 'level', label: 'Program' }, { key: 'status', label: 'Status' }]
+
+// The kelas's students (at most 100, all on one page), sorted here by a click on a header
+function KelasStudents({ students }: { students: Member[] }) {
+  const sorted = useRowSort(students, { name: (s) => s.name, nim: (s) => s.nim, level: (s) => s.level, status: (s) => STUDENT_STATUS_LABELS[s.status] })
+  return (
+    <table className="w-full text-sm">
+      <thead className="text-left text-muted-foreground">
+        <tr>
+          {MEMBER_COLUMNS.map((c) => (
+            <th key={c.key} className="p-2" aria-sort={sortAria(sorted.sort === c.key, sorted.dir)}>
+              <SortButton label={c.label} sorted={sorted.sort === c.key} dir={sorted.dir} onSort={() => sorted.sortBy(c.key)} />
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.rows.map((s) => (
+          <tr key={s.id} className="border-t">
+            <td className="p-2">{s.name}</td>
+            <td className="p-2 tabular-nums">{s.nim}</td>
+            <td className="p-2">{LEVEL_LABELS[s.level]}</td>
+            <td className="p-2">
+              <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

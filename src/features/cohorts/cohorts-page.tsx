@@ -22,14 +22,14 @@ const route = getRouteApi('/_auth/manajemen/kelas/')
 export function CohortsPage() {
   const qc = useQueryClient()
   const jurusan = useJurusan()
-  // Filters and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  // Filters, sort and page live in the URL, so a refresh or Back keeps them; with no sort the API's order stays (newest intake first)
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const { jurusanId, wave, year = '' } = search
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  const params = { page: list.page, pageSize: PAGE_SIZE, jurusanId, intakeWave: wave, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
+  const params = { page: list.page, pageSize: PAGE_SIZE, sort: search.sort, dir: search.dir, jurusanId, intakeWave: wave, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
   const query = useQuery({
     queryKey: ['cohorts', params],
     queryFn: async () => unwrap(await api.GET('/api/cohorts', { params: { query: params } })),
@@ -97,10 +97,14 @@ export function CohortsPage() {
       <DataTable
         rows={data?.items ?? []}
         rowKey={(c) => c.id}
+        sort={search.sort}
+        dir={list.dir}
+        onSort={list.sortBy}
         query={query}
         empty="Tidak ada kelas."
         columns={[
           {
+            key: 'label',
             label: 'Kelas',
             cell: (c) => (
               <Link to="/manajemen/kelas/$id" params={{ id: c.id }} className="underline-offset-4 hover:underline">
@@ -109,10 +113,11 @@ export function CohortsPage() {
             ),
           },
           // The name is staff's own code, so the jurusan and intake it belongs to are spelled out here
-          { label: 'Angkatan', cell: (c) => `${c.jurusan.code} ${c.intakeYear} ${INTAKE_WAVE_LABELS[c.intakeWave]}` },
+          { key: 'angkatan', label: 'Angkatan', cell: (c) => `${c.jurusan.code} ${c.intakeYear} ${INTAKE_WAVE_LABELS[c.intakeWave]}` },
           { label: 'Program', cell: (c) => programsLabel(c.programs, c.graduateCount) },
-          { label: 'Semester sekarang', cell: (c) => `Semester ke-${c.currentSemester}` },
+          { key: 'currentSemester', label: 'Semester sekarang', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
+            key: 'studentCount',
             label: 'Mahasiswa',
             cell: (c) => (
               <Link to="/manajemen/mahasiswa" search={{ kelas: [c.id] }} className="tabular-nums underline-offset-4 hover:underline" aria-label={`Mahasiswa ${c.name}`}>

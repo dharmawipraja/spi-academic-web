@@ -18,13 +18,13 @@ const route = getRouteApi('/_auth/manajemen/mata-kuliah')
 
 export function CoursesPage() {
   const qc = useQueryClient()
-  // Search and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  // Search, sort and page live in the URL, so a refresh or Back keeps them; with no sort the list goes by code
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  const params = { page: list.page, pageSize: PAGE_SIZE, search: search.q || undefined }
+  const params = { page: list.page, pageSize: PAGE_SIZE, search: search.q || undefined, sort: search.sort, dir: search.dir }
   const query = useQuery({
     queryKey: ['courses', params],
     queryFn: async () => unwrap(await api.GET('/api/courses', { params: { query: params } })),
@@ -56,12 +56,15 @@ export function CoursesPage() {
       <DataTable
         rows={data?.items ?? []}
         rowKey={(c) => c.id}
+        sort={search.sort}
+        dir={list.dir}
+        onSort={list.sortBy}
         query={query}
         empty="Tidak ada mata kuliah."
         columns={[
-          { label: 'Kode', cell: (c) => c.code },
-          { label: 'Nama', cell: (c) => c.name },
-          { label: 'SKS', cell: (c) => c.sks },
+          { key: 'code', label: 'Kode', cell: (c) => c.code },
+          { key: 'name', label: 'Nama', cell: (c) => c.name },
+          { key: 'sks', label: 'SKS', cell: (c) => c.sks },
           // K = Kehadiran, T = Tugas, S = Sikap, P = Praktik, U = Ujian, each in percent
           {
             label: 'Bobot nilai',

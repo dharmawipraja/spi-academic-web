@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
+import { useRowSort } from '@/lib/sort-rows'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -78,6 +79,8 @@ export function JurusanPage() {
   const query = useJurusan()
   const { data } = query
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  // The whole list comes at once, so it sorts here
+  const sorted = useRowSort(data?.items ?? [], { code: (j) => j.code, name: (j) => j.name })
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await api.DELETE('/api/jurusan/{id}', { params: { path: { id } } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['jurusan'] }),
@@ -92,13 +95,16 @@ export function JurusanPage() {
         <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Jurusan</Button>
       </div>
       <DataTable
-        rows={data?.items ?? []}
+        rows={sorted.rows}
         rowKey={(j) => j.id}
+        sort={sorted.sort}
+        dir={sorted.dir}
+        onSort={sorted.sortBy}
         query={query}
         empty="Belum ada jurusan."
         columns={[
-          { label: 'Kode', cell: (j) => j.code },
-          { label: 'Nama', cell: (j) => j.name },
+          { key: 'code', label: 'Kode', cell: (j) => j.code },
+          { key: 'name', label: 'Nama', cell: (j) => j.name },
           {
             label: 'Aksi',
             cell: (j) => (

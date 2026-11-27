@@ -33,7 +33,7 @@ const route = getRouteApi('/_auth/manajemen/pengguna')
 
 export function UsersPage() {
   const qc = useQueryClient()
-  // Search, role and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  // Search, role, sort and page live in the URL, so a refresh or Back keeps them; with no sort the list goes by name
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
@@ -41,7 +41,7 @@ export function UsersPage() {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [password, setPassword] = useState<string | null>(null)
 
-  const params = { page: list.page, pageSize: PAGE_SIZE, search: search.q || undefined, role }
+  const params = { page: list.page, pageSize: PAGE_SIZE, search: search.q || undefined, role, sort: search.sort, dir: search.dir }
   const query = useQuery({
     queryKey: ['users', params],
     queryFn: async () => unwrap(await api.GET('/api/users', { params: { query: params } })),
@@ -91,11 +91,14 @@ export function UsersPage() {
       <DataTable
         rows={data?.items ?? []}
         rowKey={(u) => u.id}
+        sort={search.sort}
+        dir={list.dir}
+        onSort={list.sortBy}
         query={query}
         empty="Tidak ada pengguna."
         columns={[
-          { label: 'Nama', cell: (u) => u.name },
-          { label: 'Email', cell: (u) => u.email },
+          { key: 'name', label: 'Nama', cell: (u) => u.name },
+          { key: 'email', label: 'Email', cell: (u) => u.email },
           {
             label: 'Peran',
             cell: (u) => (
@@ -108,7 +111,7 @@ export function UsersPage() {
               </div>
             ),
           },
-          { label: 'Status', cell: (u) => (u.isActive ? 'Aktif' : 'Nonaktif') },
+          { key: 'isActive', label: 'Status', cell: (u) => (u.isActive ? 'Aktif' : 'Nonaktif') },
           {
             label: 'Aksi',
             cell: (u) => (

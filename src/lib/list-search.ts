@@ -40,13 +40,16 @@ export function apiFilter<S extends ListSearch>(s: S) {
 }
 
 /** Clicking the sorted column again flips it; another column starts ascending. */
-export const sortChange = <K extends string>(cur: { sort?: K; dir?: Dir }, key: K, defaultSort: K): { sort: K; dir: Dir } => ({
+export const sortChange = <K extends string>(cur: { sort?: K; dir?: Dir }, key: K, defaultSort: K | ''): { sort: K; dir: Dir } => ({
   sort: key,
   dir: key === (cur.sort ?? defaultSort) && (cur.dir ?? 'asc') === 'asc' ? 'desc' : 'asc',
 })
 
-/** Reads and changes a list page's URL state. `update` writes the route's search, e.g. with its navigate. */
-export function useListSearch<S extends ListSearch>(search: S, update: (fn: (prev: S) => S) => void, defaultSort: NonNullable<S['sort']>) {
+/**
+ * Reads and changes a list page's URL state. `update` writes the route's search, e.g. with its navigate. `defaultSort` ''
+ * means no column is sorted until one is clicked: the API's own order stays.
+ */
+export function useListSearch<S extends ListSearch, D extends NonNullable<S['sort']> | '' = NonNullable<S['sort']>>(search: S, update: (fn: (prev: S) => S) => void, defaultSort: D) {
   const [text, setText] = useState(search.q ?? '')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -54,7 +57,7 @@ export function useListSearch<S extends ListSearch>(search: S, update: (fn: (pre
 
   return {
     text,
-    sort: (search.sort ?? defaultSort) as NonNullable<S['sort']>,
+    sort: (search.sort ?? defaultSort) as NonNullable<S['sort']> | (D extends '' ? '' : never),
     dir: search.dir ?? 'asc',
     page: search.page ?? 1,
     set,

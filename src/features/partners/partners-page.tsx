@@ -168,15 +168,15 @@ function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () =
 }
 
 export function PartnersPage() {
-  // Search and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  // Search, sort and page live in the URL, so a refresh or Back keeps them; with no sort the list goes by name
   const navigate = route.useNavigate()
   const params = route.useSearch()
   const list = useListSearch(params, (fn) => navigate({ search: fn, replace: true }), '')
   const page = list.page
   const search = params.q ?? ''
   const query = useQuery({
-    queryKey: ['partners', page, search],
-    queryFn: async () => unwrap(await api.GET('/api/partners', { params: { query: { page, ...(search && { search }) } } })),
+    queryKey: ['partners', page, search, params.sort, params.dir],
+    queryFn: async () => unwrap(await api.GET('/api/partners', { params: { query: { page, ...(search && { search }), sort: params.sort, dir: params.dir } } })),
     // The old page stays on screen while the next one loads, instead of a flash of "Memuat..."
     placeholderData: keepPreviousData,
   })
@@ -199,14 +199,17 @@ export function PartnersPage() {
       <DataTable
         rows={data?.items ?? []}
         rowKey={(p) => p.id}
+        sort={params.sort}
+        dir={list.dir}
+        onSort={list.sortBy}
         query={query}
         empty={search ? `Tidak ada Mitra bernama "${search}".` : 'Belum ada mitra.'}
         columns={[
-          { label: 'Nama mitra', className: 'whitespace-normal wrap-break-word', cell: (p) => p.name },
-          { label: 'Jenis', cell: (p) => PARTNER_TYPE_LABELS[p.type] },
-          { label: 'Tanggal mulai', cell: (p) => formatTanggal(p.startDate) },
-          { label: 'Tanggal berakhir', cell: (p) => formatTanggal(p.endDate) },
-          { label: 'Sedang magang di sini', cell: (p) => (p.activeMagang > 0 ? <span className="tabular-nums">{p.activeMagang} mahasiswa</span> : <Empty />) },
+          { key: 'name', label: 'Nama mitra', className: 'whitespace-normal wrap-break-word', cell: (p) => p.name },
+          { key: 'type', label: 'Jenis', cell: (p) => PARTNER_TYPE_LABELS[p.type] },
+          { key: 'startDate', label: 'Tanggal mulai', cell: (p) => formatTanggal(p.startDate) },
+          { key: 'endDate', label: 'Tanggal berakhir', cell: (p) => formatTanggal(p.endDate) },
+          { key: 'activeMagang', label: 'Sedang magang di sini', cell: (p) => (p.activeMagang > 0 ? <span className="tabular-nums">{p.activeMagang} mahasiswa</span> : <Empty />) },
           {
             label: 'Dokumen MoU',
             cell: (p) =>

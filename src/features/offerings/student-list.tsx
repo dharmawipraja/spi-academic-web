@@ -1,7 +1,9 @@
+import { SortButton } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { components } from '@/lib/api/schema'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { sortAria, useRowSort } from '@/lib/sort-rows'
 
 // Read-only when `onRemove` is omitted.
 export function StudentList({
@@ -11,20 +13,26 @@ export function StudentList({
   students: components['schemas']['ClassOfferingDetail']['students']
   onRemove?: (enrollmentId: string) => void
 }) {
+  const sorted = useRowSort(students, { nim: (s) => s.nim, name: (s) => s.name, kelas: (s) => s.cohortName, status: (s) => STUDENT_STATUS_LABELS[s.status] })
+  const head = (key: 'nim' | 'name' | 'kelas' | 'status', label: string) => (
+    <TableHead aria-sort={sortAria(sorted.sort === key, sorted.dir)}>
+      <SortButton label={label} sorted={sorted.sort === key} dir={sorted.dir} onSort={() => sorted.sortBy(key)} />
+    </TableHead>
+  )
   return (
     <div className="overflow-x-auto rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>NIM</TableHead>
-            <TableHead>Nama</TableHead>
-            <TableHead>Kelas</TableHead>
-            <TableHead>Status</TableHead>
+            {head('nim', 'NIM')}
+            {head('name', 'Nama')}
+            {head('kelas', 'Kelas')}
+            {head('status', 'Status')}
             {onRemove && <TableHead />}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {students.map((s) => (
+          {sorted.rows.map((s) => (
             <TableRow key={s.enrollmentId}>
               <TableCell>{s.nim}</TableCell>
               <TableCell>{s.name}</TableCell>

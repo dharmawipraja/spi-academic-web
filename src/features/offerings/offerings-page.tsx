@@ -24,7 +24,7 @@ export function OfferingsPage() {
     queryKey: ['terms', 'all'],
     queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
   })
-  // Semester, kelas and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  // Semester, kelas, sort and page live in the URL, so a refresh or Back keeps them; with no sort the list goes by kelas then mata kuliah
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
@@ -45,9 +45,9 @@ export function OfferingsPage() {
     : null
 
   const query = useQuery({
-    queryKey: ['class-offerings', termId, cohortId, page],
+    queryKey: ['class-offerings', termId, cohortId, page, search.sort, search.dir],
     enabled: !!termId && !calendar,
-    queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page, pageSize: PAGE_SIZE } } })),
+    queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page, pageSize: PAGE_SIZE, sort: search.sort, dir: search.dir } } })),
     placeholderData: keepPreviousData,
   })
   const { data } = query
@@ -159,11 +159,15 @@ export function OfferingsPage() {
         <DataTable
           rows={data?.items ?? []}
           rowKey={(o) => o.id}
+          sort={search.sort}
+          dir={list.dir}
+          onSort={list.sortBy}
           query={query}
           empty={termId ? 'Belum ada mata kuliah di semester ini.' : terms.data ? 'Belum ada semester.' : 'Memuat…'}
           onOpen={(o) => navigate({ to: '/manajemen/jadwal/$id', params: { id: o.id } })}
           columns={[
             {
+              key: 'course',
               label: 'Mata Kuliah',
               cell: (o) => (
                 // The row click is for the mouse; this link is the keyboard's way in, and opens in a new tab on a middle click
@@ -176,6 +180,7 @@ export function OfferingsPage() {
               ),
             },
             {
+              key: 'kelas',
               label: 'Kelas',
               cell: (o) => (
                 <>
@@ -186,7 +191,7 @@ export function OfferingsPage() {
             },
             { label: 'Dosen', cell: (o) => (o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : 'Belum ada') },
             { label: 'Jadwal', cell: (o) => (o.slots.length ? o.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : 'Belum ada') },
-            { label: 'Mahasiswa', cell: (o) => (o.leftCount > 0 ? `${o.studentCount} · ${o.leftCount} berhenti ikut` : o.studentCount) },
+            { key: 'studentCount', label: 'Mahasiswa', cell: (o) => (o.leftCount > 0 ? `${o.studentCount} · ${o.leftCount} berhenti ikut` : o.studentCount) },
           ]}
         />
       )}

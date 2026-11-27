@@ -18,14 +18,14 @@ const label = (action: string) => AUDIT_ACTION_LABELS[action] ?? action
 const route = getRouteApi('/_auth/manajemen/audit')
 
 export function AuditPage() {
-  // Filters and page live in the URL, so a refresh or Back keeps them; this list has no sort
+  // Filters, sort and page live in the URL, so a refresh or Back keeps them; with no sort the newest comes first
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const { action, from = '', to = '' } = search
   const [selected, setSelected] = useState<Entry | null>(null)
 
-  const params = { page: list.page, pageSize: 20, action, from: from || undefined, to: to || undefined }
+  const params = { page: list.page, pageSize: 20, sort: search.sort, dir: search.dir, action, from: from || undefined, to: to || undefined }
   const query = useQuery({
     queryKey: ['audit-logs', params],
     queryFn: async () => unwrap(await api.GET('/api/audit-logs', { params: { query: params } })),
@@ -69,15 +69,18 @@ export function AuditPage() {
       <DataTable
         rows={data?.items ?? []}
         rowKey={(e) => e.id}
+        sort={search.sort}
+        dir={list.dir}
+        onSort={list.sortBy}
         query={query}
         empty="Tidak ada log."
         onOpen={setSelected}
         openId={selected?.id}
         columns={[
-          { label: 'Waktu', cell: (e) => formatWita(e.createdAt) },
-          { label: 'Pengguna', cell: (e) => e.actor?.name ?? 'Sistem' },
+          { key: 'createdAt', label: 'Waktu', cell: (e) => formatWita(e.createdAt) },
+          { key: 'actor', label: 'Pengguna', cell: (e) => e.actor?.name ?? 'Sistem' },
           { label: 'Aksi', cell: (e, open) => <OpenButton onOpen={() => open(e)}>{label(e.action)}</OpenButton> },
-          { label: 'Objek', cell: (e) => [e.entityType, e.entityId].filter(Boolean).join('/') },
+          { key: 'entity', label: 'Objek', cell: (e) => [e.entityType, e.entityId].filter(Boolean).join('/') },
           { label: 'IP', cell: (e) => e.ip },
         ]}
       />

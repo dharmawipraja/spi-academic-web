@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
+import { SortButton } from '@/components/data-table'
 import { api, unwrap } from '@/lib/api/client'
+import { sortAria, useRowSort } from '@/lib/sort-rows'
+
+type Key = 'name' | 'hadir' | 'izin' | 'sakit' | 'alpa' | 'empty'
+const COLUMNS: { key: Key; label: string }[] = [
+  { key: 'hadir', label: 'Hadir' }, { key: 'izin', label: 'Izin' }, { key: 'sakit', label: 'Sakit' }, { key: 'alpa', label: 'Alpa' }, { key: 'empty', label: 'Belum diisi' },
+]
 
 /** Rekap absensi: each student's statuses over the meetings held so far, and how many of those are still empty. */
 export function AttendanceSummary({ offeringId }: { offeringId: string }) {
@@ -7,7 +14,9 @@ export function AttendanceSummary({ offeringId }: { offeringId: string }) {
     queryKey: ['class-offerings', offeringId, 'attendance-summary'],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}/attendance-summary', { params: { path: { id: offeringId } } })),
   })
-  if (!data?.items.length) return null
+  const items = data?.items ?? []
+  const sorted = useRowSort(items, { name: (r) => r.name, hadir: (r) => r.hadir, izin: (r) => r.izin, sakit: (r) => r.sakit, alpa: (r) => r.alpa, empty: (r) => r.empty })
+  if (!items.length) return null
   return (
     <section id="rekap-absensi" className="flex flex-col gap-2">
       <h2 className="font-medium">Rekap absensi</h2>
@@ -16,16 +25,18 @@ export function AttendanceSummary({ offeringId }: { offeringId: string }) {
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
             <tr>
-              <th scope="col" className="p-2 font-medium">Mahasiswa</th>
-              <th scope="col" className="p-2 text-right font-medium">Hadir</th>
-              <th scope="col" className="p-2 text-right font-medium">Izin</th>
-              <th scope="col" className="p-2 text-right font-medium">Sakit</th>
-              <th scope="col" className="p-2 text-right font-medium">Alpa</th>
-              <th scope="col" className="p-2 text-right font-medium">Belum diisi</th>
+              <th scope="col" className="p-2" aria-sort={sortAria(sorted.sort === 'name', sorted.dir)}>
+                <SortButton label="Mahasiswa" sorted={sorted.sort === 'name'} dir={sorted.dir} onSort={() => sorted.sortBy('name')} />
+              </th>
+              {COLUMNS.map((c) => (
+                <th key={c.key} scope="col" className="p-2 text-right" aria-sort={sortAria(sorted.sort === c.key, sorted.dir)}>
+                  <SortButton label={c.label} sorted={sorted.sort === c.key} dir={sorted.dir} onSort={() => sorted.sortBy(c.key)} />
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {data.items.map((r) => (
+            {sorted.rows.map((r) => (
               <tr key={r.studentProfileId} className="border-t">
                 <th scope="row" className="p-2 text-left font-normal">
                   {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>

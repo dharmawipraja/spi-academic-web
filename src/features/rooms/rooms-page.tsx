@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
+import { useRowSort } from '@/lib/sort-rows'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -72,6 +73,8 @@ export function RoomsPage() {
   const qc = useQueryClient()
   const query = useRooms()
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  // The whole list comes at once, so it sorts here
+  const sorted = useRowSort(query.data?.items ?? [], { name: (r) => r.name })
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await api.DELETE('/api/rooms/{id}', { params: { path: { id } } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['rooms'] }),
@@ -89,12 +92,15 @@ export function RoomsPage() {
         <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Ruang</Button>
       </div>
       <DataTable
-        rows={query.data?.items ?? []}
+        rows={sorted.rows}
         rowKey={(r) => r.id}
+        sort={sorted.sort}
+        dir={sorted.dir}
+        onSort={sorted.sortBy}
         query={query}
         empty="Belum ada ruang. Tambahkan ruangnya dulu, lalu pilih di jadwal mata kuliah."
         columns={[
-          { label: 'Nama', cell: (r) => r.name },
+          { key: 'name', label: 'Nama', cell: (r) => r.name },
           {
             label: 'Aksi',
             cell: (r) => (

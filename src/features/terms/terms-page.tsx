@@ -155,14 +155,16 @@ const route = getRouteApi('/_auth/manajemen/semester/')
 
 export function TermsPage() {
   const qc = useQueryClient()
-  // The page lives in the URL, so a refresh or Back keeps it; this list has no sort
+  // Sort and page live in the URL, so a refresh or Back keeps them; with no sort the newest semester comes first
   const navigate = route.useNavigate()
-  const list = useListSearch(route.useSearch(), (fn) => navigate({ search: fn, replace: true }), '')
+  const search = route.useSearch()
+  const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const page = list.page
+  const sorting = { sort: search.sort, dir: search.dir }
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const query = useQuery({
-    queryKey: ['terms', page],
-    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { page, pageSize: PAGE_SIZE } } })),
+    queryKey: ['terms', page, sorting],
+    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { page, pageSize: PAGE_SIZE, ...sorting } } })),
     placeholderData: keepPreviousData,
   })
   const { data } = query
@@ -210,10 +212,14 @@ export function TermsPage() {
       <DataTable
         rows={data?.items ?? []}
         rowKey={(t) => t.id}
+        sort={search.sort}
+        dir={list.dir}
+        onSort={list.sortBy}
         query={query}
         empty="Belum ada semester."
         columns={[
           {
+            key: 'name',
             label: 'Nama',
             cell: (t) => (
               <Link to="/manajemen/semester/$id" params={{ id: t.id }} className="font-medium underline-offset-4 hover:underline">
@@ -221,7 +227,7 @@ export function TermsPage() {
               </Link>
             ),
           },
-          { label: 'Tanggal', cell: (t) => (t.startsOn && t.endsOn ? `${formatTanggal(t.startsOn)} – ${formatTanggal(t.endsOn)}` : '-') },
+          { key: 'startsOn', label: 'Tanggal', cell: (t) => (t.startsOn && t.endsOn ? `${formatTanggal(t.startsOn)} – ${formatTanggal(t.endsOn)}` : '-') },
           {
             label: 'Status',
             cell: (t) => (t.isActive ? <Badge>Aktif</Badge> : t.closed ? <Badge variant="secondary">Sudah lewat</Badge> : null),

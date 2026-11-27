@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
+import { useRowSort } from '@/lib/sort-rows'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -38,7 +39,9 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   const ticked = edited ?? new Set(rows.filter((r) => r.preTicked).map((r) => r.id))
   const counts = attendanceCounts(rows, ticked)
   const byWord = (note: AttendanceRow['note']) => rows.filter((r) => !r.canAttend && r.note === note).length
-  const shown = rows.filter((r) => !q.trim() || `${r.name} ${r.nim}`.toLowerCase().includes(q.trim().toLowerCase()))
+  // NIM and Nama sort; Hadir doesn't, or rows would jump while staff tick them
+  const sorted = useRowSort(rows, { nim: (r) => r.nim, name: (r) => r.name })
+  const shown = sorted.rows.filter((r) => !q.trim() || `${r.name} ${r.nim}`.toLowerCase().includes(q.trim().toLowerCase()))
   const toggle = (id: string) => {
     const next = new Set(ticked)
     if (!next.delete(id)) next.add(id)
@@ -102,12 +105,15 @@ export function AttendancePage({ roundId }: { roundId: string }) {
       <DataTable
         rows={shown}
         rowKey={(r) => r.id}
+        sort={sorted.sort}
+        dir={sorted.dir}
+        onSort={sorted.sortBy}
         empty={rows.length === 0 ? 'Belum ada mahasiswa di gelombang ini' : 'Tidak ada mahasiswa yang cocok'}
         columns={[
           // The tick means Hadir, not a pick for a bulk action, so it is a column of its own rather than DataTable's selection
           { label: 'Hadir', className: 'w-10', cell: (r) => (r.canAttend ? <Checkbox checked={ticked.has(r.id)} onCheckedChange={() => toggle(r.id)} aria-label={`Hadir: ${r.name}`} /> : <span aria-label="Tidak bisa ditandai hadir">—</span>) },
-          { label: 'NIM', cell: (r) => <span className="font-mono">{r.nim}</span> },
-          { label: 'Nama', cell: (r) => r.name },
+          { key: 'nim', label: 'NIM', cell: (r) => <span className="font-mono">{r.nim}</span> },
+          { key: 'name', label: 'Nama', cell: (r) => r.name },
           {
             label: 'Keterangan',
             className: 'whitespace-normal wrap-break-word',

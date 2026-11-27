@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Dir } from '@/lib/list-search'
+import { sortAria } from '@/lib/sort-rows'
 
 // A column without `key` can't be sorted. `title` holds a short label's full name, shown on hover. `className` goes on the
 // header and the cells alike, so keep it to width and wrapping; style a cell's text inside `cell`.
@@ -72,12 +73,9 @@ export function DataTable<T, K extends string = never>({
               </TableHead>
             )}
             {columns.map((c) => (
-              <TableHead key={c.label} className={c.className} title={c.title} aria-sort={c.key && sort === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+              <TableHead key={c.label} className={c.className} title={c.title} aria-sort={sortAria(!!c.key && sort === c.key, dir)}>
                 {c.key && onSort ? (
-                  <button type="button" className="inline-flex items-center gap-1 font-medium" onClick={() => onSort(c.key!)}>
-                    {c.label}
-                    {sort === c.key && (dir === 'asc' ? <ArrowUpIcon className="size-3.5" /> : <ArrowDownIcon className="size-3.5" />)}
-                  </button>
+                  <SortButton label={c.label} sorted={sort === c.key} dir={dir} onSort={() => onSort(c.key!)} />
                 ) : (
                   c.label
                 )}
@@ -114,6 +112,19 @@ export function DataTable<T, K extends string = never>({
         </TableBody>
       </Table>
     </div>
+  )
+}
+
+/**
+ * A column header's label as a button that sorts by it, with an arrow on the sorted one. Put `aria-sort` on its header
+ * cell (sortAria). DataTable uses it; a plain table's header can too.
+ */
+export function SortButton({ label, sorted, dir, onSort }: { label: ReactNode; sorted: boolean; dir?: Dir; onSort: () => void }) {
+  return (
+    <button type="button" className="inline-flex items-center gap-1 font-medium" onClick={onSort}>
+      {label}
+      {sorted && (dir === 'desc' ? <ArrowDownIcon className="size-3.5" /> : <ArrowUpIcon className="size-3.5" />)}
+    </button>
   )
 }
 
