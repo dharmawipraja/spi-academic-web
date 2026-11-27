@@ -185,7 +185,7 @@ export function StaffDashboard() {
           )}
           {card?.kind === 'siapkan' && (
             <Card title={`Siapkan ${card.term.name}`}>
-              <p className="text-sm text-muted-foreground">{doneSteps === undefined ? 'Memuat langkah' : `${doneSteps} dari 6 langkah`}</p>
+              <p className="text-sm text-muted-foreground">{doneSteps === undefined ? 'Memuat langkah' : `${doneSteps} dari 4 langkah`}</p>
               <Button asChild className="mt-3 self-start">
                 <Link to="/manajemen/semester/$id" params={{ id: card.term.id }}>Lanjutkan</Link>
               </Button>

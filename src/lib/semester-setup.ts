@@ -6,7 +6,9 @@ type ClassPlanRow = components['schemas']['ClassPlanRow']
 type ClassOffering = components['schemas']['ClassOffering']
 type GenerateItem = components['schemas']['GenerateClassesResult']['items'][number]
 
-export type StepKey = 'tanggal' | 'kelas' | 'mata_kuliah' | 'dosen' | 'jadwal' | 'mulai'
+// Four steps (2026-11-27): the dates are set when the semester is made, so they are a line above the steps, not a step;
+// "which kelas take part" and "their kelas kuliah" were one page and are one step
+export type StepKey = 'kelas' | 'dosen' | 'jadwal' | 'mulai'
 export type SetupStep = { key: StepKey; title: string; done: boolean; summary: string }
 type Input = { term: Term; plan: ClassPlanRow[]; offerings: ClassOffering[]; anyActiveTerm: boolean }
 
@@ -38,17 +40,21 @@ export function setupSteps(input: Input): SetupStep[] {
   const { term, plan, offerings } = input
   const withStudents = plan.filter((r) => r.activeStudents > 0)
   const getting = plan.filter(canGetClasses)
+  const made = plan.filter((r) => r.generated)
   // A kelas mixes programs: one program's empty kurikulum leaves its students with no class, even when another's is filled
   const emptyKurikulum = withStudents.filter((r) => r.emptyPrograms.length > 0).length
-  const generated = plan.filter((r) => r.generated)
-  const newCourses = generated.filter((r) => r.missingCourses > 0).length
+  const newCourses = made.filter((r) => r.missingCourses > 0).length
   const notMade = getting.filter((r) => !r.generated).length
-  const mataKuliahDone = withStudents.length > 0 && generated.length > 0 && emptyKurikulum === 0 && newCourses === 0
-  const mataKuliahWrong = [emptyKurikulum && `${emptyKurikulum} kelas kurikulumnya kosong`, newCourses && `${newCourses} kelas ada mata kuliah baru di kurikulum`]
-    .filter(Boolean)
-    .join(' · ')
-
   const live = offerings.filter((o) => !o.cancelled)
+  const problems = [
+    notMade && `${notMade} dari ${getting.length} kelas belum dibuat kelas kuliahnya`,
+    emptyKurikulum && `${emptyKurikulum} kelas kurikulumnya kosong`,
+    newCourses && `${newCourses} kelas ada mata kuliah baru di kurikulum`,
+  ].filter(Boolean).join(' · ')
+  const kelasDone = getting.length > 0 && !problems
+  // The first semester ever: kelas kuliah can only be made while a semester runs, so staff start this one first
+  const startFirst = needsActiveTerm(input) && notMade > 0
+
   const lack = (n: number, what: string) =>
     live.length === 0
       ? 'Belum ada kelas kuliah'
@@ -60,36 +66,45 @@ export function setupSteps(input: Input): SetupStep[] {
 
   return [
     {
-      key: 'tanggal',
-      title: 'Tentukan tanggal',
-      done: true,
-      summary: term.startsOn && term.endsOn ? `${formatTanggal(term.startsOn)} – ${formatTanggal(term.endsOn)}` : 'Tanggal belum diisi',
-    },
-    {
       key: 'kelas',
-      title: 'Cek kelas yang ikut',
-      done: getting.length > 0 && notMade === 0,
-      summary:
-        notMade > 0
-          ? `${notMade} dari ${getting.length} kelas belum dibuat kelas kuliahnya`
-          : getting.length > 0
-            ? `${getting.length} kelas · ${getting.reduce((n, r) => n + r.activeStudents, 0)} mahasiswa`
+      title: 'Buat kelas kuliah',
+      done: kelasDone,
+      summary: startFirst
+        ? 'Mulai semester dulu (langkah 4): kelas kuliah baru bisa dibuat saat ada semester berjalan'
+        : problems
+          || (made.length
+            ? `${made.length} kelas · ${live.length} kelas kuliah · ${made.reduce((n, r) => n + r.activeStudents, 0)} mahasiswa`
             : withStudents.length > 0
               ? 'Kurikulum kelasnya masih kosong'
-              : 'Belum ada kelas dengan mahasiswa In house',
-    },
-    {
-      key: 'mata_kuliah',
-      title: 'Kelas kuliah tiap kelas',
-      done: mataKuliahDone,
-      summary: mataKuliahDone
-        ? 'Kelas kuliah semua kelas sudah dibuat'
-        : mataKuliahWrong || 'Kelas kuliah belum dibuat',
+              : 'Belum ada kelas dengan mahasiswa In house'),
     },
     { key: 'dosen', title: 'Pilih dosen', done: live.length > 0 && noDosen === 0, summary: lack(noDosen, 'dosennya') },
     { key: 'jadwal', title: 'Atur jadwal & ruang', done: live.length > 0 && noJadwal === 0, summary: lack(noJadwal, 'jadwalnya') },
-    { key: 'mulai', title: 'Mulai semester', done: term.isActive || term.closed, summary: term.closed ? 'Semester sudah selesai' : term.isActive ? 'Semester sudah berjalan' : 'Semester belum dimulai' },
+    {
+      key: 'mulai',
+      title: 'Mulai semester',
+      done: term.isActive || term.closed,
+      summary: term.closed ? 'Semester sudah selesai' : term.isActive ? 'Semester sudah berjalan' : term.startsOn ? `Mulai pada tanggal mulainya, ${formatTanggal(term.startsOn)}` : 'Semester belum dimulai',
+    },
   ]
+}
+
+// What each step asks, shown under the step staff are on (the others show only their state)
+export const STEP_HELP: Record<StepKey, string> = {
+  kelas: 'Kelas kuliah dibuat dari kurikulum tiap program di kelas. Mahasiswa otomatis ikut kelas kuliah programnya, tidak perlu dimasukkan satu per satu.',
+  dosen: 'Pilih dosen tiap kelas kuliah. Isi dosen otomatis mengisi yang dosennya jelas dari daftar mata kuliah dosen; sisanya dipilih satu per satu.',
+  jadwal: 'Klik kotak kosong di jadwal mingguan tiap kelas, lalu pilih kelas kuliah dan ruangnya. Tanda oranye berarti dosen atau ruang sudah dipakai di jam itu.',
+  mulai: 'Mulai pada tanggal mulainya. Setelah dimulai, mahasiswa dan dosen melihat jadwalnya, dan semester yang sedang berjalan ditutup.',
+}
+
+/**
+ * Mulai semester before the semester's own start date while another still runs: starting closes the running one at once,
+ * so its last weeks lose their absensi. Null when it isn't early, or nothing runs.
+ */
+export function earlyStart(term: Pick<Term, 'startsOn'>, running: Pick<Term, 'name' | 'endsOn'> | undefined, today: string): { days: number; running: string; runningEnds: string | null } | null {
+  if (!running || !term.startsOn || today >= term.startsOn) return null
+  const days = Math.round((Date.parse(term.startsOn) - Date.parse(today)) / DAY)
+  return { days, running: running.name, runningEnds: running.endsOn }
 }
 
 /** After Buat mata kuliah: one line for the kelas that got classes ("2 kelas: 7 mata kuliah dibuat; 1 dilewati"), and one "kelas: reason" line per skip */
@@ -136,4 +151,16 @@ export function noClassesReason(k: { studentCount: number; inHouseCount: number 
  */
 export function coursePrograms(packages: { level: 'd1' | 'd2' | 'd3'; semester: number; courses: { id: string }[] }[], courseId: string, semester: number): ('d1' | 'd2' | 'd3')[] {
   return [...new Set(packages.filter((p) => p.semester === semester && p.courses.some((c) => c.id === courseId)).map((p) => p.level))].sort()
+}
+
+/** Mulai semester's summary: what the semester starts with */
+export function startSummary(plan: ClassPlanRow[], offerings: ClassOffering[]): { label: string; value: number }[] {
+  const made = plan.filter((r) => r.generated)
+  const live = offerings.filter((o) => !o.cancelled)
+  return [
+    { label: 'Kelas yang ikut', value: made.length },
+    { label: 'Kelas kuliah', value: live.length },
+    { label: 'Mahasiswa', value: made.reduce((n, r) => n + r.activeStudents, 0) },
+    { label: 'Dosen', value: new Set(live.flatMap((o) => o.lecturers.map((l) => l.id))).size },
+  ]
 }

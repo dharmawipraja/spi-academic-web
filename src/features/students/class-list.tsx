@@ -59,7 +59,7 @@ export function ClassList({ classes, level, missing = 0 }: { classes: Classes; l
       {missing > 0 && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
           {missing} mata kuliah {LEVEL_LABELS[level]} semester ini belum punya kelas kuliah di kelasnya, jadi mahasiswa ini belum masuk ke sana. Tambahkan lewat{' '}
-          <Link to="/manajemen/semester" className="underline underline-offset-4">Siapkan semester</Link>, bagian Kelas kuliah tiap kelas.
+          <Link to="/manajemen/semester" className="underline underline-offset-4">Siapkan semester</Link>, langkah Buat kelas kuliah.
         </p>
       )}
       {terms.length === 0 && <Empty />}

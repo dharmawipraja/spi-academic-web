@@ -19,10 +19,13 @@ import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatTanggal, todayWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
-import { nextTermCard } from '@/lib/semester-setup'
+import { nextTermCard, setupSteps } from '@/lib/semester-setup'
+import { useSetupData } from '@/features/semester-setup/use-setup-data'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { MoreHorizontal } from 'lucide-react'
 
 type Term = components['schemas']['Term']
-type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'activate' | 'deactivate' | 'delete'; term: Term }
+type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'deactivate' | 'delete'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -73,7 +76,7 @@ function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; in
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Tambah Semester</DialogTitle>
+          <DialogTitle>Siapkan semester baru</DialogTitle>
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => create.mutate(v))} noValidate>
           <FieldGroup>
@@ -142,7 +145,7 @@ function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; in
               Batal
             </Button>
             <Button type="submit" disabled={create.isPending}>
-              Simpan
+              Simpan dan siapkan
             </Button>
           </DialogFooter>
         </form>
@@ -182,10 +185,15 @@ export function TermsPage() {
   }, [baru, all.data, navigate])
   // A term already made and not started yet is where setup continues; only without one does the button make the next term
   const card = all.data ? nextTermCard(all.data.items, todayWita()) : null
+  // How far the semester being prepared is, for its Status badge
+  const preparing = card?.kind === 'siapkan' ? card.term : undefined
+  const setup = useSetupData(preparing?.id, !!preparing)
+  const progress = preparing && setup.plan && setup.offerings
+    ? setupSteps({ term: preparing, plan: setup.plan, offerings: setup.offerings, anyActiveTerm: setup.anyActiveTerm }).filter((x) => x.done).length
+    : undefined
   const act = useMutation({
-    mutationFn: async ({ kind, term }: { kind: 'activate' | 'deactivate' | 'delete'; term: Term }) => {
+    mutationFn: async ({ kind, term }: { kind: 'deactivate' | 'delete'; term: Term }) => {
       const params = { params: { path: { id: term.id } } }
-      if (kind === 'activate') return unwrap(await api.POST('/api/terms/{id}/activate', params))
       if (kind === 'deactivate') return unwrap(await api.POST('/api/terms/{id}/deactivate', params))
       return unwrap(await api.DELETE('/api/terms/{id}', params))
     },
@@ -198,16 +206,16 @@ export function TermsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Semester</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setDialog({ kind: 'create' })}>Tambah Semester</Button>
-          {card?.kind === 'siapkan' ? (
-            <Button asChild>
-              <Link to="/manajemen/semester/$id" params={{ id: card.term.id }}>Lanjutkan Siapkan {card.term.name}</Link>
-            </Button>
-          ) : (
-            <Button disabled={!all.data} onClick={() => setDialog({ kind: 'create', next: nextTerm(all.data?.items) })}>Siapkan semester berikutnya</Button>
-          )}
-        </div>
+        {/* One way in: continue the semester being prepared, or prepare the next one (its year and Jenis can be changed in the dialog) */}
+        {card?.kind === 'siapkan' ? (
+          <Button asChild>
+            <Link to="/manajemen/semester/$id" params={{ id: card.term.id }}>Lanjutkan siapkan {card.term.name}</Link>
+          </Button>
+        ) : (
+          <Button disabled={!all.data} onClick={() => setDialog({ kind: 'create', next: nextTerm(all.data?.items) })}>
+            Siapkan {(() => { const n = nextTerm(all.data?.items); return n ? `${TERM_KIND_LABELS[n.kind]} ${n.academicYear}/${n.academicYear + 1}` : 'semester berikutnya' })()}
+          </Button>
+        )}
       </div>
       <DataTable
         rows={data?.items ?? []}
@@ -230,30 +238,34 @@ export function TermsPage() {
           { key: 'startsOn', label: 'Tanggal', cell: (t) => (t.startsOn && t.endsOn ? `${formatTanggal(t.startsOn)} – ${formatTanggal(t.endsOn)}` : '-') },
           {
             label: 'Status',
-            cell: (t) => (t.isActive ? <Badge>Aktif</Badge> : t.closed ? <Badge variant="secondary">Sudah lewat</Badge> : null),
+            cell: (t) => t.isActive
+              ? <Badge>Berjalan</Badge>
+              : t.closed
+                ? <Badge variant="secondary">Selesai</Badge>
+                : <Badge variant="outline">{t.id === preparing?.id && progress !== undefined ? `Disiapkan · ${progress} dari 4` : 'Belum dimulai'}</Badge>,
           },
           {
             label: 'Aksi',
+            // Mulai semester is on its Siapkan page only, after its steps; Nonaktifkan and Hapus are rare, so they sit in ⋯
             cell: (t) => (
-              <div className="flex gap-2">
-                {t.isActive ? (
-                  <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'deactivate', term: t })}>
-                    Nonaktifkan
-                  </Button>
-                ) : (
-                  // A semester that is over is history: it can't be activated again
-                  !t.closed && (
-                    <Button variant="outline" size="sm" aria-label={`Mulai semester ${t.name}`} onClick={() => setDialog({ kind: 'activate', term: t })}>
-                      Mulai semester
+              <div className="flex items-center gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/manajemen/semester/$id" params={{ id: t.id }}>{!t.isActive && !t.closed ? 'Lanjutkan' : 'Lihat'}</Link>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" aria-label={`Aksi lain ${t.name}`}>
+                      <MoreHorizontal />
                     </Button>
-                  )
-                )}
-                {/* The active semester can't be deleted; Nonaktifkan first */}
-                {!t.isActive && (
-                  <Button variant="outline" size="sm" aria-label={`Hapus ${t.name}`} onClick={() => setDialog({ kind: 'delete', term: t })}>
-                    Hapus
-                  </Button>
-                )}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {t.isActive ? (
+                      <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: 'deactivate', term: t })}>Nonaktifkan</DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: 'delete', term: t })}>Hapus semester</DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             ),
           },
@@ -265,23 +277,13 @@ export function TermsPage() {
         <TermFormDialog
           initial={dialog.next}
           onClose={() => setDialog(null)}
-          onSaved={dialog.next ? (t) => navigate({ to: '/manajemen/semester/$id', params: { id: t.id } }) : undefined}
-        />
-      )}
-      {dialog?.kind === 'activate' && (
-        <ConfirmDialog
-          title={`Mulai semester ${dialog.term.name}?`}
-          description="Semester aktif saat ini dinonaktifkan, dan semua semester sebelum yang ini ditutup: kelas kuliah dan pesertanya tidak bisa diubah lagi, dan semester itu tidak bisa dimulai kembali. Sesudahnya, siapkan mata kuliahnya di halaman Siapkan semester."
-          confirmLabel="Mulai semester"
-          pending={act.isPending}
-          onConfirm={() => act.mutate({ kind: 'activate', term: dialog.term })}
-          onClose={() => setDialog(null)}
+          onSaved={(t) => navigate({ to: '/manajemen/semester/$id', params: { id: t.id } })}
         />
       )}
       {dialog?.kind === 'deactivate' && (
         <ConfirmDialog
           title={`Nonaktifkan ${dialog.term.name}?`}
-          description="Tidak akan ada semester aktif sampai Anda memulai satu semester. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, mata kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya mata kuliah semester tidak bisa pindah kelas."
+          description="Tidak akan ada semester aktif sampai Anda memulai satu semester. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, kelas kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya kelas kuliah semester ini tidak bisa pindah kelas."
           confirmLabel="Nonaktifkan"
           pending={act.isPending}
           onConfirm={() => act.mutate({ kind: 'deactivate', term: dialog.term })}

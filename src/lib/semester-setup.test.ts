@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { canGetClasses, coursePrograms, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, offProposalWarning, setupSteps } from './semester-setup'
+import { canGetClasses, coursePrograms, earlyStart, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -18,16 +18,14 @@ const run = (o: { term?: Term; plan?: Row[]; offerings?: Offering[]; anyActiveTe
   setupSteps({ term: term(), plan: [], offerings: [], anyActiveTerm: true, ...o })
 
 describe('setupSteps', () => {
-  it('returns six rows in order with titles', () => {
-    expect(run().map((s) => s.title)).toEqual([
-      'Tentukan tanggal', 'Cek kelas yang ikut', 'Kelas kuliah tiap kelas', 'Pilih dosen', 'Atur jadwal & ruang', 'Mulai semester',
-    ])
+  it('returns four rows in order with titles', () => {
+    expect(run().map((s) => s.title)).toEqual(['Buat kelas kuliah', 'Pilih dosen', 'Atur jadwal & ruang', 'Mulai semester'])
   })
-  it('kelas done with 6 rows and 142 students', () => {
+  it('kelas done with 6 kelas, their kelas kuliah and 142 students', () => {
     const plan = [24, 24, 24, 24, 23, 23].map((n) => row({ activeStudents: n }))
-    const s = step(run({ plan }), 'kelas')
+    const s = step(run({ plan, offerings: [off(), off()] }), 'kelas')
     expect(s.done).toBe(true)
-    expect(s.summary).toBe('6 kelas · 142 mahasiswa')
+    expect(s.summary).toBe('6 kelas · 2 kelas kuliah · 142 mahasiswa')
   })
   it('dosen not done with 8 of 20 missing', () => {
     const offerings = Array.from({ length: 20 }, (_, i) => off({ lecturers: i < 8 ? [] : [{}] as Offering['lecturers'] }))
@@ -35,40 +33,25 @@ describe('setupSteps', () => {
     expect(s.done).toBe(false)
     expect(s.summary).toBe('8 dari 20 kelas kuliah belum ada dosennya')
   })
-  it('mata_kuliah not done with missing kurikulum or missingCourses', () => {
-    expect(step(run({ plan: [row(), row({ packageCourses: 0, emptyPrograms: ['d3'], activeStudents: 5, generated: false })] }), 'mata_kuliah').done).toBe(false)
-    expect(step(run({ plan: [row({ missingCourses: 2 })] }), 'mata_kuliah').done).toBe(false)
-    expect(step(run({ plan: [row()] }), 'mata_kuliah').done).toBe(true)
-  })
-  it('kelas not done when a kelas that can get classes has none yet', () => {
-    const s = step(run({ plan: [row(), row({ generated: false }), row({ generated: false })] }), 'kelas')
-    expect(s.done).toBe(false)
-    expect(s.summary).toBe('2 dari 3 kelas belum dibuat kelas kuliahnya')
-  })
-  it('mata_kuliah says what is wrong', () => {
+  it('kelas not done while a kelas that can get classes has none, its kurikulum is empty, or it has new courses; says each', () => {
+    expect(step(run({ plan: [row(), row({ generated: false }), row({ generated: false })] }), 'kelas')).toMatchObject({ done: false, summary: '2 dari 3 kelas belum dibuat kelas kuliahnya' })
     const empty = row({ packageCourses: 0, emptyPrograms: ['d3'], generated: false })
     const missing = row({ missingCourses: 2 })
-    expect(step(run({ plan: [row(), empty, empty] }), 'mata_kuliah').summary).toBe('2 kelas kurikulumnya kosong')
-    expect(step(run({ plan: [row(), missing] }), 'mata_kuliah').summary).toBe('1 kelas ada mata kuliah baru di kurikulum')
-    expect(step(run({ plan: [empty, missing] }), 'mata_kuliah').summary).toBe('1 kelas kurikulumnya kosong · 1 kelas ada mata kuliah baru di kurikulum')
+    expect(step(run({ plan: [row(), empty, empty] }), 'kelas')).toMatchObject({ done: false, summary: '2 kelas kurikulumnya kosong' })
+    expect(step(run({ plan: [row(), missing] }), 'kelas')).toMatchObject({ done: false, summary: '1 kelas ada mata kuliah baru di kurikulum' })
+    expect(step(run({ plan: [empty, missing] }), 'kelas').summary).toBe('1 kelas kurikulumnya kosong · 1 kelas ada mata kuliah baru di kurikulum')
     // A mixed kelas whose D3 kurikulum is empty while D1's has courses: its D3 students would sit in no class
-    const halfEmpty = row({ programs: ['d1', 'd3'], emptyPrograms: ['d3'], packageCourses: 3 })
-    expect(step(run({ plan: [halfEmpty] }), 'mata_kuliah').summary).toBe('1 kelas kurikulumnya kosong')
-    expect(step(run({ plan: [row({ generated: false })] }), 'mata_kuliah').summary).toBe('Kelas kuliah belum dibuat')
-    expect(step(run({ plan: [row()] }), 'mata_kuliah').summary).toBe('Kelas kuliah semua kelas sudah dibuat')
+    expect(step(run({ plan: [row({ programs: ['d1', 'd3'], emptyPrograms: ['d3'], packageCourses: 3 })] }), 'kelas').summary).toBe('1 kelas kurikulumnya kosong')
   })
   it('kelas not done when every kelas with students has an empty kurikulum', () => {
-    const s = step(run({ plan: [row({ packageCourses: 0, emptyPrograms: ['d3'], generated: false })] }), 'kelas')
-    expect(s.done).toBe(false)
-    expect(s.summary).toBe('Kurikulum kelasnya masih kosong')
+    const s = step(run({ plan: [row({ packageCourses: 0, emptyPrograms: [], generated: false })] }), 'kelas')
+    expect(s).toMatchObject({ done: false, summary: 'Kurikulum kelasnya masih kosong' })
   })
   it('nothing to do', () => {
-    for (const plan of [[], [row({ activeStudents: 0 })]]) {
-      const steps = run({ plan })
-      expect(step(steps, 'kelas').done).toBe(false)
-      expect(step(steps, 'kelas').summary).toBe('Belum ada kelas dengan mahasiswa In house')
-      expect(step(steps, 'mata_kuliah').done).toBe(false)
-    }
+    for (const plan of [[], [row({ activeStudents: 0, generated: false })]]) expect(step(run({ plan }), 'kelas')).toMatchObject({ done: false, summary: 'Belum ada kelas dengan mahasiswa In house' })
+  })
+  it('the first semester ever: says to start it first', () => {
+    expect(step(run({ plan: [row({ generated: false })], anyActiveTerm: false }), 'kelas').summary).toBe('Mulai semester dulu (langkah 4): kelas kuliah baru bisa dibuat saat ada semester berjalan')
   })
   it('cancelled classes are ignored; zero live classes is not done', () => {
     const live = off()
@@ -80,15 +63,24 @@ describe('setupSteps', () => {
     expect(step(none, 'dosen').done).toBe(false)
     expect(step(none, 'jadwal').done).toBe(false)
   })
-  it('mulai and tanggal', () => {
-    expect(step(run(), 'mulai').done).toBe(false)
-    expect(step(run({ term: term({ isActive: true }) }), 'mulai').done).toBe(true)
-    expect(step(run({ term: term({ closed: true }) }), 'mulai').done).toBe(true)
-    expect(step(run({ term: term({ isActive: true }) }), 'mulai').summary).toBe('Semester sudah berjalan')
-    expect(step(run({ term: term({ closed: true }) }), 'mulai').summary).toBe('Semester sudah selesai')
-    const t = step(run(), 'tanggal')
-    expect(t.done).toBe(true)
-    expect(t.summary).toBe(`${formatTanggal('2027-02-01')} – ${formatTanggal('2027-07-31')}`)
+  it('mulai names the start date until it runs', () => {
+    expect(step(run(), 'mulai')).toMatchObject({ done: false, summary: `Mulai pada tanggal mulainya, ${formatTanggal('2027-02-01')}` })
+    expect(step(run({ term: term({ isActive: true }) }), 'mulai')).toMatchObject({ done: true, summary: 'Semester sudah berjalan' })
+    expect(step(run({ term: term({ closed: true }) }), 'mulai')).toMatchObject({ done: true, summary: 'Semester sudah selesai' })
+  })
+})
+
+describe('earlyStart and startSummary', () => {
+  it('is early only before the start date while another semester runs', () => {
+    const running = { name: 'Ganjil 2026/2027', endsOn: '2027-01-31' }
+    expect(earlyStart({ startsOn: '2027-02-01' }, running, '2027-01-20')).toEqual({ days: 12, running: 'Ganjil 2026/2027', runningEnds: '2027-01-31' })
+    expect(earlyStart({ startsOn: '2027-02-01' }, running, '2027-02-01')).toBeNull()
+    expect(earlyStart({ startsOn: '2027-02-01' }, undefined, '2027-01-20')).toBeNull()
+  })
+  it('counts kelas with kelas kuliah, live kelas kuliah, their students and distinct dosen', () => {
+    const plan = [row({ activeStudents: 10 }), row({ activeStudents: 5 }), row({ generated: false, activeStudents: 7 })]
+    const offerings = [off({ lecturers: [{ id: 'a' }, { id: 'b' }] as Offering['lecturers'] }), off({ lecturers: [{ id: 'a' }] as Offering['lecturers'] }), off({ cancelled: true, lecturers: [{ id: 'c' }] as Offering['lecturers'] })]
+    expect(startSummary(plan, offerings).map((r) => r.value)).toEqual([2, 2, 15, 2])
   })
 })
 

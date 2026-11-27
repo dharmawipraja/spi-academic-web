@@ -111,10 +111,10 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
         </DialogHeader>
 
         <Field>
-          <FieldLabel htmlFor="panel-mk">Mata kuliah</FieldLabel>
+          <FieldLabel htmlFor="panel-mk">Kelas kuliah</FieldLabel>
           <Select value={offeringId} onValueChange={setOfferingId} disabled={!!editing}>
             <SelectTrigger id="panel-mk" className="w-full">
-              <SelectValue placeholder="Pilih mata kuliah" />
+              <SelectValue placeholder="Pilih kelas kuliah" />
             </SelectTrigger>
             <SelectContent>
               {[...unscheduled, ...kelasClasses.filter((o) => o.slots.length > 0)].map((o) => (

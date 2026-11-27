@@ -25,3 +25,12 @@ export function useSetupData(termId: string | undefined, enabled = true) {
     error: terms.error ?? plan.error ?? offerings.error,
   }
 }
+
+/** In house students with no kelas: they get no kelas kuliah, so Siapkan semester says so before its steps */
+export function useStudentsWithoutKelas(enabled = true) {
+  return useQuery({
+    queryKey: ['students', 'without-kelas'],
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { status: ['in_house'], kelas: ['none'], pageSize: 1 } } })).total,
+  })
+}
