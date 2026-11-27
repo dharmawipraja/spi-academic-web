@@ -52,8 +52,9 @@ export function KelasStep({ id }: { id: string }) {
   const q1 = needsActiveTerm({ term, plan, offerings, anyActiveTerm })
   const jurusanName = (r: PlanRow) => jurusan.data?.items.find((j) => j.id === r.jurusanId)?.name ?? 'jurusan'
   // Step 3 lists made kelas, plus kelas whose kurikulum is still empty (that is what staff must fix)
-  const withClasses = plan.filter((r) => r.generated || (r.activeStudents > 0 && r.proposedSemester <= r.maxSemester && r.packageCourses === 0))
-  const isProblem = (r: PlanRow) => r.packageCourses === 0 || r.missingCourses > 0
+  // (a kelas mixes programs, so it is the kurikulum of any of its programs)
+  const withClasses = plan.filter((r) => r.generated || (r.activeStudents > 0 && r.emptyPrograms.length > 0))
+  const isProblem = (r: PlanRow) => r.emptyPrograms.length > 0 || r.missingCourses > 0
   const problem = withClasses.filter(isProblem)
   const ready = withClasses.filter((r) => !isProblem(r))
   const run = (r: PlanRow) => generate.mutate([{ cohortId: r.cohort.id, semester: semesterOf(r) }])
@@ -170,11 +171,11 @@ export function KelasStep({ id }: { id: string }) {
             <div key={r.cohort.id} className="rounded-lg border p-3 text-sm">
               <div className="font-medium">{head}</div>
               {list}
-              {r.packageCourses === 0 && (
+              {r.emptyPrograms.length > 0 && (
                 <div className={`mt-2 flex flex-wrap items-center gap-2 ${WARN}`}>
-                  <span>{r.cohort.name} masuk semester ke-{n}, tapi kurikulum {jurusanName(r)} {LEVEL_NAME[r.level]} semester {n} masih kosong.</span>
+                  <span>{r.cohort.name} masuk semester ke-{n}, tapi kurikulum {jurusanName(r)} {r.emptyPrograms.map((l) => LEVEL_NAME[l]).join(', ')} semester {n} masih kosong.</span>
                   <Button asChild variant="outline" size="sm">
-                    <Link to="/manajemen/kurikulum" search={{ jurusanId: r.jurusanId, level: r.level }} hash={`semester-${n}`}>Isi kurikulumnya</Link>
+                    <Link to="/manajemen/kurikulum" search={{ jurusanId: r.jurusanId, level: r.emptyPrograms[0] }} hash={`semester-${n}`}>Isi kurikulumnya</Link>
                   </Button>
                 </div>
               )}

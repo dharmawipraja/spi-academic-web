@@ -9,6 +9,8 @@ export const INTAKE_WAVES = ['reguler', 'non_reguler'] as const
 export type IntakeWave = (typeof INTAKE_WAVES)[number]
 export const INTAKE_WAVE_LABELS: Record<IntakeWave, string> = { reguler: 'Reguler', non_reguler: 'Non-reguler' }
 export const LEVEL_SEMESTERS: Record<Level, number> = { d1: 2, d2: 4, d3: 6 }
+// A kelas mixes programs (SPI, 2026-11-27): the programs of the students in it, as the kelas list and page show them
+export const programsLabel = (programs: Level[]) => (programs.length ? programs.map((l) => LEVEL_LABELS[l]).join(', ') : 'Belum ada mahasiswa')
 
 export const STUDENT_STATUSES = ['in_house', 'training', 'cuti', 'keluar', 'lulus', 'naik_program'] as const
 export type StudentStatus = (typeof STUDENT_STATUSES)[number]

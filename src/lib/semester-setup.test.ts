@@ -10,7 +10,7 @@ type Offering = components['schemas']['ClassOffering']
 const term = (o: Partial<Term> = {}): Term =>
   ({ id: 't', academicYear: 2026, kind: 'genap', name: 'Genap 2026/2027', isActive: false, startsOn: '2027-02-01', endsOn: '2027-07-31', closed: false, ...o }) as Term
 const row = (o: Partial<Row> = {}): Row =>
-  ({ cohort: { id: 'c', name: 'A' }, level: 'd3', activeStudents: 10, trainingStudents: 0, currentSemester: 1, proposedSemester: 2, maxSemester: 6, generated: true, jurusanId: 'j', missingCourses: 0, packageCourses: 5, existingClasses: 5, ...o }) as Row
+  ({ cohort: { id: 'c', name: 'A' }, programs: ['d3'], emptyPrograms: [], activeStudents: 10, trainingStudents: 0, currentSemester: 1, proposedSemester: 2, maxSemester: 6, generated: true, jurusanId: 'j', missingCourses: 0, packageCourses: 5, existingClasses: 5, ...o }) as Row
 const off = (o: Partial<Offering> = {}): Offering =>
   ({ cancelled: false, lecturers: [{}], slots: [{}], ...o }) as unknown as Offering
 const step = (steps: ReturnType<typeof setupSteps>, key: string) => steps.find((s) => s.key === key)!
@@ -36,7 +36,7 @@ describe('setupSteps', () => {
     expect(s.summary).toBe('8 dari 20 mata kuliah belum ada dosennya')
   })
   it('mata_kuliah not done with missing kurikulum or missingCourses', () => {
-    expect(step(run({ plan: [row(), row({ packageCourses: 0, activeStudents: 5, generated: false })] }), 'mata_kuliah').done).toBe(false)
+    expect(step(run({ plan: [row(), row({ packageCourses: 0, emptyPrograms: ['d3'], activeStudents: 5, generated: false })] }), 'mata_kuliah').done).toBe(false)
     expect(step(run({ plan: [row({ missingCourses: 2 })] }), 'mata_kuliah').done).toBe(false)
     expect(step(run({ plan: [row()] }), 'mata_kuliah').done).toBe(true)
   })
@@ -46,16 +46,19 @@ describe('setupSteps', () => {
     expect(s.summary).toBe('2 dari 3 kelas belum dibuat mata kuliahnya')
   })
   it('mata_kuliah says what is wrong', () => {
-    const empty = row({ packageCourses: 0, generated: false })
+    const empty = row({ packageCourses: 0, emptyPrograms: ['d3'], generated: false })
     const missing = row({ missingCourses: 2 })
     expect(step(run({ plan: [row(), empty, empty] }), 'mata_kuliah').summary).toBe('2 kelas kurikulumnya kosong')
     expect(step(run({ plan: [row(), missing] }), 'mata_kuliah').summary).toBe('1 kelas ada mata kuliah baru di kurikulum')
     expect(step(run({ plan: [empty, missing] }), 'mata_kuliah').summary).toBe('1 kelas kurikulumnya kosong · 1 kelas ada mata kuliah baru di kurikulum')
+    // A mixed kelas whose D3 kurikulum is empty while D1's has courses: its D3 students would sit in no class
+    const halfEmpty = row({ programs: ['d1', 'd3'], emptyPrograms: ['d3'], packageCourses: 3 })
+    expect(step(run({ plan: [halfEmpty] }), 'mata_kuliah').summary).toBe('1 kelas kurikulumnya kosong')
     expect(step(run({ plan: [row({ generated: false })] }), 'mata_kuliah').summary).toBe('Mata kuliah belum dibuat')
     expect(step(run({ plan: [row()] }), 'mata_kuliah').summary).toBe('Mata kuliah semua kelas sudah dibuat')
   })
   it('kelas not done when every kelas with students has an empty kurikulum', () => {
-    const s = step(run({ plan: [row({ packageCourses: 0, generated: false })] }), 'kelas')
+    const s = step(run({ plan: [row({ packageCourses: 0, emptyPrograms: ['d3'], generated: false })] }), 'kelas')
     expect(s.done).toBe(false)
     expect(s.summary).toBe('Kurikulum kelasnya masih kosong')
   })

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { currentYearWita } from '@/lib/format'
-import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_SEMESTERS } from '@/lib/labels'
 
 export type Cohort = components['schemas']['Cohort']
 
@@ -20,7 +20,6 @@ export type Cohort = components['schemas']['Cohort']
 const KELAS_CODE = 'Kelas 1-12 karakter: huruf, angka, spasi atau tanda hubung, diawali huruf atau angka'
 const schema = z.object({
   jurusanId: z.string().min(1, 'Jurusan wajib dipilih'),
-  level: z.enum(LEVELS),
   intakeYear: z.coerce.number().int('Tahun masuk harus bilangan bulat').min(2000, 'Tahun masuk tidak valid').max(2100, 'Tahun masuk tidak valid'),
   intakeWave: z.enum(INTAKE_WAVES),
   label: z
@@ -30,6 +29,9 @@ const schema = z.object({
   currentSemester: z.coerce.number().int().min(1),
 })
 type Values = z.input<typeof schema>
+
+// A kelas mixes programs (SPI, 2026-11-27), so it has no program and its semester goes as far as the longest one
+const SEMESTERS = Array.from({ length: Math.max(...Object.values(LEVEL_SEMESTERS)) }, (_, i) => i + 1)
 
 // Creates a cohort when `cohort` is absent; editing changes label, semester and, while it has no students, gelombang masuk.
 export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose: () => void }) {
@@ -56,15 +58,12 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
     resolver: zodResolver(schema),
     defaultValues: {
       jurusanId: cohort?.jurusan.id ?? '',
-      level: cohort?.level ?? 'd2',
       intakeYear: cohort?.intakeYear ?? currentYearWita(),
       intakeWave: cohort?.intakeWave ?? 'reguler',
       label: cohort?.label ?? '',
       currentSemester: cohort?.currentSemester ?? 1,
     },
   })
-  const level = useWatch({ control: form.control, name: 'level' })
-  const semesters = Array.from({ length: LEVEL_SEMESTERS[level] }, (_, i) => i + 1)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -96,33 +95,6 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                       </Select>
                       {jurusan.data?.items.length === 0 && <p className="text-sm text-muted-foreground">Belum ada jurusan. Tambahkan dulu di halaman Jurusan.</p>}
                       <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-                <Controller
-                  name="level"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Field>
-                      <FieldLabel htmlFor="level">Program</FieldLabel>
-                      <Select
-                        value={field.value}
-                        onValueChange={(v) => {
-                          field.onChange(v)
-                          form.setValue('currentSemester', 1)
-                        }}
-                      >
-                        <SelectTrigger id="level">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {LEVELS.map((l) => (
-                            <SelectItem key={l} value={l}>
-                              {LEVEL_LABELS[l]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                     </Field>
                   )}
                 />
@@ -171,7 +143,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="label">Kelas</FieldLabel>
                   <Input {...field} id="label" aria-invalid={fieldState.invalid} />
-                  <FieldDescription>Kode kelas, mis. FBS-D2 26A. Nama ini yang tampil di semua halaman dan tidak boleh sama dengan kelas lain.</FieldDescription>
+                  <FieldDescription>Kode kelas, mis. FBS 26A. Nama ini yang tampil di semua halaman dan tidak boleh sama dengan kelas lain. Mahasiswa D1, D2 dan D3 dari jurusan dan tahun masuk ini boleh di kelas yang sama.</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
@@ -194,7 +166,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {semesters.map((s) => (
+                      {SEMESTERS.map((s) => (
                         <SelectItem key={s} value={String(s)}>
                           {s}
                         </SelectItem>

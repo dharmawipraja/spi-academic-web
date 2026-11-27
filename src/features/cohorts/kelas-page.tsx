@@ -13,7 +13,7 @@ import { KelasTimetable } from '@/features/offerings/kelas-timetable'
 import { slotEntries } from '@/features/offerings/use-term-offerings'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from '@/lib/labels'
 import { formatSlot } from '@/lib/schedule'
 import { canGetClasses, editable, generateSummary, needsActiveTerm } from '@/lib/semester-setup'
 
@@ -118,7 +118,7 @@ export function KelasPage({ id }: { id: string }) {
           </Link>
           <h1 className="text-xl font-semibold">{cohort.name}</h1>
           <p className="text-sm text-muted-foreground">
-            {cohort.jurusan.name} · {LEVEL_LABELS[cohort.level]} · masuk {cohort.intakeYear}{cohort.intakeWave === 'non_reguler' ? ' Non-reguler' : ''} · {term?.isActive ? 'sekarang ' : ''}semester ke-{semester}
+            {cohort.jurusan.name} · {programsLabel(cohort.programs)} · masuk {cohort.intakeYear}{cohort.intakeWave === 'non_reguler' ? ' Non-reguler' : ''} · {term?.isActive ? 'sekarang ' : ''}semester ke-{semester}
             {term && ` (${term.name})`}
           </p>
         </div>
@@ -214,6 +214,7 @@ export function KelasPage({ id }: { id: string }) {
                 <tr>
                   <th className="p-2 font-medium">Nama</th>
                   <th className="p-2 font-medium">NIM</th>
+                  <th className="p-2 font-medium">Program</th>
                   <th className="p-2 font-medium">Status</th>
                 </tr>
               </thead>
@@ -222,6 +223,7 @@ export function KelasPage({ id }: { id: string }) {
                   <tr key={s.id} className="border-t">
                     <td className="p-2">{s.name}</td>
                     <td className="p-2 tabular-nums">{s.nim}</td>
+                    <td className="p-2">{LEVEL_LABELS[s.level]}</td>
                     <td className="p-2">
                       <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONES[s.status]}`}>{STUDENT_STATUS_LABELS[s.status]}</span>
                     </td>

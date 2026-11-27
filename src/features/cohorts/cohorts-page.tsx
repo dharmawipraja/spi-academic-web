@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
-import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVELS, type IntakeWave, type Level } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, INTAKE_WAVES, programsLabel, type IntakeWave } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
 import { type Cohort, CohortFormDialog } from './cohort-form-dialog'
 
@@ -26,10 +26,10 @@ export function CohortsPage() {
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
-  const { jurusanId, level, wave, year = '' } = search
+  const { jurusanId, wave, year = '' } = search
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  const params = { page: list.page, pageSize: PAGE_SIZE, jurusanId, level, intakeWave: wave, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
+  const params = { page: list.page, pageSize: PAGE_SIZE, jurusanId, intakeWave: wave, intakeYear: /^\d{4}$/.test(year) ? Number(year) : undefined }
   const query = useQuery({
     queryKey: ['cohorts', params],
     queryFn: async () => unwrap(await api.GET('/api/cohorts', { params: { query: params } })),
@@ -71,22 +71,6 @@ export function CohortsPage() {
             ))}
           </SelectContent>
         </Select>
-        <Select
-          value={level ?? 'all'}
-          onValueChange={(v) => list.set({ level: v === 'all' ? undefined : (v as Level) })}
-        >
-          <SelectTrigger className="w-36" aria-label="Filter program">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Semua program</SelectItem>
-            {LEVELS.map((l) => (
-              <SelectItem key={l} value={l}>
-                {LEVEL_LABELS[l]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         <Select value={wave ?? 'all'} onValueChange={(v) => list.set({ wave: v === 'all' ? undefined : (v as IntakeWave) })}>
           <SelectTrigger className="w-40" aria-label="Filter gelombang masuk">
             <SelectValue />
@@ -124,8 +108,9 @@ export function CohortsPage() {
               </Link>
             ),
           },
-          // The name is staff's own code, so the program it belongs to is spelled out here
-          { label: 'Program', cell: (c) => `${c.jurusan.code} ${LEVEL_LABELS[c.level]} ${c.intakeYear} ${INTAKE_WAVE_LABELS[c.intakeWave]}` },
+          // The name is staff's own code, so the jurusan and intake it belongs to are spelled out here
+          { label: 'Angkatan', cell: (c) => `${c.jurusan.code} ${c.intakeYear} ${INTAKE_WAVE_LABELS[c.intakeWave]}` },
+          { label: 'Program', cell: (c) => programsLabel(c.programs) },
           { label: 'Semester sekarang', cell: (c) => `Semester ke-${c.currentSemester}` },
           {
             label: 'Mahasiswa',

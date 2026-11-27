@@ -330,7 +330,6 @@ export interface paths {
                     page?: number;
                     pageSize?: number;
                     jurusanId?: string;
-                    level?: "d1" | "d2" | "d3";
                     intakeYear?: number;
                     intakeWave?: "reguler" | "non_reguler";
                 };
@@ -391,8 +390,6 @@ export interface paths {
                     "application/json": {
                         /** Format: uuid */
                         jurusanId: string;
-                        /** @enum {string} */
-                        level: "d1" | "d2" | "d3";
                         intakeYear: number;
                         /** @enum {string} */
                         intakeWave?: "reguler" | "non_reguler";
@@ -9814,8 +9811,7 @@ export interface components {
                 code: string;
                 name: string;
             };
-            /** @enum {string} */
-            level: "d1" | "d2" | "d3";
+            programs: ("d1" | "d2" | "d3")[];
             intakeYear: number;
             /** @enum {string} */
             intakeWave: "reguler" | "non_reguler";
@@ -9851,8 +9847,8 @@ export interface components {
                 id: string;
                 name: string;
             };
-            /** @enum {string} */
-            level: "d1" | "d2" | "d3";
+            programs: ("d1" | "d2" | "d3")[];
+            emptyPrograms: ("d1" | "d2" | "d3")[];
             activeStudents: number;
             trainingStudents: number;
             currentSemester: number;

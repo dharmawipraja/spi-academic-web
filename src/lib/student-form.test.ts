@@ -161,7 +161,7 @@ describe('kelasMove', () => {
   })
   it('says the classes are lost when the kelas becomes empty, and why when a program change emptied it', () => {
     expect(kelasMove({ ...base, to: null, toName: undefined })).toEqual({ note: 'Ia keluar dari mata kuliah kelas lamanya dan tidak masuk mata kuliah lain.', toast: 'ia keluar dari mata kuliah kelas lamanya' })
-    expect(kelasMove({ ...base, to: null, toName: undefined, cleared: true })?.note).toBe('Kelas dikosongkan karena tahun masuk, jurusan atau program berubah. Ia keluar dari mata kuliah kelas lamanya dan tidak masuk mata kuliah lain.')
+    expect(kelasMove({ ...base, to: null, toName: undefined, cleared: true })?.note).toBe('Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah. Ia keluar dari mata kuliah kelas lamanya dan tidak masuk mata kuliah lain.')
   })
   it('joins no classes for a student who is not In house, a Lulus one included', () => {
     for (const status of ['training', 'cuti', 'keluar', 'lulus']) {

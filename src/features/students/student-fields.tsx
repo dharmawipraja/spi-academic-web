@@ -39,18 +39,18 @@ export function ProgramFields({ current }: { current?: Student }) {
   const [level, jurusanId, year, wave, cohortId] = useWatch({ control, name: ['level', 'jurusanId', 'intakeYear', 'intakeWave', 'cohortId'] })
   // What a graduate finished is locked; the next program is a new row, made with Lanjut program
   const graduated = current?.status === 'lulus' || current?.status === 'naik_program'
-  const ready = Boolean(jurusanId && level && year)
-  const cohorts = useCohorts(ready ? { jurusanId, level: level as Level } : undefined)
+  // A kelas mixes programs (SPI, 2026-11-27), so its choices depend on the jurusan and the intake only
+  const ready = Boolean(jurusanId && year)
+  const cohorts = useCohorts(ready ? { jurusanId } : undefined)
   const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year) && c.intakeWave === (wave ?? 'reguler')) ?? []) : []
   // A select shows its placeholder only while empty, so the chosen kelas itself reads as loading rather than blank
   const loading = ready && cohorts.isLoading
-  // A kelas only fits one jurusan, program, tahun masuk and gelombang masuk, so changing those clears it
+  // A kelas only fits one jurusan, tahun masuk and gelombang masuk, so changing those clears it
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
   // Asal is set on a new entry, or on one that did not continue from another
   const showOrigin = !current || !current.origin.fromProfileId
   // A new Program may no longer be above the chosen Asal: back to Baru
   const programChosen = () => {
-    clearCohort()
     const from = form.getValues('cameFromLevel')
     if (from !== NO_ORIGIN && !levelsBelow(form.getValues('level') as Level).includes(from as Level)) form.setValue('cameFromLevel', NO_ORIGIN)
   }
@@ -61,7 +61,7 @@ export function ProgramFields({ current }: { current?: Student }) {
         to: cohortId === NO_COHORT ? null : cohortId,
         toName: cohortOptions.find((c) => c.id === cohortId)?.name ?? 'baru',
         status: current.status,
-        cleared: cohortId === NO_COHORT && (year !== String(current.intakeYear) || wave !== current.intakeWave || jurusanId !== current.jurusan.id || level !== current.level),
+        cleared: cohortId === NO_COHORT && (year !== String(current.intakeYear) || wave !== current.intakeWave || jurusanId !== current.jurusan.id),
       })
     : null
   // A stored year outside the list still shows
@@ -85,7 +85,7 @@ export function ProgramFields({ current }: { current?: Student }) {
       </div>
       {showOrigin && <SelectField control={control} name="cameFromLevel" label="Asal" options={[{ value: NO_ORIGIN, label: 'Baru' }, ...levelsBelow(level as Level).map((l) => ({ value: l, label: `Lanjut dari ${LEVEL_LABELS[l]}` }))]} disabled={!level} />}
       {ready && cohorts.isSuccess && cohortOptions.length === 0 && (
-        <FieldDescription>Belum ada kelas {INTAKE_WAVE_LABELS[(wave ?? 'reguler') as IntakeWave]} untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {LEVEL_LABELS[level as Level]} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
+        <FieldDescription>Belum ada kelas {INTAKE_WAVE_LABELS[(wave ?? 'reguler') as IntakeWave]} untuk {jurusan.data?.items.find((j) => j.id === jurusanId)?.code} {year}. Buat dulu di halaman Kelas bila perlu.</FieldDescription>
       )}
       {move && <FieldDescription>{move.note}</FieldDescription>}
       {graduated && <FieldDescription>Program dan jurusan mahasiswa yang sudah Lulus atau Naik program tidak bisa diubah. Untuk program berikutnya, gunakan Lanjut program.</FieldDescription>}

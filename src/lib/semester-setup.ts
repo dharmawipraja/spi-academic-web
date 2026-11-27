@@ -38,7 +38,8 @@ export function setupSteps(input: Input): SetupStep[] {
   const { term, plan, offerings } = input
   const withStudents = plan.filter((r) => r.activeStudents > 0)
   const getting = plan.filter(canGetClasses)
-  const emptyKurikulum = withStudents.filter((r) => r.proposedSemester <= r.maxSemester && r.packageCourses === 0).length
+  // A kelas mixes programs: one program's empty kurikulum leaves its students with no class, even when another's is filled
+  const emptyKurikulum = withStudents.filter((r) => r.emptyPrograms.length > 0).length
   const generated = plan.filter((r) => r.generated)
   const newCourses = generated.filter((r) => r.missingCourses > 0).length
   const notMade = getting.filter((r) => !r.generated).length

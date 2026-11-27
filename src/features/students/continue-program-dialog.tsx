@@ -22,13 +22,14 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
   const qc = useQueryClient()
   const form = useForm<ContinueFormInput, unknown, ContinueFormValues>({
     resolver: zodResolver(continueFormSchema),
-    defaultValues: { level: '', jurusanId: student.jurusan.id, intakeYear: String(student.intakeYear || currentYearWita()), intakeWave: student.intakeWave, angkatan: student.angkatan ? String(student.angkatan) : '', cohortId: NO_COHORT },
+    defaultValues: { level: '', jurusanId: student.jurusan.id, intakeYear: String(student.intakeYear || currentYearWita()), intakeWave: student.intakeWave, angkatan: student.angkatan ? String(student.angkatan) : '', cohortId: student.cohort?.id ?? NO_COHORT },
   })
   const [level, jurusanId, year, wave] = useWatch({ control: form.control, name: ['level', 'jurusanId', 'intakeYear', 'intakeWave'] })
   const ready = Boolean(jurusanId && level && year)
-  const cohorts = useCohorts(ready ? { jurusanId, level: level as ContinueFormValues['level'] } : undefined)
-  const cohortOptions = ready ? (cohorts.data?.items.filter((c) => c.intakeYear === Number(year) && c.intakeWave === wave) ?? []) : []
-  // A kelas only fits one jurusan, program, tahun masuk and gelombang masuk, so changing those clears it
+  // A kelas mixes programs (SPI, 2026-11-27): by default the student stays in their kelas, with its tahun masuk
+  const cohorts = useCohorts({ jurusanId })
+  const cohortOptions = cohorts.data?.items.filter((c) => c.intakeYear === Number(year) && c.intakeWave === wave) ?? []
+  // A kelas only fits one jurusan, tahun masuk and gelombang masuk, so changing those clears it
   const clearCohort = () => form.setValue('cohortId', NO_COHORT)
   const save = useMutation({
     mutationFn: async (v: ContinueFormValues) =>
@@ -73,7 +74,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
         <form id="continue-form" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
             <div className="grid grid-cols-2 gap-4">
-              <SelectField control={form.control} name="level" label="Program" options={levelsAbove(student.level).map((l) => ({ value: l, label: LEVEL_LABELS[l] }))} onChange={clearCohort} />
+              <SelectField control={form.control} name="level" label="Program" options={levelsAbove(student.level).map((l) => ({ value: l, label: LEVEL_LABELS[l] }))} />
               <Field>
                 <FieldLabel>Jurusan</FieldLabel>
                 <p className="flex h-9 items-center text-sm">{student.jurusan.code} - {student.jurusan.name}</p>
