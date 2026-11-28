@@ -13,8 +13,9 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import { useDebounced } from '@/lib/use-debounced'
 
 const schema = z.object({
-  code: z.string().trim().min(1, 'Kode wajib diisi'),
-  name: z.string().trim().min(1, 'Nama wajib diisi'),
+  code: z.string().trim().min(1, 'Kode mata kuliah wajib diisi'),
+  name: z.string().trim().min(1, 'Nama bahasa Inggris wajib diisi'),
+  nameIndonesian: z.string().trim().min(1, 'Nama bahasa Indonesia wajib diisi'),
   sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS harus angka 1 sampai 20').max(20, 'SKS harus angka 1 sampai 20'),
 })
 type Values = z.input<typeof schema>
@@ -43,7 +44,7 @@ export function AddCoursePopover({ semester, disabled, whereIs, inColumn, onAdd 
   })
   const matches = data?.items.filter((c) => !inColumn(c.id)) ?? []
 
-  const form = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { code: '', name: '', sks: 2 } })
+  const form = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { code: '', name: '', nameIndonesian: '', sks: 2 } })
   const create = form.handleSubmit(async (v) => {
     let course
     try {
@@ -98,14 +99,14 @@ export function AddCoursePopover({ semester, disabled, whereIs, inColumn, onAdd 
         {creating ? (
           <form onSubmit={create} noValidate className="flex flex-col gap-3 p-2">
             <FieldGroup>
-              {(['code', 'name', 'sks'] as const).map((name) => (
+              {(['code', 'name', 'nameIndonesian', 'sks'] as const).map((name) => (
                 <Controller
                   key={name}
                   name={name}
                   control={form.control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor={`new-${name}`}>{{ code: 'Kode', name: 'Nama', sks: 'SKS' }[name]}</FieldLabel>
+                      <FieldLabel htmlFor={`new-${name}`}>{{ code: 'Kode mata kuliah', name: 'Nama (bahasa Inggris)', nameIndonesian: 'Nama (bahasa Indonesia)', sks: 'SKS' }[name]}</FieldLabel>
                       <Input {...field} value={field.value as string | number} id={`new-${name}`} type={name === 'sks' ? 'number' : 'text'} aria-invalid={fieldState.invalid} />
                       <FieldError errors={[fieldState.error]} />
                     </Field>

@@ -1970,6 +1970,7 @@ export interface paths {
                     "application/json": {
                         code: string;
                         name: string;
+                        nameIndonesian: string;
                         sks: number;
                         weights?: components["schemas"]["CourseWeights"];
                     };
@@ -2129,6 +2130,7 @@ export interface paths {
                     "application/json": {
                         code?: string;
                         name?: string;
+                        nameIndonesian?: string;
                         sks?: number;
                         weights?: components["schemas"]["CourseWeights"];
                     };
@@ -10002,6 +10004,7 @@ export interface components {
             id: string;
             code: string;
             name: string;
+            nameIndonesian: string | null;
             sks: number;
             weights: components["schemas"]["CourseWeights"];
         };

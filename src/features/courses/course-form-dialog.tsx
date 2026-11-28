@@ -22,8 +22,9 @@ const WEIGHTS = [
 
 const weight = z.coerce.number().int('Harus bilangan bulat').min(0, 'Minimal 0').max(100, 'Maksimal 100')
 const schema = z.object({
-  code: z.string().trim().min(1, 'Kode wajib diisi'),
-  name: z.string().trim().min(1, 'Nama wajib diisi'),
+  code: z.string().trim().min(1, 'Kode mata kuliah wajib diisi'),
+  name: z.string().trim().min(1, 'Nama bahasa Inggris wajib diisi'),
+  nameIndonesian: z.string().trim().min(1, 'Nama bahasa Indonesia wajib diisi'),
   sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS harus angka 1 sampai 20').max(20, 'SKS harus angka 1 sampai 20'),
   kehadiran: weight,
   tugas: weight,
@@ -56,6 +57,7 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
     defaultValues: {
       code: course?.code ?? '',
       name: course?.name ?? '',
+      nameIndonesian: course?.nameIndonesian ?? '',
       sks: course?.sks ?? 2,
       // SPI's default split (2026-11-27), as the API's DEFAULT_COURSE_WEIGHTS
       kehadiran: course?.weights.kehadiran ?? 20,
@@ -68,7 +70,7 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
   const watched = useWatch({ control: form.control, name: ['kehadiran', 'tugas', 'sikap', 'praktik', 'ujian'] })
   const total = watched.reduce<number>((sum, w) => sum + (Number(w) || 0), 0)
 
-  const text = (name: 'code' | 'name' | 'sks' | (typeof WEIGHTS)[number][0], label: string, type = 'text') => (
+  const text = (name: 'code' | 'name' | 'nameIndonesian' | 'sks' | (typeof WEIGHTS)[number][0], label: string, type = 'text') => (
     <Controller
       key={name}
       name={name}
@@ -91,8 +93,9 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
-            {text('code', 'Kode')}
-            {text('name', 'Nama')}
+            {text('code', 'Kode mata kuliah')}
+            {text('name', 'Nama (bahasa Inggris)')}
+            {text('nameIndonesian', 'Nama (bahasa Indonesia)')}
             {text('sks', 'SKS', 'number')}
             <div className="grid grid-cols-2 gap-3">{WEIGHTS.map(([n, label]) => text(n, `Bobot ${label} (%)`, 'number'))}</div>
             <p className={total === 100 ? 'text-sm' : 'text-sm text-destructive'}>Jumlah bobot: {total}{total !== 100 && ' (harus 100)'}</p>

@@ -52,7 +52,7 @@ export function CoursesPage() {
           <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Mata Kuliah</Button>
         </div>
       </div>
-      <Input className="max-w-xs" aria-label="Cari kode atau nama" placeholder="Cari kode atau nama" value={list.text} onChange={(e) => list.setText(e.target.value)} />
+      <Input className="max-w-xs" aria-label="Cari kode atau nama mata kuliah" placeholder="Cari kode atau nama mata kuliah" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <DataTable
         rows={data?.items ?? []}
         rowKey={(c) => c.id}
@@ -62,8 +62,18 @@ export function CoursesPage() {
         query={query}
         empty="Tidak ada mata kuliah."
         columns={[
-          { key: 'code', label: 'Kode', cell: (c) => c.code },
-          { key: 'name', label: 'Nama', cell: (c) => c.name },
+          { key: 'code', label: 'Kode mata kuliah', cell: (c) => c.code },
+          // English name first, the Bahasa Indonesia one under it (none until staff fill it in)
+          {
+            key: 'name',
+            label: 'Nama',
+            cell: (c) => (
+              <div className="flex flex-col">
+                <span>{c.name}</span>
+                {c.nameIndonesian && <span className="text-sm text-muted-foreground">{c.nameIndonesian}</span>}
+              </div>
+            ),
+          },
           { key: 'sks', label: 'SKS', cell: (c) => c.sks },
           // K = Kehadiran, T = Tugas, S = Sikap, P = Praktik, U = Ujian, each in percent
           {
