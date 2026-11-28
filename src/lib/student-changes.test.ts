@@ -11,7 +11,7 @@ test('changeLines words each known field as the page does, and leaves out the re
     { field: 'classesJoined', from: null, to: 3 },
     { field: 'magang', from: null, to: 'berhenti' },
   ] })).toEqual([
-    'Status: In house → Training',
+    'Status: In house → Magang',
     'No HP: 081 → 082',
     'Kelas: FBS1-26A',
     'Alasan: Sakit → (kosong)',

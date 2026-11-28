@@ -19,7 +19,8 @@ export type StudentStatus = (typeof STUDENT_STATUSES)[number]
 export const MANUAL_STATUSES = ['in_house', 'training', 'cuti', 'keluar'] as const satisfies readonly StudentStatus[]
 export const STUDENT_STATUS_LABELS: Record<StudentStatus, string> = {
   in_house: 'In house',
-  training: 'Training',
+  // Magang on screen (owner, 2026-11-28); the API value stays training
+  training: 'Magang',
   cuti: 'Cuti',
   keluar: 'Keluar',
   lulus: 'Lulus',

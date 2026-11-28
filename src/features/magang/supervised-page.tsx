@@ -26,9 +26,9 @@ export function SupervisedPage() {
     <div className="flex flex-col gap-3">
       <div>
         <h1 className="text-xl font-semibold">Magang</h1>
-        <p className="text-sm text-muted-foreground">Mahasiswa bimbingan Anda yang sedang Training</p>
+        <p className="text-sm text-muted-foreground">Mahasiswa bimbingan Anda yang sedang magang</p>
       </div>
-      {data.items.length === 0 && <p className="text-muted-foreground">Belum ada mahasiswa bimbingan yang sedang Training</p>}
+      {data.items.length === 0 && <p className="text-muted-foreground">Belum ada mahasiswa bimbingan yang sedang magang</p>}
       {data.items.map((s) => {
         const wa = whatsappUrl(s.phone)
         return (

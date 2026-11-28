@@ -33,7 +33,7 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
   out.push(
     final
       ? { key: 'status', problem: 'Status perkuliahan salah', ok: false, how: `Status ${STUDENT_STATUS_LABELS[s.status]} tidak diubah langsung. ${s.status === 'lulus' ? 'Bila Lulus-nya keliru, lihat "Lulus keliru" di bawah.' : 'Bila lanjut programnya keliru, urungkan dari data program yang baru.'}` }
-      : { key: 'status', problem: 'Status perkuliahan salah', ok: true, how: 'Pilih status yang benar. Training dimulai lewat Mulai magang, Lulus lewat laporan akhir.', target: 'status' },
+      : { key: 'status', problem: 'Status perkuliahan salah', ok: true, how: 'Pilih status yang benar. Status Magang dimulai lewat Mulai magang, Lulus lewat laporan akhir.', target: 'status' },
   )
 
   const fixableDay = h.periods.some((p) => p.editable)

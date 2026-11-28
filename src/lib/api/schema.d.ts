@@ -5920,7 +5920,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Laporan akhir diterima: Lulus (masuk gelombang yang terbuka atau menunggu gelombang wisuda berikutnya) bila biaya kuliah lunas, atau tetap In house menunggu lunas; mahasiswa Training sekaligus kembali dari tempat magang. Mahasiswa Lulus: hanya filenya yang diganti */
+                /** @description Laporan akhir diterima: Lulus (masuk gelombang yang terbuka atau menunggu gelombang wisuda berikutnya) bila biaya kuliah lunas, atau tetap In house menunggu lunas; mahasiswa Magang sekaligus kembali dari tempat magang. Mahasiswa Lulus: hanya filenya yang diganti */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5929,7 +5929,7 @@ export interface paths {
                         "application/json": components["schemas"]["LaporanResult"];
                     };
                 };
-                /** @description Tanggal kembali sebelum tempat magangnya sekarang dimulai (BEFORE_MAGANG_START), atau diisi untuk mahasiswa yang bukan Training (TANGGAL_KEMBALI_BUKAN_TRAINING) */
+                /** @description Tanggal kembali sebelum tempat magangnya sekarang dimulai (BEFORE_MAGANG_START), atau diisi untuk mahasiswa yang bukan Magang (TANGGAL_KEMBALI_BUKAN_TRAINING) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -6124,7 +6124,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Urungkan unggah laporan, selama unggahan itu langkah terakhirnya: laporannya dibuang ke tempat sampah Drive, Lulus dan data wisuda yang dibuatnya dihapus, dan magang yang diakhirinya berjalan lagi (kembali Training sejak Mulai), di bawah supervisorId bila dosen pembimbingnya sudah tidak aktif */
+                /** @description Urungkan unggah laporan, selama unggahan itu langkah terakhirnya: laporannya dibuang ke tempat sampah Drive, Lulus dan data wisuda yang dibuatnya dihapus, dan magang yang diakhirinya berjalan lagi (kembali Magang sejak Mulai), di bawah supervisorId bila dosen pembimbingnya sudah tidak aktif */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -6290,7 +6290,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa Belum magang (In house, belum pernah magang atau magang terakhirnya berhenti) mulai magang dan menjadi Training sejak hari Mulai; yang lain dilewati dan disebut di skipped (BUKAN_IN_HOUSE, SUDAH_KEMBALI bila sudah kembali dari tempat magang: Menunggu laporan atau Menunggu lunas, BEFORE_PREVIOUS_MAGANG bila sebelum magang terakhirnya berakhir, PERIOD_DATE bila sebelum statusnya sekarang dimulai) */
+                /** @description Mahasiswa Belum magang (In house, belum pernah magang atau magang terakhirnya berhenti) mulai magang dan menjadi Magang sejak hari Mulai; yang lain dilewati dan disebut di skipped (BUKAN_IN_HOUSE, SUDAH_KEMBALI bila sudah kembali dari tempat magang: Menunggu laporan atau Menunggu lunas, BEFORE_PREVIOUS_MAGANG bila sebelum magang terakhirnya berakhir, PERIOD_DATE bila sebelum statusnya sekarang dimulai) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6374,7 +6374,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa Training kembali dari tempat magang (magangnya berakhir Kembali) dan menjadi In house pada hari itu; yang lain dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG, atau TANGGAL_KEMBALI bila sebelum tempat sekarang dimulai) */
+                /** @description Mahasiswa Magang kembali dari tempat magang (magangnya berakhir Kembali) dan menjadi In house pada hari itu; yang lain dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG, atau TANGGAL_KEMBALI bila sebelum tempat sekarang dimulai) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6449,7 +6449,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa Training pindah ke tempat magang baru pada hari itu dan tetap Training dengan dosen pembimbing yang sama; yang lain dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG, TEMPAT_SAMA, TANGGAL_PINDAH bila tidak setelah awal tempat sekarang) */
+                /** @description Mahasiswa Magang pindah ke tempat magang baru pada hari itu dan tetap Magang dengan dosen pembimbing yang sama; yang lain dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG, TEMPAT_SAMA, TANGGAL_PINDAH bila tidak setelah awal tempat sekarang) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6533,7 +6533,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Dosen pembimbing magang yang berjalan diganti; mahasiswa yang bukan Training dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG); yang sudah dibimbing dosen itu tidak berubah, tidak dihitung dan tidak dilewati */
+                /** @description Dosen pembimbing magang yang berjalan diganti; mahasiswa yang bukan Magang dilewati dan disebut di skipped (TIDAK_SEDANG_MAGANG); yang sudah dibimbing dosen itu tidak berubah, tidak dihitung dan tidak dilewati */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6608,7 +6608,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Langkah magang terakhir diurungkan: mulai (magangnya dihapus, kembali ke status sebelumnya), pindah (tempat terbaru dihapus), kembali atau berhenti (magangnya dibuka lagi, kembali Training sejak Mulai). Dilewati dan disebut di skipped: langkah terakhirnya lain (LANGKAH_BERUBAH), magang dari impor (MAGANG_DARI_IMPOR), dosen pembimbing magang yang dibuka lagi tidak aktif dan tidak ada pengganti (PEMBIMBING_TIDAK_AKTIF), atau mahasiswa yang Keluar dan datanya yang lain sedang aktif (ANOTHER_PROFILE_ACTIVE) */
+                /** @description Langkah magang terakhir diurungkan: mulai (magangnya dihapus, kembali ke status sebelumnya), pindah (tempat terbaru dihapus), kembali atau berhenti (magangnya dibuka lagi, kembali Magang sejak Mulai). Dilewati dan disebut di skipped: langkah terakhirnya lain (LANGKAH_BERUBAH), magang dari impor (MAGANG_DARI_IMPOR), dosen pembimbing magang yang dibuka lagi tidak aktif dan tidak ada pengganti (PEMBIMBING_TIDAK_AKTIF), atau mahasiswa yang Keluar dan datanya yang lain sedang aktif (ANOTHER_PROFILE_ACTIVE) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6689,14 +6689,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Tempat magang diperbaiki; tanggal Training ikut berubah bila tempat pertama yang diubah */
+                /** @description Tempat magang diperbaiki; tanggal Magang ikut berubah bila tempat pertama yang diubah */
                 204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Tanggal tidak di antara tempat sebelum dan sesudahnya, atau setelah magangnya berakhir (PLACE_DATE_ORDER), tempat magang sama dengan tempat sebelum atau sesudahnya (TEMPAT_SAMA), atau tanggal Training keluar dari urutan statusnya (PERIOD_DATE) */
+                /** @description Tanggal tidak di antara tempat sebelum dan sesudahnya, atau setelah magangnya berakhir (PLACE_DATE_ORDER), tempat magang sama dengan tempat sebelum atau sesudahnya (TEMPAT_SAMA), atau tanggal Magang keluar dari urutan statusnya (PERIOD_DATE) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7077,7 +7077,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Mahasiswa bimbingan dosen yang berstatus Training */
+                /** @description Mahasiswa bimbingan dosen yang berstatus Magang */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -7136,7 +7136,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa Training bimbingan dosen ini pindah ke tempat magang baru; mahasiswa lain (bukan bimbingannya atau bukan Training) dilewati tanpa disebut, kecuali tempat sama atau tanggal tidak setelah awal tempat sekarang */
+                /** @description Mahasiswa Magang bimbingan dosen ini pindah ke tempat magang baru; mahasiswa lain (bukan bimbingannya atau bukan Magang) dilewati tanpa disebut, kecuali tempat sama atau tanggal tidak setelah awal tempat sekarang */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -7760,7 +7760,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, tahun masuk dan gelombang masuk mahasiswa, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), status Training (USE_MULAI_MAGANG: Training dimulai dengan Mulai magang), atau Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) */
+                /** @description Kelas harus sesuai jurusan, tahun masuk dan gelombang masuk mahasiswa, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), status Magang (USE_MULAI_MAGANG: Magang dimulai dengan Mulai magang), atau Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7935,7 +7935,7 @@ export interface paths {
                         "application/json": components["schemas"]["BulkStatusPreview"];
                     };
                 };
-                /** @description Status Training dipilih (USE_MULAI_MAGANG: Training dimulai dengan Mulai magang) */
+                /** @description Status Magang dipilih (USE_MULAI_MAGANG: Magang dimulai dengan Mulai magang) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -8001,7 +8001,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Status mahasiswa diubah, masing-masing status baru di riwayatnya; yang tidak bisa diubah dilewati dan disebut di skipped dengan alasannya, yang lain tetap diubah. Training ke Cuti atau Keluar mengakhiri magangnya (Berhenti) pada tanggal status. */
+                /** @description Status mahasiswa diubah, masing-masing status baru di riwayatnya; yang tidak bisa diubah dilewati dan disebut di skipped dengan alasannya, yang lain tetap diubah. Magang ke Cuti atau Keluar mengakhiri magangnya (Berhenti) pada tanggal status. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8010,7 +8010,7 @@ export interface paths {
                         "application/json": components["schemas"]["BulkStatusResult"];
                     };
                 };
-                /** @description Status Training dipilih (USE_MULAI_MAGANG: Training dimulai dengan Mulai magang); tidak ada yang diubah */
+                /** @description Status Magang dipilih (USE_MULAI_MAGANG: Magang dimulai dengan Mulai magang); tidak ada yang diubah */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -8258,7 +8258,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, tahun masuk dan gelombang masuk mahasiswa, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), status Training dipilih (USE_MULAI_MAGANG), Training diubah ke In house (USE_KEMBALI_MAGANG), tanggal Cuti atau Keluar sebelum tempat magang terakhirnya dimulai (BEFORE_MAGANG_START), status baru sebelum status sekarang dimulai (PERIOD_DATE), Sejak atau Alasan saja yang diubah dengan aturan Perbaiki riwayat status (PERIOD_DATE, PERIOD_FROM_MAGANG, BEFORE_MAGANG_START), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER), Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED), atau NIM yang sudah cocok dengan data kasir diganti ke NIM yang tidak ada di kasir atau saat kasir tidak bisa dihubungi (NIM_LOCKED) */
+                /** @description Kelas harus sesuai jurusan, tahun masuk dan gelombang masuk mahasiswa, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), status Magang dipilih (USE_MULAI_MAGANG), Magang diubah ke In house (USE_KEMBALI_MAGANG), tanggal Cuti atau Keluar sebelum tempat magang terakhirnya dimulai (BEFORE_MAGANG_START), status baru sebelum status sekarang dimulai (PERIOD_DATE), Sejak atau Alasan saja yang diubah dengan aturan Perbaiki riwayat status (PERIOD_DATE, PERIOD_FROM_MAGANG, BEFORE_MAGANG_START), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER), Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED), atau NIM yang sudah cocok dengan data kasir diganti ke NIM yang tidak ada di kasir atau saat kasir tidak bisa dihubungi (NIM_LOCKED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -8294,7 +8294,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description NIM (milik orang lain) atau email sudah digunakan, mahasiswa ini sudah punya data lain yang berstatus In house, Training atau Cuti, statusnya sudah Lulus atau Naik program (STATUS_LOCKED), program, jurusan atau kelasnya terkunci (PROGRAM_LOCKED), program atau jurusan diubah setelah mahasiswa punya mata kuliah (PROGRAM_HAS_CLASSES), program diubah pada data yang sudah punya program berikutnya (NOT_NEWEST_PROGRAM), kelas mahasiswa yang sudah punya mata kuliah diganti saat belum ada semester yang berjalan (NO_ACTIVE_TERM), atau isian yang sama sudah diubah orang lain setelah formulir dibuka (STUDENT_CHANGED) */
+                /** @description NIM (milik orang lain) atau email sudah digunakan, mahasiswa ini sudah punya data lain yang berstatus In house, Magang atau Cuti, statusnya sudah Lulus atau Naik program (STATUS_LOCKED), program, jurusan atau kelasnya terkunci (PROGRAM_LOCKED), program atau jurusan diubah setelah mahasiswa punya mata kuliah (PROGRAM_HAS_CLASSES), program diubah pada data yang sudah punya program berikutnya (NOT_NEWEST_PROGRAM), kelas mahasiswa yang sudah punya mata kuliah diganti saat belum ada semester yang berjalan (NO_ACTIVE_TERM), atau isian yang sama sudah diubah orang lain setelah formulir dibuka (STUDENT_CHANGED) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -8472,7 +8472,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa sedang Training (TRAINING_IN_PROGRESS), Keluar atau sudah Naik program (NOT_CONTINUABLE), sudah lanjut dari data ini (NOT_NEWEST_PROGRAM), sudah punya data lain yang berstatus In house, Training atau Cuti, atau punya mata kuliah saat belum ada semester yang berjalan (NO_ACTIVE_TERM) */
+                /** @description Mahasiswa sedang Magang (TRAINING_IN_PROGRESS), Keluar atau sudah Naik program (NOT_CONTINUABLE), sudah lanjut dari data ini (NOT_NEWEST_PROGRAM), sudah punya data lain yang berstatus In house, Magang atau Cuti, atau punya mata kuliah saat belum ada semester yang berjalan (NO_ACTIVE_TERM) */
                 409: {
                     headers: {
                         [name: string]: unknown;

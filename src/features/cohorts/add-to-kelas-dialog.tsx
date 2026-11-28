@@ -79,7 +79,7 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
         <DialogHeader>
           <DialogTitle>Tambah mahasiswa ke {kelas.name}</DialogTitle>
           <DialogDescription>
-            Mahasiswa {kelas.jurusan.code} masuk {kelas.intakeYear} {INTAKE_WAVE_LABELS[kelas.intakeWave]} yang masih kuliah (In house, Training atau Cuti). D1, D2 dan D3 boleh di kelas yang sama.
+            Mahasiswa {kelas.jurusan.code} masuk {kelas.intakeYear} {INTAKE_WAVE_LABELS[kelas.intakeWave]} yang masih kuliah (In house, Magang atau Cuti). D1, D2 dan D3 boleh di kelas yang sama.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

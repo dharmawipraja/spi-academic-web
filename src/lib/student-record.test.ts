@@ -20,7 +20,7 @@ test('a finished student reads: Lulus, Terdaftar in their gelombang, working on 
 
 test('a student in training shows what comes next and why it has not started', () => {
   const [kuliah, wisuda, alumni] = recordSteps(base)
-  expect(kuliah).toMatchObject({ status: 'Training', date: `sejak ${formatTanggal('2026-02-02')}`, lines: [], checklist: [{ key: 'magang', mark: 'running' }, { key: 'biaya_kuliah', mark: 'done' }, { key: 'laporan', mark: 'todo' }] })
+  expect(kuliah).toMatchObject({ status: 'Magang', date: `sejak ${formatTanggal('2026-02-02')}`, lines: [], checklist: [{ key: 'magang', mark: 'running' }, { key: 'biaya_kuliah', mark: 'done' }, { key: 'laporan', mark: 'todo' }] })
   expect(wisuda).toMatchObject({ started: false, status: undefined, lines: ['Belum — dimulai setelah Lulus'] })
   expect(alumni).toMatchObject({ started: false, lines: ['Belum — dimulai setelah Lulus'] })
 })

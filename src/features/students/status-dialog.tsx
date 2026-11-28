@@ -18,7 +18,7 @@ import { placeError, useStudentPatch } from './use-student-patch'
 const FIELDS = ['status', 'statusSince', 'statusReason'] as const
 
 const NOTES: Record<string, string> = {
-  training: 'Bila tinggal laporan akhirnya, Training bisa langsung berakhir dengan unggah laporan akhir (biaya kuliah harus sudah lunas).',
+  training: 'Bila tinggal laporan akhirnya, magang bisa langsung berakhir dengan unggah laporan akhir (biaya kuliah harus sudah lunas).',
   in_house: 'Ia langsung ikut lagi kelas kuliah di kelasnya semester ini.',
   cuti: 'Cuti disimpan dengan alasannya. Namanya tetap di kelas kuliah semester ini dengan tanda, tetapi tidak dihitung; magang yang sedang berjalan berakhir sebagai Berhenti. Selama Cuti, mahasiswa tidak bisa mulai magang atau diluluskan.',
   keluar: 'Mahasiswa Keluar tidak bisa masuk aplikasi lagi. Namanya tetap di kelas kuliah semester ini dengan tanda, tetapi tidak dihitung; magang yang sedang berjalan berakhir sebagai Berhenti.',
@@ -87,7 +87,7 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
             <FieldGroup>
               <SelectField control={form.control} name="status" label="Status perkuliahan" options={shown.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] }))} onChange={statusChanged} required />
               {/* Only where the Magang card offers it: not while waiting for a laporan (owner, 2026-11-19) */}
-              {magangActions(student).some((a) => a.action === 'start') && <p className="text-sm text-muted-foreground">Training dimulai dengan Mulai magang di bagian Magang.</p>}
+              {magangActions(student).some((a) => a.action === 'start') && <p className="text-sm text-muted-foreground">Status Magang dimulai dengan Mulai magang di bagian Magang.</p>}
               {student.status === 'training' && <p className="text-sm text-muted-foreground">Sudah kembali? Pakai Kembali dari tempat magang di bagian Magang.</p>}
               {(student.status === 'cuti' || student.status === 'keluar') && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Mau magang lagi? Pakai Urungkan berhenti di bagian Magang.</p>}
               {student.status === 'training' && away && <p className="text-sm font-medium">Magang di {tempat} ikut berhenti pada tanggal ini.</p>}

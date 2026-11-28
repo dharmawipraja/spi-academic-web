@@ -158,7 +158,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
           )}
           {picked === 'in_house' && (
             <p className="text-sm text-muted-foreground">
-              Mahasiswa Training dilewati; untuk yang sudah kembali dari tempat magang, pakai Kembali dari tempat magang di halaman{' '}
+              Mahasiswa berstatus Magang dilewati; untuk yang sudah kembali dari tempat magang, pakai Kembali dari tempat magang di halaman{' '}
               <Link to="/manajemen/magang" className="underline">
                 Magang
               </Link>
@@ -166,7 +166,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
             </p>
           )}
           <p className="text-sm text-muted-foreground">
-            Training dimulai dengan Mulai magang di halaman{' '}
+            Status Magang dimulai dengan Mulai magang di halaman{' '}
             <Link to="/manajemen/magang" search={{ list: 'belum' }} className="underline">
               Magang
             </Link>

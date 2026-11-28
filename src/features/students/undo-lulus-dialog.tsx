@@ -37,7 +37,7 @@ export function UndoLulusDialog({ student, onDone, onClose }: { student: Student
           <DialogTitle>{title}?</DialogTitle>
           <DialogDescription>
             {viaUnggah
-              ? `Laporan akhir ${student.name} dihapus, begitu pula Lulus dan data wisudanya. ${student.name} kembali Training bila laporan ini yang mengakhiri magangnya, In house bila tidak.`
+              ? `Laporan akhir ${student.name} dihapus, begitu pula Lulus dan data wisudanya. ${student.name} kembali berstatus Magang bila laporan ini yang mengakhiri magangnya, In house bila tidak.`
               : `Lulus ${student.name} dan data wisudanya dihapus. Laporan akhirnya tetap ada: ${student.name} kembali In house dan menunggu Luluskan.`}
           </DialogDescription>
         </DialogHeader>

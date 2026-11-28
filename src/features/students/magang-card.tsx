@@ -34,8 +34,8 @@ type Ctx = { place: string; previous: string; date: string }
 const UNDO: Record<Undo, { title: string; text: (name: string, c: Ctx) => string; done: string }> = {
   mulai: { title: 'Urungkan mulai magang', text: (n, c) => `Hapus magang di ${c.place} (mulai ${c.date})? Riwayat tempat dan dosennya ikut terhapus, dan ${n} kembali In house.`, done: 'Mulai magang diurungkan' },
   pindah: { title: 'Urungkan pindah', text: (n, c) => `Pindah ke ${c.place} (${c.date}) diurungkan: ${n} kembali ke ${c.previous}.`, done: 'Pindah tempat diurungkan' },
-  kembali: { title: 'Urungkan kembali dari tempat magang', text: (n, c) => `Kembali dari ${c.place} (${c.date}) diurungkan: magangnya berjalan lagi dan ${n} kembali Training.`, done: 'Kembali dari tempat magang diurungkan' },
-  berhenti: { title: 'Urungkan berhenti', text: (n, c) => `Berhenti magang di ${c.place} (${c.date}) diurungkan: magangnya berjalan lagi dan ${n} kembali Training.`, done: 'Berhenti magang diurungkan' },
+  kembali: { title: 'Urungkan kembali dari tempat magang', text: (n, c) => `Kembali dari ${c.place} (${c.date}) diurungkan: magangnya berjalan lagi dan ${n} kembali berstatus Magang.`, done: 'Kembali dari tempat magang diurungkan' },
+  berhenti: { title: 'Urungkan berhenti', text: (n, c) => `Berhenti magang di ${c.place} (${c.date}) diurungkan: magangnya berjalan lagi dan ${n} kembali berstatus Magang.`, done: 'Berhenti magang diurungkan' },
 }
 
 // A student's magang: where they are now, every magang with its places, and the last step to undo. The steps themselves
