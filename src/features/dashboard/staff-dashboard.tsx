@@ -54,7 +54,8 @@ export function StaffDashboard() {
   const dosen = useQuery({ queryKey: ['lecturers', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/lecturers', one)) })
   const rooms = useQuery({ queryKey: ['rooms', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/rooms', one)) })
   // Perlu ditindaklanjuti: how many students each follow-up concerns
-  const lunasWaiting = useStudentTotal('lunas-waiting', { magang: ['menunggu_lunas'], payment: ['lunas'] }, staf)
+  // Ready for Luluskan: the laporan in, biaya kuliah lunas and both nilai passed
+  const lunasWaiting = useStudentTotal('lunas-waiting', { magang: ['menunggu_lunas'], payment: ['lunas'], nilai: ['lulus'] }, staf)
   const longMagang = useStudentTotal('long-magang', { magang: ['sedang'], lama6: 'true' }, staf)
   const noKelas = useStudentTotal('no-kelas', { status: ['in_house'], kelas: ['none'] }, staf)
   const rounds = useQuery({ queryKey: ['graduation', 'rounds'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/graduation-rounds')) })
@@ -105,7 +106,7 @@ export function StaffDashboard() {
     </>
   )
   const followUps: { key: string; row: ReactNode }[] = [
-    ...(lunasWaiting.data ? [{ key: 'lunas', row: <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas' }} className={followClass}>{inner(`${lunasWaiting.data} mahasiswa di Menunggu lunas sudah lunas di kasir. Luluskan mereka.`)}</Link> }] : []),
+    ...(lunasWaiting.data ? [{ key: 'lunas', row: <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas', nilai: ['lulus'] }} className={followClass}>{inner(`${lunasWaiting.data} mahasiswa siap diluluskan: laporan diterima, kedua nilai lulus, dan lunas di kasir. Luluskan mereka.`)}</Link> }] : []),
     ...(noKelas.data ? [{ key: 'kelas', row: <Link to="/manajemen/mahasiswa" search={{ status: ['in_house'], kelas: ['none'] }} className={followClass}>{inner(`${noKelas.data} mahasiswa In house belum punya kelas, jadi tidak ikut kelas kuliah. Masukkan ke kelasnya.`)}</Link> }] : []),
     ...(longMagang.data ? [{ key: 'magang', row: <Link to="/manajemen/magang" search={{ lama6: true }} className={followClass}>{inner(`${longMagang.data} mahasiswa magang lebih dari 6 bulan, atau tanggal mulainya belum diketahui. Cek apakah sudah kembali.`)}</Link> }] : []),
     ...roundFollowUps(rounds.data?.rounds ?? [], todayWita()).map((f) => ({
@@ -150,7 +151,7 @@ export function StaffDashboard() {
             <StatBody label="Menunggu laporan" value={magang.menunggu_laporan ?? 0} />
           </Link>
           <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas' }} className={statClass}>
-            <StatBody label="Menunggu lunas" value={magang.menunggu_lunas ?? 0} />
+            <StatBody label="Laporan diterima" value={magang.menunggu_lunas ?? 0} />
           </Link>
           <Link to="/manajemen/mahasiswa" search={{ payment: ['belum'] }} className={statClass}>
             <StatBody

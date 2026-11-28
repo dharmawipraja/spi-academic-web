@@ -8,14 +8,14 @@ import { LuluskanDialog } from '@/features/magang/luluskan-dialog'
 import { ReturnDialog } from '@/features/magang/return-dialog'
 import { type MagangDialogProps, SupervisorField, useMagangOutcome } from '@/features/magang/magang-dialog'
 import { MoveDialog } from '@/features/magang/move-dialog'
+import { NilaiDialog } from '@/features/magang/nilai-dialog'
 import { StartDialog } from '@/features/magang/start-dialog'
 import { SupervisorDialog } from '@/features/magang/supervisor-dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { canFixMagang, dialogStart, type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal } from '@/lib/format'
-import { type StudentHistory, lamaText } from '@/lib/magang'
-import { paymentState } from '@/lib/payment'
-import { dayText, magangStatusLine } from '@/lib/student-record'
+import { type StudentHistory, lamaText, nilaiText } from '@/lib/magang'
+import { dayText, luluskanMissing, magangStatusLine } from '@/lib/student-record'
 import { refreshStudentViews } from '@/lib/student-views'
 import { FixMagangDialog } from './fix-magang-dialog'
 import { GuardedButton } from './record-steps'
@@ -25,9 +25,9 @@ import type { Student } from './student-table'
 type Magang = StudentHistory['magang'][number]
 type Undo = NonNullable<StudentHistory['magangUndo']>
 
-// The magang dialogs; Unggah laporan akhir is the page's (`onUpload`)
+// The magang dialogs; Unggah laporan akhir is the page's (`onUpload`), Isi nilai this student's own
 export type Open = Exclude<MagangAct, 'upload'>
-const DIALOGS: Record<Open, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
+const DIALOGS: Record<Exclude<Open, 'nilai'>, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // What each Urungkan says it does, in words. `place` and `previous` are the tempat magang of the step and the one before it.
 type Ctx = { place: string; previous: string; date: string }
@@ -79,12 +79,13 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
     },
   })
 
-  // The same actions as this student's row on the Magang page. Luluskan waits here for kasir to show lunas, and the status
-  // line says what is still owed (spec §5.5). The list keeps it pressable, since Luluskan reads kasir again.
+  // The same actions as this student's row on the Magang page. Luluskan waits here for both nilai and for kasir to show
+  // lunas, and the status line says what is still missing (spec §5.5). The list keeps it pressable, since Luluskan reads
+  // kasir again.
   const actions = (
     <div className="flex flex-wrap gap-2">
       {magangActions(s).map((a) =>
-        a.action === 'luluskan' && paymentState(s) !== 'lunas' ? (
+        a.action === 'luluskan' && luluskanMissing(s).length > 0 ? (
           <Button key={a.action} type="button" size="sm" disabled>
             {a.label}
           </Button>
@@ -96,7 +97,17 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
       )}
     </div>
   )
-  const Dialog_ = open && DIALOGS[open]
+  const Dialog_ = open && open !== 'nilai' && DIALOGS[open]
+  // The latest magang's nilai, once the student is back from it
+  const nilai = latest?.endedAs === 'kembali' && (s.magang.state === 'menunggu_laporan' || s.magang.state === 'menunggu_lunas' || s.status === 'lulus') && (
+    <Rows
+      rows={[
+        { label: 'Nilai magang', value: s.magang.magangScore === null ? <Empty /> : nilaiText(s.magang.magangScore) },
+        { label: 'Dosen penguji', value: s.magang.examiner?.name ?? <Empty /> },
+        { label: 'Nilai tugas akhir', value: s.magang.tugasAkhirScore === null ? <Empty /> : nilaiText(s.magang.tugasAkhirScore) },
+      ]}
+    />
+  )
 
   // Newest magang first, then its places newest first
   const groups = history.map((m, i) => ({ m, n: history.length - i, isLatest: i === 0, lines: m.places.map((p, j) => ({ p, isFirst: j === 0, isLast: j === m.places.length - 1 })).reverse() }))
@@ -117,6 +128,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{magangStatusLine(s, history, periods)}</p>
+          {nilai}
           {actions}
         </>
       )}
@@ -168,6 +180,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           onClose={() => onOpen(null)}
         />
       )}
+      {open === 'nilai' && <NilaiDialog student={s} onClose={() => onOpen(null)} />}
       {outcome.dialog}
       {fixing && <FixMagangDialog {...fixing} student={s} onClose={() => setFixing(null)} />}
       {asking && undoing && undo && step && (

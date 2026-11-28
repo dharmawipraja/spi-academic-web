@@ -1,5 +1,6 @@
 import type { components } from './api/schema'
 import { formatTanggal, formatTanggalWita } from './format'
+import { nilaiText } from './magang'
 import { ALUMNI_STATUS_LABELS, GENDER_LABELS, INTAKE_WAVE_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS } from './labels'
 
 export type StudentChange = components['schemas']['StudentChange']
@@ -31,6 +32,9 @@ const FIELD_LABELS: Record<string, string> = {
   supervisorId: 'Dosen pembimbing',
   laporanName: 'Laporan akhir',
   laporanReceivedOn: 'Laporan diterima',
+  magangScore: 'Nilai magang',
+  examinerId: 'Dosen penguji',
+  tugasAkhirScore: 'Nilai tugas akhir',
   alumniStatus: 'Status alumni',
   alumniSince: 'Alumni sejak',
   workplace: 'Tempat kerja',
@@ -61,7 +65,8 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
 function valueText(field: string, v: Value): string {
   if (v === null || v === '') return '(kosong)'
   if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak'
-  if (typeof v === 'number') return String(v)
+  // A nilai as the rest of the page writes it ("40,5")
+  if (typeof v === 'number') return field === 'magangScore' || field === 'tugasAkhirScore' ? nilaiText(v) : String(v)
   if (field === 'feePaidAt') return `dibayar ${formatTanggalWita(v)}`
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return formatTanggal(v)
   return VALUE_LABELS[field]?.[v] ?? v

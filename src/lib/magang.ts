@@ -40,10 +40,16 @@ export function moveMinDate(placeSince: string | null): string | undefined {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
-/** The Mahasiswa list's Magang cell: the place under way, "Menunggu lunas" once the laporan is in, "Kembali · place" for a magang that ended Kembali, else null. */
+// The pass mark of both nilai, as the API's NILAI_LULUS (magang/schema.ts)
+export const NILAI_LULUS = 55
+export const nilaiPassed = (score: number | null): boolean => score !== null && score >= NILAI_LULUS
+/** A nilai as staff read it: "82", "54,5"; a dash when not entered */
+export const nilaiText = (score: number | null): string => (score === null ? '–' : score.toLocaleString('id-ID', { maximumFractionDigits: 2 }))
+
+/** The Mahasiswa list's Magang cell: the place under way, "Laporan diterima" once the laporan is in, "Kembali · place" for a magang that ended Kembali, else null. */
 export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'berhenti' | null; state?: string | null }, partnerName?: string | null): string | null {
   if (status === 'training') return partnerName ?? null
-  if (magang.state === 'menunggu_lunas') return 'Menunggu lunas'
+  if (magang.state === 'menunggu_lunas') return 'Laporan diterima'
   // A Berhenti magang doesn't count as done (spec §4)
   return magang.endedAs === 'kembali' && partnerName ? `Kembali · ${partnerName}` : null
 }
@@ -61,8 +67,9 @@ export function kasirText(syncedAt: string | null | undefined): string {
   return `Data kasir ${time.replace(':', '.')}`
 }
 
-/** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang and "Lebih dari 6 bulan" is about one, so both belong to Sedang magang alone (R21); the other lists would match nothing. */
-export function searchForList<S extends { supervisor?: unknown; lama6?: unknown }>(s: S, list: MagangList): S {
-  const { supervisor, lama6, ...rest } = s
-  return { ...rest, ...(list === 'sedang' ? { supervisor, lama6 } : {}) } as S
+/** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang and "Lebih dari 6 bulan" is about one, so both belong to Sedang magang alone (R21); Nilai is about a student back from magang, so it belongs to the two lists after Kembali. The other lists would match nothing. */
+export const NILAI_LISTS: readonly MagangList[] = ['menunggu_laporan', 'menunggu_lunas']
+export function searchForList<S extends { supervisor?: unknown; lama6?: unknown; nilai?: unknown }>(s: S, list: MagangList): S {
+  const { supervisor, lama6, nilai, ...rest } = s
+  return { ...rest, ...(list === 'sedang' ? { supervisor, lama6 } : {}), ...(NILAI_LISTS.includes(list) ? { nilai } : {}) } as S
 }

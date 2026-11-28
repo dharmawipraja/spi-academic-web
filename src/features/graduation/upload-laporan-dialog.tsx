@@ -12,7 +12,7 @@ import type { components } from '@/lib/api/schema'
 import { todayWita } from '@/lib/format'
 import { laporanButton, laporanErrorField, laporanPreviewLine } from '@/lib/graduation'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { dateError, kasirText } from '@/lib/magang'
+import { dateError } from '@/lib/magang'
 import { useDebounced } from '@/lib/use-debounced'
 
 type Student = components['schemas']['StudentSummary']
@@ -22,8 +22,9 @@ const studentHint = (s: Student) => `${s.jurusan.code} ${LEVEL_LABELS[s.level]} 
 
 /**
  * Unggah laporan akhir (spec §6.8): pick the student by a server search (or `student` fixed, opened from a row), read what the
- * upload will do from the API's preview, add the PDF and, for a Training student, Tanggal kembali. For a Lulus student it is
- * "Ganti laporan": only the file changes. A refusal sits next to the field it is about.
+ * upload will do from the API's preview, add the PDF and, for a Training student, Tanggal kembali. The upload never makes
+ * Lulus (the owner, 2026-11-28): the student waits for the nilai and Luluskan. With a laporan already in (a revised one, or
+ * a Lulus student's) it is "Ganti laporan": only the file changes. A refusal sits next to the field it is about.
  */
 export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { student?: Student; onClose: () => void; onUploaded: () => void }) {
   const [text, setText] = useState('')
@@ -43,7 +44,7 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
     placeholderData: keepPreviousData,
     queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search, pageSize: 20 } } })),
   })
-  // The preview reads kasir again and gives the upload's own refusals, so the line below is what the upload will do
+  // The preview gives the upload's own refusals, so the line below is what the upload will do
   const preview = useQuery({
     queryKey: ['laporan-preview', student?.id],
     enabled: !!student,
@@ -82,14 +83,14 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
   const canSend = !!student && !!file && !!p && !preview.error && !dateProblem && !upload.isPending
 
   return (
-    // Closing would not stop an upload under way, and the student would still become Lulus
+    // Closing would not stop an upload under way, and the laporan would still be saved
     <Dialog open onOpenChange={(open) => !open && !upload.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{replacing ? 'Ganti laporan' : 'Unggah laporan akhir'}</DialogTitle>
           <DialogDescription>
             {replacing && student
-              ? `File baru menggantikan laporan ${student.name}; statusnya tidak berubah dan file lama dipindah ke sampah Google Drive.`
+              ? `File baru menggantikan laporan ${student.name}; status dan nilainya tidak berubah, dan file lama dipindah ke sampah Google Drive.`
               : 'Laporan yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive.'}
           </DialogDescription>
         </DialogHeader>
@@ -121,7 +122,6 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
               {laporanPreviewLine(student.name, p)}
             </p>
           )}
-          {student && p && <FieldDescription>{kasirText(p.kasirSyncedAt)}</FieldDescription>}
         </Field>
         {p?.needsReturnDate && (
           <Field data-invalid={!!(errors.returnedOn ?? dateProblem)}>
@@ -167,7 +167,7 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
             Batal
           </Button>
           <Button type="button" disabled={!canSend} onClick={() => student && file && upload.mutate({ s: student, f: file })}>
-            {upload.isPending ? 'Mengunggah…' : student ? laporanButton(student.name, p?.outcome ?? 'belum_lunas') : 'Unggah laporan'}
+            {upload.isPending ? 'Mengunggah…' : student ? laporanButton(p?.outcome ?? 'diterima') : 'Unggah laporan'}
           </Button>
         </DialogFooter>
       </DialogContent>

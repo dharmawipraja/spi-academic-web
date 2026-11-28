@@ -143,22 +143,13 @@ export function closedOutcomeText(c: Pick<Candidate, 'outcome' | 'tidakIkutReaso
 export type LaporanPreview = components['schemas']['LaporanPreview']
 type LaporanOutcome = LaporanPreview['outcome']
 
-/** The one line saying what the upload will do, read from the API's preview (spec §6.8). */
-export function laporanPreviewLine(name: string, p: Pick<LaporanPreview, 'outcome' | 'roundName' | 'sisa'>): string {
-  switch (p.outcome) {
-    case 'lulus_gelombang':
-      return `${name} Lulus dan masuk ${p.roundName}`
-    case 'lulus_menunggu':
-      return `${name} Lulus dan menunggu gelombang wisuda berikutnya`
-    case 'belum_lunas':
-      return `Laporan disimpan. ${name} Lulus setelah biaya kuliah lunas${p.sisa === null ? '' : ` (sisa ${formatRupiah(p.sisa)})`}.`
-    case 'ganti_file':
-      return `Laporan diganti. Status ${name} tidak berubah.`
-  }
-}
+/** The one line saying what the upload will do, read from the API's preview. The upload never makes Lulus (the owner, 2026-11-28). */
+export const laporanPreviewLine = (name: string, p: Pick<LaporanPreview, 'outcome'>): string =>
+  p.outcome === 'ganti_file'
+    ? `Laporan diganti. Status ${name} dan nilainya tidak berubah.`
+    : `Laporan diterima. ${name} lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya diisi dan biaya kuliahnya lunas.`
 
-export const laporanButton = (name: string, outcome: LaporanOutcome): string =>
-  outcome === 'ganti_file' ? 'Ganti laporan' : outcome === 'belum_lunas' ? 'Unggah laporan' : `Unggah dan luluskan ${name}`
+export const laporanButton = (outcome: LaporanOutcome): string => (outcome === 'ganti_file' ? 'Ganti laporan' : 'Unggah laporan')
 
 /** Which field an upload refusal is about, so its message sits next to it. */
 export const laporanErrorField = (code: string): 'student' | 'file' | 'returnedOn' | 'general' =>
@@ -253,7 +244,7 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
   if (g.word === null) {
     // Luluskan refuses a Cuti student, so waiting for lunas would not help
     if (g.status === 'cuti') return { ...none, sentence: 'Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.' }
-    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''} dan dicatat Staf Akademik.` }
+    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah nilai magang dan nilai tugas akhirmu diisi, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
   }
   if (g.word === 'batal') return { ...none, sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' }
   const headline = `Selamat, kamu sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`

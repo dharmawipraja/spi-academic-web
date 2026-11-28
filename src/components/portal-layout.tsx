@@ -7,6 +7,7 @@ import {
   CalendarRange,
   ChevronDown,
   ChevronsUpDown,
+  ClipboardCheck,
   ClipboardList,
   DoorOpen,
   Award,
@@ -105,6 +106,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/dosen/jadwal': CalendarDays,
   '/dosen/kelas': Presentation,
   '/dosen/magang': MapPinned,
+  '/dosen/nilai': ClipboardCheck,
   '/mahasiswa/krs': ClipboardList,
   '/mahasiswa/jadwal': CalendarDays,
 }

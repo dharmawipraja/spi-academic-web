@@ -9,7 +9,7 @@ import { clipped, type Student } from '@/features/students/student-table'
 import { type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
-import { lamaText, type MagangList } from '@/lib/magang'
+import { lamaText, type MagangList, nilaiPassed, nilaiText } from '@/lib/magang'
 import { paymentState } from '@/lib/payment'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
 
@@ -45,6 +45,14 @@ const TEMPAT: Col = { key: 'ojtPartner', label: 'Tempat magang', cell: (s) => cl
 // Biaya kuliah as staff read it here: Lunas, or what is still owed
 const BIAYA: Col = { key: 'balance', label: 'Biaya kuliah', cell: (s) => (paymentState(s) === 'belum_lunas' ? <>sisa <SisaBayar student={s} /></> : <SisaBayar student={s} />) }
 const KEMBALI: Col = { key: 'magangEndedOn', label: 'Kembali sejak', cell: (s) => date(s.magang.endedOn) }
+// A nilai out of 100, a dash until entered; one below the pass mark is marked, as Luluskan will skip it
+const nilai = (label: string, pick: (s: Student) => number | null): Col => ({
+  label,
+  cell: (s) => {
+    const v = pick(s)
+    return <span className={v !== null && !nilaiPassed(v) ? 'text-destructive' : undefined}>{nilaiText(v)}</span>
+  },
+})
 
 // Who, which kelas, then for those under way or back: where, with whom, since when and how long
 const LIST_COLUMNS: Record<MagangList, Col[]> = {
@@ -58,8 +66,17 @@ const LIST_COLUMNS: Record<MagangList, Col[]> = {
     { key: 'magangStartedOn', label: 'Mulai magang', cell: (s) => date(s.magang.startedOn) },
     { label: 'Lama', cell: (s) => lamaText(s.magang.startedOn, todayWita()) },
   ],
-  menunggu_laporan: [NIM, NAMA, PROGRAM, TEMPAT, KEMBALI, { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn, todayWita()) }, BIAYA],
-  menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) }, BIAYA],
+  menunggu_laporan: [NIM, NAMA, PROGRAM, TEMPAT, KEMBALI, { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn, todayWita()) }, nilai('Nilai magang', (s) => s.magang.magangScore), BIAYA],
+  menunggu_lunas: [
+    NIM,
+    NAMA,
+    PROGRAM,
+    TEMPAT,
+    { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) },
+    nilai('Nilai magang', (s) => s.magang.magangScore),
+    nilai('Nilai tugas akhir', (s) => s.magang.tugasAkhirScore),
+    BIAYA,
+  ],
 }
 
 /** The list's columns, and at the end the row menu: the row's own magang actions, as on its Magang card. */

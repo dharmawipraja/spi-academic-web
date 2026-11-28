@@ -1,5 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import type { MagangState, StudentStatus } from './labels'
+import { NILAI_LULUS } from './magang'
 import { canCancelContinue, canContinue } from './student-form'
 
 // What staff can do to one program entry, for every screen that offers it: the Magang list's row menu and bulk bar, and
@@ -8,8 +9,8 @@ import { canCancelContinue, canContinue } from './student-form'
 
 type Student = components['schemas']['StudentSummary']
 
-// The magang steps: the four dialogs, Luluskan, and Unggah laporan akhir (its own dialog, one student at a time)
-export type MagangAct = 'start' | 'finish' | 'move' | 'supervisor' | 'luluskan' | 'upload'
+// The magang steps: the four dialogs, Luluskan, and Unggah laporan akhir and Isi nilai (their own dialogs, one student at a time)
+export type MagangAct = 'start' | 'finish' | 'move' | 'supervisor' | 'luluskan' | 'upload' | 'nilai'
 export type WisudaAction = 'tandai_bayar' | 'hapus_tanda_bayar' | 'tidak_ikut' | 'ikutkan_gelombang' | 'batal' | 'ikutkan_wisuda'
 export type EntryAction = MagangAct | WisudaAction | 'status' | 'continue' | 'cancel_continue' | 'undo_lulus' | 'alumni'
 export type Act<A extends EntryAction = EntryAction> = { action: A; label: string }
@@ -24,29 +25,35 @@ const MAGANG_LABELS: Record<MagangAct, string> = {
   supervisor: 'Ganti dosen pembimbing',
   luluskan: 'Luluskan',
   upload: 'Unggah laporan akhir',
+  nilai: 'Isi nilai',
 }
 
-// Each Magang list's actions, in the order staff reach for them. No Mulai magang after a Kembali (Menunggu laporan or
-// lunas): the owner, 2026-11-19; the API refuses it too (SUDAH_KEMBALI)
+// Each Magang list's actions, in the order staff reach for them. The nilai magang can go in once back, the nilai tugas
+// akhir once the laporan is in. No Mulai magang after a Kembali (the owner, 2026-11-19; the API refuses it too,
+// SUDAH_KEMBALI) unless its nilai magang failed: then the student repeats it (the owner, 2026-11-28)
 const BY_LIST: Record<MagangState, MagangAct[]> = {
   belum: ['start'],
   sedang: ['finish', 'move', 'supervisor', 'upload'],
-  menunggu_laporan: ['upload'],
-  menunggu_lunas: ['luluskan'],
+  menunggu_laporan: ['upload', 'nilai'],
+  menunggu_lunas: ['nilai', 'luluskan'],
 }
 
-// Mulai is offered only on Belum magang; there, a latest magang that ended Berhenti makes it "Mulai magang lagi"
-const startsAgain = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'berhenti'
+// "Mulai magang lagi": after a magang that ended Berhenti, or one back with a failed nilai magang
+const startsAgain = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'berhenti' || repeats(s)
+const repeats = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'kembali' && s.magang.magangScore !== null && s.magang.magangScore < NILAI_LULUS
+// One student at a time: their own dialog, never the bulk bar
+const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai']
 
 /** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the four lists (Cuti, Keluar, Lulus, Naik program). */
 export function magangActions(s: Pick<Student, 'magang'>): Act<MagangAct>[] {
   const { state } = s.magang
   if (!state) return []
-  return BY_LIST[state].map((a) => act(a, a === 'start' && startsAgain(s) ? 'Mulai magang lagi' : MAGANG_LABELS[a]))
+  const list: MagangAct[] = repeats(s) ? ['start', 'nilai'] : BY_LIST[state]
+  return list.map((a) => act(a, a === 'start' && startsAgain(s) ? 'Mulai magang lagi' : MAGANG_LABELS[a]))
 }
 
 /** The Magang list's bulk bar: the list's actions that work on several students at once. */
-export const bulkMagangActions = (list: MagangState): Act<MagangAct>[] => BY_LIST[list].filter((a) => a !== 'upload').map((a) => act(a, MAGANG_LABELS[a]))
+export const bulkMagangActions = (list: MagangState): Act<MagangAct>[] => BY_LIST[list].filter((a) => !ONE_AT_A_TIME.includes(a)).map((a) => act(a, MAGANG_LABELS[a]))
 
 /** What a magang dialog for one entry starts from: its latest magang's tempat and dosen, the day its current place began, and its kelas. `again` after a Berhenti: Mulai magang then reads "Mulai magang lagi", prefilled from that magang. */
 export const dialogStart = (s: Pick<Student, 'magang' | 'ojtPartner' | 'supervisor' | 'cohort'>) => ({
@@ -85,13 +92,14 @@ export function wisudaActions(g: Pick<NonNullable<Student['graduation']>, 'word'
 type Step = { main: Act[]; undo: Act[] }
 
 /** The student page's steps: each step's buttons and quiet undo links, and the action each unmet Syarat lulus line links to. */
-export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; alumni: Step; syarat: Partial<Record<'magang' | 'laporan', Act<MagangAct>>> } {
+export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; alumni: Step; syarat: Partial<Record<'magang' | 'laporan' | 'nilai', Act<MagangAct>>> } {
   const g = s.graduation
   // Urungkan only while nothing downstream has happened: not in a gelombang's result, fee unpaid, no Status alumni, no later program
   const undoable = s.status === 'lulus' && ['belum_bayar', 'belum_lunas', 'menunggu'].includes(g?.word ?? '') && !g?.feePaid && !s.alumni && !s.hasLaterProgram
   const magang = magangActions(s)
   const start = magang.find((a) => a.action === 'start')
   const upload = magang.find((a) => a.action === 'upload')
+  const nilai = magang.find((a) => a.action === 'nilai')
   return {
     perkuliahan: {
       main: only([
@@ -104,11 +112,15 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
       undo: only([
         canCancelContinue(s) && act('cancel_continue', 'Urungkan lanjut program…'),
         g && undoable && act('undo_lulus', g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…'),
+        // The laporan on the wrong student, before any Lulus: since 2026-11-28 every upload lands here (the API refuses
+        // while a nilai stands, and says to empty it first)
+        s.status === 'in_house' && s.magang.state === 'menunggu_lunas' && act('undo_lulus', 'Urungkan unggah laporan…'),
       ]),
     },
     wisuda: { main: g ? wisudaActions(g).map((a) => act(a, WISUDA_ACTION_LABELS[a])) : [], undo: [] },
     alumni: { main: s.status === 'lulus' ? [act('alumni', 'Ubah status alumni')] : [], undo: [] },
-    // Magang is unmet only while Belum magang, the laporan only while Training or back without it: exactly when these are offered
-    syarat: { ...(start && { magang: start }), ...(upload && { laporan: upload }) },
+    // Magang is unmet only while Belum magang (or repeating it), the laporan only while Training or back without it, a nilai
+    // while back: exactly when these are offered
+    syarat: { ...(start && { magang: start }), ...(upload && { laporan: upload }), ...(nilai && { nilai }) },
   }
 }

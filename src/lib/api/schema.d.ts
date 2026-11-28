@@ -5827,7 +5827,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Apa yang terjadi bila laporan akhir mahasiswa ini diunggah sekarang, dibaca seperti unggahannya membacanya (kasir lebih dulu) */
+                /** @description Apa yang terjadi bila laporan akhir mahasiswa ini diunggah sekarang: diterima, atau filenya diganti */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5920,7 +5920,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Laporan akhir diterima: Lulus (masuk gelombang yang terbuka atau menunggu gelombang wisuda berikutnya) bila biaya kuliah lunas, atau tetap In house menunggu lunas; mahasiswa Magang sekaligus kembali dari tempat magang. Mahasiswa Lulus: hanya filenya yang diganti */
+                /** @description Laporan akhir diterima; mahasiswa tetap In house menunggu nilai dan Luluskan (unggahan tidak pernah meluluskan), dan mahasiswa Magang sekaligus kembali dari tempat magang. Laporan yang sudah ada atau milik mahasiswa Lulus: hanya filenya yang diganti */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6027,6 +6027,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/magang/nilai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NilaiBody"];
+                };
+            };
+            responses: {
+                /** @description Nilai magang, dosen penguji dan nilai tugas akhir magang terakhirnya disimpan; yang tidak dikirim tidak berubah, null mengosongkan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Nilai"];
+                    };
+                };
+                /** @description Dosen penguji bukan dosen yang aktif (NOT_A_LECTURER) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Sudah Lulus atau Naik program (NILAI_TERKUNCI), magang terakhirnya belum Kembali (MAGANG_BELUM_KEMBALI), atau nilai tugas akhir tanpa laporan (LAPORAN_BELUM_ADA) atau tanpa dosen penguji (PENGUJI_BELUM_ADA) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/magang/luluskan": {
         parameters: {
             query?: never;
@@ -6049,7 +6142,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa yang laporannya sudah diterima dan biaya kuliahnya lunas (kasir dibaca ulang) menjadi Lulus hari ini dan masuk wisuda; yang lain dilewati dan disebut di skipped (BIAYA_KULIAH_BELUM_LUNAS dengan sisanya, LAPORAN_BELUM_ADA, BUKAN_IN_HOUSE). kasirSyncedAt: kapan angka yang dipakai terakhir diambil dari kasir */
+                /** @description Mahasiswa yang laporannya sudah diterima, nilai magang dan nilai tugas akhirnya lulus, dan biaya kuliahnya lunas (kasir dibaca ulang) menjadi Lulus hari ini dan masuk wisuda; yang lain dilewati dan disebut di skipped (NILAI_BELUM_ADA, NILAI_TIDAK_LULUS, BIAYA_KULIAH_BELUM_LUNAS dengan sisanya, LAPORAN_BELUM_ADA, BUKAN_IN_HOUSE). kasirSyncedAt: kapan angka yang dipakai terakhir diambil dari kasir */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6215,7 +6308,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Urungkan lulus: Lulus dan data wisudanya dihapus; laporannya tetap, jadi mahasiswa kembali menunggu lunas. Yang tidak bisa diurungkan dilewati dan disebut di skipped, dengan satu penyebab: UNDO_ATTENDED, UNDO_LATER_PROGRAM, UNDO_ALUMNI, UNDO_FEE_PAID, UNDO_TIDAK_IKUT; bukan Lulus (LANGKAH_BERUBAH); Lulus ini dari unggah laporan (USE_URUNGKAN_LAPORAN); atau mahasiswa tidak ditemukan (TIDAK_DITEMUKAN) */
+                /** @description Urungkan lulus: Lulus dan data wisudanya dihapus; laporan dan nilainya tetap, jadi mahasiswa kembali ke daftar Laporan diterima. Yang tidak bisa diurungkan dilewati dan disebut di skipped, dengan satu penyebab: UNDO_ATTENDED, UNDO_LATER_PROGRAM, UNDO_ALUMNI, UNDO_FEE_PAID, UNDO_TIDAK_IKUT; bukan Lulus (LANGKAH_BERUBAH); Lulus ini dari unggah laporan (USE_URUNGKAN_LAPORAN); atau mahasiswa tidak ditemukan (TIDAK_DITEMUKAN) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6290,7 +6383,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Mahasiswa Belum magang (In house, belum pernah magang atau magang terakhirnya berhenti) mulai magang dan menjadi Magang sejak hari Mulai; yang lain dilewati dan disebut di skipped (BUKAN_IN_HOUSE, SUDAH_KEMBALI bila sudah kembali dari tempat magang: Menunggu laporan atau Menunggu lunas, BEFORE_PREVIOUS_MAGANG bila sebelum magang terakhirnya berakhir, PERIOD_DATE bila sebelum statusnya sekarang dimulai) */
+                /** @description Mahasiswa Belum magang (In house, belum pernah magang atau magang terakhirnya berhenti) mulai magang dan menjadi Magang sejak hari Mulai; yang lain dilewati dan disebut di skipped (BUKAN_IN_HOUSE, SUDAH_KEMBALI bila sudah kembali dari tempat magang, Menunggu laporan atau Laporan diterima, kecuali nilai magangnya di bawah 55, BEFORE_PREVIOUS_MAGANG bila sebelum magang terakhirnya berakhir, PERIOD_DATE bila sebelum statusnya sekarang dimulai) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6847,6 +6940,166 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/magang/nilai/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Templat impor (.xlsx) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/magang/nilai/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    dryRun?: "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Jumlah baris yang diimpor; dengan dryRun=1, jumlah baris yang akan diimpor dan belum ada yang disimpan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportSummary"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data berubah saat impor berlangsung */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description File terlalu besar */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Jenis file tidak diizinkan */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description File tidak valid; tidak ada baris yang diimpor */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/meetings": {
         parameters: {
             query?: never;
@@ -7112,6 +7365,164 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/me/nilai-students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mahasiswa yang dinilai dosen ini: bimbingannya yang sudah kembali dari tempat magang (nilai magang) dan yang laporannya ia uji (nilai tugas akhir); yang belum dinilai lebih dulu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NilaiStudentPage"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/nilai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DosenNilaiBody"];
+                };
+            };
+            responses: {
+                /** @description Nilai dosen ini disimpan: nilai magang sebagai dosen pembimbing, nilai tugas akhir sebagai dosen penguji */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Nilai"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan, atau nilai itu bukan bagian dosen ini */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Sudah Lulus atau Naik program (NILAI_TERKUNCI), magang terakhirnya belum Kembali (MAGANG_BELUM_KEMBALI), atau nilai tugas akhir tanpa laporan (LAPORAN_BELUM_ADA) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/me/supervised-students/move": {
@@ -7659,6 +8070,7 @@ export interface paths {
                     alumni?: ("alumni" | "landbase" | "on_board")[];
                     origin?: ("baru" | "lanjut")[];
                     magang?: components["schemas"]["MagangState"][];
+                    nilai?: components["schemas"]["NilaiState"][];
                     partner?: string[];
                     kelas?: (string | "none")[];
                     angkatan?: string[];
@@ -7845,6 +8257,7 @@ export interface paths {
                     alumni?: ("alumni" | "landbase" | "on_board")[];
                     origin?: ("baru" | "lanjut")[];
                     magang?: components["schemas"]["MagangState"][];
+                    nilai?: components["schemas"]["NilaiState"][];
                     partner?: string[];
                     kelas?: (string | "none")[];
                     angkatan?: string[];
@@ -10309,12 +10722,25 @@ export interface components {
             needsReturnDate: boolean;
         };
         /** @enum {string} */
-        LaporanOutcome: "lulus_gelombang" | "lulus_menunggu" | "belum_lunas" | "ganti_file";
+        LaporanOutcome: "diterima" | "ganti_file";
         LaporanResult: {
             outcome: components["schemas"]["LaporanOutcome"];
-            roundName: string | null;
-            sisa: number | null;
-            kasirSyncedAt: string | null;
+        };
+        Nilai: {
+            magangScore: number | null;
+            examiner: {
+                id: string;
+                name: string;
+            } | null;
+            tugasAkhirScore: number | null;
+        };
+        NilaiBody: {
+            /** Format: uuid */
+            studentProfileId: string;
+            magangScore?: number | null;
+            /** Format: uuid */
+            examinerId?: string | null;
+            tugasAkhirScore?: number | null;
         };
         LuluskanResult: components["schemas"]["MagangBulkResult"] & {
             kasirSyncedAt: string | null;
@@ -10345,6 +10771,7 @@ export interface components {
             alumni?: ("alumni" | "landbase" | "on_board")[];
             origin?: ("baru" | "lanjut")[];
             magang?: components["schemas"]["MagangState"][];
+            nilai?: components["schemas"]["NilaiState"][];
             partner?: string[];
             kelas?: (string | "none")[];
             angkatan?: number[];
@@ -10352,6 +10779,8 @@ export interface components {
         };
         /** @enum {string} */
         MagangState: "belum" | "sedang" | "menunggu_laporan" | "menunggu_lunas";
+        /** @enum {string} */
+        NilaiState: "belum" | "gagal" | "lulus";
         LaporanUndoBody: {
             /** Format: uuid */
             studentProfileId: string;
@@ -10485,6 +10914,39 @@ export interface components {
                 phone: string;
             }[];
         };
+        NilaiStudentPage: {
+            items: components["schemas"]["NilaiStudent"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        NilaiStudent: {
+            id: string;
+            nim: string;
+            name: string;
+            jurusan: {
+                code: string;
+                name: string;
+            };
+            level: string;
+            ojtPartner: string;
+            returnedOn: string | null;
+            pembimbing: boolean;
+            penguji: boolean;
+            laporan: {
+                name: string;
+                url: string;
+                receivedOn: string;
+            } | null;
+            magangScore: number | null;
+            tugasAkhirScore: number | null;
+        };
+        DosenNilaiBody: {
+            /** Format: uuid */
+            studentProfileId: string;
+            magangScore?: number | null;
+            tugasAkhirScore?: number | null;
+        };
         SupervisedMoveBody: {
             ids: string[];
             /** Format: uuid */
@@ -10551,6 +11013,7 @@ export interface components {
                 alumni: components["schemas"]["FacetCount"][];
                 origin: components["schemas"]["FacetCount"][];
                 magang: components["schemas"]["FacetCount"][];
+                nilai: components["schemas"]["FacetCount"][];
                 partner: components["schemas"]["FacetCount"][];
                 kelas: components["schemas"]["FacetCount"][];
                 angkatan: components["schemas"]["FacetCount"][];
@@ -10616,6 +11079,12 @@ export interface components {
                     url: string;
                     receivedOn: string;
                 } | null;
+                magangScore: number | null;
+                examiner: {
+                    id: string;
+                    name: string;
+                } | null;
+                tugasAkhirScore: number | null;
             };
             isActive: boolean;
             origin: {

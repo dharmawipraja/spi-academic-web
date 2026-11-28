@@ -8,7 +8,7 @@ const entry = (o: Record<string, unknown> = {}) =>
   ({
     status: 'in_house', level: 'd1', hasLaterProgram: false, origin: { kind: 'baru' }, ojtPartner: null, supervisor: null, cohort: null, graduation: null, alumni: null,
     ...o,
-    magang: { state: 'belum', endedAs: null, placeSince: null, laporan: null, ...(o.magang as object) },
+    magang: { state: 'belum', endedAs: null, placeSince: null, laporan: null, magangScore: null, examiner: null, tugasAkhirScore: null, ...(o.magang as object) },
   }) as unknown as Student
 const ids = (acts: Act[]) => acts.map((a) => a.action)
 const labels = (acts: Act[]) => acts.map((a) => a.label)
@@ -16,12 +16,19 @@ const labels = (acts: Act[]) => acts.map((a) => a.label)
 test('each magang list offers its own actions, the same on its row menu and on the student card', () => {
   expect(ids(magangActions(entry()))).toEqual(['start'])
   expect(ids(magangActions(entry({ status: 'training', magang: { state: 'sedang' } })))).toEqual(['finish', 'move', 'supervisor', 'upload'])
-  expect(ids(magangActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })))).toEqual(['luluskan'])
+  expect(ids(magangActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })))).toEqual(['nilai', 'luluskan'])
   expect(labels(magangActions(entry({ status: 'training', magang: { state: 'sedang' } })))).toEqual(['Kembali dari tempat magang', 'Pindah tempat', 'Ganti dosen pembimbing', 'Unggah laporan akhir'])
 })
 
-test('Menunggu laporan offers only Unggah laporan akhir: no Mulai magang on any screen (owner, 2026-11-19)', () => {
-  expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }])
+test('back from magang: Unggah laporan akhir and Isi nilai, and no Mulai magang (owner, 2026-11-19) unless the nilai magang failed (owner, 2026-11-28)', () => {
+  const nilai = { action: 'nilai', label: 'Isi nilai' }
+  expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }, nilai])
+  expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali', magangScore: 55 } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }, nilai])
+  // Below 55 the student repeats magang, with or without the laporan in
+  for (const state of ['menunggu_laporan', 'menunggu_lunas']) {
+    expect(magangActions(entry({ magang: { state, endedAs: 'kembali', magangScore: 54.5 } })), state).toEqual([{ action: 'start', label: 'Mulai magang lagi' }, nilai])
+  }
+  // Both are one student at a time
   expect(bulkMagangActions('menunggu_laporan')).toEqual([])
 })
 
@@ -56,8 +63,9 @@ test('the Syarat lulus links: Mulai magang while Belum magang, Unggah laporan ak
   expect(recordActions(entry({ magang: { endedAs: 'berhenti' } })).syarat.magang?.label).toBe('Mulai magang lagi')
   const upload = { laporan: { action: 'upload', label: 'Unggah laporan akhir' } }
   expect(recordActions(entry({ status: 'training', magang: { state: 'sedang' } })).syarat).toEqual(upload)
-  expect(recordActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } })).syarat).toEqual(upload)
-  expect(recordActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })).syarat).toEqual({})
+  const nilai = { nilai: { action: 'nilai', label: 'Isi nilai' } }
+  expect(recordActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } })).syarat).toEqual({ ...upload, ...nilai })
+  expect(recordActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })).syarat).toEqual(nilai)
 })
 
 test('Perkuliahan: Ubah status until Lulus or Naik program, Lanjut program toward a higher program, Ganti laporan for a graduate', () => {
@@ -83,6 +91,9 @@ test('Urungkan lulus only while nothing downstream has happened; its words follo
   const lulus = (g: object = {}, o: object = {}) => entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'menunggu', feePaid: false, lulusVia: 'luluskan', ...g }, ...o })
   expect(recordActions(lulus()).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan lulus…' }])
   expect(recordActions(lulus({ lulusVia: 'unggah' })).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan unggah laporan…' }])
+  // Before Lulus, a laporan in is undone by itself: every upload lands there since 2026-11-28
+  expect(recordActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' } } })).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan unggah laporan…' }])
+  expect(recordActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } })).perkuliahan.undo).toEqual([])
   for (const word of ['belum_bayar', 'belum_lunas']) expect(ids(recordActions(lulus({ word })).perkuliahan.undo), word).toEqual(['undo_lulus'])
   // In a gelombang's result, fee paid, a Status alumni, or a later program: too late
   for (const word of ['terdaftar', 'tidak_ikut', 'sudah_diwisuda', 'batal']) expect(recordActions(lulus({ word })).perkuliahan.undo, word).toEqual([])

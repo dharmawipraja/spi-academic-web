@@ -1,13 +1,14 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
+import { NILAI_LULUS, nilaiPassed, nilaiText } from './magang'
 import { paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level } from './labels'
 
 type Student = components['schemas']['StudentSummary']
 type History = components['schemas']['StudentHistory']
 
-export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
+export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'nilai_magang' | 'nilai_tugas_akhir' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
 
 export type RecordStep = {
   key: 'perkuliahan' | 'wisuda' | 'alumni'
@@ -42,7 +43,27 @@ export function syaratLulus(s: Student): SyaratLine[] {
         : s.magang.state === 'menunggu_laporan'
           ? { key: 'magang', mark: 'running', text: `Kembali${s.magang.endedOn ? ` ${formatTanggal(s.magang.endedOn)}` : ''} · menunggu laporan akhir` }
           : { key: 'magang', mark: 'todo', text: 'Belum magang' }
-  return [magang, biayaKuliah(s), laporanLine(s)]
+  // The two nilai come with the magang once back (the owner, 2026-11-28): only shown from then, so a student still on
+  // magang isn't told about a nilai that can't be given yet
+  const back = s.magang.endedAs === 'kembali'
+  return [magang, biayaKuliah(s), laporanLine(s), ...(back ? [nilaiLine('nilai_magang', 'Nilai magang', s.magang.magangScore), nilaiLine('nilai_tugas_akhir', 'Nilai tugas akhir', s.magang.tugasAkhirScore)] : [])]
+}
+
+const nilaiLine = (key: 'nilai_magang' | 'nilai_tugas_akhir', label: string, score: number | null): SyaratLine =>
+  score === null
+    ? { key, mark: 'todo', text: `${label} belum diisi` }
+    : nilaiPassed(score)
+      ? { key, mark: 'done', text: `${label} ${nilaiText(score)}` }
+      : { key, mark: 'todo', text: `${label} ${nilaiText(score)}, di bawah ${NILAI_LULUS}${key === 'nilai_magang' ? ' · mengulang magang' : ' · laporan diperbaiki dan diuji lagi'}` }
+
+/** What still stands between a student whose laporan is in and Luluskan, in the order Luluskan checks it; empty when ready */
+export function luluskanMissing(s: Student): string[] {
+  const { magangScore, tugasAkhirScore } = s.magang
+  return [
+    !nilaiPassed(magangScore) && (magangScore === null ? 'nilai magang belum diisi' : `nilai magang ${nilaiText(magangScore)}`),
+    !nilaiPassed(tugasAkhirScore) && (tugasAkhirScore === null ? 'nilai tugas akhir belum diisi' : `nilai tugas akhir ${nilaiText(tugasAkhirScore)}`),
+    paymentState(s) !== 'lunas' && biayaKuliah(s).text.replace(/^Biaya kuliah/, 'biaya kuliah'),
+  ].filter((x): x is string => !!x)
 }
 
 const biayaKuliah = (s: Student): SyaratLine => ({ key: 'biaya_kuliah', mark: paymentState(s) === 'lunas' ? 'done' : 'todo', text: BIAYA_TODO[paymentState(s)](s) })
@@ -118,7 +139,7 @@ export function magangStatusLine(s: Student, history: History['magang'], periods
   const latest = history.at(0)
   const laporan = s.magang.laporan
   if (s.magang.state === 'menunggu_laporan') return `Kembali ${dayText(latest?.endedOn)} · menunggu laporan akhir`
-  if (s.magang.state === 'menunggu_lunas') return `Laporan diterima ${dayText(laporan?.receivedOn)} · ${biayaKuliah(s).text.replace(/^Biaya kuliah/, 'biaya kuliah')}`
+  if (s.magang.state === 'menunggu_lunas') return [`Laporan diterima ${dayText(laporan?.receivedOn)}`, ...luluskanMissing(s), luluskanMissing(s).length === 0 && 'siap diluluskan'].filter(Boolean).join(' · ')
   // Never "Belum magang" above a history that shows one (M-4). The Cuti or Keluar that stopped it began on its last day.
   if (latest?.endedAs === 'berhenti') {
     const why = periods.find((p) => (p.status === 'cuti' || p.status === 'keluar') && p.startedOn === latest.endedOn)?.status

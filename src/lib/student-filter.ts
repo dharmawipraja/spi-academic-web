@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { paths } from '@/lib/api/schema'
-import { MAGANG_STATES, ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_WORD_LABELS, WISUDA_WORDS } from '@/lib/labels'
+import { MAGANG_STATES, NILAI_STATES, NILAI_STATE_LABELS, ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_WORD_LABELS, WISUDA_WORDS } from '@/lib/labels'
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
@@ -74,6 +74,8 @@ export const magangSearch = studentSearch
     // or 'none' for no kelas (Tanpa kelas)
   kelas: facetParam(z.union([z.uuid(), z.literal('none')])),
     partner: facetParam(z.uuid()),
+    // The two nilai of a student back from magang (Menunggu laporan and Laporan diterima only)
+    nilai: facetParam(z.enum(NILAI_STATES)),
     // "Lebih dari 6 bulan": a running magang begun over six months ago, or with no known Mulai
     lama6: z.literal(true).optional().catch(undefined),
   })
@@ -87,5 +89,6 @@ const MAGANG_FACET_DEFS: Facet<MagangFacetKey>[] = [
   { key: 'kelas', label: 'Kelas', name: () => 'Kelas' },
   { key: 'partner', label: 'Tempat magang', name: () => 'Tempat magang' },
   { key: 'supervisor', label: 'Dosen pembimbing', name: () => 'Dosen' },
+  { key: 'nilai', label: 'Nilai', name: lookup(NILAI_STATE_LABELS) },
 ]
 export const MAGANG_FACETS = MAGANG_FACET_DEFS

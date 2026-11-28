@@ -71,6 +71,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'magang.returned': 'Kembali dari tempat magang',
   'magang.laporan_uploaded': 'Laporan akhir diunggah',
   'magang.laporan_undone': 'Urungkan unggah laporan',
+  'magang.nilai_saved': 'Simpan nilai magang dan tugas akhir',
   'magang.moved': 'Pindah tempat',
   'magang.supervisor_changed': 'Ganti dosen pembimbing',
   'magang.fixed': 'Perbaiki data magang',

@@ -20,6 +20,6 @@ test('the magang list labels read exactly', () => {
     belum: 'Belum magang',
     sedang: 'Sedang magang',
     menunggu_laporan: 'Menunggu laporan',
-    menunggu_lunas: 'Menunggu lunas',
+    menunggu_lunas: 'Laporan diterima',
   })
 })

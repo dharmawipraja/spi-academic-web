@@ -8,8 +8,9 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
 
-// Urungkan unggah laporan (a laporan on the wrong student) or Urungkan lulus (after a separate Luluskan). The page picks
-// the one that fits (lulusVia); the API says why in one cause when it refuses, and that message is shown as it is.
+// Urungkan unggah laporan (a laporan on the wrong student, before Lulus or on an old Lulus the upload made) or Urungkan
+// lulus (after Luluskan). The page picks the one that fits (lulusVia); the API says why in one cause when it refuses (a
+// nilai still there, for one), and that message is shown as it is.
 // An upload that ended a magang reopens it, and when its dosen is no longer active the same dialog asks for a replacement.
 export function UndoLulusDialog({ student, onDone, onClose }: { student: Student; onDone: () => void; onClose: () => void }) {
   const qc = useQueryClient()
@@ -37,7 +38,7 @@ export function UndoLulusDialog({ student, onDone, onClose }: { student: Student
           <DialogTitle>{title}?</DialogTitle>
           <DialogDescription>
             {viaUnggah
-              ? `Laporan akhir ${student.name} dihapus, begitu pula Lulus dan data wisudanya. ${student.name} kembali berstatus Magang bila laporan ini yang mengakhiri magangnya, In house bila tidak.`
+              ? `Laporan akhir ${student.name} dihapus${student.graduation ? ', begitu pula Lulus dan data wisudanya' : ''}. ${student.name} kembali berstatus Magang bila laporan ini yang mengakhiri magangnya, In house bila tidak.`
               : `Lulus ${student.name} dan data wisudanya dihapus. Laporan akhirnya tetap ada: ${student.name} kembali In house dan menunggu Luluskan.`}
           </DialogDescription>
         </DialogHeader>

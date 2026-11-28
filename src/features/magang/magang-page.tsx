@@ -10,13 +10,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { downloadBlob } from '@/lib/download'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ImportDialog } from '@/components/import-dialog'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
+import { NilaiDialog } from './nilai-dialog'
 import type { Student } from '@/features/students/student-table'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { bulkMagangActions, dialogStart, type MagangAct } from '@/lib/entry-actions'
 import { apiFilter, useListSearch } from '@/lib/list-search'
-import { MAGANG_LISTS, type MagangList, type MagangTarget, searchForList } from '@/lib/magang'
+import { MAGANG_LISTS, type MagangList, type MagangTarget, NILAI_LISTS, searchForList } from '@/lib/magang'
 import { MAGANG_FACETS, type STUDENT_SORTS } from '@/lib/student-filter'
 import { refreshStudentViews } from '@/lib/student-views'
 import { LuluskanDialog } from './luluskan-dialog'
@@ -33,12 +35,12 @@ const route = getRouteApi('/_auth/manajemen/magang')
 // Belum: the oldest angkatan first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
 // earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
 const LIST_NOTES: Partial<Record<MagangList, string>> = {
-  menunggu_laporan: 'Sudah kembali dari tempat magang. Setelah laporan akhirnya masuk, unggah lewat ⋯ di barisnya: bila biaya kuliah sudah lunas ia langsung Lulus, bila belum ia pindah ke Menunggu lunas.',
-  menunggu_lunas: 'Laporan akhirnya sudah diterima; ia Lulus setelah biaya kuliahnya lunas. Pembayaran dicatat di kasir, bukan di sini, dan terbaca di sini paling lambat 15 menit. Setelah lunas, centang lalu Luluskan.',
+  menunggu_laporan: 'Sudah kembali dari tempat magang. Nilai magangnya bisa diisi sekarang lewat ⋯ di barisnya. Setelah laporan akhirnya masuk, unggah di sana juga; ia pindah ke Laporan diterima.',
+  menunggu_lunas: 'Laporan akhirnya sudah diterima. Ia Lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya (dari dosen penguji) diisi, keduanya 55 atau lebih, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
 }
 
 const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
-const DIALOGS: Record<Exclude<MagangAct, 'upload'>, ComponentType<MagangDialogProps>> ={ start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
+const DIALOGS: Record<Exclude<MagangAct, 'upload' | 'nilai'>, ComponentType<MagangDialogProps>> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
 // pembimbing, or upload the laporan akhir
@@ -56,6 +58,7 @@ export function MagangPage() {
   const bulkFilter = { ...filters, ...(angkatan && { angkatan: angkatan.map(Number) }), ...(lama6 && { lama6: true }), magang: [current] }
   const query = { ...filterQuery, sort: list.sort, dir: list.dir, page: list.page, pageSize: PAGE_SIZE }
   const [open, setOpen] = useState<{ action: MagangAct; student?: Student } | null>(null)
+  const [importing, setImporting] = useState(false)
   const qc = useQueryClient()
 
   const { data, isLoading, isError, isPlaceholderData } = useQuery({
@@ -73,7 +76,7 @@ export function MagangPage() {
   const outcome = useMagangOutcome((ids) => selection.pick(ids))
   // Not list.clearAll: it would also drop the list. lama6 is no facet, so it goes by name.
   const clearFilters = () => list.set({ ...Object.fromEntries(MAGANG_FACETS.map((f) => [f.key, undefined])), lama6: undefined })
-  const facets = MAGANG_FACETS.filter((f) => !(current !== 'sedang' && f.key === 'supervisor'))
+  const facets = MAGANG_FACETS.filter((f) => !(current !== 'sedang' && f.key === 'supervisor') && !(!NILAI_LISTS.includes(current) && f.key === 'nilai'))
   const filtering = list.text !== '' || !!search.lama6 || facets.some((f) => search[f.key]?.length)
   // Menunggu laporan has none (Unggah laporan akhir is one student at a time), so no ticks
   const bulkActions = bulkMagangActions(current)
@@ -103,6 +106,7 @@ export function MagangPage() {
           />
         )
       )
+    if (open.action === 'nilai') return s && <NilaiDialog student={s} onClose={() => setOpen(null)} />
     const action = open.action
     const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: bulkFilter } : { ids: [...selection.ids] }
     const names = selection.all ? items.map((i) => i.name) : [...selection.ids].flatMap((id) => seen.current.get(id) ?? [])
@@ -133,17 +137,34 @@ export function MagangPage() {
           <h1 className="text-xl font-semibold">Magang</h1>
           <p className="text-sm text-muted-foreground">Penempatan magang: mulai, pindah, kembali, laporan.</p>
         </div>
-        <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
-          Unduh Excel
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {/* Nilai for many students at once, from Excel (Isi nilai in a row's menu is one at a time) */}
+          <Button variant="outline" onClick={() => setImporting(true)}>
+            Impor nilai
+          </Button>
+          <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+            Unduh Excel
+          </Button>
+        </div>
       </div>
+      {importing && (
+        <ImportDialog
+          title="Impor nilai magang dan tugas akhir"
+          templatePath="/api/magang/nilai/import-template"
+          importPath="/api/magang/nilai/import"
+          templateFilename="template-nilai-magang.xlsx"
+          successNoun="nilai mahasiswa"
+          onImported={() => refreshStudentViews(qc)}
+          onClose={() => setImporting(false)}
+        />
+      )}
       <Tabs
         value={current}
         onValueChange={(v) => {
           const next = v as MagangList
           // The filters that don't apply to the new list go
-          const kept = searchForList({ supervisor: search.supervisor, lama6: search.lama6 }, next)
-          list.set({ list: next === 'sedang' ? undefined : next, sort: undefined, dir: undefined, supervisor: kept.supervisor, lama6: kept.lama6 })
+          const kept = searchForList({ supervisor: search.supervisor, lama6: search.lama6, nilai: search.nilai }, next)
+          list.set({ list: next === 'sedang' ? undefined : next, sort: undefined, dir: undefined, supervisor: kept.supervisor, lama6: kept.lama6, nilai: kept.nilai })
         }}
       >
         <TabsList>

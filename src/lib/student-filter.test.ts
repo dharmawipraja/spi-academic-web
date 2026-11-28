@@ -30,7 +30,7 @@ test('the three statuses are three filters', () => {
 test('the four filters in view come first, the rest sit under Filter lain', () => {
   expect(FACETS.map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear', 'intakeWave', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas'])
   expect(FACETS.filter((f) => !MORE_FACETS.includes(f.key)).map((f) => f.key)).toEqual(['status', 'jurusan', 'level', 'intakeYear'])
-  expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['jurusan', 'level', 'angkatan', 'kelas', 'partner', 'supervisor'])
+  expect(MAGANG_FACETS.map((f) => f.key)).toEqual(['jurusan', 'level', 'angkatan', 'kelas', 'partner', 'supervisor', 'nilai'])
 })
 
 test('the Magang URL keeps a known list and its sort, and drops an unknown list', () => {

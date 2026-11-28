@@ -21,6 +21,7 @@ import { Route as AuthPendaftaranRouteImport } from './routes/_auth/pendaftaran'
 import { Route as AuthDosenIndexRouteImport } from './routes/_auth/dosen/index'
 import { Route as AuthDosenJadwalRouteImport } from './routes/_auth/dosen/jadwal'
 import { Route as AuthDosenMagangRouteImport } from './routes/_auth/dosen/magang'
+import { Route as AuthDosenNilaiRouteImport } from './routes/_auth/dosen/nilai'
 import { Route as AuthMahasiswaIndexRouteImport } from './routes/_auth/mahasiswa/index'
 import { Route as AuthMahasiswaJadwalRouteImport } from './routes/_auth/mahasiswa/jadwal'
 import { Route as AuthMahasiswaKrsRouteImport } from './routes/_auth/mahasiswa/krs'
@@ -111,6 +112,11 @@ const AuthDosenJadwalRoute = AuthDosenJadwalRouteImport.update({
 const AuthDosenMagangRoute = AuthDosenMagangRouteImport.update({
   id: '/magang',
   path: '/magang',
+  getParentRoute: () => AuthDosenRoute,
+} as any)
+const AuthDosenNilaiRoute = AuthDosenNilaiRouteImport.update({
+  id: '/nilai',
+  path: '/nilai',
   getParentRoute: () => AuthDosenRoute,
 } as any)
 const AuthMahasiswaIndexRoute = AuthMahasiswaIndexRouteImport.update({
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/pendaftaran': typeof AuthPendaftaranRouteWithChildren
   '/dosen/jadwal': typeof AuthDosenJadwalRoute
   '/dosen/magang': typeof AuthDosenMagangRoute
+  '/dosen/nilai': typeof AuthDosenNilaiRoute
   '/mahasiswa/jadwal': typeof AuthMahasiswaJadwalRoute
   '/mahasiswa/krs': typeof AuthMahasiswaKrsRoute
   '/manajemen/audit': typeof AuthManajemenAuditRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/tidak-ada-akses': typeof TidakAdaAksesRoute
   '/dosen/jadwal': typeof AuthDosenJadwalRoute
   '/dosen/magang': typeof AuthDosenMagangRoute
+  '/dosen/nilai': typeof AuthDosenNilaiRoute
   '/mahasiswa/jadwal': typeof AuthMahasiswaJadwalRoute
   '/mahasiswa/krs': typeof AuthMahasiswaKrsRoute
   '/manajemen/audit': typeof AuthManajemenAuditRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/_auth/pendaftaran': typeof AuthPendaftaranRouteWithChildren
   '/_auth/dosen/jadwal': typeof AuthDosenJadwalRoute
   '/_auth/dosen/magang': typeof AuthDosenMagangRoute
+  '/_auth/dosen/nilai': typeof AuthDosenNilaiRoute
   '/_auth/mahasiswa/jadwal': typeof AuthMahasiswaJadwalRoute
   '/_auth/mahasiswa/krs': typeof AuthMahasiswaKrsRoute
   '/_auth/manajemen/audit': typeof AuthManajemenAuditRoute
@@ -431,6 +440,7 @@ export interface FileRouteTypes {
     | '/pendaftaran'
     | '/dosen/jadwal'
     | '/dosen/magang'
+    | '/dosen/nilai'
     | '/mahasiswa/jadwal'
     | '/mahasiswa/krs'
     | '/manajemen/audit'
@@ -472,6 +482,7 @@ export interface FileRouteTypes {
     | '/tidak-ada-akses'
     | '/dosen/jadwal'
     | '/dosen/magang'
+    | '/dosen/nilai'
     | '/mahasiswa/jadwal'
     | '/mahasiswa/krs'
     | '/manajemen/audit'
@@ -518,6 +529,7 @@ export interface FileRouteTypes {
     | '/_auth/pendaftaran'
     | '/_auth/dosen/jadwal'
     | '/_auth/dosen/magang'
+    | '/_auth/dosen/nilai'
     | '/_auth/mahasiswa/jadwal'
     | '/_auth/mahasiswa/krs'
     | '/_auth/manajemen/audit'
@@ -645,6 +657,13 @@ declare module '@tanstack/react-router' {
       path: '/magang'
       fullPath: '/dosen/magang'
       preLoaderRoute: typeof AuthDosenMagangRouteImport
+      parentRoute: typeof AuthDosenRoute
+    }
+    '/_auth/dosen/nilai': {
+      id: '/_auth/dosen/nilai'
+      path: '/nilai'
+      fullPath: '/dosen/nilai'
+      preLoaderRoute: typeof AuthDosenNilaiRouteImport
       parentRoute: typeof AuthDosenRoute
     }
     '/_auth/mahasiswa/': {
@@ -877,6 +896,7 @@ declare module '@tanstack/react-router' {
 interface AuthDosenRouteChildren {
   AuthDosenJadwalRoute: typeof AuthDosenJadwalRoute
   AuthDosenMagangRoute: typeof AuthDosenMagangRoute
+  AuthDosenNilaiRoute: typeof AuthDosenNilaiRoute
   AuthDosenIndexRoute: typeof AuthDosenIndexRoute
   AuthDosenKelasIdRoute: typeof AuthDosenKelasIdRoute
   AuthDosenPertemuanIdRoute: typeof AuthDosenPertemuanIdRoute
@@ -886,6 +906,7 @@ interface AuthDosenRouteChildren {
 const AuthDosenRouteChildren: AuthDosenRouteChildren = {
   AuthDosenJadwalRoute: AuthDosenJadwalRoute,
   AuthDosenMagangRoute: AuthDosenMagangRoute,
+  AuthDosenNilaiRoute: AuthDosenNilaiRoute,
   AuthDosenIndexRoute: AuthDosenIndexRoute,
   AuthDosenKelasIdRoute: AuthDosenKelasIdRoute,
   AuthDosenPertemuanIdRoute: AuthDosenPertemuanIdRoute,

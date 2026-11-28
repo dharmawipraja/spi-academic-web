@@ -73,11 +73,21 @@ export const WISUDA_WORD_TONES: Record<WisudaWord, string> = {
 // The Magang page's lists, one per magang state
 export const MAGANG_STATES = ['belum', 'sedang', 'menunggu_laporan', 'menunggu_lunas'] as const
 export type MagangState = (typeof MAGANG_STATES)[number]
+// The Nilai filter on the lists back from magang (the API's NilaiState)
+export const NILAI_STATES = ['belum', 'gagal', 'lulus'] as const
+export const NILAI_STATE_LABELS: Record<(typeof NILAI_STATES)[number], string> = {
+  belum: 'Belum dinilai',
+  gagal: 'Ada nilai di bawah 55',
+  // Every nilai given so far passed: both once the laporan is in, the nilai magang before it
+  lulus: 'Sudah dinilai, lulus',
+}
+
 export const MAGANG_LIST_LABELS: Record<MagangState, string> = {
   belum: 'Belum magang',
   sedang: 'Sedang magang',
   menunggu_laporan: 'Menunggu laporan',
-  menunggu_lunas: 'Menunggu lunas',
+  // The laporan is in: it waits for the nilai, biaya kuliah lunas and Luluskan (renamed from Menunggu lunas, 2026-11-28)
+  menunggu_lunas: 'Laporan diterima',
 }
 
 export const ALUMNI_STATUSES = ['alumni', 'landbase', 'on_board'] as const

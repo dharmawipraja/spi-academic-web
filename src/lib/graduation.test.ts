@@ -86,16 +86,11 @@ test('the WhatsApp link turns a stored No HP starting 0 or 62 into wa.me/62…',
   expect(whatsappUrl(null)).toBeUndefined()
 })
 
-test('the laporan dialog reads what will happen from the preview, and names its button', () => {
-  const p = (o: object) => ({ outcome: 'lulus_gelombang', roundName: 'Gelombang 1 · 2027', sisa: null, ...o }) as Parameters<typeof laporanPreviewLine>[1]
-  expect(laporanPreviewLine('Fajar', p({}))).toBe('Fajar Lulus dan masuk Gelombang 1 · 2027')
-  expect(laporanPreviewLine('Fajar', p({ outcome: 'lulus_menunggu', roundName: null }))).toBe('Fajar Lulus dan menunggu gelombang wisuda berikutnya')
-  expect(laporanPreviewLine('Fajar', p({ outcome: 'belum_lunas', sisa: 500000 }))).toBe('Laporan disimpan. Fajar Lulus setelah biaya kuliah lunas (sisa Rp 500.000).')
-  expect(laporanPreviewLine('Fajar', p({ outcome: 'ganti_file' }))).toBe('Laporan diganti. Status Fajar tidak berubah.')
-  expect(laporanButton('Fajar', 'lulus_gelombang')).toBe('Unggah dan luluskan Fajar')
-  expect(laporanButton('Fajar', 'lulus_menunggu')).toBe('Unggah dan luluskan Fajar')
-  expect(laporanButton('Fajar', 'belum_lunas')).toBe('Unggah laporan')
-  expect(laporanButton('Fajar', 'ganti_file')).toBe('Ganti laporan')
+test('the laporan dialog reads what will happen from the preview, and names its button: the upload never makes Lulus', () => {
+  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' })).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya diisi dan biaya kuliahnya lunas.')
+  expect(laporanPreviewLine('Fajar', { outcome: 'ganti_file' })).toBe('Laporan diganti. Status Fajar dan nilainya tidak berubah.')
+  expect(laporanButton('diterima')).toBe('Unggah laporan')
+  expect(laporanButton('ganti_file')).toBe('Ganti laporan')
 })
 
 test('an upload error goes next to its field', () => {
@@ -176,7 +171,7 @@ test('portalLines: laporan in but not lunas says what Lulus waits for', () => {
   expect(portalLines(mine({ status: 'in_house', word: null as never, lulusOn: null, sisa: 2500000, round: null }))).toEqual({
     headline: null,
     steps: [],
-    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah biaya kuliah lunas (sisa Rp 2.500.000) dan dicatat Staf Akademik.',
+    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah nilai magang dan nilai tugas akhirmu diisi, biaya kuliah lunas (sisa Rp 2.500.000), dan Staf Akademik meluluskanmu.',
   })
 })
 

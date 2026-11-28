@@ -33,5 +33,6 @@ test('a field some steps use in their own sense is worded for that step', () => 
     .toEqual(['Sejak: 3 Nov 2026 → 4 Nov 2026', 'Alasan: Sakit → Sakit keras'])
   expect(changeLines({ action: 'graduation.attendance_fixed', changes: [{ field: 'outcome', from: 'tidak_ikut', to: 'hadir' }] })).toEqual(['Kehadiran wisuda: Tidak ikut → Hadir'])
   // A laporan upload's outcome is another word, so it isn't shown as the wisuda attendance
+  expect(changeLines({ action: 'magang.nilai_saved', changes: [{ field: 'tugasAkhirScore', from: 78, to: 40.5 }, { field: 'examinerId', from: null, to: 'Bu Sari' }] })).toEqual(['Nilai tugas akhir: 78 → 40,5', 'Dosen penguji: Bu Sari'])
   expect(changeLines({ action: 'magang.laporan_uploaded', changes: [{ field: 'outcome', from: null, to: 'menunggu' }, { field: 'partnerId', from: 'Hotel A', to: 'Hotel B' }] })).toEqual(['Tempat magang: Hotel A → Hotel B'])
 })

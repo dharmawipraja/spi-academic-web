@@ -17,7 +17,7 @@ test('lamaText counts calendar months between the two days', () => {
 })
 
 test('the four lists, in the words staff see', () => {
-  expect(MAGANG_LISTS.map((l) => l.label)).toEqual(['Belum magang', 'Sedang magang', 'Menunggu laporan', 'Menunggu lunas'])
+  expect(MAGANG_LISTS.map((l) => l.label)).toEqual(['Belum magang', 'Sedang magang', 'Menunggu laporan', 'Laporan diterima'])
 })
 
 test('dateError: filled, from 2000 on, not after today WITA', () => {
@@ -54,10 +54,10 @@ test('magangColumn: the place while Training, "Kembali · place" once it ended K
   expect(magangColumn('in_house', m('berhenti'), 'Hotel A')).toBeNull()
 })
 
-test('magangColumn: laporan in but not lunas reads "Menunggu lunas", with or without a place', () => {
-  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, 'Hotel A')).toBe('Menunggu lunas')
+test('magangColumn: laporan in reads "Laporan diterima", with or without a place', () => {
+  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, 'Hotel A')).toBe('Laporan diterima')
   expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_laporan' }, 'Hotel A')).toBe('Kembali · Hotel A')
-  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, undefined)).toBe('Menunggu lunas')
+  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, undefined)).toBe('Laporan diterima')
 })
 
 test('the confirm names the first five and counts the rest', () => {
@@ -78,4 +78,10 @@ test('changing the list clears the filters that do not apply to it', () => {
   expect(searchForList(s, 'menunggu_laporan')).toEqual({ q: 'ayu', kelas: ['k'] })
   expect(searchForList(s, 'menunggu_lunas')).toEqual({ q: 'ayu', kelas: ['k'] })
   expect(searchForList(s, 'sedang')).toEqual(s)
+  // Nilai is about a student back from magang: kept on the two lists after Kembali only
+  const n = { q: 'ayu', nilai: ['gagal'] }
+  expect(searchForList(n, 'menunggu_laporan')).toEqual(n)
+  expect(searchForList(n, 'menunggu_lunas')).toEqual(n)
+  expect(searchForList(n, 'sedang')).toEqual({ q: 'ayu' })
+  expect(searchForList(n, 'belum')).toEqual({ q: 'ayu' })
 })
