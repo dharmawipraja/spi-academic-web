@@ -9,7 +9,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { NILAI_LULUS, nilaiText } from '@/lib/magang'
+import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
 import { SupervisorField } from './magang-dialog'
 
@@ -34,7 +34,7 @@ const asText = (v: number | null) => (v === null ? '' : nilaiText(v))
 /**
  * Isi nilai for one student back from magang: nilai magang, the dosen penguji who examined the laporan akhir, and nilai
  * tugas akhir, each out of 100 (Google Classroom's grade dialog shows a score the same way). Only what changed is sent;
- * the nilai tugas akhir waits for the laporan. Luluskan needs both at NILAI_LULUS or more.
+ * the nilai tugas akhir waits for the laporan. Luluskan needs both above 0.
  */
 export function NilaiDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
   const qc = useQueryClient()
@@ -84,7 +84,7 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
         <DialogHeader>
           <DialogTitle>Isi nilai</DialogTitle>
           <DialogDescription>
-            Nilai magang dan nilai tugas akhir {s.name}. Lulus bila keduanya {NILAI_LULUS} atau lebih; kosongkan nilai yang belum ada.
+            Nilai magang dan nilai tugas akhir {s.name}. Lulus bila nilai keduanya {PASS_RULE_TEXT}; kosongkan nilai yang belum ada.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>

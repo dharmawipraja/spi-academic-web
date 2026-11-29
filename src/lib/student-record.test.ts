@@ -86,11 +86,11 @@ test('syaratLulus lists the two nilai once back from magang: missing, passed, or
     { key: 'nilai_magang', mark: 'todo', text: 'Nilai magang belum diisi' },
     { key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir belum diisi' },
   ])
-  expect(back({ magangScore: 55, tugasAkhirScore: 54.99 })).toEqual([
-    { key: 'nilai_magang', mark: 'done', text: 'Nilai magang 55' },
-    { key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir 54,99, di bawah 55 · laporan diperbaiki dan diuji lagi' },
+  expect(back({ magangScore: 30, tugasAkhirScore: 0 })).toEqual([
+    { key: 'nilai_magang', mark: 'done', text: 'Nilai magang 30' },
+    { key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir 0, tidak lulus · laporan diperbaiki dan diuji lagi' },
   ])
-  expect(back({ magangScore: 40 })[0]).toEqual({ key: 'nilai_magang', mark: 'todo', text: 'Nilai magang 40, di bawah 55 · mengulang magang' })
+  expect(back({ magangScore: 0 })[0]).toEqual({ key: 'nilai_magang', mark: 'todo', text: 'Nilai magang 0, tidak lulus · mengulang magang' })
   // Still on magang: no nilai lines yet
   expect(syarat({ status: 'training', magang: { state: 'sedang', endedAs: null, laporan: null, magangScore: null, tugasAkhirScore: null } }).map((l) => l.key)).toEqual(['magang', 'biaya_kuliah', 'laporan'])
 })
@@ -117,8 +117,8 @@ test('the Magang card line when no magang is under way: back and waiting, lapora
     `Laporan diterima ${formatTanggal('2026-09-05')} · nilai magang belum diisi · nilai tugas akhir belum diisi · biaya kuliah belum lunas · sisa ${formatRupiah(500_000)}`,
   )
   // What Luluskan still needs, in the order it checks: a failed nilai by its value; nothing left reads "siap diluluskan"
-  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, tugasAkhirScore: 54.5 } }), back, [])).toBe(
-    `Laporan diterima ${formatTanggal('2026-09-05')} · nilai tugas akhir 54,5`,
+  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, tugasAkhirScore: 0 } }), back, [])).toBe(
+    `Laporan diterima ${formatTanggal('2026-09-05')} · nilai tugas akhir 0`,
   )
   expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, tugasAkhirScore: 78 } }), back, [])).toBe(
     `Laporan diterima ${formatTanggal('2026-09-05')} · siap diluluskan`,

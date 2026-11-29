@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import type { MagangState, StudentStatus } from './labels'
-import { NILAI_LULUS } from './magang'
+import { nilaiPassed } from './magang'
 import { canCancelContinue, canContinue } from './student-form'
 
 // What staff can do to one program entry, for every screen that offers it: the Magang list's row menu and bulk bar, and
@@ -40,7 +40,7 @@ const BY_LIST: Record<MagangState, MagangAct[]> = {
 
 // "Mulai magang lagi": after a magang that ended Berhenti, or one back with a failed nilai magang
 const startsAgain = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'berhenti' || repeats(s)
-const repeats = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'kembali' && s.magang.magangScore !== null && s.magang.magangScore < NILAI_LULUS
+const repeats = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'kembali' && s.magang.magangScore !== null && !nilaiPassed(s.magang.magangScore)
 // One student at a time: their own dialog, never the bulk bar
 const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai']
 

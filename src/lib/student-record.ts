@@ -1,7 +1,7 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
-import { NILAI_LULUS, nilaiPassed, nilaiText } from './magang'
+import { nilaiPassed, nilaiText } from './magang'
 import { paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level } from './labels'
 
@@ -54,7 +54,7 @@ const nilaiLine = (key: 'nilai_magang' | 'nilai_tugas_akhir', label: string, sco
     ? { key, mark: 'todo', text: `${label} belum diisi` }
     : nilaiPassed(score)
       ? { key, mark: 'done', text: `${label} ${nilaiText(score)}` }
-      : { key, mark: 'todo', text: `${label} ${nilaiText(score)}, di bawah ${NILAI_LULUS}${key === 'nilai_magang' ? ' · mengulang magang' : ' · laporan diperbaiki dan diuji lagi'}` }
+      : { key, mark: 'todo', text: `${label} ${nilaiText(score)}, tidak lulus${key === 'nilai_magang' ? ' · mengulang magang' : ' · laporan diperbaiki dan diuji lagi'}` }
 
 /** What still stands between a student whose laporan is in and Luluskan, in the order Luluskan checks it; empty when ready */
 export function luluskanMissing(s: Student): string[] {

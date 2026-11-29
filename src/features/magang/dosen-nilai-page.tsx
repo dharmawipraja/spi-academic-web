@@ -14,7 +14,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
-import { NILAI_LULUS, nilaiPassed, nilaiText } from '@/lib/magang'
+import { PASS_RULE_TEXT, nilaiPassed, nilaiText } from '@/lib/magang'
 
 type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
@@ -44,7 +44,7 @@ export function DosenNilaiPage() {
       <div>
         <h1 className="text-xl font-semibold">Nilai</h1>
         <p className="text-sm text-muted-foreground">
-          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, dan nilai tugas akhir untuk laporan yang Anda uji. Lulus bila {NILAI_LULUS} atau lebih.
+          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, dan nilai tugas akhir untuk laporan yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}.
         </p>
       </div>
       {data.total === 0 && <p className="text-muted-foreground">Belum ada mahasiswa yang perlu Anda nilai.</p>}
@@ -161,7 +161,7 @@ function DosenNilaiDialog({ student: s, onClose }: { student: Row; onClose: () =
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Nilai {s.name}</DialogTitle>
-          <DialogDescription>Lulus bila {NILAI_LULUS} atau lebih. Nilai Anda langsung dipakai; Staf Akademik masih bisa memperbaikinya.</DialogDescription>
+          <DialogDescription>Lulus bila nilainya {PASS_RULE_TEXT}. Nilai Anda langsung dipakai; Staf Akademik masih bisa memperbaikinya.</DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>

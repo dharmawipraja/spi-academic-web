@@ -40,9 +40,9 @@ export function moveMinDate(placeSince: string | null): string | undefined {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
-// The pass mark of both nilai, as the API's NILAI_LULUS (magang/schema.ts)
-export const NILAI_LULUS = 55
-export const nilaiPassed = (score: number | null): boolean => score !== null && score >= NILAI_LULUS
+// The pass mark of both nilai: more than 0, as the API (magang/nilai.ts passed)
+export const PASS_RULE_TEXT = 'lebih dari 0'
+export const nilaiPassed = (score: number | null): boolean => score !== null && score > 0
 /** A nilai as staff read it: "82", "54,5"; a dash when not entered */
 export const nilaiText = (score: number | null): string => (score === null ? '–' : score.toLocaleString('id-ID', { maximumFractionDigits: 2 }))
 

@@ -23,10 +23,10 @@ test('each magang list offers its own actions, the same on its row menu and on t
 test('back from magang: Unggah laporan akhir and Isi nilai, and no Mulai magang (owner, 2026-11-19) unless the nilai magang failed (owner, 2026-11-28)', () => {
   const nilai = { action: 'nilai', label: 'Isi nilai' }
   expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }, nilai])
-  expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali', magangScore: 55 } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }, nilai])
-  // Below 55 the student repeats magang, with or without the laporan in
+  expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali', magangScore: 30 } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }, nilai])
+  // At 0 the student repeats magang, with or without the laporan in
   for (const state of ['menunggu_laporan', 'menunggu_lunas']) {
-    expect(magangActions(entry({ magang: { state, endedAs: 'kembali', magangScore: 54.5 } })), state).toEqual([{ action: 'start', label: 'Mulai magang lagi' }, nilai])
+    expect(magangActions(entry({ magang: { state, endedAs: 'kembali', magangScore: 0 } })), state).toEqual([{ action: 'start', label: 'Mulai magang lagi' }, nilai])
   }
   // Both are one student at a time
   expect(bulkMagangActions('menunggu_laporan')).toEqual([])

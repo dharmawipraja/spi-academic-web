@@ -77,7 +77,7 @@ export type MagangState = (typeof MAGANG_STATES)[number]
 export const NILAI_STATES = ['belum', 'gagal', 'lulus'] as const
 export const NILAI_STATE_LABELS: Record<(typeof NILAI_STATES)[number], string> = {
   belum: 'Belum dinilai',
-  gagal: 'Ada nilai di bawah 55',
+  gagal: 'Ada nilai 0',
   // Every nilai given so far passed: both once the laporan is in, the nilai magang before it
   lulus: 'Sudah dinilai, lulus',
 }

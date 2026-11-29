@@ -6,7 +6,7 @@ import { MagangDialog, type MagangDialogProps } from './magang-dialog'
 export function LuluskanDialog(p: MagangDialogProps) {
   return (
     <MagangDialog {...p} title="Luluskan" canSave send={async () => unwrap(await api.POST('/api/magang/luluskan', { body: { target: p.target } }))}>
-      <FieldDescription>Data kasir dibaca lagi sekarang. Yang laporan akhirnya sudah diterima, nilai magang dan nilai tugas akhirnya 55 atau lebih, dan biaya kuliahnya lunas menjadi Lulus hari ini dan ikut wisuda. Yang lain dilewati dan disebut dengan yang masih kurang.</FieldDescription>
+      <FieldDescription>Data kasir dibaca lagi sekarang. Yang laporan akhirnya sudah diterima, nilai magang dan nilai tugas akhirnya lebih dari 0, dan biaya kuliahnya lunas menjadi Lulus hari ini dan ikut wisuda. Yang lain dilewati dan disebut dengan yang masih kurang.</FieldDescription>
     </MagangDialog>
   )
 }
