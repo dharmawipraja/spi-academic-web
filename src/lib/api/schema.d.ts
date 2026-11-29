@@ -7952,6 +7952,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ringkasan untuk Pimpinan: mahasiswa, angkatan dan perkuliahan semester aktif */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Overview"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/partners": {
         parameters: {
             query?: never;
@@ -11494,6 +11547,52 @@ export interface components {
             ojtPartnerId: string;
             /** Format: date */
             on?: string;
+        };
+        Overview: {
+            students: {
+                inHouse: number;
+                training: number;
+                cuti: number;
+            };
+            programs: {
+                jurusan: {
+                    code: string;
+                    name: string;
+                };
+                /** @enum {string} */
+                level: "d1" | "d2" | "d3";
+                inHouse: number;
+                training: number;
+                cuti: number;
+            }[];
+            angkatan: {
+                angkatan: number;
+                masuk: number;
+                studying: number;
+                lulus: number;
+                keluar: number;
+            }[];
+            keluar: {
+                year: number;
+                count: number;
+            };
+            term: {
+                academicYear: number;
+                /** @enum {string} */
+                kind: "ganjil" | "genap";
+                closed: boolean;
+                classes: number;
+                withoutDosen: number;
+                withoutJadwal: number;
+                meetingsHeld: number;
+                meetingsWithoutAbsensi: number;
+                absensi: {
+                    hadir: number;
+                    izin: number;
+                    sakit: number;
+                    alpa: number;
+                };
+            } | null;
         };
         PartnerPage: {
             items: components["schemas"]["PartnerListItem"][];

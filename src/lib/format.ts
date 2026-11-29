@@ -16,3 +16,5 @@ export const currentYearWita = (now = new Date()): number =>
 export const todayWita = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(now)
 
 export const formatRupiah = (n: number): string => 'Rp ' + new Intl.NumberFormat('id-ID').format(n)
+// A share as a whole percent; with nothing to divide there is no answer, shown as a dash
+export const formatPercent = (part: number, whole: number): string => (whole ? `${Math.round((part / whole) * 100)}%` : '–')

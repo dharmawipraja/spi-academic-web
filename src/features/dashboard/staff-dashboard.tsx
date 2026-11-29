@@ -11,6 +11,7 @@ import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { findClashes } from '@/lib/schedule'
 import { roundFollowUps } from '@/lib/graduation'
 import { nextTermCard, setupSteps } from '@/lib/semester-setup'
+import { PimpinanOverview } from './pimpinan-overview'
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -72,12 +73,15 @@ export function StaffDashboard() {
   const setup = useSetupData(upcoming?.id, staf && !!upcoming)
 
   const greeting = (
-    <div>
-      <h1 className="text-xl font-semibold">Beranda</h1>
-      <p className="mt-2">Selamat datang, {me.name}</p>
-    </div>
+    <>
+      <div>
+        <h1 className="text-xl font-semibold">Beranda</h1>
+        <p className="mt-2">Selamat datang, {me.name}</p>
+      </div>
+      {me.roles.includes('pimpinan') && <PimpinanOverview />}
+    </>
   )
-  if (!staf) return greeting
+  if (!staf) return <div className="flex flex-col gap-6">{greeting}</div>
 
   const counts = Object.fromEntries((students.data?.facets.status ?? []).map((f) => [f.value, f.count]))
   const magang = Object.fromEntries((students.data?.facets.magang ?? []).map((f) => [f.value, f.count]))
