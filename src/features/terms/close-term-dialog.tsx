@@ -14,6 +14,9 @@ export function CloseTermDialog({ term, open, onOpenChange }: { term: Term; open
     mutationFn: async () => unwrap(await api.POST('/api/terms/{id}/close', { params: { path: { id: term.id } } })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['terms'] })
+      // Their sheets turn read-only for dosen
+      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      qc.invalidateQueries({ queryKey: ['my-teaching'] })
       toast.success(`Semester ${term.name} ditutup`)
       onOpenChange(false)
     },

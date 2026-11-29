@@ -36,7 +36,7 @@ const route = getRouteApi('/_auth/manajemen/magang')
 // earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
 const LIST_NOTES: Partial<Record<MagangList, string>> = {
   menunggu_laporan: 'Sudah kembali dari tempat magang. Nilai magangnya bisa diisi sekarang lewat ⋯ di barisnya. Setelah laporan akhirnya masuk, unggah di sana juga; ia pindah ke Laporan diterima.',
-  menunggu_lunas: 'Laporan akhirnya sudah diterima. Ia Lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya (dari dosen penguji) diisi, keduanya lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
+  menunggu_lunas: 'Laporan akhirnya sudah diterima. Ia Lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya (dari dosen penguji) diisi, keduanya lebih dari 0, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
 }
 
 const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }

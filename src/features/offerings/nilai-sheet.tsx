@@ -74,7 +74,7 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
           aria-label={`${COMPONENT_LABELS[c]} ${r.name}`}
           aria-invalid={s.bad || undefined}
           value={s.value}
-          disabled={!editable || r.left || save.isPending}
+          disabled={!editable || save.isPending}
           onChange={(e) => setCell(r, c, e.target.value)}
           onKeyDown={(e) => {
             // Enter moves to the next box, as the keypad's Next key does on a phone
@@ -88,7 +88,7 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
       </span>
     )
   }
-  const leftBadge = (r: Row) => r.left && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">keluar dari kelas</span>
+  const leftBadge = (r: Row) => r.left && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">tidak lagi di kelas</span>
 
   return (
     <section id="nilai" className="flex flex-col gap-2">
