@@ -26,7 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal } from 'lucide-react'
 
 type Term = components['schemas']['Term']
-type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'deactivate' | 'delete' | 'close'; term: Term }
+type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'delete' | 'close'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -193,11 +193,7 @@ export function TermsPage() {
     ? setupSteps({ term: preparing, plan: setup.plan, offerings: setup.offerings, anyActiveTerm: setup.anyActiveTerm }).filter((x) => x.done).length
     : undefined
   const act = useMutation({
-    mutationFn: async ({ kind, term }: { kind: 'deactivate' | 'delete'; term: Term }) => {
-      const params = { params: { path: { id: term.id } } }
-      if (kind === 'deactivate') return unwrap(await api.POST('/api/terms/{id}/deactivate', params))
-      return unwrap(await api.DELETE('/api/terms/{id}', params))
-    },
+    mutationFn: async (term: Term) => unwrap(await api.DELETE('/api/terms/{id}', { params: { path: { id: term.id } } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['terms'] }),
     onError: (e) => toast.error(e.message),
     onSettled: () => setDialog(null),
@@ -247,27 +243,23 @@ export function TermsPage() {
           },
           {
             label: 'Aksi',
-            // Mulai semester is on its Siapkan page only, after its steps; Nonaktifkan and Hapus are rare, so they sit in ⋯
+            // Mulai semester is on its Siapkan page only, after its steps; Hapus is rare, so it sits in ⋯ (not on the active one)
             cell: (t) => (
               <div className="flex items-center gap-2">
                 {t.isActive && !t.closed && <Button size="sm" onClick={() => setDialog({ kind: 'close', term: t })}>Tutup semester</Button>}
                 <Button asChild variant="outline" size="sm">
                   <Link to="/manajemen/semester/$id" params={{ id: t.id }}>{!t.isActive && !t.closed ? 'Lanjutkan' : 'Lihat'}</Link>
                 </Button>
-                <DropdownMenu>
+                {!t.isActive && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="sm" aria-label={`Aksi lain ${t.name}`}>
                       <MoreHorizontal />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {t.isActive ? (
-                      <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: 'deactivate', term: t })}>Nonaktifkan</DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: 'delete', term: t })}>Hapus semester</DropdownMenuItem>
-                    )}
+                    <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: 'delete', term: t })}>Hapus semester</DropdownMenuItem>
                   </DropdownMenuContent>
-                </DropdownMenu>
+                </DropdownMenu>}
               </div>
             ),
           },
@@ -282,16 +274,6 @@ export function TermsPage() {
           onSaved={(t) => navigate({ to: '/manajemen/semester/$id', params: { id: t.id } })}
         />
       )}
-      {dialog?.kind === 'deactivate' && (
-        <ConfirmDialog
-          title={`Nonaktifkan ${dialog.term.name}?`}
-          description="Tidak akan ada semester aktif sampai Anda memulai satu semester. Selama itu KRS mahasiswa dan jadwal mengajar dosen kosong, kelas kuliah tidak bisa dibuat, dan mahasiswa yang sudah punya kelas kuliah semester ini tidak bisa pindah kelas."
-          confirmLabel="Nonaktifkan"
-          pending={act.isPending}
-          onConfirm={() => act.mutate({ kind: 'deactivate', term: dialog.term })}
-          onClose={() => setDialog(null)}
-        />
-      )}
       {dialog?.kind === 'close' && <CloseTermDialog term={dialog.term} open onOpenChange={(o) => !o && setDialog(null)} />}
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
@@ -299,7 +281,7 @@ export function TermsPage() {
           description={`${dialog.term.name} akan dihapus.`}
           confirmLabel="Hapus"
           pending={act.isPending}
-          onConfirm={() => act.mutate({ kind: 'delete', term: dialog.term })}
+          onConfirm={() => act.mutate(dialog.term)}
           onClose={() => setDialog(null)}
         />
       )}
