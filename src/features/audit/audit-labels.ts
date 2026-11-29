@@ -42,6 +42,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'class_meeting.attendance_saved': 'Absensi pertemuan disimpan',
   'enrollment.created': 'Mahasiswa ditambahkan ke kelas kuliah',
   'enrollment.deleted': 'Mahasiswa dikeluarkan dari kelas kuliah',
+  'enrollment.nilai_saved': 'Simpan nilai kelas kuliah',
+  'term.closed': 'Semester ditutup',
   'student.created': 'Mahasiswa dibuat',
   'student.updated': 'Mahasiswa diubah',
   'student.imported': 'Mahasiswa diimpor',

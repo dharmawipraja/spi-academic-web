@@ -1,0 +1,28 @@
+import { expect, test } from 'vitest'
+import { COMPONENT_LABELS, finalText, parseScoreInput, progressText, visibleComponents } from './nilai'
+
+test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
+  expect(parseScoreInput('54,5')).toBe(54.5)
+  expect(parseScoreInput(' 54.5 ')).toBe(54.5)
+  expect(parseScoreInput('')).toBeNull()
+  expect(parseScoreInput('  ')).toBeNull()
+  expect(parseScoreInput('0')).toBe(0)
+  expect(parseScoreInput('100')).toBe(100)
+  expect(parseScoreInput('100.01')).toBe('invalid')
+  expect(parseScoreInput('54.555')).toBe('invalid')
+  expect(parseScoreInput('-1')).toBe('invalid')
+  expect(parseScoreInput('abc')).toBe('invalid')
+})
+
+test('visibleComponents drops weight 0 and keeps the fixed order', () => {
+  expect(visibleComponents({ kehadiran: 0, tugas: 30, sikap: 0, praktik: 20, ujian: 50 })).toEqual(['tugas', 'praktik', 'ujian'])
+  expect(COMPONENT_LABELS.kehadiran).toBe('Kehadiran')
+})
+
+test('progressText and finalText', () => {
+  expect(progressText(18, 24)).toBe('nilai 18/24 lengkap')
+  expect(finalText(null)).toBe('belum lengkap')
+  expect(finalText(0)).toBe('0')
+  expect(finalText(71.75)).toBe('71,75')
+  expect(finalText(80)).toBe('80')
+})

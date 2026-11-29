@@ -12,6 +12,7 @@ import { AddStudentDialog } from './add-student-dialog'
 import { LecturersEditor } from './lecturers-editor'
 import { MeetingsList } from './meetings-list'
 import { AttendanceSummary } from './attendance-summary'
+import { NilaiSheet } from './nilai-sheet'
 import { SlotsEditor } from './slots-editor'
 import { StudentList } from './student-list'
 
@@ -136,6 +137,7 @@ export function OfferingPage({ id }: { id: string }) {
 
       <MeetingsList offering={data} locked={locked} />
       <AttendanceSummary offeringId={id} />
+      <NilaiSheet offeringId={id} />
 
       <section id="mahasiswa" className="flex flex-col gap-2">
         <div className="flex items-center justify-between">

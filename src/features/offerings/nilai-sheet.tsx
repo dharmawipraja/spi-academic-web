@@ -1,0 +1,210 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { UnsavedChangesGuard } from '@/components/unsaved-changes'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { downloadBlob, fileNameOf } from '@/lib/download'
+import { COMPONENT_LABELS, finalText, parseScoreInput, scoreText, visibleComponents, type Component } from '@/lib/nilai'
+import { NilaiImportDialog } from './nilai-import-dialog'
+
+type Sheet = components['schemas']['NilaiSheet']
+type Row = Sheet['rows'][number]
+// Only the cells that were typed in: enrollmentId -> component -> text
+type Drafts = Record<string, Partial<Record<Component, string>>>
+
+/** Nilai per kelas kuliah: one number box per weighted component, saved only by "Simpan nilai" (grades are an audited record). */
+export function NilaiSheet({ offeringId }: { offeringId: string }) {
+  const qc = useQueryClient()
+  const key = ['class-offerings', offeringId, 'nilai']
+  const { data, error } = useQuery({
+    queryKey: key,
+    queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}/nilai', { params: { path: { id: offeringId } } })),
+  })
+  const [drafts, setDrafts] = useState<Drafts>({})
+  const [importing, setImporting] = useState(false)
+
+  const save = useMutation({
+    mutationFn: async (rows: { enrollmentId: string; scores: Partial<Record<Component, number | null>> }[]) =>
+      unwrap(await api.PUT('/api/class-offerings/{id}/nilai', { params: { path: { id: offeringId } }, body: { rows } })),
+    onSuccess: (sheet) => {
+      qc.setQueryData(key, sheet)
+      setDrafts({})
+      toast.success('Nilai disimpan')
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const template = useMutation({
+    mutationFn: async () => {
+      const { data: blob, response, error: err } = await api.GET('/api/class-offerings/{id}/nilai/template', { params: { path: { id: offeringId } }, parseAs: 'blob' })
+      if (err !== undefined || !blob) throw new Error('Gagal mengunduh template')
+      downloadBlob(blob as Blob, fileNameOf(response, 'nilai.xlsx'))
+    },
+    onError: (e) => toast.error(e.message),
+  })
+
+  if (error) return <p className="text-sm text-destructive">{error.message}</p>
+  if (!data) return null
+  const cols = visibleComponents(data.weights)
+  const editable = data.editable
+
+  // What each typed cell means against the saved score: unchanged cells drop out, a bad one blocks the save
+  const changes: { enrollmentId: string; scores: Partial<Record<Component, number | null>> }[] = []
+  let cells = 0
+  let invalid = 0
+  const state = (r: Row, c: Component) => {
+    const text = drafts[r.enrollmentId]?.[c]
+    if (text === undefined) return { value: scoreText(r.scores[c]), changed: false, bad: false }
+    const parsed = parseScoreInput(text)
+    return { value: text, changed: parsed !== 'invalid' && parsed !== r.scores[c], bad: parsed === 'invalid' }
+  }
+  for (const r of data.rows) {
+    const scores: Partial<Record<Component, number | null>> = {}
+    for (const c of cols) {
+      const s = state(r, c)
+      if (s.bad) invalid++
+      if (s.changed) {
+        scores[c] = parseScoreInput(s.value) as number | null
+        cells++
+      }
+    }
+    if (Object.keys(scores).length) changes.push({ enrollmentId: r.enrollmentId, scores })
+  }
+
+  const setCell = (r: Row, c: Component, text: string) => setDrafts((d) => ({ ...d, [r.enrollmentId]: { ...d[r.enrollmentId], [c]: text } }))
+  const box = (r: Row, c: Component) => {
+    const s = state(r, c)
+    return (
+      <span className="relative inline-block">
+        <Input
+          inputMode="decimal"
+          enterKeyHint="next"
+          className="h-9 w-20 text-right tabular-nums"
+          aria-label={`${COMPONENT_LABELS[c]} ${r.name}`}
+          aria-invalid={s.bad || undefined}
+          value={s.value}
+          disabled={!editable || r.left || save.isPending}
+          onChange={(e) => setCell(r, c, e.target.value)}
+          onKeyDown={(e) => {
+            // Enter moves to the next box, as the keypad's Next key does on a phone
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            const all = Array.from(e.currentTarget.form!.querySelectorAll<HTMLInputElement>('input:not(:disabled)')).filter((el) => el.offsetParent !== null)
+            all[all.indexOf(e.currentTarget) + 1]?.focus()
+          }}
+        />
+        {s.changed && <span aria-hidden className="absolute -top-1 -right-1 size-2 rounded-full bg-amber-500" />}
+      </span>
+    )
+  }
+  const leftBadge = (r: Row) => r.left && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">keluar dari kelas</span>
+
+  return (
+    <section id="nilai" className="flex flex-col gap-2">
+      <UnsavedChangesGuard when={cells > 0} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-medium">Nilai</h2>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={template.isPending} onClick={() => template.mutate()}>
+            Unduh template
+          </Button>
+          {editable && (
+            <Button variant="outline" size="sm" disabled={cells > 0} title={cells > 0 ? 'Simpan atau buang perubahan dulu' : undefined} onClick={() => setImporting(true)}>
+              Unggah nilai
+            </Button>
+          )}
+        </div>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Bobot: {cols.map((c) => `${COMPONENT_LABELS[c]} ${data.weights[c]}%`).join(', ')}. Nilai akhir dihitung dari bobot, dan baru muncul bila semua komponen terisi.
+      </p>
+      {!editable && data.readOnlyReason && (
+        <p role="status" className="rounded-md border bg-muted/50 p-3 text-sm">
+          {data.readOnlyReason}
+        </p>
+      )}
+      {data.rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Belum ada mahasiswa di kelas kuliah ini.</p>
+      ) : (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (cells > 0 && !invalid) save.mutate(changes)
+          }}
+        >
+          {/* md and up: a table that scrolls sideways inside its card, never the page */}
+          <div className="hidden overflow-x-auto rounded-md border md:block">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left">
+                <tr>
+                  <th scope="col" className="sticky left-0 bg-muted p-2">Mahasiswa</th>
+                  {cols.map((c) => (
+                    <th key={c} scope="col" className="p-2 text-right">{COMPONENT_LABELS[c]}</th>
+                  ))}
+                  <th scope="col" className="sticky right-0 bg-muted p-2 text-right">Nilai akhir</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((r) => (
+                  <tr key={r.enrollmentId} className={`border-t ${r.left ? 'text-muted-foreground' : ''}`}>
+                    <th scope="row" className="sticky left-0 bg-background p-2 text-left font-normal">
+                      {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>
+                      {leftBadge(r)}
+                    </th>
+                    {cols.map((c) => (
+                      <td key={c} className="p-2 text-right">{box(r, c)}</td>
+                    ))}
+                    <td className="sticky right-0 bg-background p-2 text-right tabular-nums">{finalText(r.final)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* Phones: one card per student, labelled boxes in two columns */}
+          <ul className="flex flex-col gap-2 md:hidden">
+            {data.rows.map((r) => (
+              <li key={r.enrollmentId} className={`rounded-md border p-3 ${r.left ? 'bg-muted/40 text-muted-foreground' : ''}`}>
+                <p className="wrap-break-word font-medium">
+                  {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>
+                  {leftBadge(r)}
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {cols.map((c) => (
+                    <label key={c} className="flex flex-col gap-1 text-sm">
+                      {COMPONENT_LABELS[c]}
+                      {box(r, c)}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-sm">
+                  Nilai akhir: <span className="tabular-nums">{finalText(r.final)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          {editable && (
+            <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t bg-background py-2">
+              <span role="status" className="text-sm text-muted-foreground">
+                {invalid > 0 ? `${invalid} isian tidak valid (0 sampai 100, paling banyak 2 desimal)` : cells > 0 ? `${cells} nilai berubah` : 'Belum ada perubahan'}
+              </span>
+              <div className="flex gap-2">
+                {cells > 0 && (
+                  <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setDrafts({})}>
+                    Buang
+                  </Button>
+                )}
+                <Button type="submit" disabled={cells === 0 || invalid > 0 || save.isPending}>
+                  {save.isPending ? 'Menyimpan…' : 'Simpan nilai'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </form>
+      )}
+      {importing && <NilaiImportDialog offeringId={offeringId} onImported={() => qc.invalidateQueries({ queryKey: key })} onClose={() => setImporting(false)} />}
+    </section>
+  )
+}
