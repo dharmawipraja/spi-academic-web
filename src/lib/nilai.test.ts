@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { COMPONENT_LABELS, finalText, parseScoreInput, progressText, visibleComponents } from './nilai'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -25,4 +25,18 @@ test('progressText and finalText', () => {
   expect(finalText(0)).toBe('0')
   expect(finalText(71.75)).toBe('71,75')
   expect(finalText(80)).toBe('80')
+})
+
+const w = { kehadiran: 0, tugas: 50, sikap: 0, praktik: 0, ujian: 50 }
+const saved = [{ enrollmentId: 'a', scores: { kehadiran: null, tugas: 60, sikap: null, praktik: null, ujian: null } }]
+
+test('changedRows: clearing gives null, 0 is a real score, the saved value typed back drops out', () => {
+  expect(changedRows(saved, { a: { tugas: '' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { tugas: null } }])
+  expect(changedRows(saved, { a: { ujian: '0' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 0 } }])
+  expect(changedRows(saved, { a: { tugas: '60' } }, w)).toEqual({ rows: [], invalid: 0 })
+})
+
+test('changedRows: a weight-0 component is never sent and a bad entry counts invalid', () => {
+  expect(changedRows(saved, { a: { sikap: '50' } }, w).rows).toEqual([])
+  expect(changedRows(saved, { a: { ujian: '54,555' } }, w)).toEqual({ rows: [], invalid: 1 })
 })

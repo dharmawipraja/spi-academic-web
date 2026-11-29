@@ -25,3 +25,24 @@ export const finalText = (final: number | null) => (final === null ? 'belum leng
 
 /** A saved score as it is shown in a box. */
 export const scoreText = (n: number | null) => (n === null ? '' : String(n).replace('.', ','))
+
+type SheetRow = { enrollmentId: string; scores: Record<Component, number | null> }
+export type TypedScores = Record<string, Partial<Record<Component, string>>>
+
+/** The PUT rows from the saved rows and the typed text: unchanged cells drop out, weight-0 components are never sent, a bad entry counts as invalid. */
+export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weights) {
+  const out: { enrollmentId: string; scores: Partial<Record<Component, number | null>> }[] = []
+  let invalid = 0
+  for (const r of rows) {
+    const scores: Partial<Record<Component, number | null>> = {}
+    for (const c of visibleComponents(weights)) {
+      const text = typed[r.enrollmentId]?.[c]
+      if (text === undefined) continue
+      const parsed = parseScoreInput(text)
+      if (parsed === 'invalid') invalid++
+      else if (parsed !== r.scores[c]) scores[c] = parsed
+    }
+    if (Object.keys(scores).length) out.push({ enrollmentId: r.enrollmentId, scores })
+  }
+  return { rows: out, invalid }
+}

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { downloadBlob, fileNameOf } from '@/lib/download'
-import { COMPONENT_LABELS, finalText, parseScoreInput, scoreText, visibleComponents, type Component } from '@/lib/nilai'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, scoreText, visibleComponents, type Component } from '@/lib/nilai'
 import { NilaiImportDialog } from './nilai-import-dialog'
 
 type Sheet = components['schemas']['NilaiSheet']
@@ -31,6 +31,8 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
       unwrap(await api.PUT('/api/class-offerings/{id}/nilai', { params: { path: { id: offeringId } }, body: { rows } })),
     onSuccess: (sheet) => {
       qc.setQueryData(key, sheet)
+      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      qc.invalidateQueries({ queryKey: ['my-teaching'] })
       setDrafts({})
       toast.success('Nilai disimpan')
     },
@@ -50,28 +52,15 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
   const cols = visibleComponents(data.weights)
   const editable = data.editable
 
-  // What each typed cell means against the saved score: unchanged cells drop out, a bad one blocks the save
-  const changes: { enrollmentId: string; scores: Partial<Record<Component, number | null>> }[] = []
-  let cells = 0
-  let invalid = 0
+  // The state of one box, for its dot and red border; the rows to send come from changedRows
   const state = (r: Row, c: Component) => {
     const text = drafts[r.enrollmentId]?.[c]
     if (text === undefined) return { value: scoreText(r.scores[c]), changed: false, bad: false }
     const parsed = parseScoreInput(text)
     return { value: text, changed: parsed !== 'invalid' && parsed !== r.scores[c], bad: parsed === 'invalid' }
   }
-  for (const r of data.rows) {
-    const scores: Partial<Record<Component, number | null>> = {}
-    for (const c of cols) {
-      const s = state(r, c)
-      if (s.bad) invalid++
-      if (s.changed) {
-        scores[c] = parseScoreInput(s.value) as number | null
-        cells++
-      }
-    }
-    if (Object.keys(scores).length) changes.push({ enrollmentId: r.enrollmentId, scores })
-  }
+  const { rows: changes, invalid } = changedRows(data.rows, drafts, data.weights)
+  const cells = changes.reduce((n, r) => n + Object.keys(r.scores).length, 0)
 
   const setCell = (r: Row, c: Component, text: string) => setDrafts((d) => ({ ...d, [r.enrollmentId]: { ...d[r.enrollmentId], [c]: text } }))
   const box = (r: Row, c: Component) => {
@@ -204,7 +193,10 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
           )}
         </form>
       )}
-      {importing && <NilaiImportDialog offeringId={offeringId} onImported={() => qc.invalidateQueries({ queryKey: key })} onClose={() => setImporting(false)} />}
+      {importing && <NilaiImportDialog offeringId={offeringId} onImported={() => {
+          qc.invalidateQueries({ queryKey: ['class-offerings'] })
+          qc.invalidateQueries({ queryKey: ['my-teaching'] })
+        }} onClose={() => setImporting(false)} />}
     </section>
   )
 }
