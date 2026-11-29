@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, visibleComponents } from './nilai'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, repeatedIds, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -39,4 +39,12 @@ test('changedRows: clearing gives null, 0 is a real score, the saved value typed
 test('changedRows: a weight-0 component is never sent and a bad entry counts invalid', () => {
   expect(changedRows(saved, { a: { sikap: '50' } }, w).rows).toEqual([])
   expect(changedRows(saved, { a: { ujian: '54,555' } }, w)).toEqual({ rows: [], invalid: 1 })
+})
+
+test('repeatedIds: only a not-counted row with a later attempt of the same code is diulang', () => {
+  const terms = [
+    { courses: [{ enrollmentId: 'a', code: 'X1', counts: false }, { enrollmentId: 'b', code: 'Y1', counts: true }] },
+    { courses: [{ enrollmentId: 'c', code: 'X1', counts: true }, { enrollmentId: 'd', code: 'Z1', counts: false }] },
+  ]
+  expect([...repeatedIds(terms)]).toEqual(['a'])
 })

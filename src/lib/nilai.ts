@@ -46,3 +46,9 @@ export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weigh
   }
   return { rows: out, invalid }
 }
+
+/** Enrollments shown as "diulang": not counted and a later attempt of the same course exists. Terms come oldest first; a not-counted row with no later attempt (semester not started) is not one. */
+export function repeatedIds(terms: { courses: { enrollmentId: string; code: string; counts: boolean }[] }[]): Set<string> {
+  const rows = terms.flatMap((t) => t.courses)
+  return new Set(rows.filter((r, i) => !r.counts && rows.slice(i + 1).some((l) => l.code === r.code)).map((r) => r.enrollmentId))
+}

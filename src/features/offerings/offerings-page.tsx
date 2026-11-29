@@ -12,6 +12,7 @@ import { useListSearch } from '@/lib/list-search'
 import { todayWita } from '@/lib/format'
 import { startWeek } from '@/lib/meetings'
 import { formatSlot } from '@/lib/schedule'
+import { NilaiProgress } from './nilai-progress'
 import { MeetingsCalendar } from './meetings-calendar'
 import { useTermOfferings } from './use-term-offerings'
 
@@ -176,6 +177,7 @@ export function OfferingsPage() {
                     {o.course.code} {o.course.name}
                   </Link>
                   {o.cancelled && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs text-muted-foreground">Dibatalkan</span>}
+                  <NilaiProgress complete={o.nilaiComplete} total={o.nilaiTotal} />
                 </>
               ),
             },

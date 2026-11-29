@@ -19,6 +19,7 @@ import { AlumniDialog } from './alumni-dialog'
 import { CancelContinueDialog } from './cancel-continue-dialog'
 import { ChangeHistory } from './change-history'
 import { ClassList } from './class-list'
+import { CourseNilaiCard } from './course-nilai-card'
 import { ContinueProgramDialog } from './continue-program-dialog'
 import { KelasHistory } from './kelas-history'
 import { DataDiriCard } from './data-diri-card'
@@ -191,6 +192,7 @@ export function StudentPage({ id }: { id: string }) {
           <div id={FIX_ANCHORS.magang} className="scroll-mt-4">
           <MagangCard student={s} history={h.magang} undo={h.magangUndo} periods={h.periods} locked={editing !== null} open={magang} onOpen={setMagang} onUpload={() => setAction('upload')} />
           </div>
+          <CourseNilaiCard profileId={id} />
           <ClassList classes={h.classes} level={s.level} missing={s.missingClasses} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">

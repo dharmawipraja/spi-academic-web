@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { NilaiProgress } from '@/features/offerings/nilai-progress'
 import { formatSlot } from '@/lib/schedule'
 import { PenggantiMeetings } from './dosen-meetings'
 import { useMyTeaching } from './use-my'
@@ -22,6 +23,7 @@ export function TeachingPage() {
           <p className="text-sm text-muted-foreground">
             Kelas {o.cohort.name} · {o.studentCount} mahasiswa
           </p>
+          <NilaiProgress complete={o.nilaiComplete} total={o.nilaiTotal} />
           {o.slots.map((s, i) => (
             <p key={i} className="text-sm">
               {formatSlot(s)}
