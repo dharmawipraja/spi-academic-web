@@ -108,6 +108,18 @@ export function OfferingPage({ id }: { id: string }) {
           ))}
       </div>
 
+      {/* Staff missed absensi and nilai at the bottom of this long page; these jump straight to each section */}
+      <nav aria-label="Bagian halaman" className="-mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {(locked
+          ? [['dosen', 'Dosen dan jadwal'], ['pertemuan', 'Pertemuan & absensi'], ['nilai', 'Nilai'], ['mahasiswa', 'Mahasiswa']]
+          : [['dosen', 'Dosen'], ['jadwal', 'Jadwal'], ['pertemuan', 'Pertemuan & absensi'], ['nilai', 'Nilai'], ['mahasiswa', 'Mahasiswa']]
+        ).map(([hash, label]) => (
+          <Link key={hash} to="/manajemen/jadwal/$id" params={{ id }} hash={hash} className="underline underline-offset-4">
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       {data.cancelled && (
         <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
           Kelas kuliah ini dibatalkan: tidak ada di daftar, jadwal, dan KRS, dan Buat kelas kuliah tidak membuatnya lagi.
