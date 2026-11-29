@@ -9256,7 +9256,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Data baru mahasiswa untuk program berikutnya: NIM yang sama, In house sejak hari ini. Data program sebelumnya yang In house atau Cuti ditutup sebagai Naik program (keluar dari kelas dan mata kuliahnya mulai semester yang berjalan); yang sudah Lulus tidak berubah. */
+                /** @description Data baru mahasiswa untuk program berikutnya: NIM yang sama, In house sejak hari ini. Data program sebelumnya yang In house atau Cuti ditutup sebagai Naik program (keluar dari kelas; mata kuliahnya semester ini tetap di daftar nilai, ditandai keluar); yang sudah Lulus tidak berubah. */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -11662,6 +11662,11 @@ export interface components {
             balanceUpdatedAt: string | null;
             version?: string;
             missingClasses?: number;
+            courseGaps?: {
+                code: string;
+                name: string;
+                final: number | null;
+            }[];
             leftCohort?: {
                 id: string;
                 name: string;

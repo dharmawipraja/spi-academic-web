@@ -94,6 +94,16 @@ test('syaratLulus lists the two nilai once back from magang: missing, passed, or
   // Still on magang: no nilai lines yet
   expect(syarat({ status: 'training', magang: { state: 'sedang', endedAs: null, laporan: null, magangScore: null, tugasAkhirScore: null } }).map((l) => l.key)).toEqual(['magang', 'biaya_kuliah', 'laporan'])
 })
+test('syaratLulus adds the mata kuliah line once back: the ones Luluskan stops at, or all passed', () => {
+  const back = (courseGaps: unknown) => syarat({ status: 'in_house', outstandingBalance: 0, courseGaps, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { name: 'l.pdf', url: 'u', receivedOn: '2026-11-10' }, magangScore: 80, tugasAkhirScore: 80 } }).at(-1)
+  expect(back([])).toEqual({ key: 'nilai_mata_kuliah', mark: 'done', text: 'Nilai mata kuliah lulus semua' })
+  expect(back([{ code: 'MK101', name: 'A', final: null }, { code: 'MK102', name: 'B', final: 0 }])).toEqual({ key: 'nilai_mata_kuliah', mark: 'todo', text: 'Nilai mata kuliah belum lengkap atau 0: MK101 (belum diisi), MK102 (0)' })
+  const five = ['MK1', 'MK2', 'MK3', 'MK4', 'MK5'].map((code) => ({ code, name: code, final: 0 }))
+  expect(back(five)?.text).toBe('Nilai mata kuliah belum lengkap atau 0: MK1 (0), MK2 (0), MK3 (0) dan 2 lainnya')
+  // Not on a list's answers (only one student's own): no line rather than a wrong tick
+  expect(back(undefined)?.key).toBe('nilai_tugas_akhir')
+})
+
 test('syaratLulus shows the sisa for biaya kuliah', () => {
   expect(syarat({ outstandingBalance: 500_000 })[1]).toEqual({ key: 'biaya_kuliah', mark: 'todo', text: `Biaya kuliah belum lunas · sisa ${formatRupiah(500_000)}` })
   expect(syarat({ outstandingBalance: 0 })[1]).toEqual({ key: 'biaya_kuliah', mark: 'done', text: 'Biaya kuliah lunas' })
@@ -122,6 +132,10 @@ test('the Magang card line when no magang is under way: back and waiting, lapora
   )
   expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, tugasAkhirScore: 78 } }), back, [])).toBe(
     `Laporan diterima ${formatTanggal('2026-09-05')} · siap diluluskan`,
+  )
+  // A mata kuliah Luluskan would stop at keeps it from siap diluluskan
+  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, courseGaps: [{ code: 'MK101', name: 'A', final: 0 }], magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, tugasAkhirScore: 78 } }), back, [])).toBe(
+    `Laporan diterima ${formatTanggal('2026-09-05')} · nilai mata kuliah MK101 (0)`,
   )
   // The Cuti or Keluar that stopped it began on its last day; one on another day is not the reason
   expect(magangStatusLine(entry({ status: 'cuti' }), stopped, cuti)).toBe(`Magang berhenti (Cuti) ${day}`)

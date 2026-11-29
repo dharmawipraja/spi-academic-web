@@ -78,7 +78,7 @@ export const NILAI_STATES = ['belum', 'gagal', 'lulus'] as const
 export const NILAI_STATE_LABELS: Record<(typeof NILAI_STATES)[number], string> = {
   belum: 'Belum dinilai',
   gagal: 'Ada nilai 0',
-  // Every nilai given so far passed: both once the laporan is in, the nilai magang before it
+  // Every nilai given so far passed: magang, tugas akhir once the laporan is in, and every mata kuliah taken
   lulus: 'Sudah dinilai, lulus',
 }
 

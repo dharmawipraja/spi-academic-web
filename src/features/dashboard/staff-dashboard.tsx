@@ -106,7 +106,7 @@ export function StaffDashboard() {
     </>
   )
   const followUps: { key: string; row: ReactNode }[] = [
-    ...(lunasWaiting.data ? [{ key: 'lunas', row: <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas', nilai: ['lulus'] }} className={followClass}>{inner(`${lunasWaiting.data} mahasiswa siap diluluskan: laporan diterima, kedua nilai lulus, dan lunas di kasir. Luluskan mereka.`)}</Link> }] : []),
+    ...(lunasWaiting.data ? [{ key: 'lunas', row: <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas', nilai: ['lulus'] }} className={followClass}>{inner(`${lunasWaiting.data} mahasiswa siap diluluskan: laporan diterima, nilai magang, tugas akhir dan semua mata kuliah lulus, dan lunas di kasir. Luluskan mereka.`)}</Link> }] : []),
     ...(noKelas.data ? [{ key: 'kelas', row: <Link to="/manajemen/mahasiswa" search={{ status: ['in_house'], kelas: ['none'] }} className={followClass}>{inner(`${noKelas.data} mahasiswa In house belum punya kelas, jadi tidak ikut kelas kuliah. Masukkan ke kelasnya.`)}</Link> }] : []),
     ...(longMagang.data ? [{ key: 'magang', row: <Link to="/manajemen/magang" search={{ lama6: true }} className={followClass}>{inner(`${longMagang.data} mahasiswa magang lebih dari 6 bulan, atau tanggal mulainya belum diketahui. Cek apakah sudah kembali.`)}</Link> }] : []),
     ...roundFollowUps(rounds.data?.rounds ?? [], todayWita()).map((f) => ({

@@ -8,7 +8,7 @@ import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT
 type Student = components['schemas']['StudentSummary']
 type History = components['schemas']['StudentHistory']
 
-export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'nilai_magang' | 'nilai_tugas_akhir' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
+export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'nilai_magang' | 'nilai_tugas_akhir' | 'nilai_mata_kuliah' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
 
 export type RecordStep = {
   key: 'perkuliahan' | 'wisuda' | 'alumni'
@@ -46,8 +46,17 @@ export function syaratLulus(s: Student): SyaratLine[] {
   // The two nilai come with the magang once back (the owner, 2026-11-28): only shown from then, so a student still on
   // magang isn't told about a nilai that can't be given yet
   const back = s.magang.endedAs === 'kembali'
-  return [magang, biayaKuliah(s), laporanLine(s), ...(back ? [nilaiLine('nilai_magang', 'Nilai magang', s.magang.magangScore), nilaiLine('nilai_tugas_akhir', 'Nilai tugas akhir', s.magang.tugasAkhirScore)] : [])]
+  // Mata kuliah too (2026-11-29): Luluskan checks every one taken, so the list says so before Luluskan does
+  const mataKuliah: SyaratLine[] = back && s.courseGaps
+    ? [s.courseGaps.length ? { key: 'nilai_mata_kuliah', mark: 'todo', text: `Nilai mata kuliah belum lengkap atau 0: ${gapsText(s.courseGaps)}` } : { key: 'nilai_mata_kuliah', mark: 'done', text: 'Nilai mata kuliah lulus semua' }]
+    : []
+  return [magang, biayaKuliah(s), laporanLine(s), ...(back ? [nilaiLine('nilai_magang', 'Nilai magang', s.magang.magangScore), nilaiLine('nilai_tugas_akhir', 'Nilai tugas akhir', s.magang.tugasAkhirScore)] : []), ...mataKuliah]
 }
+
+type CourseGap = NonNullable<Student['courseGaps']>[number]
+// The first three by code, as Luluskan names them: belum diisi while incomplete, else the final (0)
+const gapsText = (gaps: CourseGap[]) =>
+  gaps.slice(0, 3).map((g) => `${g.code} (${g.final === null ? 'belum diisi' : nilaiText(g.final)})`).join(', ') + (gaps.length > 3 ? ` dan ${gaps.length - 3} lainnya` : '')
 
 const nilaiLine = (key: 'nilai_magang' | 'nilai_tugas_akhir', label: string, score: number | null): SyaratLine =>
   score === null
@@ -62,6 +71,7 @@ export function luluskanMissing(s: Student): string[] {
   return [
     !nilaiPassed(magangScore) && (magangScore === null ? 'nilai magang belum diisi' : `nilai magang ${nilaiText(magangScore)}`),
     !nilaiPassed(tugasAkhirScore) && (tugasAkhirScore === null ? 'nilai tugas akhir belum diisi' : `nilai tugas akhir ${nilaiText(tugasAkhirScore)}`),
+    !!s.courseGaps?.length && `nilai mata kuliah ${gapsText(s.courseGaps)}`,
     paymentState(s) !== 'lunas' && biayaKuliah(s).text.replace(/^Biaya kuliah/, 'biaya kuliah'),
   ].filter((x): x is string => !!x)
 }

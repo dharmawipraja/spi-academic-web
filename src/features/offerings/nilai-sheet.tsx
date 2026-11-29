@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { downloadBlob, fileNameOf } from '@/lib/download'
+import { refreshStudentViews } from '@/lib/student-views'
 import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, scoreText, visibleComponents, type Component } from '@/lib/nilai'
 import { NilaiImportDialog } from './nilai-import-dialog'
 
@@ -31,7 +32,8 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
       unwrap(await api.PUT('/api/class-offerings/{id}/nilai', { params: { path: { id: offeringId } }, body: { rows } })),
     onSuccess: (sheet) => {
       qc.setQueryData(key, sheet)
-      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      // A student's syarat lulus, the Nilai filter and the dashboard count read nilai mata kuliah too
+      refreshStudentViews(qc)
       qc.invalidateQueries({ queryKey: ['my-teaching'] })
       setDrafts({})
       toast.success('Nilai disimpan')
@@ -194,7 +196,7 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
         </form>
       )}
       {importing && <NilaiImportDialog offeringId={offeringId} onImported={() => {
-          qc.invalidateQueries({ queryKey: ['class-offerings'] })
+          refreshStudentViews(qc)
           qc.invalidateQueries({ queryKey: ['my-teaching'] })
         }} onClose={() => setImporting(false)} />}
     </section>
