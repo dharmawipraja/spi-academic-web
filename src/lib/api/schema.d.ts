@@ -11776,6 +11776,7 @@ export interface components {
                     academicYear: number;
                     /** @enum {string} */
                     kind: "ganjil" | "genap";
+                    started: boolean;
                 };
                 course: {
                     code: string;

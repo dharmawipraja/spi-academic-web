@@ -14,18 +14,21 @@ const termName = (t: { academicYear: number; kind: 'ganjil' | 'genap' }) => `${T
 const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).join(', ')
 
 // Mata kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program.
-// The newest term opens as a week calendar, the way a student reads their timetable; earlier terms are the record.
+// The newest started term opens as a week calendar, the way a student reads their timetable; earlier terms are tables.
+// Classes made ahead for a term that hasn't started stay folded away, so they aren't read as this semester's.
 // missing: courses of the student's own kurikulum their kelas has no class for this term (a kelas mixes programs, so one
 // that joined after Buat kelas kuliah needs it run again)
 export function ClassList({ classes, level, missing = 0 }: { classes: Classes; level: Level; missing?: number }) {
   // Newest term first already; group consecutive rows of one term
-  const terms: { name: string; rows: Classes }[] = []
+  const terms: { name: string; started: boolean; rows: Classes }[] = []
   for (const c of classes) {
     const name = termName(c.term)
     const last = terms[terms.length - 1]
     if (last?.name === name) last.rows.push(c)
-    else terms.push({ name, rows: [c] })
+    else terms.push({ name, started: c.term.started, rows: [c] })
   }
+  const upcoming = terms.filter((t) => !t.started)
+  const started = terms.filter((t) => t.started)
 
   const table = (rows: Classes) => (
     <Table>
@@ -63,7 +66,20 @@ export function ClassList({ classes, level, missing = 0 }: { classes: Classes; l
         </p>
       )}
       {terms.length === 0 && <Empty />}
-      {terms.map((t, i) => (
+      {upcoming.length > 0 && (
+        <details className="rounded-md border p-3 text-sm">
+          <summary className="cursor-pointer">
+            Semester belum dimulai: {upcoming.map((t) => `${t.name} (${t.rows.length} mata kuliah)`).join(', ')}
+          </summary>
+          {upcoming.map((t) => (
+            <div key={t.name} className="mt-2 flex flex-col gap-1">
+              <h3 className="text-sm text-muted-foreground">{t.name}</h3>
+              {table(t.rows)}
+            </div>
+          ))}
+        </details>
+      )}
+      {started.map((t, i) => (
         <div key={t.name} className="flex flex-col gap-1">
           <h3 className="text-sm text-muted-foreground">{t.name}</h3>
           {i === 0 ? (
