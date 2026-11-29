@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { type SetupStep, earlyStart, startSummary } from '@/lib/semester-setup'
@@ -52,7 +52,8 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
       toast.success(`Semester ${term.name} dimulai`)
       onClose()
     },
-    onError: (e) => toast.error(e.message),
+    // The running semester isn't closed yet: its message stays in the dialog, other errors are toasts
+    onError: (e) => { if (!(e instanceof ApiError && e.code === 'TERM_NOT_CLOSED')) toast.error(e.message) },
   })
 
   const summary = startSummary(plan, offerings)
@@ -97,6 +98,9 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
             {other && <li>{other.name} ditutup: kelas kuliah, peserta dan absensinya tidak bisa diubah lagi, dan semester itu tidak bisa dimulai kembali.</li>}
           </ul>
         </div>
+        {start.error instanceof ApiError && start.error.code === 'TERM_NOT_CLOSED' && (
+          <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{start.error.message}</p>
+        )}
         <DialogFooter>
           <Button variant="outline" disabled={start.isPending} onClick={onClose}>Batal</Button>
           <Button disabled={start.isPending} onClick={() => start.mutate()}>{start.isPending ? 'Memulai…' : early ? 'Tetap mulai sekarang' : 'Mulai semester'}</Button>

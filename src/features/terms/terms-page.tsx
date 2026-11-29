@@ -11,6 +11,7 @@ import { Pager } from '@/components/pager'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { CloseTermDialog } from '@/features/terms/close-term-dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -25,7 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal } from 'lucide-react'
 
 type Term = components['schemas']['Term']
-type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'deactivate' | 'delete'; term: Term }
+type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'deactivate' | 'delete' | 'close'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -239,7 +240,7 @@ export function TermsPage() {
           {
             label: 'Status',
             cell: (t) => t.isActive
-              ? <Badge>Berjalan</Badge>
+              ? <div className="flex gap-1"><Badge>Berjalan</Badge>{t.closed && <Badge variant="secondary">Ditutup</Badge>}</div>
               : t.closed
                 ? <Badge variant="secondary">Selesai</Badge>
                 : <Badge variant="outline">{t.id === preparing?.id && progress !== undefined ? `Disiapkan · ${progress} dari 4` : 'Belum dimulai'}</Badge>,
@@ -249,6 +250,7 @@ export function TermsPage() {
             // Mulai semester is on its Siapkan page only, after its steps; Nonaktifkan and Hapus are rare, so they sit in ⋯
             cell: (t) => (
               <div className="flex items-center gap-2">
+                {t.isActive && !t.closed && <Button size="sm" onClick={() => setDialog({ kind: 'close', term: t })}>Tutup semester</Button>}
                 <Button asChild variant="outline" size="sm">
                   <Link to="/manajemen/semester/$id" params={{ id: t.id }}>{!t.isActive && !t.closed ? 'Lanjutkan' : 'Lihat'}</Link>
                 </Button>
@@ -290,6 +292,7 @@ export function TermsPage() {
           onClose={() => setDialog(null)}
         />
       )}
+      {dialog?.kind === 'close' && <CloseTermDialog term={dialog.term} open onOpenChange={(o) => !o && setDialog(null)} />}
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
           title="Hapus semester?"
