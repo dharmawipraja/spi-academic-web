@@ -85,4 +85,5 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'employee.courses_set': 'Mata kuliah dosen diatur',
   'employee.imported': 'Pegawai diimpor',
   'employee.exported': 'Data pegawai diunduh',
+  'class_offering.exported': 'Absensi dan nilai kelas kuliah diunduh',
 }

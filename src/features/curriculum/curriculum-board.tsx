@@ -15,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCanChange } from '@/hooks/use-can-change'
+import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
@@ -45,6 +47,9 @@ export function CurriculumBoard() {
   const setLevel = (v: Level) => navigate({ search: (s) => ({ ...s, level: v === 'd1' ? undefined : v }), replace: true })
   const [importing, setImporting] = useState(false)
   const selected = jurusanId ?? jurusan?.items[0]?.id
+  // The jurusan and program on the board (Staf Akademik only)
+  const canChange = useCanChange()
+  const download = useExcelDownload('kurikulum.xlsx', () => api.GET('/api/curriculum-packages/export', { params: { query: { jurusanId: selected, level } }, parseAs: 'blob' }))
   const selectedJurusan = jurusan?.items.find((j) => j.id === selected)
 
   const { data: packages, error } = useQuery({
@@ -128,9 +133,16 @@ export function CurriculumBoard() {
             Mata kuliah yang dipelajari di tiap semester. Saat semester baru disiapkan, kelas kuliahnya otomatis dibuat untuk kelas yang memakai kurikulum ini.
           </p>
         </div>
-        <Button variant="outline" onClick={() => setImporting(true)}>
-          Impor kurikulum
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {canChange && (
+            <Button variant="outline" disabled={download.isPending || !selected} onClick={() => download.mutate()}>
+              Unduh Excel
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => setImporting(true)}>
+            Impor kurikulum
+          </Button>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Tabs value={selected ?? ''} onValueChange={setJurusanId}>

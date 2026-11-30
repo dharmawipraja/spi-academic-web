@@ -7,6 +7,7 @@ import { restoredMessage } from '@/features/offerings/restored-message'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { useCanChange } from '@/hooks/use-can-change'
+import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import { formatSlot } from '@/lib/schedule'
 import { AddStudentDialog } from './add-student-dialog'
@@ -41,6 +42,7 @@ export function OfferingPage({ id }: { id: string }) {
     onError: (e) => toast.error(e.message),
     onSettled: () => setDialog(null),
   })
+  const download = useExcelDownload('kelas-kuliah.xlsx', () => api.GET('/api/class-offerings/{id}/export', { params: { path: { id } }, parseAs: 'blob' }))
   const removeStudent = useMutation({
     mutationFn: async (enrollmentId: string) =>
       unwrap(await api.DELETE('/api/class-offerings/{id}/enrollments/{enrollmentId}', { params: { path: { id, enrollmentId } } })),
@@ -99,16 +101,24 @@ export function OfferingPage({ id }: { id: string }) {
             Lihat jadwal seminggu kelas {data.cohort.name}
           </Link>
         </div>
-        {canChange && !data.termClosed &&
-          (data.cancelled ? (
-            <Button variant="outline" disabled={setCancelled.isPending} onClick={() => setCancelled.mutate(false)}>
-              Pulihkan kelas kuliah
+        {canChange && (
+          <div className="flex flex-wrap gap-2">
+            {/* Rekap absensi and nilai, one row per student; open also once the semester is closed */}
+            <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+              Unduh Excel
             </Button>
-          ) : (
-            <Button variant="destructive" onClick={() => setDialog({ kind: 'cancel' })}>
-              Batalkan kelas kuliah ini
-            </Button>
-          ))}
+            {!data.termClosed &&
+              (data.cancelled ? (
+                <Button variant="outline" disabled={setCancelled.isPending} onClick={() => setCancelled.mutate(false)}>
+                  Pulihkan kelas kuliah
+                </Button>
+              ) : (
+                <Button variant="destructive" onClick={() => setDialog({ kind: 'cancel' })}>
+                  Batalkan kelas kuliah ini
+                </Button>
+              ))}
+          </div>
+        )}
       </div>
 
       {/* Staff missed absensi and nilai at the bottom of this long page; these jump straight to each section */}

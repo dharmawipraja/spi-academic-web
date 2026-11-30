@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCohorts } from '@/features/master/lookups'
 import { useCanChange } from '@/hooks/use-can-change'
+import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
 import { todayWita } from '@/lib/format'
@@ -54,6 +55,9 @@ export function OfferingsPage() {
     placeholderData: keepPreviousData,
   })
   const { data } = query
+  // Every class of the semester and kelas picked, in the list's order (Staf Akademik only)
+  const download = useExcelDownload('kelas-kuliah.xlsx', () =>
+    api.GET('/api/class-offerings/export', { params: { query: { termId: termId as string, cohortId, sort: search.sort, dir: search.dir } }, parseAs: 'blob' }))
   // The calendar shows the whole term at once, so it needs every class, not one page
   // The calendar and its clash warnings need the whole term, whichever kelas is shown
   const all = useTermOfferings(termId, calendar)
@@ -71,9 +75,14 @@ export function OfferingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Kelas kuliah &amp; jadwal</h1>
         {canChange && termId && (
-          <Button asChild>
-            <Link to="/manajemen/semester/$id" params={{ id: termId }}>Siapkan semester ini</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+              Unduh Excel
+            </Button>
+            <Button asChild>
+              <Link to="/manajemen/semester/$id" params={{ id: termId }}>Siapkan semester ini</Link>
+            </Button>
+          </div>
         )}
       </div>
       <div className="flex flex-wrap gap-2">
