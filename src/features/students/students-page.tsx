@@ -22,6 +22,7 @@ import { AlumniDialog } from './alumni-dialog'
 import { BulkStatusDialog } from './bulk-status-dialog'
 import { LIST_COLUMNS } from './student-table'
 import { TotalsBar } from './totals-bar'
+import { useCanEditStudents } from './use-can-edit'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/mahasiswa/')
@@ -29,6 +30,7 @@ type Dialog = { kind: 'import' } | { kind: 'bulk' } | { kind: 'alumni' }
 
 export function StudentsPage() {
   const qc = useQueryClient()
+  const canEdit = useCanEditStudents()
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), 'nim')
@@ -67,7 +69,8 @@ export function StudentsPage() {
     <div className="flex flex-col gap-4 md:h-[calc(100svh-5rem)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Mahasiswa</h1>
-        <div className="flex flex-wrap gap-2">
+        {/* Pimpinan reads the list: no download, import, adding or ticking rows (the API refuses them too) */}
+        {canEdit && <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
             Unduh Excel
           </Button>
@@ -79,7 +82,7 @@ export function StudentsPage() {
               + Tambah mahasiswa
             </Link>
           </Button>
-        </div>
+        </div>}
       </div>
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} />
@@ -119,7 +122,7 @@ export function StudentsPage() {
             dir={list.dir}
             onSort={list.sortBy}
             onOpen={(s) => navigate({ to: '/manajemen/mahasiswa/$id', params: { id: s.id }, search: true })}
-            selection={{ ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: selection.toggle, onTogglePage: selection.togglePage }}
+            selection={canEdit ? { ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: selection.toggle, onTogglePage: selection.togglePage } : undefined}
           />
         )}
         <SelectionBar selection={selection} total={data?.total ?? 0}>

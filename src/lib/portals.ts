@@ -40,6 +40,9 @@ export function navGroups(items: NavItem[]): { group: string | null; items: NavI
   return out
 }
 
+// Pimpinan reads the student pages; only Staf Akademik changes them (the API refuses everyone else too)
+export const canEditStudents = (roles: Role[]): boolean => roles.includes('staf_akademik')
+
 export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
   const base = PORTALS[portal].path
   const items: NavItem[] = [{ label: portal === 'manajemen' ? 'Beranda' : 'Dashboard', to: base }]
@@ -52,10 +55,12 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     // Kemahasiswaan: the student's path outside class, in the order it happens (later Pengajuan, Alumni)
     const km = item('Kemahasiswaan', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
+    // Pimpinan reads Mahasiswa (owner, 2026-11-30): ungrouped for them, since "Setiap semester" names staff work
+    const mahasiswa: NavItem = { label: 'Mahasiswa', to: `${base}/mahasiswa`, roles: ['staf_akademik', 'pimpinan'], group: roles.includes('staf_akademik') ? 'Setiap semester' : undefined }
     items.push(
       semester('Semester', 'semester'),
       semester('Kelas', 'kelas'),
-      semester('Mahasiswa', 'mahasiswa'),
+      mahasiswa,
       semester('Kelas kuliah & jadwal', 'jadwal'),
       dasar('Kurikulum', 'kurikulum'),
       dasar('Mata kuliah', 'mata-kuliah'),

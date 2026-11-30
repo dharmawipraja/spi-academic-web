@@ -1,16 +1,29 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
 import { formatPercent, formatTanggalWita } from '@/lib/format'
-import { ALUMNI_STATUS_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS, TERM_KIND_LABELS } from '@/lib/labels'
+import { ALUMNI_STATUS_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS, TERM_KIND_LABELS, type AlumniStatus, type Level, type StudentStatus } from '@/lib/labels'
 
-function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return (
-    <div className="flex flex-col rounded-md border px-4 py-3">
+// The Mahasiswa list filtered to the students a number counts. Only numbers the list shows the same count for link there.
+type ListSearch = { status?: StudentStatus[]; jurusan?: string[]; level?: Level[]; alumni?: AlumniStatus[] }
+const STUDYING: StudentStatus[] = ['in_house', 'training', 'cuti']
+
+function Stat({ label, value, note, search }: { label: string; value: string | number; note?: string; search?: ListSearch }) {
+  const body = (
+    <>
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="text-lg font-semibold tabular-nums">{value}</span>
       {note && <span className="text-xs text-muted-foreground">{note}</span>}
-    </div>
+    </>
+  )
+  const box = 'flex flex-col rounded-md border px-4 py-3'
+  return search ? (
+    <Link to="/manajemen/mahasiswa" search={search} className={`${box} transition-colors hover:bg-muted/50`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={box}>{body}</div>
   )
 }
 
@@ -32,10 +45,10 @@ export function PimpinanOverview() {
       <section aria-labelledby="ringkasan-mahasiswa" className="flex flex-col gap-2">
         <h2 id="ringkasan-mahasiswa" className="font-medium">Mahasiswa</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="Sedang kuliah" value={s.inHouse + s.training + s.cuti} />
-          <Stat label={STUDENT_STATUS_LABELS.in_house} value={s.inHouse} />
-          <Stat label={STUDENT_STATUS_LABELS.training} value={s.training} />
-          <Stat label={STUDENT_STATUS_LABELS.cuti} value={s.cuti} />
+          <Stat label="Sedang kuliah" value={s.inHouse + s.training + s.cuti} search={{ status: STUDYING }} />
+          <Stat label={STUDENT_STATUS_LABELS.in_house} value={s.inHouse} search={{ status: ['in_house'] }} />
+          <Stat label={STUDENT_STATUS_LABELS.training} value={s.training} search={{ status: ['training'] }} />
+          <Stat label={STUDENT_STATUS_LABELS.cuti} value={s.cuti} search={{ status: ['cuti'] }} />
         </div>
         {o.programs.length > 0 && (
           <Table>
@@ -57,7 +70,11 @@ export function PimpinanOverview() {
                   <TableCell className={num}>{p.inHouse}</TableCell>
                   <TableCell className={num}>{p.training}</TableCell>
                   <TableCell className={num}>{p.cuti}</TableCell>
-                  <TableCell className={`${num} font-medium`}>{p.inHouse + p.training + p.cuti}</TableCell>
+                  <TableCell className={`${num} font-medium`}>
+                    <Link to="/manajemen/mahasiswa" search={{ status: STUDYING, jurusan: [p.jurusan.code], level: [p.level] }} className="underline underline-offset-4">
+                      {p.inHouse + p.training + p.cuti}
+                    </Link>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -161,9 +178,9 @@ export function PimpinanOverview() {
         </div>
         <h3 className="text-sm text-muted-foreground">Status alumni semua lulusan</h3>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label={ALUMNI_STATUS_LABELS.on_board} value={o.alumni.onBoard} />
-          <Stat label={ALUMNI_STATUS_LABELS.landbase} value={o.alumni.landbase} />
-          <Stat label={ALUMNI_STATUS_LABELS.alumni} value={o.alumni.alumni} />
+          <Stat label={ALUMNI_STATUS_LABELS.on_board} value={o.alumni.onBoard} search={{ alumni: ['on_board'] }} />
+          <Stat label={ALUMNI_STATUS_LABELS.landbase} value={o.alumni.landbase} search={{ alumni: ['landbase'] }} />
+          <Stat label={ALUMNI_STATUS_LABELS.alumni} value={o.alumni.alumni} search={{ alumni: ['alumni'] }} />
           <Stat label="Belum diisi" value={o.alumni.belumDiisi} />
         </div>
       </section>

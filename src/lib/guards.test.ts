@@ -23,7 +23,11 @@ test('users are kept inside their portals and pages', () => {
   expect(resolveAccess(me(['pimpinan']), '/manajemen/pegawai')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['dosen']), '/login')).toEqual({ redirect: '/dosen' })
   // The router ignores capitals in a path, so the guard does too
-  expect(resolveAccess(me(['pimpinan']), '/Manajemen/Mahasiswa')).toEqual({ redirect: '/manajemen' })
+  expect(resolveAccess(me(['pimpinan']), '/Manajemen/Kelas')).toEqual({ redirect: '/manajemen' })
+  // Pimpinan reads the Mahasiswa list and a student's page; the rest of the staff pages stay closed
+  expect(resolveAccess(me(['pimpinan']), '/manajemen/mahasiswa')).toBeNull()
+  expect(resolveAccess(me(['pimpinan']), '/manajemen/mahasiswa/2b1f6c1e-0000-4000-8000-000000000000')).toBeNull()
+  expect(resolveAccess(me(['pimpinan']), '/manajemen/magang')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['mahasiswa']), '/MANAJEMEN')).toEqual({ redirect: '/mahasiswa' })
 })
 test('safeRedirect only allows local paths', () => {

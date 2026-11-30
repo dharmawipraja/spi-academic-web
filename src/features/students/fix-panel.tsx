@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { components } from '@/lib/api/schema'
 import type { EntryAction } from '@/lib/entry-actions'
 import { FIX_ANCHORS, type FixOption, type FixTarget, fixOptions } from '@/lib/fix-options'
+import { useCanEditStudents } from './use-can-edit'
 
 type Student = components['schemas']['StudentSummary']
 type History = components['schemas']['StudentHistory']
@@ -27,6 +28,7 @@ const BUTTON: Record<FixTarget, string> = {
  */
 export function FixPanel({ student, history, locked, onAction, onEdit }: { student: Student; history: History; locked: boolean; onAction: (a: EntryAction) => void; onEdit: (card: 'program' | 'dataDiri') => void }) {
   const [open, setOpen] = useState(false)
+  const canEdit = useCanEditStudents()
   const options = fixOptions(student, history)
   const go = (f: FixOption) => {
     if (f.target === 'status' || f.target === 'undo_lulus' || f.target === 'cancel_continue') return onAction(f.target)
@@ -34,6 +36,8 @@ export function FixPanel({ student, history, locked, onAction, onEdit }: { stude
     if (f.target === 'edit_data') return onEdit('dataDiri')
     if (f.target === 'magang' || f.target === 'riwayat_status') document.getElementById(FIX_ANCHORS[f.target])?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+  // Perbaiki kesalahan is Staf Akademik's: Pimpinan only reads
+  if (!canEdit) return null
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="perbaiki-kesalahan">
       <button type="button" className="flex items-center justify-between gap-2 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>

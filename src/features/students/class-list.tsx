@@ -6,6 +6,7 @@ import { WeekCalendar } from '@/features/offerings/week-calendar'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, TERM_KIND_LABELS, type Level } from '@/lib/labels'
 import { formatSlot } from '@/lib/schedule'
+import { useCanEditStudents } from './use-can-edit'
 
 type Classes = components['schemas']['StudentHistory']['classes']
 
@@ -19,6 +20,7 @@ const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).joi
 // missing: courses of the student's own kurikulum their kelas has no class for this term (a kelas mixes programs, so one
 // that joined after Buat kelas kuliah needs it run again)
 export function ClassList({ classes, level, missing = 0 }: { classes: Classes; level: Level; missing?: number }) {
+  const canEdit = useCanEditStudents()
   // Newest term first already; group consecutive rows of one term
   const terms: { name: string; started: boolean; rows: Classes }[] = []
   for (const c of classes) {
@@ -61,8 +63,12 @@ export function ClassList({ classes, level, missing = 0 }: { classes: Classes; l
       </h2>
       {missing > 0 && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          {missing} mata kuliah {LEVEL_LABELS[level]} semester ini belum punya kelas kuliah di kelasnya, jadi mahasiswa ini belum masuk ke sana. Tambahkan lewat{' '}
-          <Link to="/manajemen/semester" className="underline underline-offset-4">Siapkan semester</Link>, langkah Buat kelas kuliah.
+          {missing} mata kuliah {LEVEL_LABELS[level]} semester ini belum punya kelas kuliah di kelasnya, jadi mahasiswa ini belum masuk ke sana.
+          {canEdit && (
+            <>
+              {' '}Tambahkan lewat <Link to="/manajemen/semester" className="underline underline-offset-4">Siapkan semester</Link>, langkah Buat kelas kuliah.
+            </>
+          )}
         </p>
       )}
       {terms.length === 0 && <Empty />}

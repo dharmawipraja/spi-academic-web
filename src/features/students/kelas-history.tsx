@@ -3,6 +3,7 @@ import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
 import { formatTanggalWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
+import { useCanEditStudents } from './use-can-edit'
 
 type Kelas = components['schemas']['StudentHistory']['kelas']
 
@@ -17,6 +18,7 @@ const ENDED_BY: Record<NonNullable<Kelas[number]['endedBy']>, string> = {
 // day (the API knows only when it was entered), so it reads "Awal program". The program is named only when the
 // student has more than one, as the Mata kuliah list does.
 export function KelasHistory({ kelas, several }: { kelas: Kelas; several: boolean }) {
+  const canEdit = useCanEditStudents()
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="riwayat-kelas">
       <h2 id="riwayat-kelas" className="font-medium">
@@ -26,9 +28,13 @@ export function KelasHistory({ kelas, several }: { kelas: Kelas; several: boolea
       <ul className="flex flex-col gap-2 text-sm">
         {kelas.map((k) => (
           <li key={`${k.profileId}${k.startedAt}`} className="flex flex-wrap items-baseline gap-x-2">
-            <Link to="/manajemen/kelas/$id" params={{ id: k.cohort.id }} className="font-medium underline-offset-4 hover:underline">
-              {k.cohort.name}
-            </Link>
+            {canEdit ? (
+              <Link to="/manajemen/kelas/$id" params={{ id: k.cohort.id }} className="font-medium underline-offset-4 hover:underline">
+                {k.cohort.name}
+              </Link>
+            ) : (
+              <span className="font-medium">{k.cohort.name}</span>
+            )}
             {several && <span className="rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[k.level]}</span>}
             <span className="text-muted-foreground">
               {k.startedAt ? formatTanggalWita(k.startedAt) : 'Awal program'} – {k.endedAt ? formatTanggalWita(k.endedAt) : 'sekarang'}
