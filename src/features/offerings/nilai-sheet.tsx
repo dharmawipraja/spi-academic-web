@@ -17,7 +17,8 @@ type Row = Sheet['rows'][number]
 type Drafts = Record<string, Partial<Record<Component, string>>>
 
 /** Nilai per kelas kuliah: one number box per weighted component, saved only by "Simpan nilai" (grades are an audited record). */
-export function NilaiSheet({ offeringId }: { offeringId: string }) {
+// reader: Pimpinan, who reads the sheet and gets no template (the API allows it only to those who fill it)
+export function NilaiSheet({ offeringId, reader = false }: { offeringId: string; reader?: boolean }) {
   const qc = useQueryClient()
   const key = ['class-offerings', offeringId, 'nilai']
   const { data, error } = useQuery({
@@ -98,9 +99,11 @@ export function NilaiSheet({ offeringId }: { offeringId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">Nilai</h2>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={template.isPending} onClick={() => template.mutate()}>
-            Unduh template
-          </Button>
+          {!reader && (
+            <Button variant="outline" size="sm" disabled={template.isPending} onClick={() => template.mutate()}>
+              Unduh template
+            </Button>
+          )}
           {editable && (
             <Button variant="outline" size="sm" disabled={cells > 0} title={cells > 0 ? 'Simpan atau buang perubahan dulu' : undefined} onClick={() => setImporting(true)}>
               Unggah nilai

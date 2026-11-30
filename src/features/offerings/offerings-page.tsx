@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCohorts } from '@/features/master/lookups'
+import { useCanChange } from '@/hooks/use-can-change'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
 import { todayWita } from '@/lib/format'
@@ -20,6 +21,7 @@ const PAGE_SIZE = 20
 const route = getRouteApi('/_auth/manajemen/jadwal/')
 
 export function OfferingsPage() {
+  const canChange = useCanChange()
   const cohorts = useCohorts()
   const terms = useQuery({
     queryKey: ['terms', 'all'],
@@ -68,7 +70,7 @@ export function OfferingsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Kelas kuliah &amp; jadwal</h1>
-        {termId && (
+        {canChange && termId && (
           <Button asChild>
             <Link to="/manajemen/semester/$id" params={{ id: termId }}>Siapkan semester ini</Link>
           </Button>
@@ -117,20 +119,30 @@ export function OfferingsPage() {
       </div>
       {blocked === 'none' && (
         <p className="rounded-md border bg-muted/50 p-3 text-sm">
-          Belum ada semester. Tambahkan semesternya, lalu mulai semesternya di halaman{' '}
-          <Link to="/manajemen/semester" className="underline underline-offset-4">
-            Semester
-          </Link>
-          , lalu siapkan kelas kuliahnya lewat Siapkan semester.
+          Belum ada semester.
+          {canChange && (
+            <>
+              {' '}Tambahkan semesternya, lalu mulai semesternya di halaman{' '}
+              <Link to="/manajemen/semester" className="underline underline-offset-4">
+                Semester
+              </Link>
+              , lalu siapkan kelas kuliahnya lewat Siapkan semester.
+            </>
+          )}
         </p>
       )}
       {blocked === 'no_active' && (
         <p className="rounded-md border bg-muted/50 p-3 text-sm">
-          Belum ada semester aktif. Mulai semesternya di halaman{' '}
-          <Link to="/manajemen/semester" className="underline underline-offset-4">
-            Semester
-          </Link>{' '}
-          sebelum membuat kelas kuliah.
+          Belum ada semester aktif.
+          {canChange && (
+            <>
+              {' '}Mulai semesternya di halaman{' '}
+              <Link to="/manajemen/semester" className="underline underline-offset-4">
+                Semester
+              </Link>{' '}
+              sebelum membuat kelas kuliah.
+            </>
+          )}
         </p>
       )}
       {blocked === 'closed' && <p className="rounded-md border bg-muted/50 p-3 text-sm">{term?.name} sudah lewat, jadi kelas kuliahnya hanya bisa dilihat.</p>}

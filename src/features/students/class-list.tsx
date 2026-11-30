@@ -6,7 +6,7 @@ import { WeekCalendar } from '@/features/offerings/week-calendar'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, TERM_KIND_LABELS, type Level } from '@/lib/labels'
 import { formatSlot } from '@/lib/schedule'
-import { useCanEditStudents } from './use-can-edit'
+import { useCanChange } from '@/hooks/use-can-change'
 
 type Classes = components['schemas']['StudentHistory']['classes']
 
@@ -20,7 +20,7 @@ const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).joi
 // missing: courses of the student's own kurikulum their kelas has no class for this term (a kelas mixes programs, so one
 // that joined after Buat kelas kuliah needs it run again)
 export function ClassList({ classes, level, missing = 0 }: { classes: Classes; level: Level; missing?: number }) {
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   // Newest term first already; group consecutive rows of one term
   const terms: { name: string; started: boolean; rows: Classes }[] = []
   for (const c of classes) {

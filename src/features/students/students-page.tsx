@@ -22,7 +22,7 @@ import { AlumniDialog } from './alumni-dialog'
 import { BulkStatusDialog } from './bulk-status-dialog'
 import { LIST_COLUMNS } from './student-table'
 import { TotalsBar } from './totals-bar'
-import { useCanEditStudents } from './use-can-edit'
+import { useCanChange } from '@/hooks/use-can-change'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/mahasiswa/')
@@ -30,7 +30,7 @@ type Dialog = { kind: 'import' } | { kind: 'bulk' } | { kind: 'alumni' }
 
 export function StudentsPage() {
   const qc = useQueryClient()
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), 'nim')

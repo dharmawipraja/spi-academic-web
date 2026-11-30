@@ -19,6 +19,7 @@ import { formatTanggal, formatTanggalWita } from '@/lib/format'
 import { PARTNER_TYPE_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
 import { type PartnerFormInput, type PartnerFormValues, partnerFormSchema } from '@/lib/partner-form'
+import { useCanChange } from '@/hooks/use-can-change'
 
 type Partner = components['schemas']['Partner']
 type Open = { kind: 'form'; partner?: Partner } | { kind: 'mou'; partner: Partner }
@@ -171,6 +172,8 @@ export function PartnersPage() {
   // Search, sort and page live in the URL, so a refresh or Back keeps them; with no sort the list goes by name
   const navigate = route.useNavigate()
   const params = route.useSearch()
+  // Pimpinan reads the list: no Tambah, Ubah or MoU upload (the API refuses them too)
+  const canChange = useCanChange()
   const list = useListSearch(params, (fn) => navigate({ search: fn, replace: true }), '')
   const page = list.page
   const search = params.q ?? ''
@@ -187,7 +190,7 @@ export function PartnersPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Mitra</h1>
-        <Button onClick={() => setOpen({ kind: 'form' })}>Tambah Mitra</Button>
+        {canChange && <Button onClick={() => setOpen({ kind: 'form' })}>Tambah Mitra</Button>}
       </div>
       <Input
         className="max-w-xs"
@@ -224,9 +227,9 @@ export function PartnersPage() {
                 <Empty />
               ),
           },
-          {
+          ...(!canChange ? [] : [{
             label: 'Aksi',
-            cell: (p) => (
+            cell: (p: Partner) => (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'form', partner: p })}>
                   Ubah
@@ -236,7 +239,7 @@ export function PartnersPage() {
                 </Button>
               </div>
             ),
-          },
+          }]),
         ]}
       />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}

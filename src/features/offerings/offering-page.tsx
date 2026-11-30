@@ -6,6 +6,7 @@ import { BackArrow } from '@/components/back-arrow'
 import { restoredMessage } from '@/features/offerings/restored-message'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
+import { useCanChange } from '@/hooks/use-can-change'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import { formatSlot } from '@/lib/schedule'
 import { AddStudentDialog } from './add-student-dialog'
@@ -20,6 +21,7 @@ type Dialog = { kind: 'cancel' } | { kind: 'add' } | { kind: 'remove'; enrollmen
 
 export function OfferingPage({ id }: { id: string }) {
   const qc = useQueryClient()
+  const canChange = useCanChange()
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
   const { data, isLoading, error } = useQuery({
@@ -71,7 +73,8 @@ export function OfferingPage({ id }: { id: string }) {
   }
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
-  const locked = data.cancelled || data.termClosed
+  // Pimpinan reads the page as a closed semester's: dosen and jadwal as text, no add, remove or edit
+  const locked = data.cancelled || data.termClosed || !canChange
   const leftCount = data.students.filter((s) => s.left).length
 
   return (
@@ -96,7 +99,7 @@ export function OfferingPage({ id }: { id: string }) {
             Lihat jadwal seminggu kelas {data.cohort.name}
           </Link>
         </div>
-        {!data.termClosed &&
+        {canChange && !data.termClosed &&
           (data.cancelled ? (
             <Button variant="outline" disabled={setCancelled.isPending} onClick={() => setCancelled.mutate(false)}>
               Pulihkan kelas kuliah
@@ -123,12 +126,13 @@ export function OfferingPage({ id }: { id: string }) {
       {data.cancelled && (
         <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
           Kelas kuliah ini dibatalkan: tidak ada di daftar, jadwal, dan KRS, dan Buat kelas kuliah tidak membuatnya lagi.
-          {!data.termClosed && ' Pulihkan bila dibatalkan karena keliru; mahasiswanya ikut kembali.'}
+          {canChange && !data.termClosed && ' Pulihkan bila dibatalkan karena keliru; mahasiswanya ikut kembali.'}
         </p>
       )}
       {data.termClosed && (
         <p className="rounded-md border bg-muted/50 p-3 text-sm">{data.term.name} sudah lewat, jadi kelas kuliah ini tidak bisa diubah lagi.</p>
       )}
+      {!canChange && <p className="-mt-3 text-xs text-muted-foreground">Hanya lihat. Perubahan dilakukan oleh Staf Akademik dan dosen kelas kuliah ini.</p>}
 
       {locked ? (
         <section id="dosen" className="flex flex-col gap-1 text-sm">
@@ -149,7 +153,7 @@ export function OfferingPage({ id }: { id: string }) {
 
       <MeetingsList offering={data} locked={locked} />
       <AttendanceSummary offeringId={id} />
-      <NilaiSheet offeringId={id} />
+      <NilaiSheet offeringId={id} reader={!canChange} />
 
       <section id="mahasiswa" className="flex flex-col gap-2">
         <div className="flex items-center justify-between">

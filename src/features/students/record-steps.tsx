@@ -6,7 +6,7 @@ import { type Act, type EntryAction, recordActions } from '@/lib/entry-actions'
 import { type RecordStep, type SyaratLine, recordSteps } from '@/lib/student-record'
 import { cn } from '@/lib/utils'
 import type { Student } from './student-table'
-import { useCanEditStudents } from './use-can-edit'
+import { useCanChange } from '@/hooks/use-can-change'
 
 type Btn = { label: string; onClick: () => void }
 // At md with the sidebar open a card is about 150px wide, so a long label wraps instead of spilling out.
@@ -16,7 +16,7 @@ const WRAP = 'h-auto min-h-7 max-w-full py-1 whitespace-normal text-left'
 // While another card is being edited. aria-disabled, not disabled: a disabled button gets no hover or focus, so the reason would never show
 // Pimpinan only reads the page, so it gets none of these
 export function GuardedButton({ locked, onClick, className, ...props }: ComponentProps<typeof Button> & { locked: boolean }) {
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   if (!canEdit) return null
   const button = (
     <Button
@@ -48,7 +48,7 @@ const LOOK: Record<SyaratLine['mark'], { mark: string; tone: string; sr: string 
 // `act`: the line's own action, a link that does it (not a pointer to another card)
 function Syarat({ item, act, locked }: { item: SyaratLine; act?: Btn; locked: boolean }) {
   // Pimpinan gets no action, so no separator before one
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   // An unmet Biaya kuliah is a cross with its sisa; ○ is for steps that have not started
   const { mark, tone, sr } = item.key === 'biaya_kuliah' && item.mark === 'todo' ? { mark: '✗', tone: 'font-medium text-destructive', sr: ' (belum)' } : LOOK[item.mark]
   return (
@@ -70,7 +70,7 @@ function Syarat({ item, act, locked }: { item: SyaratLine; act?: Btn; locked: bo
 // Perkuliahan, Wisuda and Alumni side by side, each with the actions that fit where the student is (`recordActions`)
 export function RecordSteps({ student: s, onAction, locked }: { student: Student; onAction: (a: EntryAction) => void; locked: boolean }) {
   const g = s.graduation
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   const links: Partial<Record<RecordStep['key'], ReactNode>> = {
     perkuliahan: s.magang.laporan && (
       <a href={s.magang.laporan.url} target="_blank" rel="noreferrer" className="underline">

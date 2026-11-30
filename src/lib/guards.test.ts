@@ -27,7 +27,8 @@ test('users are kept inside their portals and pages', () => {
   // Pimpinan reads the Mahasiswa list and a student's page; the rest of the staff pages stay closed
   expect(resolveAccess(me(['pimpinan']), '/manajemen/mahasiswa')).toBeNull()
   expect(resolveAccess(me(['pimpinan']), '/manajemen/mahasiswa/2b1f6c1e-0000-4000-8000-000000000000')).toBeNull()
-  expect(resolveAccess(me(['pimpinan']), '/manajemen/magang')).toEqual({ redirect: '/manajemen' })
+  expect(resolveAccess(me(['pimpinan']), '/manajemen/magang')).toBeNull()
+  expect(resolveAccess(me(['pimpinan']), '/manajemen/wisuda')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['mahasiswa']), '/MANAJEMEN')).toEqual({ redirect: '/mahasiswa' })
 })
 test('safeRedirect only allows local paths', () => {

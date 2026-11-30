@@ -3,7 +3,7 @@ import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
 import { formatTanggalWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
-import { useCanEditStudents } from './use-can-edit'
+import { useCanChange } from '@/hooks/use-can-change'
 
 type Kelas = components['schemas']['StudentHistory']['kelas']
 
@@ -18,7 +18,7 @@ const ENDED_BY: Record<NonNullable<Kelas[number]['endedBy']>, string> = {
 // day (the API knows only when it was entered), so it reads "Awal program". The program is named only when the
 // student has more than one, as the Mata kuliah list does.
 export function KelasHistory({ kelas, several }: { kelas: Kelas; several: boolean }) {
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="riwayat-kelas">
       <h2 id="riwayat-kelas" className="font-medium">

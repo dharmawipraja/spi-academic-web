@@ -14,6 +14,7 @@ import { ImportDialog } from '@/components/import-dialog'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import { NilaiDialog } from './nilai-dialog'
 import type { Student } from '@/features/students/student-table'
+import { useCanChange } from '@/hooks/use-can-change'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { bulkMagangActions, dialogStart, type MagangAct } from '@/lib/entry-actions'
@@ -45,6 +46,7 @@ const DIALOGS: Record<Exclude<MagangAct, 'upload' | 'nilai'>, ComponentType<Maga
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
 // pembimbing, or upload the laporan akhir
 export function MagangPage() {
+  const canChange = useCanChange()
   // The router keeps the URL's own keys next to the validated ones, so a typed ?supervisor= must be dropped here too (R21)
   const raw = route.useSearch()
   const search = searchForList(raw, raw.list ?? 'sedang')
@@ -137,7 +139,8 @@ export function MagangPage() {
           <h1 className="text-xl font-semibold">Magang</h1>
           <p className="text-sm text-muted-foreground">Penempatan magang: mulai, pindah, kembali, laporan.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Pimpinan reads the lists: no import, download, row menu or ticking (the API refuses them too) */}
+        {canChange && <div className="flex flex-wrap gap-2">
           {/* Nilai for many students at once, from Excel (Isi nilai in a row's menu is one at a time) */}
           <Button variant="outline" onClick={() => setImporting(true)}>
             Impor nilai
@@ -145,7 +148,7 @@ export function MagangPage() {
           <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
             Unduh Excel
           </Button>
-        </div>
+        </div>}
       </div>
       {importing && (
         <ImportDialog
@@ -218,13 +221,13 @@ export function MagangPage() {
           <DataTable
             rows={items}
             rowKey={(s) => s.id}
-            columns={magangColumns(current, (action, student) => setOpen({ action, student }))}
+            columns={magangColumns(current, canChange ? (action, student) => setOpen({ action, student }) : undefined)}
             sort={list.sort}
             dir={list.dir}
             onSort={list.sortBy}
             onOpen={(s) => navigate({ to: '/manajemen/mahasiswa/$id', params: { id: s.id }, search: {} })}
             openId={open?.student?.id}
-            selection={bulkActions.length ? { ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: selection.toggle, onTogglePage: selection.togglePage } : undefined}
+            selection={canChange && bulkActions.length ? { ids: selection.ids, locked: selection.all, label: (s) => s.name, onToggle: selection.toggle, onTogglePage: selection.togglePage } : undefined}
           />
         )}
         <SelectionBar selection={selection} total={total}>

@@ -79,8 +79,9 @@ const LIST_COLUMNS: Record<MagangList, Col[]> = {
   ],
 }
 
-/** The list's columns, and at the end the row menu: the row's own magang actions, as on its Magang card. */
-export const magangColumns = (list: MagangList, onAction: (action: MagangAct, s: Student) => void): Col[] => [
+/** The list's columns, and at the end the row menu: the row's own magang actions, as on its Magang card. No onAction
+ * (Pimpinan, who only reads): no menu. */
+export const magangColumns = (list: MagangList, onAction?: (action: MagangAct, s: Student) => void): Col[] => !onAction ? LIST_COLUMNS[list] : [
   ...LIST_COLUMNS[list],
   {
     label: '',

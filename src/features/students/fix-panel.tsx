@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { components } from '@/lib/api/schema'
 import type { EntryAction } from '@/lib/entry-actions'
 import { FIX_ANCHORS, type FixOption, type FixTarget, fixOptions } from '@/lib/fix-options'
-import { useCanEditStudents } from './use-can-edit'
+import { useCanChange } from '@/hooks/use-can-change'
 
 type Student = components['schemas']['StudentSummary']
 type History = components['schemas']['StudentHistory']
@@ -28,7 +28,7 @@ const BUTTON: Record<FixTarget, string> = {
  */
 export function FixPanel({ student, history, locked, onAction, onEdit }: { student: Student; history: History; locked: boolean; onAction: (a: EntryAction) => void; onEdit: (card: 'program' | 'dataDiri') => void }) {
   const [open, setOpen] = useState(false)
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   const options = fixOptions(student, history)
   const go = (f: FixOption) => {
     if (f.target === 'status' || f.target === 'undo_lulus' || f.target === 'cancel_continue') return onAction(f.target)

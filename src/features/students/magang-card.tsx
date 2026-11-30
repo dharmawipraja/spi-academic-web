@@ -21,7 +21,7 @@ import { FixMagangDialog } from './fix-magang-dialog'
 import { GuardedButton } from './record-steps'
 import { Rows, Shell } from './section-card'
 import type { Student } from './student-table'
-import { useCanEditStudents } from './use-can-edit'
+import { useCanChange } from '@/hooks/use-can-change'
 
 type Magang = StudentHistory['magang'][number]
 type Undo = NonNullable<StudentHistory['magangUndo']>
@@ -43,7 +43,7 @@ const UNDO: Record<Undo, { title: string; text: (name: string, c: Ctx) => string
 // are the dialogs of the Magang page.
 // The page owns which magang dialog is open (`open`), so a Syarat lulus line can start it too, and the laporan dialog (`onUpload`)
 export function MagangCard({ student: s, history, undo, periods, locked, open, onOpen, onUpload }: { student: Student; history: StudentHistory['magang']; undo: StudentHistory['magangUndo']; periods: StudentHistory['periods']; locked: boolean; open: Open | null; onOpen: (d: Open | null) => void; onUpload: () => void }) {
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   const qc = useQueryClient()
   const outcome = useMagangOutcome()
   const [fixing, setFixing] = useState<{ place: Magang['places'][number]; magang: Magang; isFirst: boolean; isLast: boolean; isLatest: boolean } | null>(null)

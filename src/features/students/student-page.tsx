@@ -34,7 +34,7 @@ import { StatusHistory } from './status-history'
 import { UndoLulusDialog } from './undo-lulus-dialog'
 import type { CardProps } from './section-card'
 import type { Student } from './student-table'
-import { useCanEditStudents } from './use-can-edit'
+import { useCanChange } from '@/hooks/use-can-change'
 
 // The page's own dialogs; the magang dialogs are the Magang card's, the wisuda actions `useWisudaActions`
 type Action = 'status' | 'upload' | 'undo_lulus' | 'continue' | 'cancel_continue' | 'alumni'
@@ -44,7 +44,7 @@ type Section = 'dataDiri' | 'program'
 export function StudentPage({ id }: { id: string }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const canEdit = useCanEditStudents()
+  const canEdit = useCanChange()
   // The API answers a non-uuid id with a 422, not a 404, so the page checks it itself
   const valid = z.uuid().safeParse(id).success
   // Set once Urungkan lanjut program has removed this entry, so its queries don't run again before the page moves on

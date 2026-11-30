@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { canEditStudents, homePathForRoles, navGroups, navItems, portalsForRoles } from './portals'
+import { canChangeData, homePathForRoles, navGroups, navItems, portalsForRoles } from './portals'
 
 test('portalsForRoles keeps portal order and merges roles', () => {
   expect(portalsForRoles(['dosen', 'staf_akademik'])).toEqual(['manajemen', 'dosen'])
@@ -12,10 +12,10 @@ test('homePathForRoles picks the first portal or the no-access page', () => {
   expect(homePathForRoles([])).toBe('/tidak-ada-akses')
 })
 test('navItems shows master data to Staf Akademik, Dosen to Staf Akademik and Pegawai to Admin Sistem', () => {
-  expect(navItems('manajemen', ['pimpinan']).map((i) => i.label)).toEqual(['Beranda', 'Mahasiswa'])
+  expect(navItems('manajemen', ['pimpinan']).map((i) => i.label)).toEqual(['Beranda', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Magang', 'Mitra'])
   expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Beranda', 'Semester', 'Kelas', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Kurikulum', 'Mata kuliah', 'Ruang', 'Jurusan', 'Dosen', 'Magang', 'Wisuda', 'Mitra'])
   expect(navItems('manajemen', ['admin_sistem']).map((i) => i.label)).toEqual(['Beranda', 'Pegawai', 'Pengguna', 'Log Audit'])
-  expect(navItems('manajemen', ['pimpinan', 'dosen']).map((i) => i.label)).toEqual(['Beranda', 'Mahasiswa'])
+  expect(navItems('manajemen', ['pimpinan', 'dosen']).map((i) => i.label)).toEqual(['Beranda', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Magang', 'Mitra'])
   expect(navItems('dosen', ['dosen']).map((i) => i.to)).toEqual(['/dosen', '/dosen/jadwal', '/dosen/kelas', '/dosen/magang', '/dosen/nilai'])
   expect(navItems('mahasiswa', ['mahasiswa']).map((i) => i.to)).toEqual(['/mahasiswa', '/mahasiswa/krs', '/mahasiswa/jadwal'])
 })
@@ -41,11 +41,11 @@ test('an account with both Staf Akademik and Admin Sistem gets the full Pegawai 
   expect(navItems('manajemen', ['staf_akademik']).find((i) => i.to === '/manajemen/pegawai')?.label).toBe('Dosen')
 })
 
-test('Pimpinan reads Mahasiswa without the staff group heading; only Staf Akademik changes students', () => {
-  expect(navGroups(navItems('manajemen', ['pimpinan'])).map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([[null, ['Beranda', 'Mahasiswa']]])
-  // Someone with both roles sees it once, where staff look for it
-  expect(navItems('manajemen', ['staf_akademik', 'pimpinan']).filter((i) => i.label === 'Mahasiswa').map((i) => i.group)).toEqual(['Setiap semester'])
-  expect(canEditStudents(['staf_akademik'])).toBe(true)
-  expect(canEditStudents(['pimpinan'])).toBe(false)
-  expect(canEditStudents(['pimpinan', 'staf_akademik'])).toBe(true)
+test('Pimpinan reads its pages without the staff group headings; only Staf Akademik changes data', () => {
+  expect(navGroups(navItems('manajemen', ['pimpinan'])).map((g) => [g.group, g.items.map((i) => i.label)])).toEqual([[null, ['Beranda', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Magang', 'Mitra']]])
+  // Someone with both roles sees each once, where staff look for it
+  expect(navItems('manajemen', ['staf_akademik', 'pimpinan']).filter((i) => ['Mahasiswa', 'Magang', 'Mitra'].includes(i.label)).map((i) => i.group)).toEqual(['Setiap semester', 'Kemahasiswaan', 'Kemitraan'])
+  expect(canChangeData(['staf_akademik'])).toBe(true)
+  expect(canChangeData(['pimpinan'])).toBe(false)
+  expect(canChangeData(['pimpinan', 'staf_akademik'])).toBe(true)
 })

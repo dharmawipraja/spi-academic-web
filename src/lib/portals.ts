@@ -40,8 +40,8 @@ export function navGroups(items: NavItem[]): { group: string | null; items: NavI
   return out
 }
 
-// Pimpinan reads the student pages; only Staf Akademik changes them (the API refuses everyone else too)
-export const canEditStudents = (roles: Role[]): boolean => roles.includes('staf_akademik')
+// Pimpinan reads Mahasiswa, Kelas kuliah, Magang and Mitra; only Staf Akademik changes them (the API refuses everyone else too)
+export const canChangeData = (roles: Role[]): boolean => roles.includes('staf_akademik')
 
 export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
   const base = PORTALS[portal].path
@@ -55,22 +55,22 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     // Kemahasiswaan: the student's path outside class, in the order it happens (later Pengajuan, Alumni)
     const km = item('Kemahasiswaan', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
-    // Pimpinan reads Mahasiswa (owner, 2026-11-30): ungrouped for them, since "Setiap semester" names staff work
-    const mahasiswa: NavItem = { label: 'Mahasiswa', to: `${base}/mahasiswa`, roles: ['staf_akademik', 'pimpinan'], group: roles.includes('staf_akademik') ? 'Setiap semester' : undefined }
+    // Pimpinan reads these too (owner, 2026-11-30): ungrouped for them, since the group names describe staff work
+    const read = (group: NavGroup) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: ['staf_akademik', 'pimpinan'], group: roles.includes('staf_akademik') ? group : undefined })
     items.push(
       semester('Semester', 'semester'),
       semester('Kelas', 'kelas'),
-      mahasiswa,
-      semester('Kelas kuliah & jadwal', 'jadwal'),
+      read('Setiap semester')('Mahasiswa', 'mahasiswa'),
+      read('Setiap semester')('Kelas kuliah & jadwal', 'jadwal'),
       dasar('Kurikulum', 'kurikulum'),
       dasar('Mata kuliah', 'mata-kuliah'),
       dasar('Ruang', 'ruang'),
       dasar('Jurusan', 'jurusan'),
       // Staf Akademik sees and edits dosen here, Admin Sistem manages every employee.
       item('Data dasar', ['staf_akademik', 'admin_sistem'])(employeesLabel(roles), 'pegawai'),
-      km('Magang', 'magang'),
+      read('Kemahasiswaan')('Magang', 'magang'),
       km('Wisuda', 'wisuda'),
-      item('Kemitraan', staf)('Mitra', 'mitra'),
+      read('Kemitraan')('Mitra', 'mitra'),
       admin('Pengguna', 'pengguna'),
       admin('Log Audit', 'audit'),
     )
