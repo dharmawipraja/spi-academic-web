@@ -50,6 +50,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'student.continued': 'Lanjut program',
   'student.continue_cancelled': 'Urungkan lanjut program',
   'student.exported': 'Data mahasiswa diunduh',
+  'student.document_downloaded': 'Dokumen kelulusan diunduh',
   'student.alumni_updated': 'Status alumni diubah',
   'student.lulus': 'Lulus',
   'student.lulus_undone': 'Urungkan lulus',

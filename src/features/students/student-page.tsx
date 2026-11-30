@@ -23,6 +23,7 @@ import { CourseNilaiCard } from './course-nilai-card'
 import { ContinueProgramDialog } from './continue-program-dialog'
 import { KelasHistory } from './kelas-history'
 import { DataDiriCard } from './data-diri-card'
+import { DocumentsCard } from './documents-card'
 import { FixPanel } from './fix-panel'
 import { FIX_ANCHORS } from '@/lib/fix-options'
 import { type Open, MagangCard } from './magang-card'
@@ -202,6 +203,8 @@ export function StudentPage({ id }: { id: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           <DataDiriCard {...card('dataDiri')} scope={several ? `Berlaku untuk ${levels}` : undefined} otherLevels={several ? levelsLabel(h.programs.filter((p) => p.id !== id).map((p) => p.level)) : undefined} />
           <PaymentCard student={s} scope={several ? `Satu akun untuk ${levels}` : undefined} />
+          {/* Staf Akademik only, and only once this program is Lulus (the API refuses the rest too) */}
+          {canEdit && s.status === 'lulus' && <DocumentsCard student={s} />}
           <FixPanel student={s} history={h} locked={editing !== null} onAction={onAction} onEdit={setEditing} />
           <ChangeHistory id={id} several={several} />
         </div>
