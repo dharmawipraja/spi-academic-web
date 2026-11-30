@@ -11592,7 +11592,37 @@ export interface components {
                     sakit: number;
                     alpa: number;
                 };
+                nilai: {
+                    classesComplete: number;
+                    rows: number;
+                    rowsScored: number;
+                    rowsFailed: number;
+                };
             } | null;
+            magang: {
+                running: number;
+                overSixMonths: number;
+                partners: {
+                    name: string;
+                    count: number;
+                }[];
+            };
+            lulus: {
+                year: number;
+                count: number;
+            };
+            wisuda: {
+                name: string;
+                ceremonyAt: string | null;
+                joined: number;
+                terdaftar: number;
+            } | null;
+            alumni: {
+                onBoard: number;
+                landbase: number;
+                alumni: number;
+                belumDiisi: number;
+            };
         };
         PartnerPage: {
             items: components["schemas"]["PartnerListItem"][];
