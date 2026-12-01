@@ -37,8 +37,8 @@ const route = getRouteApi('/_auth/manajemen/magang')
 // Belum: the oldest angkatan first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
 // earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
 const LIST_NOTES: Partial<Record<MagangList, string>> = {
-  menunggu_laporan: 'Sudah kembali dari tempat magang. Nilai magangnya bisa diisi sekarang lewat ⋯ di barisnya. Setelah laporan akhirnya masuk, unggah di sana juga; ia pindah ke Laporan diterima.',
-  tugas_akhir: 'D3 yang laporan magangnya sudah diterima dan nilainya lulus. Unggah tugas akhirnya lewat ⋯ di barisnya; ia pindah ke Laporan diterima.',
+  menunggu_laporan: 'Sudah kembali dari tempat magang. Nilai magangnya bisa diisi sekarang lewat ⋯ di barisnya. Setelah laporan akhirnya masuk, unggah di sana juga; ia pindah ke Laporan diterima (D3: ke Tugas akhir).',
+  tugas_akhir: 'D3 yang laporan magangnya sudah diterima. Setelah nilai magang dan nilai ujian laporan magangnya lulus, unggah tugas akhirnya lewat ⋯ di barisnya; ia pindah ke Laporan diterima.',
   menunggu_lunas: 'Laporan akhirnya sudah diterima (untuk D3, setelah tugas akhirnya diterima). Ia Lulus lewat Luluskan, setelah nilai magang dan nilai ujian laporan magangnya (dari dosen penguji) diisi, keduanya lebih dari 0, untuk D3 juga nilai tugas akhirnya, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
 }
 

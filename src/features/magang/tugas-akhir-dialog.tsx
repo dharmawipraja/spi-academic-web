@@ -21,6 +21,7 @@ type Errors = Partial<Record<'student' | 'file' | 'returnedOn' | 'general', stri
  */
 export function TugasAkhirDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
   const qc = useQueryClient()
+  const replacing = !!s.tugasAkhir?.document
   const [file, setFile] = useState<File | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const upload = useMutation({
@@ -49,8 +50,12 @@ export function TugasAkhirDialog({ student: s, onClose }: { student: Student; on
     <Dialog open onOpenChange={(open) => !open && !upload.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Unggah tugas akhir</DialogTitle>
-          <DialogDescription>Tugas akhir yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive.</DialogDescription>
+          <DialogTitle>{replacing ? 'Ganti file tugas akhir' : 'Unggah tugas akhir'}</DialogTitle>
+          <DialogDescription>
+            {replacing
+              ? `File baru menggantikan file tugas akhir ${s.name} sebelumnya; hari diterimanya tetap, nilainya perlu diisi ulang, dan file lama dipindah ke sampah Google Drive.`
+              : 'Tugas akhir yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive.'}
+          </DialogDescription>
         </DialogHeader>
         <Field data-invalid={!!errors.student}>
           <FieldLabel htmlFor="student">Mahasiswa</FieldLabel>
@@ -86,7 +91,7 @@ export function TugasAkhirDialog({ student: s, onClose }: { student: Student; on
             Batal
           </Button>
           <Button type="button" disabled={!file || upload.isPending} onClick={() => file && upload.mutate(file)}>
-            {upload.isPending ? 'Mengunggah…' : 'Unggah tugas akhir'}
+            {upload.isPending ? 'Mengunggah…' : replacing ? 'Ganti file' : 'Unggah tugas akhir'}
           </Button>
         </DialogFooter>
       </DialogContent>

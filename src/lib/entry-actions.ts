@@ -48,12 +48,14 @@ const repeats = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'kembali' &
 // One student at a time: their own dialog, never the bulk bar
 const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai', 'upload_tugas_akhir', 'undo_tugas_akhir']
 
-/** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the five lists (Cuti, Keluar, Lulus, Naik program). A D3 in Laporan diterima has its tugas akhir in, so it can be taken back there. */
+/** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the five lists (Cuti, Keluar, Lulus, Naik program). A D3 in Laporan diterima has its tugas akhir in, so it can be replaced or taken back there. */
 export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangAct>[] {
   const { state } = s.magang
   if (!state) return []
   // A D3 whose tugas akhir is in keeps its Urungkan, also when repeating magang: Mulai is refused until it is taken back
-  const undoTa: MagangAct[] = state === 'menunggu_lunas' && hasTugasAkhir(s.level) ? ['undo_tugas_akhir'] : []
+  // Its upload replaces the file (a failed tugas akhir is redone so); the API refuses it while the nilai magang failed, so not when repeating
+  const hasTa = state === 'menunggu_lunas' && hasTugasAkhir(s.level)
+  const undoTa: MagangAct[] = hasTa ? [...(repeats(s) ? [] : ['upload_tugas_akhir' as const]), 'undo_tugas_akhir'] : []
   const list: MagangAct[] = [...(repeats(s) ? ['start', 'nilai'] as MagangAct[] : BY_LIST[state]), ...undoTa]
   return list.map((a) => act(a, a === 'start' && startsAgain(s) ? 'Mulai magang lagi' : MAGANG_LABELS[a]))
 }
