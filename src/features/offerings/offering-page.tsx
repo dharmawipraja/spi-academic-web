@@ -79,6 +79,8 @@ export function OfferingPage({ id }: { id: string }) {
   // Pimpinan reads the page as a closed semester's: dosen and jadwal as text, no add, remove or edit
   const locked = data.cancelled || data.termClosed || !canChange
   const leftCount = data.students.filter((s) => rowMark(s, '')?.left).length
+  // The API's studentCount leaves out rows marked left, a continuedAs row too, though that student still sits here
+  const studentCount = data.studentCount + data.students.filter((s) => s.continuedAs).length
 
   return (
     <div className="flex flex-col gap-6">
@@ -170,13 +172,14 @@ export function OfferingPage({ id }: { id: string }) {
       <section id="mahasiswa" className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <h2 className="font-medium">
-            Mahasiswa ({data.studentCount})
+            Mahasiswa ({studentCount})
             {leftCount > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{leftCount} berhenti ikut di tengah semester</span>}
           </h2>
           {!locked && <Button onClick={() => setDialog({ kind: 'add' })}>Tambah mahasiswa</Button>}
         </div>
         <StudentList
           students={data.students}
+          kelas={data.cohort.name}
           onRemove={locked ? undefined : (enrollmentId) => {
             const s = data.students.find((x) => x.enrollmentId === enrollmentId)!
             setDialog({ kind: 'remove', enrollmentId, who: `${s.name} (${s.nim})` })

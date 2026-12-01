@@ -47,8 +47,8 @@ export function TeachingClassPage({ id }: { id: string }) {
       <DosenMeetings offeringId={data.id} />
       <NilaiSheet offeringId={data.id} />
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Mahasiswa ({data.studentCount})</h2>
-        <StudentList students={data.students} />
+        <h2 className="font-medium">Mahasiswa ({data.studentCount + data.students.filter((s) => s.continuedAs).length})</h2>
+        <StudentList students={data.students} kelas={data.cohort.name} />
       </section>
     </div>
   )
