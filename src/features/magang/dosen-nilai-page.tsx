@@ -20,11 +20,12 @@ type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
 
 // Still missing a nilai that is this dosen's to give
-const todo = (r: Row) => (r.pembimbing && r.magangScore === null) || (r.penguji && r.tugasAkhirScore === null)
+const todo = (r: Row) => (r.pembimbing && r.magangScore === null) || (r.penguji && r.ujianLaporanScore === null) || (r.pengujiTugasAkhir && r.tugasAkhirScore === null)
 
 /**
  * A dosen's own Nilai page (the owner, 2026-11-28): the students they supervised, once back from magang (nilai magang),
- * and those whose laporan akhir they examine (nilai tugas akhir), one card each, at 360px too. Those still to grade come
+ * those whose laporan akhir they examine (nilai ujian laporan magang) and D3s whose tugas akhir they examine (nilai tugas
+ * akhir, SPI 2026-12-01), one card each, at 360px too. Those still to grade come
  * first, as Google Classroom's "To review" lists work waiting for a grade. A dosen's nilai counts at once.
  */
 export function DosenNilaiPage() {
@@ -44,7 +45,7 @@ export function DosenNilaiPage() {
       <div>
         <h1 className="text-xl font-semibold">Nilai</h1>
         <p className="text-sm text-muted-foreground">
-          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, dan nilai tugas akhir untuk laporan yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}.
+          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, nilai ujian laporan magang untuk laporan yang Anda uji, dan nilai tugas akhir untuk tugas akhir D3 yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}.
         </p>
       </div>
       {data.total === 0 && <p className="text-muted-foreground">Belum ada mahasiswa yang perlu Anda nilai.</p>}
@@ -81,10 +82,17 @@ function Group({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (r
               <span className="break-all">Laporan akhir · diterima {formatTanggal(r.laporan.receivedOn)}</span>
             </a>
           )}
+          {r.tugasAkhir && (
+            <a href={r.tugasAkhir.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm underline">
+              <FileTextIcon aria-hidden className="size-3.5 shrink-0" />
+              <span className="break-all">Tugas akhir · diterima {formatTanggal(r.tugasAkhir.receivedOn)}</span>
+            </a>
+          )}
           {/* Stacked on a phone, so the long labels never squeeze the nilai */}
           <dl className="mt-1 grid gap-x-3 text-sm sm:grid-cols-[auto_1fr]">
             {r.pembimbing && <Score label="Nilai magang (Anda pembimbing)" value={r.magangScore} />}
-            {r.penguji && <Score label="Nilai tugas akhir (Anda penguji)" value={r.tugasAkhirScore} />}
+            {r.penguji && <Score label="Nilai ujian laporan magang (Anda penguji)" value={r.ujianLaporanScore} />}
+            {r.pengujiTugasAkhir && <Score label="Nilai tugas akhir (Anda penguji)" value={r.tugasAkhirScore} />}
           </dl>
           <Button variant={todo(r) ? 'default' : 'outline'} size="sm" className="mt-1 min-h-11 self-start md:min-h-8" onClick={() => onOpen(r)}>
             {todo(r) ? 'Isi nilai' : 'Ubah nilai'}
@@ -112,7 +120,7 @@ const score = z
   .refine((v) => v === null || Number.isFinite(v), 'Isi dengan angka')
   .refine((v) => v === null || (v >= 0 && v <= 100), 'Nilai 0 sampai 100')
   .refine((v) => v === null || Math.abs(v * 100 - Math.round(v * 100)) < 1e-9, 'Paling banyak dua angka di belakang koma')
-const schema = z.object({ magangScore: score, tugasAkhirScore: score })
+const schema = z.object({ magangScore: score, ujianLaporanScore: score, tugasAkhirScore: score })
 const asText = (v: number | null) => (v === null ? '' : nilaiText(v))
 
 /** The dosen's own nilai for one student: only the field(s) that are theirs, sent only when changed. */
@@ -120,7 +128,7 @@ function DosenNilaiDialog({ student: s, onClose }: { student: Row; onClose: () =
   const qc = useQueryClient()
   const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { magangScore: asText(s.magangScore), tugasAkhirScore: asText(s.tugasAkhirScore) },
+    defaultValues: { magangScore: asText(s.magangScore), ujianLaporanScore: asText(s.ujianLaporanScore), tugasAkhirScore: asText(s.tugasAkhirScore) },
   })
   const save = useMutation({
     mutationFn: async (v: z.output<typeof schema>) =>
@@ -129,10 +137,12 @@ function DosenNilaiDialog({ student: s, onClose }: { student: Row; onClose: () =
           body: {
             studentProfileId: s.id,
             ...(s.pembimbing && v.magangScore !== s.magangScore && { magangScore: v.magangScore }),
-            ...(s.penguji && v.tugasAkhirScore !== s.tugasAkhirScore && { tugasAkhirScore: v.tugasAkhirScore }),
+            ...(s.penguji && v.ujianLaporanScore !== s.ujianLaporanScore && { ujianLaporanScore: v.ujianLaporanScore }),
+            ...(s.pengujiTugasAkhir && v.tugasAkhirScore !== s.tugasAkhirScore && { tugasAkhirScore: v.tugasAkhirScore }),
           },
         }),
       ),
+    // The answer is the magang's nilai only; the refetch also brings the tugas akhir's
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['nilai-students'] })
       toast.success(`Nilai ${s.name} disimpan`)
@@ -140,7 +150,7 @@ function DosenNilaiDialog({ student: s, onClose }: { student: Row; onClose: () =
     },
     onError: (e) => form.setError('root', { message: e.message }),
   })
-  const field = (name: 'magangScore' | 'tugasAkhirScore', label: string) => (
+  const field = (name: 'magangScore' | 'ujianLaporanScore' | 'tugasAkhirScore', label: string) => (
     <Controller
       name={name}
       control={form.control}
@@ -166,7 +176,8 @@ function DosenNilaiDialog({ student: s, onClose }: { student: Row; onClose: () =
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
             {s.pembimbing && field('magangScore', 'Nilai magang')}
-            {s.penguji && field('tugasAkhirScore', 'Nilai tugas akhir')}
+            {s.penguji && field('ujianLaporanScore', 'Nilai ujian laporan magang')}
+            {s.pengujiTugasAkhir && field('tugasAkhirScore', 'Nilai tugas akhir')}
           </FieldGroup>
           {form.formState.errors.root && (
             <p role="alert" className="mt-3 text-sm wrap-break-word text-destructive">

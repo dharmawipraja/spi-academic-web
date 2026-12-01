@@ -33,6 +33,12 @@ test('a field some steps use in their own sense is worded for that step', () => 
     .toEqual(['Sejak: 3 Nov 2026 → 4 Nov 2026', 'Alasan: Sakit → Sakit keras'])
   expect(changeLines({ action: 'graduation.attendance_fixed', changes: [{ field: 'outcome', from: 'tidak_ikut', to: 'hadir' }] })).toEqual(['Kehadiran wisuda: Tidak ikut → Hadir'])
   // A laporan upload's outcome is another word, so it isn't shown as the wisuda attendance
-  expect(changeLines({ action: 'magang.nilai_saved', changes: [{ field: 'tugasAkhirScore', from: 78, to: 40.5 }, { field: 'examinerId', from: null, to: 'Bu Sari' }] })).toEqual(['Nilai tugas akhir: 78 → 40,5', 'Dosen penguji: Bu Sari'])
+  // The laporan's exam: new rows say ujianLaporanScore, rows from before 2026-12-01 tugasAkhirScore; both are the ujian laporan magang
+  expect(changeLines({ action: 'magang.nilai_saved', changes: [{ field: 'ujianLaporanScore', from: 78, to: 40.5 }, { field: 'examinerId', from: null, to: 'Bu Sari' }] })).toEqual(['Nilai ujian laporan magang: 78 → 40,5', 'Dosen penguji laporan magang: Bu Sari'])
+  expect(changeLines({ action: 'magang.nilai_saved', changes: [{ field: 'tugasAkhirScore', from: null, to: 80 }] })).toEqual(['Nilai ujian laporan magang: 80'])
+  // D3's tugas akhir: its own penguji and nilai, and its document
+  expect(changeLines({ action: 'tugas_akhir.nilai_saved', changes: [{ field: 'examinerId', from: null, to: 'Pak Budi' }, { field: 'score', from: 0, to: 85.25 }] })).toEqual(['Dosen penguji tugas akhir: Pak Budi', 'Nilai tugas akhir: 0 → 85,25'])
+  expect(changeLines({ action: 'tugas_akhir.uploaded', changes: [{ field: 'driveId', from: null, to: 'x' }, { field: 'name', from: null, to: 'TA.pdf' }, { field: 'receivedOn', from: null, to: '2027-06-01' }, { field: 'outcome', from: null, to: 'diterima' }] })).toEqual(['Tugas akhir: TA.pdf', 'Tugas akhir diterima: 1 Jun 2027'])
+  expect(changeLines({ action: 'tugas_akhir.undone', changes: [{ field: 'name', from: 'TA.pdf', to: null }] })).toEqual(['Tugas akhir: TA.pdf → (kosong)'])
   expect(changeLines({ action: 'magang.laporan_uploaded', changes: [{ field: 'outcome', from: null, to: 'menunggu' }, { field: 'partnerId', from: 'Hotel A', to: 'Hotel B' }] })).toEqual(['Tempat magang: Hotel A → Hotel B'])
 })

@@ -82,6 +82,8 @@ export function StudentPage({ id }: { id: string }) {
       case 'supervisor':
       case 'luluskan':
       case 'nilai':
+      case 'upload_tugas_akhir':
+      case 'undo_tugas_akhir':
         return setMagang(a)
       case 'tidak_ikut':
       case 'batal':

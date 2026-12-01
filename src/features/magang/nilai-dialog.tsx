@@ -1,19 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { hasTugasAkhir } from '@/lib/labels'
 import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
 import { SupervisorField } from './magang-dialog'
 
 type Student = components['schemas']['StudentSummary']
+type TugasAkhir = components['schemas']['TugasAkhir']
 
 // Empty is no nilai; a comma is read as the decimal point, as staff type it ("54,5")
 const score = z
@@ -23,45 +25,86 @@ const score = z
   .refine((v) => v === null || Number.isFinite(v), 'Isi dengan angka')
   .refine((v) => v === null || (v >= 0 && v <= 100), 'Nilai 0 sampai 100')
   .refine((v) => v === null || Math.abs(v * 100 - Math.round(v * 100)) < 1e-9, 'Paling banyak dua angka di belakang koma')
-const schema = z.object({ magangScore: score, examinerId: z.string().nullable(), tugasAkhirScore: score }).refine((v) => v.tugasAkhirScore === null || v.examinerId, {
-  path: ['examinerId'],
-  message: 'Pilih dosen penguji untuk nilai tugas akhir',
-})
+const schema = z
+  .object({ magangScore: score, examinerId: z.string().nullable(), ujianLaporanScore: score, taExaminerId: z.string().nullable(), taScore: score })
+  .refine((v) => v.ujianLaporanScore === null || v.examinerId, { path: ['examinerId'], message: 'Pilih dosen penguji untuk nilai ujian laporan magang' })
+  .refine((v) => v.taScore === null || v.taExaminerId, { path: ['taExaminerId'], message: 'Pilih dosen penguji untuk nilai tugas akhir' })
 type Values = z.input<typeof schema>
+type Out = z.output<typeof schema>
 
 const asText = (v: number | null) => (v === null ? '' : nilaiText(v))
 
 /**
  * Isi nilai for one student back from magang: nilai magang, the dosen penguji who examined the laporan akhir, and nilai
- * tugas akhir, each out of 100 (Google Classroom's grade dialog shows a score the same way). Only what changed is sent;
- * the nilai tugas akhir waits for the laporan. Luluskan needs both above 0.
+ * ujian laporan magang, each out of 100 (Google Classroom's grade dialog shows a score the same way). For D3, once the
+ * laporan is in, also the tugas akhir's own penguji and nilai (SPI, 2026-12-01). A list row has no tugas akhir, so it is
+ * read from the student first. Only what changed is sent.
  */
 export function NilaiDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
+  const d3 = hasTugasAkhir(s.level) && !!s.magang.laporan
+  const detail = useQuery({
+    queryKey: ['students', s.id],
+    enabled: d3 && !s.tugasAkhir,
+    queryFn: async () => unwrap(await api.GET('/api/students/{id}', { params: { path: { id: s.id } } })),
+  })
+  const ta = d3 ? (s.tugasAkhir ?? detail.data?.tugasAkhir) : null
+  if (d3 && !ta)
+    return (
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Isi nilai</DialogTitle>
+            <DialogDescription>{detail.isError ? 'Gagal memuat data tugas akhir.' : 'Memuat...'}</DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    )
+  return <NilaiForm student={s} ta={ta ?? null} onClose={onClose} />
+}
+
+function NilaiForm({ student: s, ta, onClose }: { student: Student; ta: TugasAkhir | null; onClose: () => void }) {
   const qc = useQueryClient()
   const m = s.magang
   const hasLaporan = !!m.laporan
-  const form = useForm<Values, unknown, z.output<typeof schema>>({
+  const form = useForm<Values, unknown, Out>({
     resolver: zodResolver(schema),
-    defaultValues: { magangScore: asText(m.magangScore), examinerId: m.examiner?.id ?? null, tugasAkhirScore: asText(m.tugasAkhirScore) },
+    defaultValues: {
+      magangScore: asText(m.magangScore),
+      examinerId: m.examiner?.id ?? null,
+      ujianLaporanScore: asText(m.ujianLaporanScore),
+      taExaminerId: ta?.examiner?.id ?? null,
+      taScore: asText(ta?.score ?? null),
+    },
   })
   const save = useMutation({
-    mutationFn: async (v: z.output<typeof schema>) => {
+    // Two parts, two routes: the magang's nilai, then D3's tugas akhir; each only when something in it changed
+    mutationFn: async (v: Out) => {
       const changed = {
         ...(v.magangScore !== m.magangScore && { magangScore: v.magangScore }),
         ...(v.examinerId !== (m.examiner?.id ?? null) && { examinerId: v.examinerId }),
-        ...(v.tugasAkhirScore !== m.tugasAkhirScore && { tugasAkhirScore: v.tugasAkhirScore }),
+        ...(v.ujianLaporanScore !== m.ujianLaporanScore && { ujianLaporanScore: v.ujianLaporanScore }),
       }
-      return unwrap(await api.PATCH('/api/magang/nilai', { body: { studentProfileId: s.id, ...changed } }))
+      if (Object.keys(changed).length) unwrap(await api.PATCH('/api/magang/nilai', { body: { studentProfileId: s.id, ...changed } }))
+      if (!ta) return
+      const taChanged = {
+        ...(v.taExaminerId !== (ta.examiner?.id ?? null) && { examinerId: v.taExaminerId }),
+        ...(v.taScore !== ta.score && { score: v.taScore }),
+      }
+      if (Object.keys(taChanged).length) unwrap(await api.PATCH('/api/magang/tugas-akhir/nilai', { body: { studentProfileId: s.id, ...taChanged } }))
     },
     onSuccess: () => {
       refreshStudentViews(qc)
       toast.success(`Nilai ${s.name} disimpan`)
       onClose()
     },
-    onError: (e) => form.setError('root', { message: e.message }),
+    // The magang part may already be saved when the tugas akhir part is refused: the views reload, the message says why
+    onError: (e) => {
+      refreshStudentViews(qc)
+      form.setError('root', { message: e.message })
+    },
   })
 
-  const scoreField = (name: 'magangScore' | 'tugasAkhirScore', label: string, disabled = false, note?: string) => (
+  const scoreField = (name: 'magangScore' | 'ujianLaporanScore' | 'taScore', label: string, disabled = false, note?: string) => (
     <Controller
       name={name}
       control={form.control}
@@ -77,6 +120,18 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
       )}
     />
   )
+  const penguji = (name: 'examinerId' | 'taExaminerId', label: string, current: { id: string; name: string } | null | undefined) => (
+    <Controller
+      name={name}
+      control={form.control}
+      render={({ field, fieldState }) => (
+        <div>
+          <SupervisorField id={name} label={label} placeholder="Pilih dosen penguji" value={field.value} current={current} onChange={field.onChange} />
+          <FieldError errors={[fieldState.error]} />
+        </div>
+      )}
+    />
+  )
 
   return (
     <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
@@ -84,23 +139,24 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
         <DialogHeader>
           <DialogTitle>Isi nilai</DialogTitle>
           <DialogDescription>
-            Nilai magang dan nilai tugas akhir {s.name}. Lulus bila nilai keduanya {PASS_RULE_TEXT}; kosongkan nilai yang belum ada.
+            Nilai magang dan nilai ujian laporan magang {s.name}
+            {ta && ', dan nilai tugas akhirnya'}. Lulus bila setiap nilainya {PASS_RULE_TEXT}; kosongkan nilai yang belum ada.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
             {scoreField('magangScore', 'Nilai magang')}
-            <Controller
-              name="examinerId"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <div>
-                  <SupervisorField label="Dosen penguji" placeholder="Pilih dosen penguji" value={field.value} current={m.examiner} onChange={field.onChange} />
-                  <FieldError errors={[fieldState.error]} />
-                </div>
-              )}
-            />
-            {scoreField('tugasAkhirScore', 'Nilai tugas akhir', !hasLaporan, hasLaporan ? 'Nilai dari dosen penguji untuk laporan akhirnya.' : 'Diisi setelah laporan akhirnya diterima.')}
+            {penguji('examinerId', 'Dosen penguji laporan magang', m.examiner)}
+            {scoreField('ujianLaporanScore', 'Nilai ujian laporan magang', !hasLaporan, hasLaporan ? 'Nilai dari dosen penguji untuk laporan akhirnya.' : 'Diisi setelah laporan akhirnya diterima.')}
+            {ta && (
+              <FieldSet>
+                <FieldLegend>Tugas akhir</FieldLegend>
+                <FieldGroup>
+                  {penguji('taExaminerId', 'Dosen penguji tugas akhir', ta.examiner)}
+                  {scoreField('taScore', 'Nilai tugas akhir', !ta.document, ta.document ? 'Nilai dari dosen penguji untuk tugas akhirnya.' : 'Diisi setelah tugas akhirnya diunggah.')}
+                </FieldGroup>
+              </FieldSet>
+            )}
           </FieldGroup>
           {form.formState.errors.root && (
             <p role="alert" className="mt-3 text-sm wrap-break-word text-destructive">

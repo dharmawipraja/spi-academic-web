@@ -3,12 +3,12 @@ import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
 import { nilaiPassed, nilaiText } from './magang'
 import { paymentState } from './payment'
-import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level } from './labels'
+import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level, hasTugasAkhir } from './labels'
 
 type Student = components['schemas']['StudentSummary']
 type History = components['schemas']['StudentHistory']
 
-export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'nilai_magang' | 'nilai_tugas_akhir' | 'nilai_mata_kuliah' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
+export type SyaratLine = { key: 'magang' | 'biaya_kuliah' | 'laporan' | 'nilai_magang' | 'nilai_ujian_laporan' | 'tugas_akhir' | 'nilai_tugas_akhir' | 'kurikulum' | 'nilai_mata_kuliah' | 'biaya_wisuda'; mark: 'done' | 'todo' | 'running'; text: string }
 
 export type RecordStep = {
   key: 'perkuliahan' | 'wisuda' | 'alumni'
@@ -50,27 +50,54 @@ export function syaratLulus(s: Student): SyaratLine[] {
   const mataKuliah: SyaratLine[] = back && s.courseGaps
     ? [s.courseGaps.length ? { key: 'nilai_mata_kuliah', mark: 'todo', text: `Nilai mata kuliah belum lengkap atau 0: ${gapsText(s.courseGaps)}` } : { key: 'nilai_mata_kuliah', mark: 'done', text: 'Nilai mata kuliah lulus semua' }]
     : []
-  return [magang, biayaKuliah(s), laporanLine(s), ...(back ? [nilaiLine('nilai_magang', 'Nilai magang', s.magang.magangScore), nilaiLine('nilai_tugas_akhir', 'Nilai tugas akhir', s.magang.tugasAkhirScore)] : []), ...mataKuliah]
+  // D3's tugas akhir once the laporan is in, then the kurikulum semesters Luluskan would stop at: Luluskan's own order
+  const ta = s.magang.laporan && hasTugasAkhir(s.level) ? s.tugasAkhir : null
+  const tugasAkhir: SyaratLine[] = ta
+    ? ta.document
+      ? [{ key: 'tugas_akhir', mark: 'done', text: `Tugas akhir diterima ${formatTanggal(ta.document.receivedOn)}` }, nilaiLine('nilai_tugas_akhir', 'Nilai tugas akhir', ta.score)]
+      : [{ key: 'tugas_akhir', mark: 'todo', text: 'Tugas akhir belum diunggah' }]
+    : []
+  const kurikulum: SyaratLine[] = back && s.kurikulumGaps?.length ? [{ key: 'kurikulum', mark: 'todo', text: `Belum mengikuti perkuliahan semester ${semestersText(s.kurikulumGaps)}` }] : []
+  return [
+    magang,
+    biayaKuliah(s),
+    laporanLine(s),
+    ...(back ? [nilaiLine('nilai_magang', 'Nilai magang', s.magang.magangScore), nilaiLine('nilai_ujian_laporan', 'Nilai ujian laporan magang', s.magang.ujianLaporanScore)] : []),
+    ...tugasAkhir,
+    ...kurikulum,
+    ...mataKuliah,
+  ]
 }
+
+// "5", "2 dan 5", "2, 3 dan 5", as Luluskan's KURIKULUM_BELUM_SELESAI words them
+const semestersText = (semesters: number[]) => (semesters.length < 2 ? String(semesters[0]) : `${semesters.slice(0, -1).join(', ')} dan ${semesters.at(-1)}`)
 
 type CourseGap = NonNullable<Student['courseGaps']>[number]
 // The first three by code, as Luluskan names them: belum diisi while incomplete, else the final (0)
 const gapsText = (gaps: CourseGap[]) =>
   gaps.slice(0, 3).map((g) => `${g.code} (${g.final === null ? 'belum diisi' : nilaiText(g.final)})`).join(', ') + (gaps.length > 3 ? ` dan ${gaps.length - 3} lainnya` : '')
 
-const nilaiLine = (key: 'nilai_magang' | 'nilai_tugas_akhir', label: string, score: number | null): SyaratLine =>
+// What a failed nilai leads to
+const RETAKE = { nilai_magang: 'mengulang magang', nilai_ujian_laporan: 'laporan diperbaiki dan diuji lagi', nilai_tugas_akhir: 'tugas akhir diperbaiki dan diuji lagi' } as const
+const nilaiLine = (key: keyof typeof RETAKE, label: string, score: number | null): SyaratLine =>
   score === null
     ? { key, mark: 'todo', text: `${label} belum diisi` }
     : nilaiPassed(score)
       ? { key, mark: 'done', text: `${label} ${nilaiText(score)}` }
-      : { key, mark: 'todo', text: `${label} ${nilaiText(score)}, tidak lulus${key === 'nilai_magang' ? ' · mengulang magang' : ' · laporan diperbaiki dan diuji lagi'}` }
+      : { key, mark: 'todo', text: `${label} ${nilaiText(score)}, tidak lulus · ${RETAKE[key]}` }
+
+const missingNilai = (label: string, score: number | null) => !nilaiPassed(score) && (score === null ? `${label} belum diisi` : `${label} ${nilaiText(score)}`)
 
 /** What still stands between a student whose laporan is in and Luluskan, in the order Luluskan checks it; empty when ready */
 export function luluskanMissing(s: Student): string[] {
-  const { magangScore, tugasAkhirScore } = s.magang
+  const { magangScore, ujianLaporanScore } = s.magang
+  // D3's tugas akhir comes only on one student's own answers; a list row without it is not checked here
+  const ta = hasTugasAkhir(s.level) ? s.tugasAkhir : null
   return [
-    !nilaiPassed(magangScore) && (magangScore === null ? 'nilai magang belum diisi' : `nilai magang ${nilaiText(magangScore)}`),
-    !nilaiPassed(tugasAkhirScore) && (tugasAkhirScore === null ? 'nilai tugas akhir belum diisi' : `nilai tugas akhir ${nilaiText(tugasAkhirScore)}`),
+    missingNilai('nilai magang', magangScore),
+    missingNilai('nilai ujian laporan magang', ujianLaporanScore),
+    ta && (ta.document ? missingNilai('nilai tugas akhir', ta.score) : 'tugas akhir belum diunggah'),
+    !!s.kurikulumGaps?.length && `belum mengikuti perkuliahan semester ${semestersText(s.kurikulumGaps)}`,
     !!s.courseGaps?.length && `nilai mata kuliah ${gapsText(s.courseGaps)}`,
     paymentState(s) !== 'lunas' && biayaKuliah(s).text.replace(/^Biaya kuliah/, 'biaya kuliah'),
   ].filter((x): x is string => !!x)
@@ -149,7 +176,8 @@ export function magangStatusLine(s: Student, history: History['magang'], periods
   const latest = history.at(0)
   const laporan = s.magang.laporan
   if (s.magang.state === 'menunggu_laporan') return `Kembali ${dayText(latest?.endedOn)} · menunggu laporan akhir`
-  if (s.magang.state === 'menunggu_lunas') return [`Laporan diterima ${dayText(laporan?.receivedOn)}`, ...luluskanMissing(s), luluskanMissing(s).length === 0 && 'siap diluluskan'].filter(Boolean).join(' · ')
+  // D3 waiting for its tugas akhir reads the same: the laporan is in, and what Luluskan still needs
+  if (s.magang.state === 'menunggu_lunas' || s.magang.state === 'tugas_akhir') return [`Laporan diterima ${dayText(laporan?.receivedOn)}`, ...luluskanMissing(s), luluskanMissing(s).length === 0 && 'siap diluluskan'].filter(Boolean).join(' · ')
   // Never "Belum magang" above a history that shows one (M-4). The Cuti or Keluar that stopped it began on its last day.
   if (latest?.endedAs === 'berhenti') {
     const why = periods.find((p) => (p.status === 'cuti' || p.status === 'keluar') && p.startedOn === latest.endedOn)?.status

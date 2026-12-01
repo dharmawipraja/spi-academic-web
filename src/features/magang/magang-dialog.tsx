@@ -106,13 +106,13 @@ export function PartnerField({ value, current, addLink, label = 'Tempat magang',
 }
 
 /** Dosen pembimbing, each with how many students they supervise now. Staff only: a dosen may not list lecturers. `all` adds the inactive dosen, marked, for an ended magang's Perbaiki. */
-export function SupervisorField({ value, current, all, label = 'Dosen pembimbing', placeholder = 'Pilih dosen pembimbing', onChange }: { value: string | null; current?: Named | null; all?: boolean; label?: string; placeholder?: string; onChange: (id: string) => void }) {
+export function SupervisorField({ id = 'supervisor', value, current, all, label = 'Dosen pembimbing', placeholder = 'Pilih dosen pembimbing', onChange }: { id?: string; value: string | null; current?: Named | null; all?: boolean; label?: string; placeholder?: string; onChange: (id: string) => void }) {
   const lecturers = useLecturers({ all })
   const options = withCurrent((lecturers.data?.items ?? []).map((l) => ({ value: l.id, label: l.active ? l.name : `${l.name} (tidak aktif)`, hint: `${l.supervising} mahasiswa` })), current)
   return (
     <Field>
-      <FieldLabel htmlFor="supervisor">{label}</FieldLabel>
-      <SearchPicker id="supervisor" value={value} options={options} placeholder={placeholder} emptyText="Tidak ada dosen yang cocok" onChange={onChange} />
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <SearchPicker id={id} value={value} options={options} placeholder={placeholder} emptyText="Tidak ada dosen yang cocok" onChange={onChange} />
     </Field>
   )
 }

@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import type { MagangState, StudentStatus } from './labels'
+import { type MagangState, type StudentStatus, hasTugasAkhir } from './labels'
 import { nilaiPassed } from './magang'
 import { canCancelContinue, canContinue } from './student-form'
 
@@ -9,8 +9,9 @@ import { canCancelContinue, canContinue } from './student-form'
 
 type Student = components['schemas']['StudentSummary']
 
-// The magang steps: the four dialogs, Luluskan, and Unggah laporan akhir and Isi nilai (their own dialogs, one student at a time)
-export type MagangAct = 'start' | 'finish' | 'move' | 'supervisor' | 'luluskan' | 'upload' | 'nilai'
+// The magang steps: the four dialogs, Luluskan, and Unggah laporan akhir, Isi nilai and D3's Unggah tugas akhir and its
+// Urungkan (their own dialogs, one student at a time)
+export type MagangAct = 'start' | 'finish' | 'move' | 'supervisor' | 'luluskan' | 'upload' | 'nilai' | 'upload_tugas_akhir' | 'undo_tugas_akhir'
 export type WisudaAction = 'tandai_bayar' | 'hapus_tanda_bayar' | 'tidak_ikut' | 'ikutkan_gelombang' | 'batal' | 'ikutkan_wisuda'
 export type EntryAction = MagangAct | WisudaAction | 'status' | 'continue' | 'cancel_continue' | 'undo_lulus' | 'alumni'
 export type Act<A extends EntryAction = EntryAction> = { action: A; label: string }
@@ -26,15 +27,18 @@ const MAGANG_LABELS: Record<MagangAct, string> = {
   luluskan: 'Luluskan',
   upload: 'Unggah laporan akhir',
   nilai: 'Isi nilai',
+  upload_tugas_akhir: 'Unggah tugas akhir',
+  undo_tugas_akhir: 'Urungkan unggah tugas akhir',
 }
 
-// Each Magang list's actions, in the order staff reach for them. The nilai magang can go in once back, the nilai tugas
-// akhir once the laporan is in. No Mulai magang after a Kembali (the owner, 2026-11-19; the API refuses it too,
+// Each Magang list's actions, in the order staff reach for them. The nilai magang can go in once back, the nilai ujian
+// laporan magang once the laporan is in; D3's tugas akhir after that (SPI, 2026-12-01). No Mulai magang after a Kembali (the owner, 2026-11-19; the API refuses it too,
 // SUDAH_KEMBALI) unless its nilai magang failed: then the student repeats it (the owner, 2026-11-28)
 const BY_LIST: Record<MagangState, MagangAct[]> = {
   belum: ['start'],
   sedang: ['finish', 'move', 'supervisor', 'upload'],
   menunggu_laporan: ['upload', 'nilai'],
+  tugas_akhir: ['upload_tugas_akhir', 'nilai'],
   menunggu_lunas: ['nilai', 'luluskan'],
 }
 
@@ -42,13 +46,13 @@ const BY_LIST: Record<MagangState, MagangAct[]> = {
 const startsAgain = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'berhenti' || repeats(s)
 const repeats = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'kembali' && s.magang.magangScore !== null && !nilaiPassed(s.magang.magangScore)
 // One student at a time: their own dialog, never the bulk bar
-const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai']
+const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai', 'upload_tugas_akhir', 'undo_tugas_akhir']
 
-/** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the four lists (Cuti, Keluar, Lulus, Naik program). */
-export function magangActions(s: Pick<Student, 'magang'>): Act<MagangAct>[] {
+/** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the five lists (Cuti, Keluar, Lulus, Naik program). A D3 in Laporan diterima has its tugas akhir in, so it can be taken back there. */
+export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangAct>[] {
   const { state } = s.magang
   if (!state) return []
-  const list: MagangAct[] = repeats(s) ? ['start', 'nilai'] : BY_LIST[state]
+  const list: MagangAct[] = repeats(s) ? ['start', 'nilai'] : state === 'menunggu_lunas' && hasTugasAkhir(s.level) ? [...BY_LIST[state], 'undo_tugas_akhir'] : BY_LIST[state]
   return list.map((a) => act(a, a === 'start' && startsAgain(s) ? 'Mulai magang lagi' : MAGANG_LABELS[a]))
 }
 
@@ -92,7 +96,7 @@ export function wisudaActions(g: Pick<NonNullable<Student['graduation']>, 'word'
 type Step = { main: Act[]; undo: Act[] }
 
 /** The student page's steps: each step's buttons and quiet undo links, and the action each unmet Syarat lulus line links to. */
-export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; alumni: Step; syarat: Partial<Record<'magang' | 'laporan' | 'nilai', Act<MagangAct>>> } {
+export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; alumni: Step; syarat: Partial<Record<'magang' | 'laporan' | 'nilai' | 'tugasAkhir', Act<MagangAct>>> } {
   const g = s.graduation
   // Urungkan only while nothing downstream has happened: not in a gelombang's result, fee unpaid, no Status alumni, no later program
   const undoable = s.status === 'lulus' && ['belum_bayar', 'belum_lunas', 'menunggu'].includes(g?.word ?? '') && !g?.feePaid && !s.alumni && !s.hasLaterProgram
@@ -100,6 +104,7 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
   const start = magang.find((a) => a.action === 'start')
   const upload = magang.find((a) => a.action === 'upload')
   const nilai = magang.find((a) => a.action === 'nilai')
+  const tugasAkhir = magang.find((a) => a.action === 'upload_tugas_akhir')
   return {
     perkuliahan: {
       main: only([
@@ -113,14 +118,14 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
         canCancelContinue(s) && act('cancel_continue', 'Urungkan lanjut program…'),
         g && undoable && act('undo_lulus', g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…'),
         // The laporan on the wrong student, before any Lulus: since 2026-11-28 every upload lands here (the API refuses
-        // while a nilai stands, and says to empty it first)
-        s.status === 'in_house' && s.magang.state === 'menunggu_lunas' && act('undo_lulus', 'Urungkan unggah laporan…'),
+        // while a nilai stands, and says to empty it first). A D3's only until its tugas akhir is in (TUGAS_AKHIR_ADA).
+        s.status === 'in_house' && (s.magang.state === 'tugas_akhir' || (s.magang.state === 'menunggu_lunas' && !hasTugasAkhir(s.level))) && act('undo_lulus', 'Urungkan unggah laporan…'),
       ]),
     },
     wisuda: { main: g ? wisudaActions(g).map((a) => act(a, WISUDA_ACTION_LABELS[a])) : [], undo: [] },
     alumni: { main: s.status === 'lulus' ? [act('alumni', 'Ubah status alumni')] : [], undo: [] },
     // Magang is unmet only while Belum magang (or repeating it), the laporan only while Training or back without it, a nilai
     // while back: exactly when these are offered
-    syarat: { ...(start && { magang: start }), ...(upload && { laporan: upload }), ...(nilai && { nilai }) },
+    syarat: { ...(start && { magang: start }), ...(upload && { laporan: upload }), ...(nilai && { nilai }), ...(tugasAkhir && { tugasAkhir }) },
   }
 }

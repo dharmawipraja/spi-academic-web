@@ -16,8 +16,8 @@ test('lamaText counts calendar months between the two days', () => {
   expect(lamaText('2025-11-17', '2026-11-17')).toBe('12 bln')
 })
 
-test('the four lists, in the words staff see', () => {
-  expect(MAGANG_LISTS.map((l) => l.label)).toEqual(['Belum magang', 'Sedang magang', 'Menunggu laporan', 'Laporan diterima'])
+test('the five lists, in the words staff see', () => {
+  expect(MAGANG_LISTS.map((l) => l.label)).toEqual(['Belum magang', 'Sedang magang', 'Menunggu laporan', 'Tugas akhir', 'Laporan diterima'])
 })
 
 test('dateError: filled, from 2000 on, not after today WITA', () => {
@@ -58,6 +58,8 @@ test('magangColumn: laporan in reads "Laporan diterima", with or without a place
   expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, 'Hotel A')).toBe('Laporan diterima')
   expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_laporan' }, 'Hotel A')).toBe('Kembali · Hotel A')
   expect(magangColumn('in_house', { endedAs: 'kembali', state: 'menunggu_lunas' }, undefined)).toBe('Laporan diterima')
+  // D3 between the laporan and its tugas akhir reads as its Magang list does
+  expect(magangColumn('in_house', { endedAs: 'kembali', state: 'tugas_akhir' }, 'Hotel A')).toBe('Tugas akhir')
 })
 
 test('the confirm names the first five and counts the rest', () => {

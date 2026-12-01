@@ -9,6 +9,8 @@ export const INTAKE_WAVES = ['reguler', 'non_reguler'] as const
 export type IntakeWave = (typeof INTAKE_WAVES)[number]
 export const INTAKE_WAVE_LABELS: Record<IntakeWave, string> = { reguler: 'Reguler', non_reguler: 'Non-reguler' }
 export const LEVEL_SEMESTERS: Record<Level, number> = { d1: 2, d2: 4, d3: 6 }
+// Only D3 ends with a tugas akhir in semester 6 (SPI, 2026-12-01; the API's PROGRAM_STRUCTURE)
+export const hasTugasAkhir = (level: Level): boolean => level === 'd3'
 // A kelas mixes programs (SPI, 2026-11-27): the programs of the students in it, as the kelas list and page show them
 // A kelas with no students now but graduates (Lulus ends the membership) says so, not that nobody was ever in it
 export const programsLabel = (programs: Level[], graduates = 0) => (programs.length ? programs.map((l) => LEVEL_LABELS[l]).join(', ') : graduates ? 'Semua sudah lulus' : 'Belum ada mahasiswa')
@@ -70,15 +72,15 @@ export const WISUDA_WORD_TONES: Record<WisudaWord, string> = {
   batal: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
 }
 
-// The Magang page's lists, one per magang state
-export const MAGANG_STATES = ['belum', 'sedang', 'menunggu_laporan', 'menunggu_lunas'] as const
+// The Magang page's lists, one per magang state, in tab order
+export const MAGANG_STATES = ['belum', 'sedang', 'menunggu_laporan', 'tugas_akhir', 'menunggu_lunas'] as const
 export type MagangState = (typeof MAGANG_STATES)[number]
 // The Nilai filter on the lists back from magang (the API's NilaiState)
 export const NILAI_STATES = ['belum', 'gagal', 'lulus'] as const
 export const NILAI_STATE_LABELS: Record<(typeof NILAI_STATES)[number], string> = {
   belum: 'Belum dinilai',
   gagal: 'Ada nilai 0',
-  // Every nilai given so far passed: magang, tugas akhir once the laporan is in, and every mata kuliah taken
+  // Every nilai given so far passed: magang, ujian laporan magang once the laporan is in, D3's tugas akhir, and every mata kuliah taken
   lulus: 'Sudah dinilai, lulus',
 }
 
@@ -86,7 +88,9 @@ export const MAGANG_LIST_LABELS: Record<MagangState, string> = {
   belum: 'Belum magang',
   sedang: 'Sedang magang',
   menunggu_laporan: 'Menunggu laporan',
-  // The laporan is in: it waits for the nilai, biaya kuliah lunas and Luluskan (renamed from Menunggu lunas, 2026-11-28)
+  // D3 only: the laporan is in, the tugas akhir not yet (SPI, 2026-12-01)
+  tugas_akhir: 'Tugas akhir',
+  // The laporan is in (for D3, the tugas akhir too): it waits for the nilai, biaya kuliah lunas and Luluskan (renamed from Menunggu lunas, 2026-11-28)
   menunggu_lunas: 'Laporan diterima',
 }
 

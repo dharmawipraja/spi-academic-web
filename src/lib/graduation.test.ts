@@ -87,7 +87,9 @@ test('the WhatsApp link turns a stored No HP starting 0 or 62 into wa.me/62…',
 })
 
 test('the laporan dialog reads what will happen from the preview, and names its button: the upload never makes Lulus', () => {
-  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' })).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya diisi dan biaya kuliahnya lunas.')
+  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' })).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai magang dan nilai ujian laporan magangnya diisi dan biaya kuliahnya lunas.')
+  // D3 goes on to its tugas akhir first
+  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' }, 'd3')).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai magang dan nilai ujian laporan magangnya diisi, tugas akhirnya diterima dan dinilai, dan biaya kuliahnya lunas.')
   expect(laporanPreviewLine('Fajar', { outcome: 'ganti_file' })).toBe('Laporan diganti. Status Fajar dan nilainya tidak berubah.')
   expect(laporanButton('diterima')).toBe('Unggah laporan')
   expect(laporanButton('ganti_file')).toBe('Ganti laporan')
@@ -99,6 +101,9 @@ test('an upload error goes next to its field', () => {
   expect(laporanErrorField('FILE_TOO_LARGE')).toBe('file')
   expect(laporanErrorField('FILE_TYPE_NOT_ALLOWED')).toBe('file')
   expect(laporanErrorField('MAGANG_REQUIRED')).toBe('student')
+  // The tugas akhir upload's refusals about the student
+  expect(laporanErrorField('MAGANG_BELUM_LULUS')).toBe('student')
+  expect(laporanErrorField('TUGAS_AKHIR_TIDAK_ADA')).toBe('student')
   expect(laporanErrorField('NETWORK_ERROR')).toBe('general')
   expect(laporanErrorField('')).toBe('general')
 })
@@ -171,7 +176,7 @@ test('portalLines: laporan in but not lunas says what Lulus waits for', () => {
   expect(portalLines(mine({ status: 'in_house', word: null as never, lulusOn: null, sisa: 2500000, round: null }))).toEqual({
     headline: null,
     steps: [],
-    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah nilai magang dan nilai tugas akhirmu diisi, biaya kuliah lunas (sisa Rp 2.500.000), dan Staf Akademik meluluskanmu.',
+    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah nilai magang dan nilai ujian laporan magangmu diisi, biaya kuliah lunas (sisa Rp 2.500.000), dan Staf Akademik meluluskanmu.',
   })
 })
 

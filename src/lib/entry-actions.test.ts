@@ -8,7 +8,7 @@ const entry = (o: Record<string, unknown> = {}) =>
   ({
     status: 'in_house', level: 'd1', hasLaterProgram: false, origin: { kind: 'baru' }, ojtPartner: null, supervisor: null, cohort: null, graduation: null, alumni: null,
     ...o,
-    magang: { state: 'belum', endedAs: null, placeSince: null, laporan: null, magangScore: null, examiner: null, tugasAkhirScore: null, ...(o.magang as object) },
+    magang: { state: 'belum', endedAs: null, placeSince: null, laporan: null, magangScore: null, examiner: null, ujianLaporanScore: null, ...(o.magang as object) },
   }) as unknown as Student
 const ids = (acts: Act[]) => acts.map((a) => a.action)
 const labels = (acts: Act[]) => acts.map((a) => a.label)
@@ -30,6 +30,20 @@ test('back from magang: Unggah laporan akhir and Isi nilai, and no Mulai magang 
   }
   // Both are one student at a time
   expect(bulkMagangActions('menunggu_laporan')).toEqual([])
+})
+
+test('D3 tugas akhir: Unggah tugas akhir and Isi nilai on its list, Urungkan unggah tugas akhir once it is in; each one at a time', () => {
+  const d3 = (state: string, o: object = {}) => entry({ level: 'd3', ...o, magang: { state, endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, magangScore: 80, ujianLaporanScore: 80 } })
+  expect(magangActions(d3('tugas_akhir'))).toEqual([{ action: 'upload_tugas_akhir', label: 'Unggah tugas akhir' }, { action: 'nilai', label: 'Isi nilai' }])
+  expect(ids(magangActions(d3('menunggu_lunas')))).toEqual(['nilai', 'luluskan', 'undo_tugas_akhir'])
+  expect(labels(magangActions(d3('menunggu_lunas'))).at(-1)).toBe('Urungkan unggah tugas akhir')
+  // D1 and D2 have no tugas akhir to take back
+  expect(ids(magangActions(entry({ level: 'd2', magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })))).toEqual(['nilai', 'luluskan'])
+  expect(bulkMagangActions('tugas_akhir')).toEqual([])
+  // The Syarat lulus line of the tugas akhir links to its upload; a laporan is taken back only before the tugas akhir is in
+  expect(recordActions(d3('tugas_akhir')).syarat).toEqual({ tugasAkhir: { action: 'upload_tugas_akhir', label: 'Unggah tugas akhir' }, nilai: { action: 'nilai', label: 'Isi nilai' } })
+  expect(ids(recordActions(d3('tugas_akhir')).perkuliahan.undo)).toEqual(['undo_lulus'])
+  expect(recordActions(d3('menunggu_lunas')).perkuliahan.undo).toEqual([])
 })
 
 test('an entry outside the four lists (Cuti, Keluar, Lulus, Naik program) has no magang action', () => {

@@ -33,8 +33,10 @@ const FIELD_LABELS: Record<string, string> = {
   laporanName: 'Laporan akhir',
   laporanReceivedOn: 'Laporan diterima',
   magangScore: 'Nilai magang',
-  examinerId: 'Dosen penguji',
-  tugasAkhirScore: 'Nilai tugas akhir',
+  examinerId: 'Dosen penguji laporan magang',
+  ujianLaporanScore: 'Nilai ujian laporan magang',
+  // The same nilai under its name before 2026-12-01: the audit rows keep the old key
+  tugasAkhirScore: 'Nilai ujian laporan magang',
   alumniStatus: 'Status alumni',
   alumniSince: 'Alumni sejak',
   workplace: 'Tempat kerja',
@@ -49,7 +51,12 @@ const FIELD_LABELS: Record<string, string> = {
 const STEP_FIELD_LABELS: Record<string, Record<string, string>> = {
   'student.period_fixed': { startedOn: 'Sejak' },
   'graduation.attendance_fixed': { outcome: 'Kehadiran wisuda' },
+  // D3's tugas akhir (SPI, 2026-12-01): its own document, penguji and nilai
+  'tugas_akhir.uploaded': { name: 'Tugas akhir', receivedOn: 'Tugas akhir diterima' },
+  'tugas_akhir.undone': { name: 'Tugas akhir', receivedOn: 'Tugas akhir diterima' },
+  'tugas_akhir.nilai_saved': { examinerId: 'Dosen penguji tugas akhir', score: 'Nilai tugas akhir' },
 }
+const NILAI_FIELDS = new Set(['magangScore', 'ujianLaporanScore', 'tugasAkhirScore', 'score'])
 
 // Enum values by field, as the rest of the page words them
 const VALUE_LABELS: Record<string, Record<string, string>> = {
@@ -66,7 +73,7 @@ function valueText(field: string, v: Value): string {
   if (v === null || v === '') return '(kosong)'
   if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak'
   // A nilai as the rest of the page writes it ("40,5")
-  if (typeof v === 'number') return field === 'magangScore' || field === 'tugasAkhirScore' ? nilaiText(v) : String(v)
+  if (typeof v === 'number') return NILAI_FIELDS.has(field) ? nilaiText(v) : String(v)
   if (field === 'feePaidAt') return `dibayar ${formatTanggalWita(v)}`
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return formatTanggal(v)
   return VALUE_LABELS[field]?.[v] ?? v

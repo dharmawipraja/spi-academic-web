@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS } from './labels'
+import { STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, hasTugasAkhir } from './labels'
 import { canCancelContinue } from './student-form'
 
 type Student = components['schemas']['StudentSummary']
@@ -50,6 +50,13 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
         ? { key: 'magang_data', problem: 'Tempat, dosen atau tanggal magang salah tercatat', ok: false, how: 'Data magang mahasiswa yang sudah Lulus atau Naik program dikunci.' }
         : { key: 'magang_data', problem: 'Tempat, dosen atau tanggal magang salah tercatat', ok: true, how: 'Pakai Perbaiki di kotak Magang.', target: 'magang' },
     )
+  }
+
+  // D3's tugas akhir on the wrong student or the wrong file: Urungkan unggah tugas akhir, as the API allows it
+  const ta = hasTugasAkhir(s.level) ? s.tugasAkhir : null
+  if (ta?.document) {
+    const why = s.status !== 'in_house' ? `statusnya ${STUDENT_STATUS_LABELS[s.status]}` : ta.score !== null ? 'nilai tugas akhirnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai' : null
+    out.push(why ? { key: 'tugas_akhir', problem: 'Tugas akhir salah diunggah', ok: false, how: `Urungkan unggah tugas akhir tidak bisa: ${why}.` } : { key: 'tugas_akhir', problem: 'Tugas akhir salah diunggah', ok: true, how: 'Pakai Urungkan unggah tugas akhir di kotak Magang.', target: 'magang' })
   }
 
   if (s.status === 'lulus' && g) {

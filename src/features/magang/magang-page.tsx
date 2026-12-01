@@ -13,6 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ImportDialog } from '@/components/import-dialog'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
 import { NilaiDialog } from './nilai-dialog'
+import { TugasAkhirDialog, UndoTugasAkhirDialog } from './tugas-akhir-dialog'
 import type { Student } from '@/features/students/student-table'
 import { useCanChange } from '@/hooks/use-can-change'
 import { useRowSelection } from '@/hooks/use-row-selection'
@@ -37,11 +38,12 @@ const route = getRouteApi('/_auth/manajemen/magang')
 // earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
 const LIST_NOTES: Partial<Record<MagangList, string>> = {
   menunggu_laporan: 'Sudah kembali dari tempat magang. Nilai magangnya bisa diisi sekarang lewat ⋯ di barisnya. Setelah laporan akhirnya masuk, unggah di sana juga; ia pindah ke Laporan diterima.',
-  menunggu_lunas: 'Laporan akhirnya sudah diterima. Ia Lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya (dari dosen penguji) diisi, keduanya lebih dari 0, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
+  tugas_akhir: 'D3 yang laporan magangnya sudah diterima dan nilainya lulus. Unggah tugas akhirnya lewat ⋯ di barisnya; ia pindah ke Laporan diterima.',
+  menunggu_lunas: 'Laporan akhirnya sudah diterima (untuk D3, setelah tugas akhirnya diterima). Ia Lulus lewat Luluskan, setelah nilai magang dan nilai ujian laporan magangnya (dari dosen penguji) diisi, keduanya lebih dari 0, untuk D3 juga nilai tugas akhirnya, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
 }
 
-const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
-const DIALOGS: Record<Exclude<MagangAct, 'upload' | 'nilai'>, ComponentType<MagangDialogProps>> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
+const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', tugas_akhir: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
+const DIALOGS: Record<Exclude<MagangAct, 'upload' | 'nilai' | 'upload_tugas_akhir' | 'undo_tugas_akhir'>, ComponentType<MagangDialogProps>> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
 // pembimbing, or upload the laporan akhir
@@ -109,6 +111,8 @@ export function MagangPage() {
         )
       )
     if (open.action === 'nilai') return s && <NilaiDialog student={s} onClose={() => setOpen(null)} />
+    if (open.action === 'upload_tugas_akhir') return s && <TugasAkhirDialog student={s} onClose={() => setOpen(null)} />
+    if (open.action === 'undo_tugas_akhir') return s && <UndoTugasAkhirDialog student={s} onClose={() => setOpen(null)} />
     const action = open.action
     const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: bulkFilter } : { ids: [...selection.ids] }
     const names = selection.all ? items.map((i) => i.name) : [...selection.ids].flatMap((id) => seen.current.get(id) ?? [])
@@ -152,7 +156,7 @@ export function MagangPage() {
       </div>
       {importing && (
         <ImportDialog
-          title="Impor nilai magang dan tugas akhir"
+          title="Impor nilai"
           templatePath="/api/magang/nilai/import-template"
           importPath="/api/magang/nilai/import"
           templateFilename="template-nilai-magang.xlsx"

@@ -54,6 +54,9 @@ const nilai = (label: string, pick: (s: Student) => number | null): Col => ({
   },
 })
 
+const LAPORAN: Col = { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) }
+const UJIAN_LAPORAN = nilai('Nilai ujian laporan magang', (s) => s.magang.ujianLaporanScore)
+
 // Who, which kelas, then for those under way or back: where, with whom, since when and how long
 const LIST_COLUMNS: Record<MagangList, Col[]> = {
   belum: [NIM, NAMA, PROGRAM, { key: 'angkatan', label: 'Angkatan', cell: (s) => s.angkatan }, { label: 'Kelas', cell: (s) => clipped(s.cohort?.name) }],
@@ -67,16 +70,8 @@ const LIST_COLUMNS: Record<MagangList, Col[]> = {
     { label: 'Lama', cell: (s) => lamaText(s.magang.startedOn, todayWita()) },
   ],
   menunggu_laporan: [NIM, NAMA, PROGRAM, TEMPAT, KEMBALI, { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn, todayWita()) }, nilai('Nilai magang', (s) => s.magang.magangScore), BIAYA],
-  menunggu_lunas: [
-    NIM,
-    NAMA,
-    PROGRAM,
-    TEMPAT,
-    { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) },
-    nilai('Nilai magang', (s) => s.magang.magangScore),
-    nilai('Nilai tugas akhir', (s) => s.magang.tugasAkhirScore),
-    BIAYA,
-  ],
+  tugas_akhir: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, nilai('Nilai magang', (s) => s.magang.magangScore), UJIAN_LAPORAN, BIAYA],
+  menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, nilai('Nilai magang', (s) => s.magang.magangScore), UJIAN_LAPORAN, BIAYA],
 }
 
 /** The list's columns, and at the end the row menu: the row's own magang actions, as on its Magang card. No onAction

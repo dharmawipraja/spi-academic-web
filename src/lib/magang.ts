@@ -40,16 +40,17 @@ export function moveMinDate(placeSince: string | null): string | undefined {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
-// The pass mark of both nilai: more than 0, as the API (magang/nilai.ts passed)
+// The pass mark of every nilai: more than 0, as the API (magang/nilai.ts passed)
 export const PASS_RULE_TEXT = 'lebih dari 0'
 export const nilaiPassed = (score: number | null): boolean => score !== null && score > 0
 /** A nilai as staff read it: "82", "54,5"; a dash when not entered */
 export const nilaiText = (score: number | null): string => (score === null ? '–' : score.toLocaleString('id-ID', { maximumFractionDigits: 2 }))
 
-/** The Mahasiswa list's Magang cell: the place under way, "Laporan diterima" once the laporan is in, "Kembali · place" for a magang that ended Kembali, else null. */
+/** The Mahasiswa list's Magang cell: the place under way, "Laporan diterima" once the laporan is in ("Tugas akhir" while D3 waits for it), "Kembali · place" for a magang that ended Kembali, else null. */
 export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'berhenti' | null; state?: string | null }, partnerName?: string | null): string | null {
   if (status === 'training') return partnerName ?? null
   if (magang.state === 'menunggu_lunas') return 'Laporan diterima'
+  if (magang.state === 'tugas_akhir') return 'Tugas akhir'
   // A Berhenti magang doesn't count as done (spec §4)
   return magang.endedAs === 'kembali' && partnerName ? `Kembali · ${partnerName}` : null
 }

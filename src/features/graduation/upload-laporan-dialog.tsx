@@ -72,7 +72,7 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
         }),
       ),
     onSuccess: (r, { s }) => {
-      toast.success(laporanPreviewLine(s.name, r))
+      toast.success(laporanPreviewLine(s.name, r, s.level))
       onUploaded()
       onClose()
     },
@@ -119,7 +119,7 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
           <FieldError errors={studentError ? [{ message: studentError }] : []} />
           {student && p && !studentError && (
             <p role="status" className="text-sm font-medium wrap-break-word">
-              {laporanPreviewLine(student.name, p)}
+              {laporanPreviewLine(student.name, p, student.level)}
             </p>
           )}
         </Field>

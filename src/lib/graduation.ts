@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from '@/lib/format'
-import { WISUDA_WORDS } from '@/lib/labels'
+import { type Level, WISUDA_WORDS, hasTugasAkhir } from '@/lib/labels'
 import type { ActionWords } from '@/lib/bulk-result'
 import { namesLine } from '@/lib/magang'
 import { WISUDA_ACTION_LABELS, type WisudaAction, wisudaActions } from '@/lib/entry-actions'
@@ -143,11 +143,11 @@ export function closedOutcomeText(c: Pick<Candidate, 'outcome' | 'tidakIkutReaso
 export type LaporanPreview = components['schemas']['LaporanPreview']
 type LaporanOutcome = LaporanPreview['outcome']
 
-/** The one line saying what the upload will do, read from the API's preview. The upload never makes Lulus (the owner, 2026-11-28). */
-export const laporanPreviewLine = (name: string, p: Pick<LaporanPreview, 'outcome'>): string =>
+/** The one line saying what the upload will do, read from the API's preview. The upload never makes Lulus (the owner, 2026-11-28); D3 also needs its tugas akhir (SPI, 2026-12-01). */
+export const laporanPreviewLine = (name: string, p: Pick<LaporanPreview, 'outcome'>, level?: Level): string =>
   p.outcome === 'ganti_file'
     ? `Laporan diganti. Status ${name} dan nilainya tidak berubah.`
-    : `Laporan diterima. ${name} lulus lewat Luluskan, setelah nilai magang dan nilai tugas akhirnya diisi dan biaya kuliahnya lunas.`
+    : `Laporan diterima. ${name} lulus lewat Luluskan, setelah nilai magang dan nilai ujian laporan magangnya diisi${level && hasTugasAkhir(level) ? ', tugas akhirnya diterima dan dinilai, dan' : ' dan'} biaya kuliahnya lunas.`
 
 export const laporanButton = (outcome: LaporanOutcome): string => (outcome === 'ganti_file' ? 'Ganti laporan' : 'Unggah laporan')
 
@@ -157,7 +157,7 @@ export const laporanErrorField = (code: string): 'student' | 'file' | 'returnedO
     ? 'returnedOn'
     : code === 'FILE_TOO_LARGE' || code === 'FILE_TYPE_NOT_ALLOWED'
       ? 'file'
-      : ['MAGANG_REQUIRED', 'NOT_STUDYING', 'STUDENT_NOT_FOUND'].includes(code)
+      : ['MAGANG_REQUIRED', 'NOT_STUDYING', 'STUDENT_NOT_FOUND', 'MAGANG_BELUM_LULUS', 'TUGAS_AKHIR_TIDAK_ADA'].includes(code)
         ? 'student'
         : 'general' // unknown, network and 500 errors: shown above the buttons, never a block
 
@@ -244,7 +244,7 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
   if (g.word === null) {
     // Luluskan refuses a Cuti student, so waiting for lunas would not help
     if (g.status === 'cuti') return { ...none, sentence: 'Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.' }
-    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah nilai magang dan nilai tugas akhirmu diisi, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
+    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah nilai magang dan nilai ujian laporan magangmu diisi, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
   }
   if (g.word === 'batal') return { ...none, sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' }
   const headline = `Selamat, kamu sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`

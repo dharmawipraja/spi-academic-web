@@ -9,11 +9,13 @@ import { ReturnDialog } from '@/features/magang/return-dialog'
 import { type MagangDialogProps, SupervisorField, useMagangOutcome } from '@/features/magang/magang-dialog'
 import { MoveDialog } from '@/features/magang/move-dialog'
 import { NilaiDialog } from '@/features/magang/nilai-dialog'
+import { TugasAkhirDialog, UndoTugasAkhirDialog } from '@/features/magang/tugas-akhir-dialog'
 import { StartDialog } from '@/features/magang/start-dialog'
 import { SupervisorDialog } from '@/features/magang/supervisor-dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { canFixMagang, dialogStart, type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal } from '@/lib/format'
+import { hasTugasAkhir } from '@/lib/labels'
 import { type StudentHistory, lamaText, nilaiText } from '@/lib/magang'
 import { dayText, luluskanMissing, magangStatusLine } from '@/lib/student-record'
 import { refreshStudentViews } from '@/lib/student-views'
@@ -26,9 +28,9 @@ import { useCanChange } from '@/hooks/use-can-change'
 type Magang = StudentHistory['magang'][number]
 type Undo = NonNullable<StudentHistory['magangUndo']>
 
-// The magang dialogs; Unggah laporan akhir is the page's (`onUpload`), Isi nilai this student's own
+// The magang dialogs; Unggah laporan akhir is the page's (`onUpload`), Isi nilai and the tugas akhir this student's own
 export type Open = Exclude<MagangAct, 'upload'>
-const DIALOGS: Record<Exclude<Open, 'nilai'>, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
+const DIALOGS: Record<Exclude<Open, 'nilai' | 'upload_tugas_akhir' | 'undo_tugas_akhir'>, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // What each Urungkan says it does, in words. `place` and `previous` are the tempat magang of the step and the one before it.
 type Ctx = { place: string; previous: string; date: string }
@@ -92,21 +94,43 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
             {a.label}
           </Button>
         ) : (
-          <GuardedButton key={a.action} locked={locked} type="button" size="sm" variant={a.action === 'start' || a.action === 'luluskan' ? 'default' : 'outline'} onClick={() => (a.action === 'upload' ? onUpload() : onOpen(a.action))}>
+          <GuardedButton key={a.action} locked={locked} type="button" size="sm" variant={a.action === 'start' || a.action === 'luluskan' ? 'default' : a.action === 'undo_tugas_akhir' ? 'link' : 'outline'} onClick={() => (a.action === 'upload' ? onUpload() : onOpen(a.action))}>
             {a.label}
           </GuardedButton>
         ),
       )}
     </div>
   )
-  const Dialog_ = open && open !== 'nilai' && DIALOGS[open]
-  // The latest magang's nilai, once the student is back from it
-  const nilai = latest?.endedAs === 'kembali' && (s.magang.state === 'menunggu_laporan' || s.magang.state === 'menunggu_lunas' || s.status === 'lulus') && (
+  const Dialog_ = open && open !== 'nilai' && open !== 'upload_tugas_akhir' && open !== 'undo_tugas_akhir' && DIALOGS[open]
+  const score = (v: number | null | undefined) => (v === null || v === undefined ? <Empty /> : nilaiText(v))
+  // The counted magang's nilai, once the student is back from it. Read from the student, not the history: a D3 entry's
+  // magang may be its D2 entry's (Naik program), with no history of its own.
+  const nilai = s.magang.endedAs === 'kembali' && (s.magang.state === 'menunggu_laporan' || s.magang.state === 'tugas_akhir' || s.magang.state === 'menunggu_lunas' || s.status === 'lulus') && (
     <Rows
       rows={[
-        { label: 'Nilai magang', value: s.magang.magangScore === null ? <Empty /> : nilaiText(s.magang.magangScore) },
-        { label: 'Dosen penguji', value: s.magang.examiner?.name ?? <Empty /> },
-        { label: 'Nilai tugas akhir', value: s.magang.tugasAkhirScore === null ? <Empty /> : nilaiText(s.magang.tugasAkhirScore) },
+        { label: 'Nilai magang', value: score(s.magang.magangScore) },
+        { label: 'Dosen penguji laporan magang', value: s.magang.examiner?.name ?? <Empty /> },
+        { label: 'Nilai ujian laporan magang', value: score(s.magang.ujianLaporanScore) },
+      ]}
+    />
+  )
+  // D3's tugas akhir (SPI, 2026-12-01), once the laporan is in or anything of it is recorded
+  const ta = hasTugasAkhir(s.level) ? s.tugasAkhir : null
+  const tugasAkhir = ta && (laporan || ta.document || ta.examiner) && (
+    <Rows
+      rows={[
+        {
+          label: 'Tugas akhir',
+          value: ta.document ? (
+            <a href={ta.document.url} target="_blank" rel="noreferrer" className="underline wrap-break-word">
+              Diterima {formatTanggal(ta.document.receivedOn)}
+            </a>
+          ) : (
+            'Belum diunggah'
+          ),
+        },
+        { label: 'Dosen penguji tugas akhir', value: ta.examiner?.name ?? <Empty /> },
+        { label: 'Nilai tugas akhir', value: score(ta.score) },
       ]}
     />
   )
@@ -131,6 +155,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
         <>
           <p className="text-sm text-muted-foreground">{magangStatusLine(s, history, periods)}</p>
           {nilai}
+          {tugasAkhir}
           {actions}
         </>
       )}
@@ -183,6 +208,8 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
         />
       )}
       {open === 'nilai' && <NilaiDialog student={s} onClose={() => onOpen(null)} />}
+      {open === 'upload_tugas_akhir' && <TugasAkhirDialog student={s} onClose={() => onOpen(null)} />}
+      {open === 'undo_tugas_akhir' && <UndoTugasAkhirDialog student={s} onClose={() => onOpen(null)} />}
       {outcome.dialog}
       {fixing && <FixMagangDialog {...fixing} student={s} onClose={() => setFixing(null)} />}
       {asking && undoing && undo && step && (
