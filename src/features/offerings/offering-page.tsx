@@ -79,8 +79,8 @@ export function OfferingPage({ id }: { id: string }) {
   // Pimpinan reads the page as a closed semester's: dosen and jadwal as text, no add, remove or edit
   const locked = data.cancelled || data.termClosed || !canChange
   const leftCount = data.students.filter((s) => rowMark(s, '')?.left).length
-  // The API's studentCount leaves out rows marked left, a continuedAs row too, though that student still sits here
-  const studentCount = data.studentCount + data.students.filter((s) => s.continuedAs).length
+  // The API's studentCount already counts a continuedAs row as the student's seat
+  const studentCount = data.studentCount
 
   return (
     <div className="flex flex-col gap-6">
