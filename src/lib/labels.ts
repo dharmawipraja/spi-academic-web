@@ -9,6 +9,19 @@ export const INTAKE_WAVES = ['reguler', 'non_reguler'] as const
 export type IntakeWave = (typeof INTAKE_WAVES)[number]
 export const INTAKE_WAVE_LABELS: Record<IntakeWave, string> = { reguler: 'Reguler', non_reguler: 'Non-reguler' }
 export const LEVEL_SEMESTERS: Record<Level, number> = { d1: 2, d2: 4, d3: 6 }
+// No kuliah in a magang or tugas akhir semester, so its kurikulum stays empty (SPI, 2026-12-01; the API's SEMESTER_KINDS)
+export type SemesterKind = 'kuliah' | 'magang' | 'tugas_akhir'
+export const SEMESTER_KINDS: Record<Level, readonly SemesterKind[]> = {
+  d1: ['kuliah', 'magang'],
+  d2: ['kuliah', 'kuliah', 'magang', 'magang'],
+  d3: ['kuliah', 'kuliah', 'magang', 'magang', 'kuliah', 'tugas_akhir'],
+}
+export const SEMESTER_KIND_LABELS: Record<SemesterKind, string> = { kuliah: 'kuliah', magang: 'magang', tugas_akhir: 'tugas akhir' }
+// What a kurikulum column says in place of its mata kuliah; null for a kuliah semester
+export const semesterNote = (level: Level, semester: number) => {
+  const kind = SEMESTER_KINDS[level][semester - 1]
+  return kind && kind !== 'kuliah' ? `Semester ${SEMESTER_KIND_LABELS[kind]}, tanpa mata kuliah` : null
+}
 // Only D3 ends with a tugas akhir in semester 6 (SPI, 2026-12-01; the API's PROGRAM_STRUCTURE)
 export const hasTugasAkhir = (level: Level): boolean => level === 'd3'
 // A kelas mixes programs (SPI, 2026-11-27): the programs of the students in it, as the kelas list and page show them

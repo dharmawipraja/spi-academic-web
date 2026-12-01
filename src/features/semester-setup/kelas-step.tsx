@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { canGetClasses, editable, generateSummary, needsActiveTerm, offProposalWarning } from '@/lib/semester-setup'
+import { canGetClasses, editable, generateSummary, needsActiveTerm, noKuliahKinds, offProposalWarning } from '@/lib/semester-setup'
 import { useSetupData } from './use-setup-data'
 
 type PlanRow = components['schemas']['ClassPlanRow']
@@ -21,6 +21,8 @@ const WARN = 'text-amber-700 dark:text-amber-400'
 function whyNot(r: PlanRow): string | null {
   if (r.activeStudents === 0) return 'Semua mahasiswanya sedang magang'
   if (r.proposedSemester > r.maxSemester) return 'Sudah melewati semester terakhir program'
+  const kinds = noKuliahKinds(r)
+  if (kinds) return `Semester ${kinds}, tanpa kelas kuliah`
   return null
 }
 

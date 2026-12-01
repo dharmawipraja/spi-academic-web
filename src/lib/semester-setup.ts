@@ -1,5 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
+import { SEMESTER_KIND_LABELS, SEMESTER_KINDS } from '@/lib/labels'
 
 type Term = components['schemas']['Term']
 type ClassPlanRow = components['schemas']['ClassPlanRow']
@@ -14,6 +15,13 @@ type Input = { term: Term; plan: ClassPlanRow[]; offerings: ClassOffering[]; any
 
 export const canGetClasses = (r: ClassPlanRow): boolean =>
   r.activeStudents > 0 && r.proposedSemester <= r.maxSemester && r.packageCourses > 0
+
+// The magang or tugas akhir semester a kelas's programs are all in, which has no kelas kuliah ("magang", "magang dan tugas akhir"); null otherwise
+export function noKuliahKinds(r: ClassPlanRow): string | null {
+  if (r.packageCourses > 0 || r.emptyPrograms.length > 0 || r.proposedSemester > r.maxSemester) return null
+  const kinds = new Set(r.programs.map((l) => SEMESTER_KINDS[l][r.proposedSemester - 1]).filter((k) => k && k !== 'kuliah'))
+  return kinds.size ? [...kinds].map((k) => SEMESTER_KIND_LABELS[k!]).join(' dan ') : null
+}
 
 export const editable = (term: Term): boolean => !term.closed
 
@@ -131,6 +139,8 @@ export function noClassesReason(k: { studentCount: number; inHouseCount: number 
   }
   if (!row) return null
   if (row.proposedSemester > row.maxSemester) return `Kelas kuliah tidak dibuat: kelas ini sudah melewati semester terakhir programnya (semester ke-${row.maxSemester}).`
+  const kinds = noKuliahKinds(row)
+  if (kinds) return `Kelas kuliah tidak dibuat: semester ${row.proposedSemester} adalah semester ${kinds} untuk program kelas ini, jadi tidak ada mata kuliah.`
   if (row.packageCourses === 0) return `Kelas kuliah belum bisa dibuat: kurikulum semester ${row.proposedSemester} untuk program kelas ini masih kosong.`
   return null
 }

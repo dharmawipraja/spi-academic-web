@@ -30,3 +30,16 @@ test('the magang list labels read exactly', () => {
 test('only D3 has a tugas akhir (SPI, 2026-12-01)', () => {
   expect([hasTugasAkhir('d1'), hasTugasAkhir('d2'), hasTugasAkhir('d3')]).toEqual([false, false, true])
 })
+
+test('a magang or tugas akhir semester has no kuliah, as in the API (SPI, 2026-12-01)', async () => {
+  const { LEVELS, LEVEL_SEMESTERS, SEMESTER_KINDS, semesterNote } = await import('./labels')
+  expect(SEMESTER_KINDS).toEqual({
+    d1: ['kuliah', 'magang'],
+    d2: ['kuliah', 'kuliah', 'magang', 'magang'],
+    d3: ['kuliah', 'kuliah', 'magang', 'magang', 'kuliah', 'tugas_akhir'],
+  })
+  for (const l of LEVELS) expect(SEMESTER_KINDS[l]).toHaveLength(LEVEL_SEMESTERS[l])
+  expect(semesterNote('d1', 1)).toBeNull()
+  expect(semesterNote('d2', 3)).toBe('Semester magang, tanpa mata kuliah')
+  expect(semesterNote('d3', 6)).toBe('Semester tugas akhir, tanpa mata kuliah')
+})

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { canGetClasses, coursePrograms, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { canGetClasses, coursePrograms, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -159,7 +159,13 @@ describe('noClassesReason', () => {
     expect(noClassesReason({ studentCount: 1, inHouseCount: 0 }, row({ trainingStudents: 1 }))).toMatch(/^Kelas kuliah belum bisa dibuat: 1 mahasiswanya sedang magang/)
     expect(noClassesReason({ studentCount: 1, inHouseCount: 0 })).toMatch(/Cuti atau sudah Keluar/)
     expect(noClassesReason(k, row({ proposedSemester: 3, maxSemester: 2 }))).toMatch(/semester terakhir programnya \(semester ke-2\)/)
-    expect(noClassesReason(k, row({ proposedSemester: 2, maxSemester: 2, packageCourses: 0 }))).toMatch(/kurikulum semester 2 .* masih kosong/)
+    expect(noClassesReason(k, row({ proposedSemester: 2, maxSemester: 2, packageCourses: 0, emptyPrograms: ['d3'] }))).toMatch(/kurikulum semester 2 .* masih kosong/)
+  })
+  it('names a magang or tugas akhir semester, which has no kelas kuliah, instead of an empty kurikulum (SPI, 2026-12-01)', () => {
+    expect(noClassesReason(k, row({ programs: ['d1'], proposedSemester: 2, maxSemester: 2, packageCourses: 0 }))).toBe('Kelas kuliah tidak dibuat: semester 2 adalah semester magang untuk program kelas ini, jadi tidak ada mata kuliah.')
+    expect(noKuliahKinds(row({ programs: ['d1', 'd3'], proposedSemester: 2, packageCourses: 0, emptyPrograms: ['d3'] }))).toBeNull()
+    expect(noKuliahKinds(row({ programs: ['d3'], proposedSemester: 6, packageCourses: 0 }))).toBe('tugas akhir')
+    expect(noKuliahKinds(row({ programs: ['d2'], proposedSemester: 2, maxSemester: 4, packageCourses: 3 }))).toBeNull()
   })
 })
 

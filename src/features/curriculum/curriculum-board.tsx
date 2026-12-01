@@ -19,7 +19,7 @@ import { useCanChange } from '@/hooks/use-can-change'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
+import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS, semesterNote } from '@/lib/labels'
 import { useJurusan } from '../master/lookups'
 import { AddCoursePopover } from './add-course-popover'
 
@@ -180,12 +180,13 @@ export function CurriculumBoard() {
           {semesters.map((s) => {
             const courses = columnCourses(s)
             const sks = courses.reduce((n, c) => n + c.sks, 0)
+            const note = semesterNote(level, s)
             return (
-              <section key={s} id={`semester-${s}`} className="flex w-64 shrink-0 scroll-mt-4 flex-col gap-2 rounded-lg border bg-muted/30 p-3">
+              <section key={s} id={`semester-${s}`} className={`flex w-64 shrink-0 scroll-mt-4 flex-col gap-2 rounded-lg border bg-muted/30 p-3 ${note ? 'border-dashed' : ''}`}>
                 <header>
                   <h2 className="text-sm font-semibold">Semester {s}</h2>
                   <p className="text-xs text-muted-foreground">
-                    {courses.length === 0 ? 'Belum ada mata kuliah' : `${courses.length} mata kuliah · ${sks} SKS`}
+                    {note ?? (courses.length === 0 ? 'Belum ada mata kuliah' : `${courses.length} mata kuliah · ${sks} SKS`)}
                   </p>
                 </header>
                 {courses.map((c) => (
@@ -207,7 +208,7 @@ export function CurriculumBoard() {
                           <DropdownMenuSubTrigger>Pindah ke semester lain</DropdownMenuSubTrigger>
                           <DropdownMenuSubContent>
                             {semesters
-                              .filter((t) => t !== s && !columnCourses(t).some((x) => x.id === c.id))
+                              .filter((t) => t !== s && !semesterNote(level, t) && !columnCourses(t).some((x) => x.id === c.id))
                               .map((t) => (
                                 <DropdownMenuItem key={t} onSelect={() => move(s, t, c)}>
                                   Semester {t}
@@ -225,13 +226,15 @@ export function CurriculumBoard() {
                     </DropdownMenu>
                   </div>
                 ))}
-                <AddCoursePopover
-                  semester={s}
-                  disabled={saving > 0}
-                  whereIs={whereIs}
-                  inColumn={(id) => courses.some((c) => c.id === id)}
-                  onAdd={(course) => add(s, course)}
-                />
+                {!note && (
+                  <AddCoursePopover
+                    semester={s}
+                    disabled={saving > 0}
+                    whereIs={whereIs}
+                    inColumn={(id) => courses.some((c) => c.id === id)}
+                    onAdd={(course) => add(s, course)}
+                  />
+                )}
               </section>
             )
           })}
