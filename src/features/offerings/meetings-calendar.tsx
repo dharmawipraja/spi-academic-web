@@ -17,11 +17,13 @@ type WeekMeeting = components['schemas']['WeekMeeting']
 
 /**
  * The staff Kalender: a real week built from meetings (pertemuan), every kelas at once or one kelas. A changed meeting is
- * marked, a cancelled one faded, a moved one shows at its new date and faded at its old one. Clicking opens Ubah pertemuan.
+ * marked, a cancelled one faded, a moved one shows at its new date and faded at its old one. Clicking opens Ubah pertemuan,
+ * or with readOnly (Pimpinan, a closed semester) the class page.
  */
 // today: WITA's today (todayWita), YYYY-MM-DD
-export function MeetingsCalendar({ termId, from, today, offerings, cohortId, onWeek, onPickKelas }: {
+export function MeetingsCalendar({ termId, from, today, offerings, cohortId, readOnly, onWeek, onPickKelas }: {
   termId: string
+  readOnly: boolean
   today: string
   from: string
   offerings: Offering[]
@@ -61,7 +63,7 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, onW
       badges: ghost ? [`Dipindah ke ${formatHariTanggal(m.date)}`] : meetingLabels(m, usual),
       muted: ghost || !!m.cancelledReason,
       clashed: !ghost && clashed.has(m.id),
-      onOpen: () => setOpen(m),
+      ...(readOnly ? { offeringId: m.offering.id } : { onOpen: () => setOpen(m) }),
     }
   })
   const isThisWeek = weekOf(today).from === from

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, nilaiPassed, kasirText, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
+import { dateError, nilaiField, nilaiInputText, nilaiPassed, kasirText, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
   expect(lamaText(null, '2026-11-17')).toBe('–')
@@ -92,4 +92,13 @@ test('nilaiPassed: any nilai above 0 passes, 0 and a missing one do not', () => 
   expect(nilaiPassed(0)).toBe(false)
   expect(nilaiPassed(0.01)).toBe(true)
   expect(nilaiPassed(null)).toBe(false)
+})
+
+test('nilaiField reads a typed nilai: empty is none, a comma is the decimal point, 0 to 100 with two decimals; nilaiInputText writes it back', () => {
+  expect(nilaiField.parse(' ')).toBeNull()
+  expect(nilaiField.parse('54,5')).toBe(54.5)
+  expect(nilaiField.parse('0')).toBe(0)
+  for (const bad of ['abc', '101', '-1', '70,123']) expect(nilaiField.safeParse(bad).success, bad).toBe(false)
+  expect(nilaiInputText(null)).toBe('')
+  expect(nilaiInputText(54.5)).toBe('54,5')
 })

@@ -59,8 +59,9 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
     },
   })
   const [confirming, setConfirming] = useState(false)
-  // A graduate of a closed gelombang keeps the status: the API always refuses, so the button is not offered
-  const locked = student?.graduation?.word === 'sudah_diwisuda'
+  // A student in any closed gelombang (lastRoundName: Tidak ikut or Tidak hadir there too) keeps the status: the API
+  // refuses (ALUMNI_LOCKED), so the button is not offered
+  const locked = student?.graduation?.word === 'sudah_diwisuda' || !!student?.graduation?.lastRoundName
   const busy = save.isPending || clear.isPending
   const skipping = !student && notLulus > 0
   const allSkipped = skipping && notLulus >= (count ?? 0)

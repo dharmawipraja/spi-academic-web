@@ -9,7 +9,6 @@ export type Candidate = components['schemas']['GraduationCandidate']
 export type Round = components['schemas']['RoundSummary']
 export type AttendanceRow = components['schemas']['AttendanceRow']
 export type AttendanceSheet = components['schemas']['AttendanceSheet']
-export type CloseResult = components['schemas']['RoundCloseResult']
 export type MyGraduation = NonNullable<components['schemas']['MyGraduation']>
 
 // en-CA formats as YYYY-MM-DD, so the WITA calendar date compares as text against the API's date

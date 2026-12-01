@@ -62,3 +62,8 @@ export function startWeek(week: string | undefined, term: { startsOn: string | n
 /** How a meeting's absensi stands: "21/24 diisi", "Belum diisi" when held with none; null for one not held yet. */
 export const fillState = (m: Pick<Meeting, 'attendance' | 'cancelledReason'>): string | null =>
   m.cancelledReason ? `Batal · ${m.cancelledReason}` : !m.attendance ? null : m.attendance.filled === 0 ? 'Belum diisi' : `${m.attendance.filled}/${m.attendance.listed} diisi`
+
+type Slot = Pick<Meeting, 'id' | 'offeringId' | 'date' | 'startsAt' | 'endsAt'>
+/** Another meeting of the same class, not cancelled, overlapping `at` that day: the API refuses that (MEETING_OVERLAP). */
+export const sameClassOverlap = <M extends Slot & Pick<Meeting, 'cancelledReason'>>(others: M[], at: Slot): M | undefined =>
+  others.find((m) => m.id !== at.id && m.offeringId === at.offeringId && m.date === at.date && !m.cancelledReason && m.startsAt < at.endsAt && at.startsAt < m.endsAt)

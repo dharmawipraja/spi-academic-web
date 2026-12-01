@@ -293,6 +293,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Kata sandi baru saja diubah atau direset di tempat lain */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Data tidak valid */
                 422: {
                     headers: {
@@ -6231,6 +6240,15 @@ export interface paths {
                         "application/json": components["schemas"]["Meeting"];
                     };
                 };
+                /** @description Bertumpuk dengan pertemuan lain mata kuliah ini (MEETING_OVERLAP) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Belum masuk */
                 401: {
                     headers: {
@@ -6311,6 +6329,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Meeting"];
+                    };
+                };
+                /** @description Bertumpuk dengan pertemuan lain mata kuliah ini (MEETING_OVERLAP) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -9758,7 +9785,7 @@ export interface paths {
                         "application/json": components["schemas"]["StudentSummary"];
                     };
                 };
-                /** @description Kelas harus sesuai jurusan, tahun masuk dan gelombang masuk mahasiswa, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), status Magang dipilih (USE_MULAI_MAGANG), Magang diubah ke In house (USE_KEMBALI_MAGANG), tanggal Cuti atau Keluar sebelum tempat magang terakhirnya dimulai (BEFORE_MAGANG_START), status baru sebelum status sekarang dimulai (PERIOD_DATE), Sejak atau Alasan saja yang diubah dengan aturan Perbaiki riwayat status (PERIOD_DATE, PERIOD_FROM_MAGANG, BEFORE_MAGANG_START), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER), Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED), atau NIM yang sudah cocok dengan data kasir diganti ke NIM yang tidak ada di kasir atau saat kasir tidak bisa dihubungi (NIM_LOCKED) */
+                /** @description Kelas harus sesuai jurusan, tahun masuk dan gelombang masuk mahasiswa, Cuti atau Keluar tanpa alasan (STATUS_REASON_REQUIRED), status Magang dipilih (USE_MULAI_MAGANG), Magang diubah ke In house (USE_KEMBALI_MAGANG), tanggal Cuti atau Keluar sebelum tempat magang terakhirnya dimulai (BEFORE_MAGANG_START), status baru sebelum status sekarang dimulai (PERIOD_DATE), Sejak atau Alasan saja yang diubah dengan aturan Perbaiki riwayat status (PERIOD_DATE, PERIOD_FROM_MAGANG, BEFORE_MAGANG_START), program data lanjutan tidak lagi lebih tinggi dari program sebelumnya di jurusan yang sama (PROGRAM_ORDER), Asal bukan program di bawah Program (CAME_FROM_NOT_LOWER), Asal diisi pada data hasil Lanjut program (CAME_FROM_CONTINUED), status dan kelas diubah sekaligus (STATUS_AND_KELAS), atau NIM yang sudah cocok dengan data kasir diganti ke NIM yang tidak ada di kasir atau saat kasir tidak bisa dihubungi (NIM_LOCKED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -10884,7 +10911,7 @@ export interface paths {
                         "application/json": components["schemas"]["Term"];
                     };
                 };
-                /** @description Tanggal selesai tidak setelah tanggal mulai (TERM_DATES) */
+                /** @description Tanggal selesai tidak setelah tanggal mulai (TERM_DATES), atau tanggal mulai semester yang sudah berjalan diundur melewati hari ini, pertemuan yang sudah lewat atau pertemuan yang sudah ada absensinya (TERM_STARTED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -11524,6 +11551,8 @@ export interface components {
                 /** @enum {string} */
                 status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
                 left: boolean;
+                /** @enum {string|null} */
+                continuedAs: "d1" | "d2" | "d3" | null;
             }[];
         };
         FillLecturersResult: {
@@ -11597,6 +11626,9 @@ export interface components {
             nim: string;
             name: string;
             left: boolean;
+            /** @enum {string|null} */
+            continuedAs: "d1" | "d2" | "d3" | null;
+            locked: boolean;
             scores: {
                 kehadiran: number | null;
                 tugas: number | null;
@@ -11874,6 +11906,10 @@ export interface components {
         } | {
             /** @enum {string} */
             status: "missing";
+        } | {
+            /** @enum {string} */
+            status: "ambiguous";
+            message: string;
         } | {
             /** @enum {string} */
             status: "unavailable";

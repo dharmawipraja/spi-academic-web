@@ -197,7 +197,7 @@ export function summaryLine(s: Student, history: History['magang'], periods: His
   const since = dayText(s.statusSince)
   switch (s.status) {
     case 'training':
-      return `Sedang magang di ${s.ojtPartner?.name ?? 'tempat magang'} sejak ${dayText(s.magang.placeSince ?? s.magang.startedOn)}${s.supervisor ? `, pembimbing ${s.supervisor.name}` : ''}. Lulus setelah laporan akhir diterima dan biaya kuliah lunas.`
+      return `Sedang magang di ${s.ojtPartner?.name ?? 'tempat magang'} sejak ${dayText(s.magang.placeSince ?? s.magang.startedOn)}${s.supervisor ? `, pembimbing ${s.supervisor.name}` : ''}. Lulus lewat Luluskan, setelah laporan akhir, nilai dan mata kuliahnya lengkap dan biaya kuliah lunas.`
     case 'in_house':
       return `In house sejak ${since} · ${s.cohort ? `kelas ${s.cohort.name}` : 'belum punya kelas'} · ${magangStatusLine(s, history, periods)}.`
     case 'cuti':

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotEntries, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -17,12 +17,6 @@ test('slotTimeError flags an end time that is not after the start', () => {
   expect(slotTimeError({ startsAt: '09:00', endsAt: '09:00' })).not.toBeNull()
   expect(slotTimeError({ startsAt: '07:30', endsAt: '09:00' })).toBeNull()
   expect(slotTimeError({ startsAt: '', endsAt: '09:00' })).toBeNull()
-})
-
-test('slotEntries makes one entry per slot', () => {
-  const slot = (day: number) => ({ day, startsAt: '07:30', endsAt: '09:00', room: null })
-  const e = slotEntries([{ n: 'A', slots: [slot(1), slot(3)] }, { n: 'B', slots: [] }], (i) => ({ title: i.n, subtitle: 's' }))
-  expect(e.map((x) => [x.day, x.title])).toEqual([[1, 'A'], [3, 'A']])
 })
 
 test('hourRange keeps 08:00-17:00 and widens for early or late classes', () => {

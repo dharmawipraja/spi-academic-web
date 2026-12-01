@@ -4,14 +4,10 @@ import { toast } from 'sonner'
 import { Empty } from '@/components/detail-sections'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { LuluskanDialog } from '@/features/magang/luluskan-dialog'
-import { ReturnDialog } from '@/features/magang/return-dialog'
-import { type MagangDialogProps, SupervisorField, useMagangOutcome } from '@/features/magang/magang-dialog'
-import { MoveDialog } from '@/features/magang/move-dialog'
+import { SupervisorField, useMagangOutcome } from '@/features/magang/magang-dialog'
+import { MAGANG_DIALOGS } from '@/features/magang/magang-dialogs'
 import { NilaiDialog } from '@/features/magang/nilai-dialog'
 import { TugasAkhirDialog, UndoTugasAkhirDialog } from '@/features/magang/tugas-akhir-dialog'
-import { StartDialog } from '@/features/magang/start-dialog'
-import { SupervisorDialog } from '@/features/magang/supervisor-dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { canFixMagang, dialogStart, type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal } from '@/lib/format'
@@ -30,7 +26,6 @@ type Undo = NonNullable<StudentHistory['magangUndo']>
 
 // The magang dialogs; Unggah laporan akhir is the page's (`onUpload`), Isi nilai and the tugas akhir this student's own
 export type Open = Exclude<MagangAct, 'upload'>
-const DIALOGS: Record<Exclude<Open, 'nilai' | 'upload_tugas_akhir' | 'undo_tugas_akhir'>, (p: MagangDialogProps) => React.ReactNode> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // What each Urungkan says it does, in words. `place` and `previous` are the tempat magang of the step and the one before it.
 type Ctx = { place: string; previous: string; date: string }
@@ -101,7 +96,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
       )}
     </div>
   )
-  const Dialog_ = open && open !== 'nilai' && open !== 'upload_tugas_akhir' && open !== 'undo_tugas_akhir' && DIALOGS[open]
+  const Dialog_ = open && open !== 'nilai' && open !== 'upload_tugas_akhir' && open !== 'undo_tugas_akhir' && MAGANG_DIALOGS[open]
   const score = (v: number | null | undefined) => (v === null || v === undefined ? <Empty /> : nilaiText(v))
   // The counted magang's nilai, once the student is back from it. Read from the student, not the history: a D3 entry's
   // magang may be its D2 entry's (Naik program), with no history of its own.

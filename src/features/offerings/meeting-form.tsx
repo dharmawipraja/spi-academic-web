@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { DosenPicker } from '@/features/semester-setup/dosen-picker'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { api, unwrap } from '@/lib/api/client'
-import { fillState, formatHariTanggal, meetingLabels, weekdayOf } from '@/lib/meetings'
+import { fillState, formatHariTanggal, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { useMeetingsBetween } from './use-term-offerings'
 import { JAM_KULIAH, clashLine, findClashes, jam, slotTimeError } from '@/lib/schedule'
@@ -77,7 +77,9 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   })
   const draft = asClash(meeting.id, offering.title, offering.cohort, { date, startsAt, endsAt, room: roomId ? { id: roomId, name: roomName ?? '' } : null, lecturers })
   const others = (sameDay.data?.items ?? []).filter((m) => m.id !== meeting.id && m.date === date && !m.cancelledReason).map((m) => asClash(m.id, `${m.offering.course.code} ${m.offering.course.name}`, m.offering.cohort, m))
-  const clashes = startsAt && endsAt && !slotTimeError({ startsAt, endsAt }) ? findClashes([draft, ...others]).filter((c) => c.a.id === meeting.id || c.b.id === meeting.id) : []
+  // Another meeting of this class at the same time is not a clash to warn about: the API refuses it, so it is an error here
+  const overlap = sameClassOverlap(sameDay.data?.items ?? [], { id: meeting.id, offeringId: offering.id, date, startsAt, endsAt })
+  const clashes = startsAt && endsAt && !slotTimeError({ startsAt, endsAt }) ? findClashes([draft, ...others]).filter((c) => (c.a.id === meeting.id || c.b.id === meeting.id) && c.a.id !== overlap?.id && c.b.id !== overlap?.id) : []
 
   const timeError = startsAt && endsAt ? slotTimeError({ startsAt, endsAt }) : 'Isi jam mulai dan selesai'
   const dateError = term?.startsOn && term.endsOn && (date < term.startsOn || date > term.endsOn) ? 'Tanggal harus di dalam tanggal semester' : null
@@ -147,6 +149,11 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               <Input type="time" className="w-32" aria-label="Jam selesai" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
             </div>
             {timeError && <p className="text-sm text-destructive">{timeError}</p>}
+            {!timeError && overlap && (
+              <p className="text-sm text-destructive">
+                Bertumpuk dengan pertemuan lain kelas kuliah ini pada tanggal itu ({jam(overlap.startsAt)}–{jam(overlap.endsAt)}). Pilih jam lain.
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="meeting-room">Ruang</Label>
@@ -178,7 +185,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               </ul>
             </div>
           )}
-          <Button disabled={pending || !!timeError || !!dateError} onClick={() => save.mutate()}>
+          <Button disabled={pending || !!timeError || !!dateError || !!overlap} onClick={() => save.mutate()}>
             Simpan
           </Button>
 

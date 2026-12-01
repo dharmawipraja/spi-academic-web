@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { type ComponentType, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
@@ -23,13 +23,9 @@ import { apiFilter, useListSearch } from '@/lib/list-search'
 import { MAGANG_LISTS, type MagangList, type MagangTarget, NILAI_LISTS, searchForList } from '@/lib/magang'
 import { MAGANG_FACETS, type STUDENT_SORTS } from '@/lib/student-filter'
 import { refreshStudentViews } from '@/lib/student-views'
-import { LuluskanDialog } from './luluskan-dialog'
 import { magangColumns } from './magang-columns'
-import { type MagangDialogProps, useMagangOutcome } from './magang-dialog'
-import { MoveDialog } from './move-dialog'
-import { ReturnDialog } from './return-dialog'
-import { StartDialog } from './start-dialog'
-import { SupervisorDialog } from './supervisor-dialog'
+import { useMagangOutcome } from './magang-dialog'
+import { MAGANG_DIALOGS } from './magang-dialogs'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/magang')
@@ -43,7 +39,6 @@ const LIST_NOTES: Partial<Record<MagangList, string>> = {
 }
 
 const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', tugas_akhir: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
-const DIALOGS: Record<Exclude<MagangAct, 'upload' | 'nilai' | 'upload_tugas_akhir' | 'undo_tugas_akhir'>, ComponentType<MagangDialogProps>> = { start: StartDialog, finish: ReturnDialog, move: MoveDialog, supervisor: SupervisorDialog, luluskan: LuluskanDialog }
 
 // Staf Akademik's magang lists: tick rows, or open a row's menu, to start, finish or move a magang, change the
 // pembimbing, or upload the laporan akhir
@@ -116,7 +111,7 @@ export function MagangPage() {
     const action = open.action
     const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: bulkFilter } : { ids: [...selection.ids] }
     const names = selection.all ? items.map((i) => i.name) : [...selection.ids].flatMap((id) => seen.current.get(id) ?? [])
-    const Dialog = DIALOGS[action]
+    const Dialog = MAGANG_DIALOGS[action]
     return (
       <Dialog
         target={target}

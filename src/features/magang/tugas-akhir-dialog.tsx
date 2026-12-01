@@ -21,7 +21,8 @@ type Errors = Partial<Record<'student' | 'file' | 'returnedOn' | 'general', stri
  */
 export function TugasAkhirDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
   const qc = useQueryClient()
-  const replacing = !!s.tugasAkhir?.document
+  // Magang page rows carry no tugasAkhir; a D3 at Laporan diterima has its tugas akhir in (entry-actions' hasTa)
+  const replacing = !!s.tugasAkhir?.document || s.magang.state === 'menunggu_lunas'
   const [file, setFile] = useState<File | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const upload = useMutation({

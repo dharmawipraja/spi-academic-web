@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Meeting } from './meetings'
-import { addDays, fillState, formatHariTanggal, meetingLabels, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
+import { addDays, fillState, formatHariTanggal, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
@@ -68,4 +68,15 @@ test('fillState says how a meeting\'s absensi stands', () => {
   expect(fillState({ ...base, attendance: { filled: 0, listed: 24 } })).toBe('Belum diisi')
   expect(fillState(base)).toBeNull()
   expect(fillState({ ...base, cancelledReason: 'Nyepi' })).toBe('Batal · Nyepi')
+})
+
+test('sameClassOverlap: another live meeting of the same class at overlapping times that day, as the API refuses it', () => {
+  const at = { id: 'm', offeringId: 'o', date: '2027-03-15', startsAt: '09:00', endsAt: '11:00' }
+  const other = { ...base, id: 'n' }
+  expect(sameClassOverlap([other], at)?.id).toBe('n')
+  expect(sameClassOverlap([{ ...base }], at)).toBeUndefined() // itself
+  expect(sameClassOverlap([{ ...other, offeringId: 'p' }], at)).toBeUndefined() // another class: a clash, only warned
+  expect(sameClassOverlap([{ ...other, cancelledReason: 'Nyepi' }], at)).toBeUndefined()
+  expect(sameClassOverlap([{ ...other, date: '2027-03-16' }], at)).toBeUndefined()
+  expect(sameClassOverlap([{ ...other, startsAt: '11:00', endsAt: '12:00' }], at)).toBeUndefined() // touching is fine
 })

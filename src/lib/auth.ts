@@ -3,9 +3,9 @@ import { toast } from 'sonner'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { Me } from '@/lib/roles'
 
-// A 401 from any call except `me` (maps 401 to null) and login (wrong credentials) means the session is gone.
+// A 401 from any call except `me` (maps 401 to null) means the session is gone. login() calls the API outside the caches.
 export function isSessionExpired(error: unknown, key?: readonly unknown[]): boolean {
-  return error instanceof ApiError && error.status === 401 && key?.[0] !== 'me' && key?.[0] !== 'login'
+  return error instanceof ApiError && error.status === 401 && key?.[0] !== 'me'
 }
 
 // A query whose screen shows its own errors says so, wholly (false) or for the errors it shows (a function that says which still toast)
@@ -49,7 +49,6 @@ export const queryClient: QueryClient = new QueryClient({
       if (message) toast.error(message, { id: `query-error:${message}` })
     },
   }),
-  // Login mutations must set mutationKey: ['login'].
   mutationCache: new MutationCache({ onError: (e, _v, _c, m) => isSessionExpired(e, m.options.mutationKey) && onSessionExpired() }),
 })
 

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
@@ -45,6 +46,17 @@ export const PASS_RULE_TEXT = 'lebih dari 0'
 export const nilaiPassed = (score: number | null): boolean => score !== null && score > 0
 /** A nilai as staff read it: "82", "54,5"; a dash when not entered */
 export const nilaiText = (score: number | null): string => (score === null ? '–' : score.toLocaleString('id-ID', { maximumFractionDigits: 2 }))
+
+/** A typed nilai box (staff's Isi nilai and the dosen's own): empty is no nilai; a comma is read as the decimal point ("54,5"). */
+export const nilaiField = z
+  .string()
+  .trim()
+  .transform((v) => (v === '' ? null : Number(v.replace(',', '.'))))
+  .refine((v) => v === null || Number.isFinite(v), 'Isi dengan angka')
+  .refine((v) => v === null || (v >= 0 && v <= 100), 'Nilai 0 sampai 100')
+  .refine((v) => v === null || Math.abs(v * 100 - Math.round(v * 100)) < 1e-9, 'Paling banyak dua angka di belakang koma')
+/** A saved nilai as its box starts. */
+export const nilaiInputText = (v: number | null) => (v === null ? '' : nilaiText(v))
 
 /** The Mahasiswa list's Magang cell: the place under way, "Laporan diterima" once the laporan is in ("Tugas akhir" while D3 waits for it), "Kembali · place" for a magang that ended Kembali, else null. */
 export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'berhenti' | null; state?: string | null }, partnerName?: string | null): string | null {

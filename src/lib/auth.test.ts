@@ -9,7 +9,6 @@ test('only a 401 from an ordinary call counts as an expired session', () => {
   expect(isSessionExpired(e(403), ['users'])).toBe(false)
   expect(isSessionExpired(new Error('x'), ['users'])).toBe(false)
   expect(isSessionExpired(e(401), ['me'])).toBe(false)
-  expect(isSessionExpired(e(401), ['login'])).toBe(false)
 })
 
 test('logout failures are safe to ignore only when the session is already gone', () => {

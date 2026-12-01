@@ -11,29 +11,19 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { hasTugasAkhir } from '@/lib/labels'
-import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
+import { PASS_RULE_TEXT, nilaiField, nilaiInputText } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
 import { SupervisorField } from './magang-dialog'
 
 type Student = components['schemas']['StudentSummary']
 type TugasAkhir = components['schemas']['TugasAkhir']
 
-// Empty is no nilai; a comma is read as the decimal point, as staff type it ("54,5")
-const score = z
-  .string()
-  .trim()
-  .transform((v) => (v === '' ? null : Number(v.replace(',', '.'))))
-  .refine((v) => v === null || Number.isFinite(v), 'Isi dengan angka')
-  .refine((v) => v === null || (v >= 0 && v <= 100), 'Nilai 0 sampai 100')
-  .refine((v) => v === null || Math.abs(v * 100 - Math.round(v * 100)) < 1e-9, 'Paling banyak dua angka di belakang koma')
 const schema = z
-  .object({ magangScore: score, examinerId: z.string().nullable(), ujianLaporanScore: score, taExaminerId: z.string().nullable(), taScore: score })
+  .object({ magangScore: nilaiField, examinerId: z.string().nullable(), ujianLaporanScore: nilaiField, taExaminerId: z.string().nullable(), taScore: nilaiField })
   .refine((v) => v.ujianLaporanScore === null || v.examinerId, { path: ['examinerId'], message: 'Pilih dosen penguji untuk nilai ujian laporan magang' })
   .refine((v) => v.taScore === null || v.taExaminerId, { path: ['taExaminerId'], message: 'Pilih dosen penguji untuk nilai tugas akhir' })
 type Values = z.input<typeof schema>
 type Out = z.output<typeof schema>
-
-const asText = (v: number | null) => (v === null ? '' : nilaiText(v))
 
 /**
  * Isi nilai for one student back from magang: nilai magang, the dosen penguji who examined the laporan akhir, and nilai
@@ -74,11 +64,11 @@ function NilaiForm({ student: s, ta: opened, onClose }: { student: Student; ta: 
   const form = useForm<Values, unknown, Out>({
     resolver: zodResolver(schema),
     defaultValues: {
-      magangScore: asText(m.magangScore),
+      magangScore: nilaiInputText(m.magangScore),
       examinerId: m.examiner?.id ?? null,
-      ujianLaporanScore: asText(m.ujianLaporanScore),
+      ujianLaporanScore: nilaiInputText(m.ujianLaporanScore),
       taExaminerId: ta?.examiner?.id ?? null,
-      taScore: asText(ta?.score ?? null),
+      taScore: nilaiInputText(ta?.score ?? null),
     },
   })
   const save = useMutation({

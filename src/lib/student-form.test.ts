@@ -195,13 +195,13 @@ describe('canContinue', () => {
 
 describe('canCancelContinue', () => {
   const lanjut = { origin: { kind: 'lanjut' } }
-  it('is true only for an untouched In house continued entry', () => {
+  it('is true for an In house continued entry with no wisuda data; the API judges classes and magang', () => {
     expect(canCancelContinue(s(lanjut))).toBe(true)
     expect(canCancelContinue(s({}))).toBe(false)
     expect(canCancelContinue(s({ ...lanjut, status: 'cuti' }))).toBe(false)
     expect(canCancelContinue(s({ ...lanjut, hasLaterProgram: true }))).toBe(false)
-    expect(canCancelContinue(s({ ...lanjut, ojtPartner: { id: 'x' } }))).toBe(false)
-    expect(canCancelContinue(s({ ...lanjut, supervisor: { id: 'x' } }))).toBe(false)
+    // a D3 on its D2 magang (carried) shows that magang's place and pembimbing, and may still be undone
+    expect(canCancelContinue(s({ ...lanjut, ojtPartner: { id: 'x' }, supervisor: { id: 'x' } }))).toBe(true)
     expect(canCancelContinue(s({ ...lanjut, graduation: { roundId: null } }))).toBe(false)
   })
 })

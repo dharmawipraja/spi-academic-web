@@ -29,8 +29,9 @@ export function AttendancePage({ meetingId, back }: { meetingId: string; back: B
   const { data, isLoading, error } = useQuery({
     queryKey: ['class-offerings', 'attendance', meetingId],
     queryFn: async () => unwrap(await api.GET('/api/class-meetings/{id}/attendance', { params: { path: { id: meetingId } } })),
-    // A refetch would restart the form and drop unsaved statuses (a dosen switching apps on a phone); reload to see others' changes
+    // A refetch would restart the form and drop unsaved statuses (a dosen switching apps or losing signal on a phone); reload to see others' changes
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
   if (error instanceof ApiError && error.status === 404) return <p>Pertemuan tidak ditemukan.</p>
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
@@ -98,7 +99,7 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
           <span className="text-muted-foreground">Belum diisi {counts.empty}</span>
         </span>
         {view.editable && counts.empty > 0 && (
-          <Button variant="outline" size="sm" className="ml-auto" onClick={() => setDraft(fillAllHadir(draft, view.students))}>
+          <Button variant="outline" size="sm" className="ml-auto" disabled={save.isPending} onClick={() => setDraft(fillAllHadir(draft, view.students))}>
             Semua hadir
           </Button>
         )}
@@ -106,7 +107,7 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
 
       <div className="flex flex-col gap-1">
         <Label htmlFor="materi">Materi (opsional)</Label>
-        <Textarea id="materi" value={materi} maxLength={1000} disabled={!view.editable} placeholder="Apa yang diajarkan di pertemuan ini" onChange={(e) => setMateri(e.target.value)} />
+        <Textarea id="materi" value={materi} maxLength={1000} disabled={!view.editable || save.isPending} placeholder="Apa yang diajarkan di pertemuan ini" onChange={(e) => setMateri(e.target.value)} />
       </div>
 
       {rows.length === 0 ? (
@@ -125,7 +126,8 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
                     key={st}
                     type="button"
                     variant="outline"
-                    disabled={!view.editable}
+                    // A tick made while saving would be dropped when the saved list restarts the form
+                    disabled={!view.editable || save.isPending}
                     aria-pressed={s.status === st}
                     aria-label={`${ATTENDANCE_LABELS[st]} ${s.name}`}
                     className={s.status === st ? `${TONE[st]} border-transparent hover:opacity-90` : ''}
@@ -145,6 +147,7 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
                     className={s.status ? '' : 'invisible'}
                     aria-hidden={!s.status}
                     tabIndex={s.status ? undefined : -1}
+                    disabled={save.isPending}
                     aria-label={`Kosongkan ${s.name}`}
                     onClick={() => set(s.studentProfileId, null)}
                   >

@@ -70,8 +70,8 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
   }
 
   if (s.origin.kind === 'lanjut') {
-    const ok = canCancelContinue(s) && !hasClasses
-    const why = s.hasLaterProgram ? 'program ini sudah dilanjutkan lagi' : s.status !== 'in_house' ? `statusnya sudah ${STUDENT_STATUS_LABELS[s.status]}` : hasClasses ? 'program ini sudah punya kelas kuliah' : 'program ini sudah punya data magang atau wisuda'
+    const ok = canCancelContinue(s)
+    const why = s.hasLaterProgram ? 'program ini sudah dilanjutkan lagi' : s.status !== 'in_house' ? `statusnya sudah ${STUDENT_STATUS_LABELS[s.status]}` : 'program ini sudah punya data wisuda'
     out.push(ok ? { key: 'lanjut', problem: 'Lanjut program keliru', ok: true, how: 'Urungkan lanjut program: data program ini dihapus dan program sebelumnya kembali seperti semula.', target: 'cancel_continue' } : { key: 'lanjut', problem: 'Lanjut program keliru', ok: false, how: `Urungkan lanjut program tidak bisa: ${why}.` })
   }
 

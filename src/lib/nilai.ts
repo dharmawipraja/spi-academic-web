@@ -1,3 +1,5 @@
+import { LEVEL_LABELS, type Level } from './labels'
+
 export type Component = 'kehadiran' | 'tugas' | 'sikap' | 'praktik' | 'ujian'
 export type Weights = Record<Component, number>
 
@@ -22,6 +24,15 @@ export function parseScoreInput(text: string): number | null | 'invalid' {
 export const progressText = (complete: number, total: number) => `nilai ${complete}/${total} lengkap`
 
 export const finalText = (final: number | null) => (final === null ? 'belum lengkap' : String(final).replace('.', ','))
+
+/**
+ * The mark beside a student on a class's lists, or null. An earlier program's row that counts for the later program after a
+ * mid-semester Lanjut program (continuedAs) is left (marked status) in the data, yet the student still sits in the class.
+ */
+export function rowMark(r: { left: boolean; continuedAs: Level | null }, leftText: string): { left: boolean; text: string } | null {
+  if (r.continuedAs) return { left: false, text: `lanjut ke ${LEVEL_LABELS[r.continuedAs]}` }
+  return r.left ? { left: true, text: leftText } : null
+}
 
 /** A saved score as it is shown in a box. */
 export const scoreText = (n: number | null) => (n === null ? '' : String(n).replace('.', ','))

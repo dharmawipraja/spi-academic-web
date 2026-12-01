@@ -29,20 +29,22 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
   const patch = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
 
   const save = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (sent: Row[]) =>
       unwrap(
         await api.PUT('/api/class-offerings/{id}/slots', {
           params: { path: { id: offeringId } },
-          body: { slots: rows.map((r) => ({ ...r, roomId: r.roomId || null })) },
+          body: { slots: sent.map((r) => ({ ...r, roomId: r.roomId || null })) },
         }),
       ),
-    onSuccess: () => {
-      setSaved(rows)
+    // Only what was sent counts as saved; the boxes stay locked until the refetch lands (the page keys this editor on it)
+    onSuccess: (_, sent) => {
+      setSaved(sent)
       toast.success('Jadwal disimpan')
-      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      return qc.invalidateQueries({ queryKey: ['class-offerings'] })
     },
     onError: (e) => toast.error(e.message),
   })
+  const busy = save.isPending
   const week = weekError(rows)
   const invalid = rows.some((r) => !r.startsAt || !r.endsAt || slotTimeError(r)) || !!week
   // This draft against the term's other classes: a clash is warned about, and saving still works (the owner, 2026-11-20)
@@ -63,7 +65,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
         return (
           <div key={i} className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Select value={String(r.day)} onValueChange={(v) => patch(i, { day: Number(v) })}>
+              <Select disabled={busy} value={String(r.day)} onValueChange={(v) => patch(i, { day: Number(v) })}>
                 <SelectTrigger className="w-32" aria-label={`Hari jadwal ${i + 1}`}>
                   <SelectValue />
                 </SelectTrigger>
@@ -75,9 +77,9 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
                   ))}
                 </SelectContent>
               </Select>
-              <Input type="time" className="w-32" aria-label={`Jam mulai jadwal ${i + 1}`} aria-invalid={!!error} value={r.startsAt} onChange={(e) => patch(i, { startsAt: e.target.value })} />
-              <Input type="time" className="w-32" aria-label={`Jam selesai jadwal ${i + 1}`} aria-invalid={!!error} value={r.endsAt} onChange={(e) => patch(i, { endsAt: e.target.value })} />
-              <Select value={r.roomId || NO_ROOM} onValueChange={(v) => patch(i, { roomId: v === NO_ROOM ? '' : v })}>
+              <Input type="time" className="w-32" aria-label={`Jam mulai jadwal ${i + 1}`} disabled={busy} aria-invalid={!!error} value={r.startsAt} onChange={(e) => patch(i, { startsAt: e.target.value })} />
+              <Input type="time" className="w-32" aria-label={`Jam selesai jadwal ${i + 1}`} disabled={busy} aria-invalid={!!error} value={r.endsAt} onChange={(e) => patch(i, { endsAt: e.target.value })} />
+              <Select disabled={busy} value={r.roomId || NO_ROOM} onValueChange={(v) => patch(i, { roomId: v === NO_ROOM ? '' : v })}>
                 <SelectTrigger className="w-48" aria-label={`Ruang jadwal ${i + 1}`}>
                   <SelectValue />
                 </SelectTrigger>
@@ -90,7 +92,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="sm" aria-label={`Hapus jadwal ${i + 1}${r.startsAt ? ` (${DAY_LABELS[r.day]} ${r.startsAt})` : ''}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+              <Button variant="outline" size="sm" disabled={busy} aria-label={`Hapus jadwal ${i + 1}${r.startsAt ? ` (${DAY_LABELS[r.day]} ${r.startsAt})` : ''}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
                 Hapus
               </Button>
             </div>
@@ -120,10 +122,10 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
       )}
       {rows.length >= MAX_SLOTS && <p className="text-sm text-muted-foreground">Paling banyak {MAX_SLOTS} jadwal per kelas kuliah.</p>}
       <div className="flex gap-2">
-        <Button variant="outline" disabled={rows.length >= MAX_SLOTS} onClick={() => setRows([...rows, { day: 1, startsAt: '', endsAt: '', roomId: '' }])}>
+        <Button variant="outline" disabled={busy || rows.length >= MAX_SLOTS} onClick={() => setRows([...rows, { day: 1, startsAt: '', endsAt: '', roomId: '' }])}>
           Tambah jadwal
         </Button>
-        <Button disabled={!dirty || invalid || save.isPending} onClick={() => save.mutate()}>
+        <Button disabled={!dirty || invalid || busy} onClick={() => save.mutate(rows)}>
           Simpan
         </Button>
       </div>

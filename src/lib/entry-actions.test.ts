@@ -59,9 +59,11 @@ test('after a Berhenti, Mulai reads "Mulai magang lagi" and its dialog starts fr
   const dosen = { id: 'd', name: 'Ibu Made' }
   const stopped = entry({ ojtPartner: partner, supervisor: dosen, cohort: { id: 'k', name: 'D1 A' }, magang: { endedAs: 'berhenti', placeSince: '2026-08-01' } })
   expect(labels(magangActions(stopped))).toEqual(['Mulai magang lagi'])
-  expect(dialogStart(stopped)).toEqual({ again: true, current: { ojtPartner: partner, supervisor: dosen, placeSince: '2026-08-01', kelas: 'D1 A' } })
+  expect(dialogStart(stopped)).toEqual({ again: 'berhenti', current: { ojtPartner: partner, supervisor: dosen, placeSince: '2026-08-01', kelas: 'D1 A' } })
   expect(labels(magangActions(entry()))).toEqual(['Mulai magang'])
-  expect(dialogStart(entry()).again).toBe(false)
+  expect(dialogStart(entry()).again).toBeNull()
+  // back with a failed nilai magang: the dialog says that, not Berhenti
+  expect(dialogStart(entry({ magang: { endedAs: 'kembali', magangScore: 0 } })).again).toBe('kembali')
 })
 
 test('the bulk bar has every list action that works on several students; Unggah laporan akhir is one at a time', () => {

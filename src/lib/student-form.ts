@@ -152,9 +152,10 @@ export const levelsBelow = (level: Level): Level[] => LEVELS.slice(0, LEVELS.ind
 export const NO_ORIGIN = 'baru'
 export const levelsAbove = (level: Level): Level[] => LEVELS.slice(LEVELS.indexOf(level) + 1)
 
-type Entry = { status: string; level: Level; hasLaterProgram: boolean; origin: { kind: string }; ojtPartner: unknown; supervisor: unknown; graduation: unknown }
+type Entry = { status: string; level: Level; hasLaterProgram: boolean; origin: { kind: string }; graduation: unknown }
 // Lanjut program: from In house, Cuti or Lulus, on the newest program entry, with a higher program to go to
 export const canContinue = (s: Entry): boolean => ['in_house', 'cuti', 'lulus'].includes(s.status) && !s.hasLaterProgram && levelsAbove(s.level).length > 0
-// Urungkan lanjut program: only a continued entry nobody has worked on yet (the API refuses the rest with CONTINUE_IN_USE)
+// Urungkan lanjut program: an In house continued entry with no wisuda data. Its place and pembimbing may be a carried D2
+// magang, and its classes may be ones it joined itself, so the API judges those (CONTINUE_IN_USE)
 export const canCancelContinue = (s: Entry): boolean =>
-  s.origin.kind === 'lanjut' && s.status === 'in_house' && !s.hasLaterProgram && !s.ojtPartner && !s.supervisor && !s.graduation
+  s.origin.kind === 'lanjut' && s.status === 'in_house' && !s.hasLaterProgram && !s.graduation

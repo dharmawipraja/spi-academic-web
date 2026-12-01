@@ -20,13 +20,13 @@ export type Named = { id: string; name: string }
 // What the four magang dialogs share. `current` is one student's place and pembimbing: the picker starts on it, and keeps
 // it as an option when the list lacks it (an inactive dosen, a Mitra the search doesn't show). `placeSince` is the day
 // that place began (Mulai for the first place), null when unknown. `names` are the ticked students known to the page,
-// for a bulk confirm; `kelas` is one student's kelas, for Kembali; `again` makes Mulai magang "Mulai magang lagi".
+// for a bulk confirm; `kelas` is one student's kelas, for Kembali; `again` (how the last magang ended) makes Mulai magang "Mulai magang lagi".
 export type MagangDialogProps = {
   target: MagangTarget
   count: number
   name?: string
   names?: string[]
-  again?: boolean
+  again?: 'kembali' | 'berhenti' | null
   current?: { ojtPartner?: Named | null; supervisor?: Named | null; placeSince?: string | null; kelas?: string | null }
   onDone: (r: MagangBulkResult | LuluskanResult) => void
   onClose: () => void

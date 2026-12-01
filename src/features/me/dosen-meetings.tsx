@@ -45,7 +45,7 @@ export function DosenMeetings({ offeringId }: { offeringId: string }) {
 
 /** Meetings this dosen teaches as dosen pengganti, on mata kuliah that aren't theirs: each opens its absensi once held. */
 export function PenggantiMeetings() {
-  const { data } = useQuery({ queryKey: ['me', 'meetings'], queryFn: async () => unwrap(await api.GET('/api/me/meetings')) })
+  const { data } = useQuery({ queryKey: ['my-meetings'], queryFn: async () => unwrap(await api.GET('/api/me/meetings')) })
   if (!data?.items.length) return null
   return (
     <section className="flex flex-col gap-2">

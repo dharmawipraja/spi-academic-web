@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { downloadBlob, fileNameOf } from '@/lib/download'
 import { refreshStudentViews } from '@/lib/student-views'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, scoreText, visibleComponents, type Component } from '@/lib/nilai'
+import { useExcelDownload } from '@/hooks/use-excel-download'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, rowMark, scoreText, visibleComponents, type Component } from '@/lib/nilai'
 import { NilaiImportDialog } from './nilai-import-dialog'
 
 type Sheet = components['schemas']['NilaiSheet']
@@ -41,14 +41,8 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
     },
     onError: (e) => toast.error(e.message),
   })
-  const template = useMutation({
-    mutationFn: async () => {
-      const { data: blob, response, error: err } = await api.GET('/api/class-offerings/{id}/nilai/template', { params: { path: { id: offeringId } }, parseAs: 'blob' })
-      if (err !== undefined || !blob) throw new Error('Gagal mengunduh template')
-      downloadBlob(blob as Blob, fileNameOf(response, 'nilai.xlsx'))
-    },
-    onError: (e) => toast.error(e.message),
-  })
+  // The API's own message on a refusal, like every other download
+  const template = useExcelDownload('nilai.xlsx', () => api.GET('/api/class-offerings/{id}/nilai/template', { params: { path: { id: offeringId } }, parseAs: 'blob' }))
 
   if (error) return <p className="text-sm text-destructive">{error.message}</p>
   if (!data) return null
@@ -77,7 +71,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
           aria-label={`${COMPONENT_LABELS[c]} ${r.name}`}
           aria-invalid={s.bad || undefined}
           value={s.value}
-          disabled={!editable || save.isPending}
+          disabled={!editable || save.isPending || r.locked}
           onChange={(e) => setCell(r, c, e.target.value)}
           onKeyDown={(e) => {
             // Enter moves to the next box, as the keypad's Next key does on a phone
@@ -91,7 +85,17 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
       </span>
     )
   }
-  const leftBadge = (r: Row) => r.left && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">tidak lagi di kelas</span>
+  // A Lulus student's nilai can't change (the API refuses the save), so their boxes are off and say why
+  const leftBadge = (r: Row) => {
+    const mark = rowMark(r, 'tidak lagi di kelas')
+    return (
+      <>
+        {mark && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">{mark.text}</span>}
+        {editable && r.locked && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">sudah Lulus, nilai terkunci</span>}
+      </>
+    )
+  }
+  const muted = (r: Row) => !!rowMark(r, '')?.left
 
   return (
     <section id="nilai" className="flex flex-col gap-2">
@@ -143,7 +147,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
               </thead>
               <tbody>
                 {data.rows.map((r) => (
-                  <tr key={r.enrollmentId} className={`border-t ${r.left ? 'text-muted-foreground' : ''}`}>
+                  <tr key={r.enrollmentId} className={`border-t ${muted(r) ? 'text-muted-foreground' : ''}`}>
                     <th scope="row" className="sticky left-0 bg-background p-2 text-left font-normal">
                       {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>
                       {leftBadge(r)}
@@ -160,7 +164,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
           {/* Phones: one card per student, labelled boxes in two columns */}
           <ul className="flex flex-col gap-2 md:hidden">
             {data.rows.map((r) => (
-              <li key={r.enrollmentId} className={`rounded-md border p-3 ${r.left ? 'bg-muted/40 text-muted-foreground' : ''}`}>
+              <li key={r.enrollmentId} className={`rounded-md border p-3 ${muted(r) ? 'bg-muted/40 text-muted-foreground' : ''}`}>
                 <p className="wrap-break-word font-medium">
                   {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>
                   {leftBadge(r)}

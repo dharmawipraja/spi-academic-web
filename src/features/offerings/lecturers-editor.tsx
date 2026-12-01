@@ -15,7 +15,6 @@ type Lecturer = components['schemas']['ClassOffering']['lecturers'][number]
 // Dosen with this mata kuliah (courseId) on their list come first, marked "mengajar MK ini"
 export function LecturersEditor({ offeringId, courseId, initial }: { offeringId: string; courseId: string; initial: Lecturer[] }) {
   const qc = useQueryClient()
-  const [chosen, setChosen] = useState(initial)
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounced(searchInput.trim())
 
@@ -28,17 +27,12 @@ export function LecturersEditor({ offeringId, courseId, initial }: { offeringId:
   const save = useMutation({
     mutationFn: async (next: Lecturer[]) =>
       unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: next.map((l) => l.id) } })),
-    onMutate: (next) => {
-      const before = chosen
-      setChosen(next)
-      return { before }
-    },
+    // Returned, so the save stays pending until the class is read again
     onSuccess: () => qc.invalidateQueries({ queryKey: ['class-offerings'] }),
-    onError: (e, _, ctx) => {
-      if (ctx) setChosen(ctx.before)
-      toast.error(e.message)
-    },
+    onError: (e) => toast.error(e.message),
   })
+  // The class's dosen as the server has them, or the list being saved while that is out
+  const chosen = save.isPending ? save.variables : initial
   const candidates = data?.items.filter((l) => !chosen.some((c) => c.id === l.id)) ?? []
 
   return (

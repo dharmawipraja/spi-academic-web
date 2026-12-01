@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { components } from '@/lib/api/schema'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { rowMark } from '@/lib/nilai'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 
 // Read-only when `onRemove` is omitted.
@@ -32,15 +33,17 @@ export function StudentList({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sorted.rows.map((s) => (
+          {sorted.rows.map((s) => {
+            const mark = rowMark(s, 'berhenti ikut')
+            return (
             <TableRow key={s.enrollmentId}>
               <TableCell>{s.nim}</TableCell>
               <TableCell>{s.name}</TableCell>
               <TableCell>{s.cohortName ?? '-'}</TableCell>
               <TableCell>
                 {STUDENT_STATUS_LABELS[s.status]}
-                {/* Left In house this semester (magang, Cuti, Keluar): kept on the list, not counted */}
-                {s.left && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs text-muted-foreground">berhenti ikut</span>}
+                {/* Left In house this semester (magang, Cuti, Keluar): kept on the list, not counted; or the row counts for a later program */}
+                {mark && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs text-muted-foreground">{mark.text}</span>}
               </TableCell>
               {onRemove && (
                 <TableCell className="text-right">
@@ -50,7 +53,8 @@ export function StudentList({
                 </TableCell>
               )}
             </TableRow>
-          ))}
+            )
+          })}
           {students.length === 0 && (
             <TableRow>
               <TableCell colSpan={onRemove ? 5 : 4} className="text-center text-muted-foreground">

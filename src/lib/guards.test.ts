@@ -7,6 +7,8 @@ const me = (roles: Me['roles'], mustChangePassword = false): Me => ({ id: '1', n
 test('guests go to login with the page they wanted', () => {
   expect(resolveAccess(null, '/manajemen')).toEqual({ redirect: '/login?redirect=%2Fmanajemen' })
   expect(resolveAccess(null, '/login')).toBeNull()
+  // the filters in the URL come back too
+  expect(resolveAccess(null, '/manajemen/magang', '?list=sedang&sort=magangStartedOn')).toEqual({ redirect: '/login?redirect=%2Fmanajemen%2Fmagang%3Flist%3Dsedang%26sort%3DmagangStartedOn' })
 })
 test('a pending password change wins over everything else', () => {
   expect(resolveAccess(me(['mahasiswa'], true), '/mahasiswa')).toEqual({ redirect: '/ganti-password' })

@@ -14,7 +14,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
-import { PASS_RULE_TEXT, nilaiPassed, nilaiText } from '@/lib/magang'
+import { PASS_RULE_TEXT, nilaiField, nilaiInputText, nilaiPassed, nilaiText } from '@/lib/magang'
 
 type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
@@ -112,23 +112,14 @@ function Score({ label, value }: { label: string; value: number | null }) {
   )
 }
 
-// Empty is no nilai; a comma is read as the decimal point ("54,5"), as in the staff dialog
-const score = z
-  .string()
-  .trim()
-  .transform((v) => (v === '' ? null : Number(v.replace(',', '.'))))
-  .refine((v) => v === null || Number.isFinite(v), 'Isi dengan angka')
-  .refine((v) => v === null || (v >= 0 && v <= 100), 'Nilai 0 sampai 100')
-  .refine((v) => v === null || Math.abs(v * 100 - Math.round(v * 100)) < 1e-9, 'Paling banyak dua angka di belakang koma')
-const schema = z.object({ magangScore: score, ujianLaporanScore: score, tugasAkhirScore: score })
-const asText = (v: number | null) => (v === null ? '' : nilaiText(v))
+const schema = z.object({ magangScore: nilaiField, ujianLaporanScore: nilaiField, tugasAkhirScore: nilaiField })
 
 /** The dosen's own nilai for one student: only the field(s) that are theirs, sent only when changed. */
 function DosenNilaiDialog({ student: s, onClose }: { student: Row; onClose: () => void }) {
   const qc = useQueryClient()
   const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { magangScore: asText(s.magangScore), ujianLaporanScore: asText(s.ujianLaporanScore), tugasAkhirScore: asText(s.tugasAkhirScore) },
+    defaultValues: { magangScore: nilaiInputText(s.magangScore), ujianLaporanScore: nilaiInputText(s.ujianLaporanScore), tugasAkhirScore: nilaiInputText(s.tugasAkhirScore) },
   })
   const save = useMutation({
     mutationFn: async (v: z.output<typeof schema>) =>

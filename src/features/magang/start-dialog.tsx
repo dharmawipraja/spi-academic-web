@@ -7,7 +7,7 @@ import { DateField, MagangDialog, type MagangDialogProps, PartnerField, Supervis
 
 /**
  * Mulai magang for In house students: Tempat magang, dosen pembimbing and the first day; they become Training from that day.
- * With `again` (one student whose last magang ended Berhenti; `current` is that magang's tempat and dosen) it is "Mulai magang lagi", prefilled with that tempat and dosen.
+ * With `again` (one student whose last magang ended Berhenti, or Kembali with a failed nilai magang; `current` is that magang's tempat and dosen) it is "Mulai magang lagi", prefilled with that tempat and dosen.
  */
 export function StartDialog(p: MagangDialogProps) {
   const again = p.again && p.count === 1 ? p.current : undefined
@@ -21,7 +21,11 @@ export function StartDialog(p: MagangDialogProps) {
       canSave={!!partner && !!supervisor && !dateError(since)}
       send={async () => unwrap(await api.POST('/api/magang/start', { body: { target: p.target, ojtPartnerId: partner!, supervisorId: supervisor!, since } }))}
     >
-      {again && <FieldDescription>Berhenti di {again.ojtPartner?.name}. Tempat dan dosen pembimbingnya diisi dari magang itu; ganti bila perlu.</FieldDescription>}
+      {again && (
+        <FieldDescription>
+          {p.again === 'berhenti' ? `Berhenti di ${again.ojtPartner?.name}.` : `Nilai magang di ${again.ojtPartner?.name} tidak lulus.`} Tempat dan dosen pembimbingnya diisi dari magang itu; ganti bila perlu.
+        </FieldDescription>
+      )}
       <PartnerField value={partner} current={again?.ojtPartner} addLink onChange={setPartner} />
       <SupervisorField value={supervisor} current={again?.supervisor} onChange={setSupervisor} />
       <DateField id="magang-since" label="Mulai" value={since} note="Hari ini, atau tanggal magang yang sudah berjalan." onChange={setSince} />

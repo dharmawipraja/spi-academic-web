@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, repeatedIds, visibleComponents } from './nilai'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, repeatedIds, rowMark, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -47,4 +47,10 @@ test('repeatedIds: only a not-counted row with a later attempt of the same code 
     { courses: [{ enrollmentId: 'c', code: 'X1', counts: true }, { enrollmentId: 'd', code: 'Z1', counts: false }] },
   ]
   expect([...repeatedIds(terms)]).toEqual(['a'])
+})
+
+test('rowMark: a row an earlier program holds for the later one is active and says so; a row left In house is marked left', () => {
+  expect(rowMark({ left: false, continuedAs: null }, 'berhenti ikut')).toBeNull()
+  expect(rowMark({ left: true, continuedAs: null }, 'berhenti ikut')).toEqual({ left: true, text: 'berhenti ikut' })
+  expect(rowMark({ left: true, continuedAs: 'd2' }, 'berhenti ikut')).toEqual({ left: false, text: 'lanjut ke D2' })
 })

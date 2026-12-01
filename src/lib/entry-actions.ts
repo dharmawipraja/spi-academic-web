@@ -64,9 +64,9 @@ export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangA
 /** The Magang list's bulk bar: the list's actions that work on several students at once. */
 export const bulkMagangActions = (list: MagangState): Act<MagangAct>[] => BY_LIST[list].filter((a) => !ONE_AT_A_TIME.includes(a)).map((a) => act(a, MAGANG_LABELS[a]))
 
-/** What a magang dialog for one entry starts from: its latest magang's tempat and dosen, the day its current place began, and its kelas. `again` after a Berhenti: Mulai magang then reads "Mulai magang lagi", prefilled from that magang. */
+/** What a magang dialog for one entry starts from: its latest magang's tempat and dosen, the day its current place began, and its kelas. `again` (how that magang ended: Berhenti, or Kembali with a failed nilai magang): Mulai magang then reads "Mulai magang lagi", prefilled from that magang. */
 export const dialogStart = (s: Pick<Student, 'magang' | 'ojtPartner' | 'supervisor' | 'cohort'>) => ({
-  again: startsAgain(s),
+  again: startsAgain(s) ? s.magang.endedAs : null,
   current: { ojtPartner: s.ojtPartner, supervisor: s.supervisor, placeSince: s.magang.placeSince, kelas: s.cohort?.name },
 })
 

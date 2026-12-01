@@ -30,10 +30,11 @@ test('Lulus keliru: offered while nothing came after; otherwise names what is in
   expect(by(student({ status: 'lulus' })).status).toMatchObject({ ok: false })
 })
 
-test('Lanjut program keliru: only on a continued entry, refused once the new program has classes', () => {
+test('Lanjut program keliru: only on a continued entry; its classes alone do not stop it (the API drops the ones it joined itself)', () => {
   const lanjut = student({ origin: { kind: 'lanjut' } as Student['origin'] })
   expect(by(lanjut).lanjut).toMatchObject({ ok: true, target: 'cancel_continue' })
-  expect(by(lanjut, history({ classes: [{ profileId: 'p1' }] as History['classes'] })).lanjut).toMatchObject({ ok: false, how: 'Urungkan lanjut program tidak bisa: program ini sudah punya kelas kuliah.' })
+  expect(by(lanjut, history({ classes: [{ profileId: 'p1' }] as History['classes'] })).lanjut).toMatchObject({ ok: true, target: 'cancel_continue' })
+  expect(by(student({ origin: { kind: 'lanjut' } as Student['origin'], graduation: { word: 'belum_bayar' } as Student['graduation'] })).lanjut).toMatchObject({ ok: false, how: 'Urungkan lanjut program tidak bisa: program ini sudah punya data wisuda.' })
   expect(by(student()).lanjut).toBeUndefined()
 })
 

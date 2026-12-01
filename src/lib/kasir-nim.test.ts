@@ -23,3 +23,9 @@ test('sameNim ignores case and the spaces around, as the API does', () => {
   expect(sameNim(' 26fbs1001 ', '26FBS1001')).toBe(true)
   expect(sameNim('26FBS1002', '26FBS1001')).toBe(false)
 })
+
+test('kasirNimNote: a NIM kasir lists twice shows the API message, not "belum ada di kasir"', () => {
+  const twice = { status: 'ambiguous' as const, message: 'NIM ini tercatat lebih dari sekali di kasir.' }
+  expect(kasirNimNote(twice)).toEqual({ tone: 'warn', text: twice.message })
+  expect(kasirNimNote(twice, true)).toEqual({ tone: 'warn', text: twice.message })
+})

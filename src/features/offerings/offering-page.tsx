@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useCanChange } from '@/hooks/use-can-change'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, ApiError, unwrap } from '@/lib/api/client'
+import { rowMark } from '@/lib/nilai'
 import { formatSlot } from '@/lib/schedule'
 import { AddStudentDialog } from './add-student-dialog'
 import { LecturersEditor } from './lecturers-editor'
@@ -77,7 +78,7 @@ export function OfferingPage({ id }: { id: string }) {
   if (!data) return <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
   // Pimpinan reads the page as a closed semester's: dosen and jadwal as text, no add, remove or edit
   const locked = data.cancelled || data.termClosed || !canChange
-  const leftCount = data.students.filter((s) => s.left).length
+  const leftCount = data.students.filter((s) => rowMark(s, '')?.left).length
 
   return (
     <div className="flex flex-col gap-6">
@@ -156,7 +157,8 @@ export function OfferingPage({ id }: { id: string }) {
             <LecturersEditor offeringId={id} courseId={data.course.id} initial={data.lecturers} />
           </div>
           <div id="jadwal">
-            <SlotsEditor offering={data} />
+            {/* Keyed on the server's jadwal, so a change saved elsewhere (or the refetch after Simpan) starts it afresh */}
+            <SlotsEditor key={JSON.stringify(data.slots)} offering={data} />
           </div>
         </>
       )}

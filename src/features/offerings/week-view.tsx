@@ -21,7 +21,7 @@ export function EntryTitle({ e, cover }: { e: WeekEntry; cover?: boolean }) {
   }
   if (e.offeringId) {
     return (
-      <Link to="/manajemen/jadwal/$id" params={{ id: e.offeringId }} className={`underline-offset-4 hover:underline ${over}`}>
+      <Link to="/manajemen/jadwal/$id" params={{ id: e.offeringId }} className={`underline-offset-4 hover:underline ${over} ${e.muted ? 'line-through' : ''}`}>
         {e.title}
       </Link>
     )
