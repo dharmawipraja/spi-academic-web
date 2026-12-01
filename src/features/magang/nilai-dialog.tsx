@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -37,17 +38,19 @@ const asText = (v: number | null) => (v === null ? '' : nilaiText(v))
 /**
  * Isi nilai for one student back from magang: nilai magang, the dosen penguji who examined the laporan akhir, and nilai
  * ujian laporan magang, each out of 100 (Google Classroom's grade dialog shows a score the same way). For D3, once the
- * laporan is in, also the tugas akhir's own penguji and nilai (SPI, 2026-12-01). A list row has no tugas akhir, so it is
- * read from the student first. Only what changed is sent.
+ * laporan is in, also the tugas akhir's own penguji and nilai (SPI, 2026-12-01). The tugas akhir is read fresh when the
+ * dialog opens (a list row has none, and a cached one may miss a nilai the penguji gave since), so an unchanged field
+ * never clears it. Only what changed is sent.
  */
 export function NilaiDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
   const d3 = hasTugasAkhir(s.level) && !!s.magang.laporan
   const detail = useQuery({
-    queryKey: ['students', s.id],
-    enabled: d3 && !s.tugasAkhir,
+    queryKey: ['students', s.id, 'nilai-dialog'],
+    enabled: d3,
+    gcTime: 0,
     queryFn: async () => unwrap(await api.GET('/api/students/{id}', { params: { path: { id: s.id } } })),
   })
-  const ta = d3 ? (s.tugasAkhir ?? detail.data?.tugasAkhir) : null
+  const ta = d3 ? detail.data?.tugasAkhir : null
   if (d3 && !ta)
     return (
       <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -62,8 +65,10 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
   return <NilaiForm student={s} ta={ta ?? null} onClose={onClose} />
 }
 
-function NilaiForm({ student: s, ta, onClose }: { student: Student; ta: TugasAkhir | null; onClose: () => void }) {
+function NilaiForm({ student: s, ta: opened, onClose }: { student: Student; ta: TugasAkhir | null; onClose: () => void }) {
   const qc = useQueryClient()
+  // The defaults and the diff share the tugas akhir as it was when the dialog opened, whatever refetches meanwhile
+  const [ta] = useState(opened)
   const m = s.magang
   const hasLaporan = !!m.laporan
   const form = useForm<Values, unknown, Out>({

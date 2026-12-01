@@ -52,7 +52,9 @@ const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai', 'upload_tugas_akhir', 'un
 export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangAct>[] {
   const { state } = s.magang
   if (!state) return []
-  const list: MagangAct[] = repeats(s) ? ['start', 'nilai'] : state === 'menunggu_lunas' && hasTugasAkhir(s.level) ? [...BY_LIST[state], 'undo_tugas_akhir'] : BY_LIST[state]
+  // A D3 whose tugas akhir is in keeps its Urungkan, also when repeating magang: Mulai is refused until it is taken back
+  const undoTa: MagangAct[] = state === 'menunggu_lunas' && hasTugasAkhir(s.level) ? ['undo_tugas_akhir'] : []
+  const list: MagangAct[] = [...(repeats(s) ? ['start', 'nilai'] as MagangAct[] : BY_LIST[state]), ...undoTa]
   return list.map((a) => act(a, a === 'start' && startsAgain(s) ? 'Mulai magang lagi' : MAGANG_LABELS[a]))
 }
 
