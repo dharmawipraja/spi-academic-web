@@ -39,6 +39,8 @@ test('D3 tugas akhir: Unggah tugas akhir and Isi nilai on its list, Urungkan ung
   expect(labels(magangActions(d3('menunggu_lunas'))).at(-1)).toBe('Urungkan unggah tugas akhir')
   // Nilai magang changed to 0 after the tugas akhir: Mulai magang lagi is refused (TUGAS_AKHIR_ADA) until the tugas akhir is taken back
   expect(ids(magangActions(entry({ level: 'd3', magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, magangScore: 0 } })))).toEqual(['start', 'nilai', 'undo_tugas_akhir'])
+  // A failed ujian laporan magang takes the replace away too (the API refuses it), the Urungkan stays
+  expect(ids(magangActions(entry({ level: 'd3', magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, magangScore: 80, ujianLaporanScore: 0 } })))).not.toContain('upload_tugas_akhir')
   // D1 and D2 have no tugas akhir to replace or take back
   expect(ids(magangActions(entry({ level: 'd2', magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })))).toEqual(['nilai', 'luluskan'])
   expect(bulkMagangActions('tugas_akhir')).toEqual([])

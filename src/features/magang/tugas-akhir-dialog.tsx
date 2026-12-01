@@ -53,7 +53,7 @@ export function TugasAkhirDialog({ student: s, onClose }: { student: Student; on
           <DialogTitle>{replacing ? 'Ganti file tugas akhir' : 'Unggah tugas akhir'}</DialogTitle>
           <DialogDescription>
             {replacing
-              ? `File baru menggantikan file tugas akhir ${s.name} sebelumnya; hari diterimanya tetap, nilainya perlu diisi ulang, dan file lama dipindah ke sampah Google Drive.`
+              ? `File baru menggantikan file tugas akhir ${s.name} sebelumnya; file lama dipindah ke sampah Google Drive. Tanggal diterima dan nilainya tidak berubah. Bila tugas akhirnya diuji ulang, isi nilai yang baru lewat Isi nilai.`
               : 'Tugas akhir yang sudah disahkan, PDF maksimal 10 MB, disimpan di Google Drive.'}
           </DialogDescription>
         </DialogHeader>

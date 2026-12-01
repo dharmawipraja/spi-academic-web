@@ -53,9 +53,10 @@ export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangA
   const { state } = s.magang
   if (!state) return []
   // A D3 whose tugas akhir is in keeps its Urungkan, also when repeating magang: Mulai is refused until it is taken back
-  // Its upload replaces the file (a failed tugas akhir is redone so); the API refuses it while the nilai magang failed, so not when repeating
+  // Its upload replaces the file (a failed tugas akhir is redone so); the API refuses it while the nilai magang or ujian laporan failed (0 is filled in, null is not), so not then
+  const failed = [s.magang.magangScore, s.magang.ujianLaporanScore].some((n) => n !== null && !nilaiPassed(n))
   const hasTa = state === 'menunggu_lunas' && hasTugasAkhir(s.level)
-  const undoTa: MagangAct[] = hasTa ? [...(repeats(s) ? [] : ['upload_tugas_akhir' as const]), 'undo_tugas_akhir'] : []
+  const undoTa: MagangAct[] = hasTa ? [...(failed ? [] : ['upload_tugas_akhir' as const]), 'undo_tugas_akhir'] : []
   const list: MagangAct[] = [...(repeats(s) ? ['start', 'nilai'] as MagangAct[] : BY_LIST[state]), ...undoTa]
   return list.map((a) => act(a, a === 'start' && startsAgain(s) ? 'Mulai magang lagi' : MAGANG_LABELS[a]))
 }
