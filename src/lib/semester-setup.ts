@@ -94,17 +94,7 @@ export const STEP_HELP: Record<StepKey, string> = {
   kelas: 'Kelas kuliah dibuat dari kurikulum tiap program di kelas. Mahasiswa otomatis ikut kelas kuliah programnya, tidak perlu dimasukkan satu per satu.',
   dosen: 'Pilih dosen tiap kelas kuliah. Isi dosen otomatis mengisi yang dosennya jelas dari daftar mata kuliah dosen; sisanya dipilih satu per satu.',
   jadwal: 'Klik kotak kosong di jadwal mingguan tiap kelas, lalu pilih kelas kuliah dan ruangnya. Tanda oranye berarti dosen atau ruang sudah dipakai di jam itu.',
-  mulai: 'Mulai pada tanggal mulainya. Setelah dimulai, mahasiswa dan dosen melihat jadwalnya, dan semester yang sedang berjalan ditutup.',
-}
-
-/**
- * Mulai semester before the semester's own start date while another still runs: starting closes the running one at once,
- * so its last weeks lose their absensi. Null when it isn't early, or nothing runs.
- */
-export function earlyStart(term: Pick<Term, 'startsOn'>, running: Pick<Term, 'name' | 'endsOn'> | undefined, today: string): { days: number; running: string; runningEnds: string | null } | null {
-  if (!running || !term.startsOn || today >= term.startsOn) return null
-  const days = Math.round((Date.parse(term.startsOn) - Date.parse(today)) / DAY)
-  return { days, running: running.name, runningEnds: running.endsOn }
+  mulai: 'Tutup dulu semester yang sedang berjalan lewat Tutup semester, lalu mulai semester ini pada tanggal mulainya. Setelah dimulai, mahasiswa dan dosen melihat jadwalnya.',
 }
 
 /** After Buat mata kuliah: one line for the kelas that got classes ("2 kelas: 7 mata kuliah dibuat; 1 dilewati"), and one "kelas: reason" line per skip */

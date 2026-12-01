@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { canGetClasses, coursePrograms, earlyStart, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { canGetClasses, coursePrograms, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -70,13 +70,7 @@ describe('setupSteps', () => {
   })
 })
 
-describe('earlyStart and startSummary', () => {
-  it('is early only before the start date while another semester runs', () => {
-    const running = { name: 'Ganjil 2026/2027', endsOn: '2027-01-31' }
-    expect(earlyStart({ startsOn: '2027-02-01' }, running, '2027-01-20')).toEqual({ days: 12, running: 'Ganjil 2026/2027', runningEnds: '2027-01-31' })
-    expect(earlyStart({ startsOn: '2027-02-01' }, running, '2027-02-01')).toBeNull()
-    expect(earlyStart({ startsOn: '2027-02-01' }, undefined, '2027-01-20')).toBeNull()
-  })
+describe('startSummary', () => {
   it('counts kelas with kelas kuliah, live kelas kuliah, their students and distinct dosen', () => {
     const plan = [row({ activeStudents: 10 }), row({ activeStudents: 5 }), row({ generated: false, activeStudents: 7 })]
     const offerings = [off({ lecturers: [{ id: 'a' }, { id: 'b' }] as Offering['lecturers'] }), off({ lecturers: [{ id: 'a' }] as Offering['lecturers'] }), off({ cancelled: true, lecturers: [{ id: 'c' }] as Offering['lecturers'] })]

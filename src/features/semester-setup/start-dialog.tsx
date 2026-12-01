@@ -1,19 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { formatTanggal, todayWita } from '@/lib/format'
-import { type SetupStep, earlyStart, startSummary } from '@/lib/semester-setup'
+import { formatTanggal } from '@/lib/format'
+import { type SetupStep, startSummary } from '@/lib/semester-setup'
 
 type Term = components['schemas']['Term']
-const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 
 /**
  * Mulai semester: what it starts with (a summary like a schedule's publish step), what isn't finished (a warning, never a
- * block: the owner's rule), and what it locks. Started before its own start date while another semester runs, it says how
- * early and how many of that semester's meetings would lose their absensi.
+ * block: the owner's rule), and what changes. The running semester must be closed with Tutup semester first (TERM_NOT_CLOSED),
+ * so while it is still open the dialog says so and can't start.
  */
 export function StartDialog({ term, running, steps, plan, offerings, withoutKelas, onClose }: {
   term: Term
@@ -25,24 +24,8 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
   onClose: () => void
 }) {
   const qc = useQueryClient()
-  const today = todayWita()
   const other = running && running.id !== term.id ? running : undefined
-  const early = earlyStart(term, other, today)
-  // The running semester's meetings from today to its end: these close with it. The range endpoint takes six weeks at a
-  // time, so the rest of the semester is read in six-week pieces (a semester has at most five).
-  const left = useQuery({
-    queryKey: ['class-meetings', 'left', other?.id, today, early?.runningEnds],
-    enabled: !!early && !!other && !!early.runningEnds && early.runningEnds >= today,
-    queryFn: async () => {
-      const items: components['schemas']['WeekMeeting'][] = []
-      for (let from = today; from <= early!.runningEnds!; from = addDays(from, 42)) {
-        const to = [early!.runningEnds!, addDays(from, 41)].sort()[0]
-        items.push(...unwrap(await api.GET('/api/class-meetings', { params: { query: { termId: other!.id, from, to } } })).items)
-      }
-      return items
-    },
-  })
-  const meetingsLeft = left.data ? new Set(left.data.filter((m) => !m.cancelledReason && m.date >= today).map((m) => m.id)).size : undefined
+  const notClosed = other && !other.closed
 
   const start = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/terms/{id}/activate', { params: { path: { id: term.id } } })),
@@ -69,10 +52,9 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
           <DialogTitle>Mulai semester {term.name}?</DialogTitle>
           <DialogDescription>{term.startsOn ? `Tanggal mulainya ${formatTanggal(term.startsOn)}.` : 'Tanggal mulainya belum diisi.'}</DialogDescription>
         </DialogHeader>
-        {early && (
-          <div className="rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            <b>Terlalu cepat {early.days} hari.</b> {early.running} masih berjalan{early.runningEnds ? ` sampai ${formatTanggal(early.runningEnds)}` : ''}. Memulai sekarang menutup {early.running} hari ini
-            {meetingsLeft === undefined ? '.' : meetingsLeft > 0 ? `: absensi ${meetingsLeft} pertemuan sisanya tidak bisa diisi lagi.` : '.'}
+        {notClosed && (
+          <div role="alert" className="rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            <b>{other.name} masih berjalan.</b> Tutup dulu semester itu lewat Tutup semester, baru {term.name} bisa dimulai.
           </div>
         )}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md border p-3 text-sm sm:grid-cols-4">
@@ -95,7 +77,7 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
           <p className="font-medium">Setelah dimulai</p>
           <ul className="mt-1 list-disc pl-5 text-muted-foreground">
             <li>Mahasiswa dan dosen melihat jadwal {term.name}.</li>
-            {other && <li>{other.name} ditutup: kelas kuliah, peserta dan absensinya tidak bisa diubah lagi, dan semester itu tidak bisa dimulai kembali.</li>}
+            {other && !notClosed && <li>{other.name} yang sudah ditutup tidak lagi tampil sebagai semester yang berjalan, dan tidak bisa dimulai kembali.</li>}
           </ul>
         </div>
         {start.error instanceof ApiError && start.error.code === 'TERM_NOT_CLOSED' && (
@@ -103,7 +85,7 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
         )}
         <DialogFooter>
           <Button variant="outline" disabled={start.isPending} onClick={onClose}>Batal</Button>
-          <Button disabled={start.isPending} onClick={() => start.mutate()}>{start.isPending ? 'Memulai…' : early ? 'Tetap mulai sekarang' : 'Mulai semester'}</Button>
+          <Button disabled={start.isPending || notClosed} onClick={() => start.mutate()}>{start.isPending ? 'Memulai…' : 'Mulai semester'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
