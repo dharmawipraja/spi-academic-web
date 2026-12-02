@@ -176,6 +176,20 @@ export function coursePrograms(packages: { level: 'd1' | 'd2' | 'd3'; semester: 
   return [...new Set(packages.filter((p) => p.semester === semester && p.courses.some((c) => c.id === courseId)).map((p) => p.level))].sort()
 }
 
+/**
+ * The programs of a kelas whose students sit in one of its classes: those whose kurikulum (of the kelas's jurusan) holds
+ * the course in the class's semester. Undefined when it can't be told (kelas not in the plan, course in no such kurikulum).
+ */
+export function classPrograms(
+  packages: { jurusan: { id: string }; level: 'd1' | 'd2' | 'd3'; semester: number; courses: { id: string }[] }[],
+  plan: ClassPlanRow[],
+  o: { cohort: { id: string }; course: { id: string }; semester: number },
+): ('d1' | 'd2' | 'd3')[] | undefined {
+  const row = plan.find((r) => r.cohort.id === o.cohort.id)
+  const programs = row && coursePrograms(packages.filter((p) => p.jurusan.id === row.jurusanId), o.course.id, o.semester).filter((l) => row.programs.includes(l))
+  return programs?.length ? programs : undefined
+}
+
 /** Mulai semester's summary: what the semester starts with */
 export function startSummary(plan: ClassPlanRow[], offerings: ClassOffering[]): { label: string; value: number }[] {
   const made = plan.filter((r) => r.generated && !allCancelled(r, offerings))

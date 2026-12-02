@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import type { paths } from '@/lib/api/schema'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { CheckCircle2Icon, ChevronRightIcon } from 'lucide-react'
-import { toClashClass, useTermOfferings } from '@/features/offerings/use-term-offerings'
+import { useClashClass, useTermOfferings } from '@/features/offerings/use-term-offerings'
 import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { findClashes } from '@/lib/schedule'
 import { roundFollowUps } from '@/lib/graduation'
@@ -68,6 +68,7 @@ export function StaffDashboard() {
   const active = terms.data?.items.find((t) => t.isActive)
   // The active term's classes, to say which still need a dosen or a jadwal, and which clash
   const termClasses = useTermOfferings(active?.id, staf)
+  const toClash = useClashClass(active?.id, staf)
   const card = nextTermCard(terms.data?.items ?? [], todayWita())
   const upcoming = card?.kind === 'siapkan' ? card.term : undefined
   const setup = useSetupData(upcoming?.id, staf && !!upcoming)
@@ -89,7 +90,7 @@ export function StaffDashboard() {
   const live = (termClasses.data ?? []).filter((o) => !o.cancelled)
   const noDosen = live.filter((o) => !o.lecturers.length).length
   const noJadwal = live.filter((o) => !o.slots.length).length
-  const clashes = findClashes(live.map(toClashClass)).length
+  const clashes = findClashes(live.map(toClash)).length
   const todo = [noDosen && `${noDosen} kelas kuliah belum ada dosen`, noJadwal && `${noJadwal} kelas kuliah belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
   const items = [
     { label: 'Jurusan', to: '/manajemen/jurusan', done: total(jurusan) > 0 },

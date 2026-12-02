@@ -4,7 +4,7 @@ import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { toClashClass } from '@/features/offerings/use-term-offerings'
+import { useClashClass } from '@/features/offerings/use-term-offerings'
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, JAM_KULIAH, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, slotClashes } from '@/lib/schedule'
 import { editable, lockedNote } from '@/lib/semester-setup'
@@ -26,6 +26,7 @@ const dosenOf = (o: Offering) => (o.lecturers.length ? o.lecturers.map((l) => l.
 export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string; onKelas: (kelas: string) => void }) {
   const { term, terms, plan, offerings, isLoading, error } = useSetupData(id)
   const [target, setTarget] = useState<PanelTarget | null>(null)
+  const toClash = useClashClass(id)
 
   if (error) return <p className="text-sm text-destructive">{error.message}</p>
   if (isLoading || !plan || !offerings) return <p className="text-sm text-muted-foreground">Memuat…</p>
@@ -44,7 +45,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
   const at = Math.max(0, tabs.findIndex((t) => t.id === kelas))
   const current = tabs[at]
   // Over every live class of the term, so a dosen or room taken by another kelas shows too
-  const clashes = findClashes(live.map(toClashClass))
+  const clashes = findClashes(live.map(toClash))
 
   const header = (
     <div>
@@ -244,7 +245,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
         )}
       </div>
 
-      {target && canEdit && <BlockPanel target={target} kelasClasses={current.rows} live={live} onClose={() => setTarget(null)} />}
+      {target && canEdit && <BlockPanel target={target} kelasClasses={current.rows} live={live} toClash={toClash} onClose={() => setTarget(null)} />}
     </div>
   )
 }

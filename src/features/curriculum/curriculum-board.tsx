@@ -22,21 +22,12 @@ import type { components } from '@/lib/api/schema'
 import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS, semesterNote } from '@/lib/labels'
 import { useJurusan } from '../master/lookups'
 import { AddCoursePopover } from './add-course-popover'
+import { loadAllPackages } from './all-packages'
 
 const route = getRouteApi('/_auth/manajemen/kurikulum')
 type Pkg = components['schemas']['CurriculumPackage']
 type PackageCourse = Pkg['courses'][number]
 
-// Every package of every jurusan: a card needs to know whether its course also sits in another jurusan.
-// shortcut: pages through the list 100 at a time, upgrade when the curriculum outgrows a few hundred packages.
-async function loadAllPackages() {
-  const items: Pkg[] = []
-  for (let page = 1; ; page++) {
-    const r = unwrap(await api.GET('/api/curriculum-packages', { params: { query: { page, pageSize: 100 } } }))
-    items.push(...r.items)
-    if (items.length >= r.total || r.items.length === 0) return items
-  }
-}
 
 export function CurriculumBoard() {
   const qc = useQueryClient()
@@ -54,6 +45,7 @@ export function CurriculumBoard() {
 
   const { data: packages, error } = useQuery({
     queryKey: ['curriculum-packages', 'all'],
+    // Every jurusan's: a card needs to know whether its course also sits in another jurusan
     queryFn: loadAllPackages,
     // The page shows the error itself, in place of the board
     meta: { errorToast: false },

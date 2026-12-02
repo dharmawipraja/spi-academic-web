@@ -65,6 +65,15 @@ test('findClashes names a kelas, dosen or room used twice at once, and only then
   expect(clashLine(clashes[1])).toBe('Dosen Bu Sari: MK1 (Kelas A) dan MK3 (Kelas B), Senin 08:00-10:00 dan 09:30-10:30')
 })
 
+test('findClashes: two classes of one mixed kelas whose programs share no student are no kelas clash', () => {
+  const cls = (id: string, programs?: string[]) => ({ id, title: id, kelas: { id: 'A', name: 'Kelas A' }, lecturers: [], programs, slots: [{ day: 1, startsAt: '08:00', endsAt: '10:00', roomId: null, room: null }] })
+  expect(findClashes([cls('MK1', ['d1']), cls('MK2', ['d3'])])).toEqual([])
+  expect(findClashes([cls('MK1', ['d1', 'd3']), cls('MK2', ['d3'])]).map((c) => c.kind)).toEqual(['kelas'])
+  // Programs not known (or none): still warned about
+  expect(findClashes([cls('MK1', ['d1']), cls('MK2')]).map((c) => c.kind)).toEqual(['kelas'])
+  expect(findClashes([cls('MK1', []), cls('MK2', [])]).map((c) => c.kind)).toEqual(['kelas'])
+})
+
 test('blocksOverlapped lists the fixed blocks a time touches, half-open', () => {
   expect(blocksOverlapped({ startsAt: '09:00', endsAt: '11:00' })).toEqual([0, 1])
   expect(blocksOverlapped({ startsAt: '17:00', endsAt: '19:00' })).toEqual([])

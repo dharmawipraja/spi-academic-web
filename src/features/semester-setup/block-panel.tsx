@@ -6,7 +6,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { toClashClass } from '@/features/offerings/use-term-offerings'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
@@ -28,6 +27,7 @@ import {
   slotsWith,
   weekError,
 } from '@/lib/schedule'
+import type { ClashClass } from '@/lib/schedule'
 
 type Offering = components['schemas']['ClassOffering']
 // The box clicked: a day and block, and the slot already there (class id and its row index) when it is filled.
@@ -37,7 +37,8 @@ export type PanelTarget = { day: number; block: number | null; offeringId?: stri
 const MAX_SLOTS = 14
 const NO_ROOM = 'none'
 
-export function BlockPanel({ target, kelasClasses, live, onClose }: { target: PanelTarget; kelasClasses: Offering[]; live: Offering[]; onClose: () => void }) {
+// toClash: the page's useClashClass, so the panel's warnings match the grid's
+export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { target: PanelTarget; kelasClasses: Offering[]; live: Offering[]; toClash: (o: Offering) => ClashClass; onClose: () => void }) {
   const qc = useQueryClient()
   const rooms = useRooms()
   const { day } = target
@@ -80,7 +81,7 @@ export function BlockPanel({ target, kelasClasses, live, onClose }: { target: Pa
   const clashes =
     cls && !timeError
       ? slotClashes(
-          findClashes([toClashClass({ ...cls, slots: slots.map((s) => ({ ...s, room: roomName(s.roomId) })) }), ...live.filter((o) => o.id !== cls.id).map(toClashClass)]),
+          findClashes([toClash({ ...cls, slots: slots.map((s) => ({ ...s, room: roomName(s.roomId) })) }), ...live.filter((o) => o.id !== cls.id).map(toClash)]),
           cls.id,
           next,
         )

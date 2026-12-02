@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { loadAllPackages } from '@/features/curriculum/all-packages'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import type { ClashClass } from '@/lib/schedule'
+import { classPrograms } from '@/lib/semester-setup'
 import type { KelasEntry } from './kelas-timetable'
 
 type Offering = components['schemas']['ClassOffering']
@@ -30,6 +32,25 @@ export const toClashClass = (o: Pick<Offering, 'id' | 'course' | 'cohort' | 'lec
   lecturers: o.lecturers,
   slots: o.slots,
 })
+
+// The term's class plan (Buat kelas kuliah's rows, one per kelas)
+export const usePlan = (termId: string | undefined, enabled = true) =>
+  useQuery({
+    queryKey: ['class-offerings', 'plan', termId],
+    enabled: enabled && !!termId,
+    queryFn: async () => unwrap(await api.GET('/api/class-offerings/plan', { params: { query: { termId: termId! } } })),
+  })
+
+// toClashClass with the kelas programs each class is for (Staf Akademik screens), so two classes of one mixed kelas that
+// share no student are no kelas clash; until the plan and kurikulum load, every pair of a kelas is warned about
+export function useClashClass(termId: string | undefined, enabled = true) {
+  const plan = usePlan(termId, enabled)
+  const packages = useQuery({ queryKey: ['curriculum-packages', 'all'], enabled, queryFn: loadAllPackages })
+  return (o: Parameters<typeof toClashClass>[0] & { semester: number }): ClashClass => ({
+    ...toClashClass(o),
+    programs: plan.data && packages.data ? classPrograms(packages.data, plan.data.items, o) : undefined,
+  })
+}
 
 // The meetings (pertemuan) of every mata kuliah in the term between two dates, for the Kalender and a meeting's clash check.
 // Under ['class-offerings'], so any class or meeting write refreshes it.

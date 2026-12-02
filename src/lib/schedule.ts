@@ -81,6 +81,8 @@ export type ClashClass = {
   title: string
   kelas: { id: string; name: string }
   lecturers: { id: string; name: string }[]
+  // The kelas programs whose students sit in the class, when known: two classes of one mixed kelas with none in common share no student
+  programs?: readonly string[]
   // day: a weekday (Senin 1 to Minggu 7) for the weekly jadwal, or a `YYYY-MM-DD` date for meetings
   slots: { day: number | string; startsAt: string; endsAt: string; roomId: string | null; room: string | null }[]
 }
@@ -90,6 +92,9 @@ export type Clash = { kind: 'kelas' | 'dosen' | 'ruang'; who: string; day: numbe
 // Two classes that share a kelas, a dosen or a room at overlapping times on one day. Only warned about, never blocked
 // (the owner, 2026-11-20): merging two kelas in one room may be meant. Pairwise over every row: fine for a semester's
 // few hundred rows.
+// Unknown or empty programs count as shared, so a clash is never hidden for lack of data
+const sharePrograms = (a: ClashClass, b: ClashClass) => !a.programs?.length || !b.programs?.length || a.programs.some((p) => b.programs!.includes(p))
+
 export function findClashes(classes: ClashClass[]): Clash[] {
   const rows = classes.flatMap((c) => c.slots.map((s) => ({ c, s })))
   const side = (r: (typeof rows)[number]): ClashSide => ({ id: r.c.id, title: r.c.title, kelas: r.c.kelas.name, startsAt: r.s.startsAt, endsAt: r.s.endsAt })
@@ -100,7 +105,7 @@ export function findClashes(classes: ClashClass[]): Clash[] {
       const y = rows[j]
       if (x.c.id === y.c.id || x.s.day !== y.s.day || !(x.s.startsAt < y.s.endsAt && y.s.startsAt < x.s.endsAt)) continue
       const at = { day: x.s.day, a: side(x), b: side(y) }
-      if (x.c.kelas.id === y.c.kelas.id) out.push({ kind: 'kelas', who: x.c.kelas.name, ...at })
+      if (x.c.kelas.id === y.c.kelas.id && sharePrograms(x.c, y.c)) out.push({ kind: 'kelas', who: x.c.kelas.name, ...at })
       for (const l of x.c.lecturers) if (y.c.lecturers.some((m) => m.id === l.id)) out.push({ kind: 'dosen', who: l.name, ...at })
       if (x.s.roomId && x.s.roomId === y.s.roomId) out.push({ kind: 'ruang', who: x.s.room ?? '', ...at })
     }

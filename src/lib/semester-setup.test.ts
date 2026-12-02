@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, canGetClasses, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -104,6 +104,16 @@ describe('helpers', () => {
     expect(kuliahSemesters(row({ programs: ['d3'], maxSemester: 6 }), 2)).toEqual([1, 2, 5])
     expect(kuliahSemesters(row({ programs: ['d1', 'd3'], maxSemester: 6 }), 1)).toEqual([1, 2, 5])
     expect(kuliahSemesters(row({ programs: ['d2'], maxSemester: 4 }), 3)).toEqual([1, 2, 3])
+  })
+  it('classPrograms: the kelas programs whose kurikulum of its jurusan holds the course in that semester; unknown when none', () => {
+    const pkg = (jurusanId: string, level: 'd1' | 'd2' | 'd3', semester: number, ids: string[]) => ({ jurusan: { id: jurusanId }, level, semester, courses: ids.map((id) => ({ id })) })
+    const packages = [pkg('j', 'd1', 1, ['x']), pkg('j', 'd2', 1, ['x', 'y']), pkg('j', 'd3', 1, ['y']), pkg('k', 'd3', 1, ['x'])]
+    const plan = [row({ programs: ['d1', 'd3'] })]
+    const o = (courseId: string) => ({ cohort: { id: 'c' }, course: { id: courseId }, semester: 1 })
+    expect(classPrograms(packages, plan, o('x'))).toEqual(['d1'])
+    expect(classPrograms(packages, plan, o('y'))).toEqual(['d3'])
+    expect(classPrograms(packages, plan, o('z'))).toBeUndefined()
+    expect(classPrograms(packages, [], o('x'))).toBeUndefined()
   })
   it('editable', () => {
     expect(editable(term({ closed: true }))).toBe(false)

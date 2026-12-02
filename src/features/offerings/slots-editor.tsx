@@ -10,7 +10,7 @@ import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, clashLine, findClashes, slotTimeError, weekError } from '@/lib/schedule'
 import { useRooms } from '@/features/rooms/use-rooms'
-import { toClashClass, useTermOfferings } from './use-term-offerings'
+import { useClashClass, useTermOfferings } from './use-term-offerings'
 
 // roomId '' = no room yet
 type Row = { day: number; startsAt: string; endsAt: string; roomId: string }
@@ -23,6 +23,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
   const offeringId = offering.id
   const rooms = useRooms()
   const term = useTermOfferings(offering.term.id)
+  const toClash = useClashClass(offering.term.id)
   const [saved, setSaved] = useState<Row[]>(() => offering.slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' })))
   const [rows, setRows] = useState<Row[]>(saved)
   const dirty = JSON.stringify(rows) !== JSON.stringify(saved)
@@ -49,8 +50,8 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
   const invalid = rows.some((r) => !r.startsAt || !r.endsAt || slotTimeError(r)) || !!week
   // This draft against the term's other classes: a clash is warned about, and saving still works (the owner, 2026-11-20)
   const roomName = (id: string) => rooms.data?.items.find((r) => r.id === id)?.name ?? null
-  const draft = toClashClass({ ...offering, slots: rows.filter((r) => r.startsAt && r.endsAt).map((r) => ({ ...r, roomId: r.roomId || null, room: r.roomId ? roomName(r.roomId) : null })) })
-  const others = (term.data ?? []).filter((o) => o.id !== offeringId && !o.cancelled).map(toClashClass)
+  const draft = toClash({ ...offering, slots: rows.filter((r) => r.startsAt && r.endsAt).map((r) => ({ ...r, roomId: r.roomId || null, room: r.roomId ? roomName(r.roomId) : null })) })
+  const others = (term.data ?? []).filter((o) => o.id !== offeringId && !o.cancelled).map(toClash)
   const clashes = findClashes([draft, ...others]).filter((c) => c.a.id === offeringId || c.b.id === offeringId)
 
   return (
