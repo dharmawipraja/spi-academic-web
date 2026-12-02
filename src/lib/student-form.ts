@@ -136,7 +136,10 @@ export function kelasMove(m: { from: string | null; to: string | null; toName?: 
   if (m.from === m.to) return null
   const leave = m.from ? 'Ia keluar dari kelas kuliah di kelas lamanya' : ''
   if (!m.to) {
-    return { note: [m.cleared ? 'Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah.' : '', `${leave} dan tidak masuk kelas kuliah lain.`].filter(Boolean).join(' '), toast: 'ia keluar dari kelas kuliah di kelas lamanya' }
+    const cleared = m.cleared ? 'Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah.' : ''
+    // Not In house, rows of the old kelas are already marked (left_reason status) and a move doesn't take them off
+    if (m.status !== 'in_house') return { note: [cleared, 'Bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut. Ia tidak masuk kelas kuliah lain.'].filter(Boolean).join(' '), toast: '' }
+    return { note: [cleared, `${leave} dan tidak masuk kelas kuliah lain.`].filter(Boolean).join(' '), toast: 'ia keluar dari kelas kuliah di kelas lamanya' }
   }
   if (m.status === 'in_house') {
     return m.from
