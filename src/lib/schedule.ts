@@ -81,7 +81,8 @@ export type ClashClass = {
   title: string
   kelas: { id: string; name: string }
   lecturers: { id: string; name: string }[]
-  // The kelas programs whose students sit in the class, when known: two classes of one mixed kelas with none in common share no student
+  // The kelas programs whose students sit in the class, when known: two classes of one mixed kelas with none in common share
+  // no student. Unknown means no kelas clash is claimed
   programs?: readonly string[]
   // day: a weekday (Senin 1 to Minggu 7) for the weekly jadwal, or a `YYYY-MM-DD` date for meetings
   slots: { day: number | string; startsAt: string; endsAt: string; roomId: string | null; room: string | null }[]
@@ -92,10 +93,14 @@ export type Clash = { kind: 'kelas' | 'dosen' | 'ruang'; who: string; day: numbe
 // Two classes that share a kelas, a dosen or a room at overlapping times on one day. Only warned about, never blocked
 // (the owner, 2026-11-20): merging two kelas in one room may be meant. Pairwise over every row: fine for a semester's
 // few hundred rows.
-// Unknown or empty programs count as shared, so a clash is never hidden for lack of data.
-// shortcut: a student continued mid-semester inside one mixed kelas sits in the earlier program's class and the new
-// program's, so two classes with disjoint programs can share them; upgrade by checking class rosters if that bites.
-const sharePrograms = (a: ClashClass, b: ClashClass) => !a.programs?.length || !b.programs?.length || a.programs.some((p) => b.programs!.includes(p))
+// A kelas clash needs both classes' programs known and overlapping: with them unknown (Pimpinan can't read the plan or
+// kurikulum, or they haven't loaded) a mixed kelas's classes may share no student, so none is claimed. Dosen and room
+// clashes need no programs.
+// shortcut: programs also come back unknown for a class whose course left the kelas's kurikulum at that semester, or
+// whose program has no member In house or on magang now, and those lose their kelas warning; and a student continued
+// mid-semester inside one mixed kelas sits in the earlier program's class and the new program's, so two classes with
+// disjoint programs can share them. Upgrade to the classes' rosters from the API if either bites.
+const sharePrograms = (a: ClashClass, b: ClashClass) => !!a.programs?.length && !!b.programs?.length && a.programs.some((p) => b.programs!.includes(p))
 
 export function findClashes(classes: ClashClass[]): Clash[] {
   const rows = classes.flatMap((c) => c.slots.map((s) => ({ c, s })))

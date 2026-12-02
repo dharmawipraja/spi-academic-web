@@ -48,7 +48,7 @@ test('weekError keeps a class within the campus day and its rows apart', () => {
 test('findClashes names a kelas, dosen or room used twice at once, and only then', () => {
   const sari = { id: 'd1', name: 'Bu Sari' }
   const cls = (id: string, kelas: string, lecturers: { id: string; name: string }[], slots: { day: number; startsAt: string; endsAt: string; roomId: string | null }[]) => ({
-    id, title: id, kelas: { id: kelas, name: `Kelas ${kelas}` }, lecturers, slots: slots.map((s) => ({ ...s, room: s.roomId && `Ruang ${s.roomId}` })),
+    id, title: id, kelas: { id: kelas, name: `Kelas ${kelas}` }, lecturers, programs: ['d1'], slots: slots.map((s) => ({ ...s, room: s.roomId && `Ruang ${s.roomId}` })),
   })
   const clashes = findClashes([
     cls('MK1', 'A', [sari], [{ day: 1, startsAt: '08:00', endsAt: '10:00', roomId: 'r1' }]),
@@ -69,9 +69,16 @@ test('findClashes: two classes of one mixed kelas whose programs share no studen
   const cls = (id: string, programs?: string[]) => ({ id, title: id, kelas: { id: 'A', name: 'Kelas A' }, lecturers: [], programs, slots: [{ day: 1, startsAt: '08:00', endsAt: '10:00', roomId: null, room: null }] })
   expect(findClashes([cls('MK1', ['d1']), cls('MK2', ['d3'])])).toEqual([])
   expect(findClashes([cls('MK1', ['d1', 'd3']), cls('MK2', ['d3'])]).map((c) => c.kind)).toEqual(['kelas'])
-  // Programs not known (or none): still warned about
-  expect(findClashes([cls('MK1', ['d1']), cls('MK2')]).map((c) => c.kind)).toEqual(['kelas'])
-  expect(findClashes([cls('MK1', []), cls('MK2', [])]).map((c) => c.kind)).toEqual(['kelas'])
+  // Programs not known (Pimpinan can't read the kurikulum, or it hasn't loaded) or none: no kelas clash is claimed
+  expect(findClashes([cls('MK1', ['d1']), cls('MK2')])).toEqual([])
+  expect(findClashes([cls('MK1'), cls('MK2')])).toEqual([])
+  expect(findClashes([cls('MK1', []), cls('MK2', [])])).toEqual([])
+})
+
+test('findClashes: with the programs unknown, a dosen or room shared by two classes of one kelas is still a clash', () => {
+  const sari = [{ id: 'd', name: 'Bu Sari' }]
+  const cls = (id: string) => ({ id, title: id, kelas: { id: 'A', name: 'Kelas A' }, lecturers: sari, slots: [{ day: 1, startsAt: '08:00', endsAt: '10:00', roomId: 'r', room: 'Lab' }] })
+  expect(findClashes([cls('MK1'), cls('MK2')]).map((c) => c.kind)).toEqual(['dosen', 'ruang'])
 })
 
 test('blocksOverlapped lists the fixed blocks a time touches, half-open', () => {

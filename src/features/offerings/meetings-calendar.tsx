@@ -37,7 +37,7 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
   const [open, setOpen] = useState<WeekMeeting | null>(null)
   const offeringOf = (id: string) => offerings.find((o) => o.id === id)
   // The kelas programs of a meeting's class (Staf Akademik only, as on the jadwal step), so two classes of one mixed kelas
-  // that share no student are no kelas clash
+  // that share no student are no kelas clash. Pimpinan gets no programs, so no kelas clash, only dosen and room ones
   const toClash = useClashClass(termId, useCanChange())
   const programsOf = (id: string) => { const o = offeringOf(id); return o ? toClash(o).programs : undefined }
   const shown = (week.data?.items ?? []).filter((m) => offeringOf(m.offering.id) && (!cohortId || m.offering.cohort.id === cohortId))

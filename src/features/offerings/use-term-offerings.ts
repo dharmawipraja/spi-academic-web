@@ -42,7 +42,8 @@ export const usePlan = (termId: string | undefined, enabled = true) =>
   })
 
 // toClashClass with the kelas programs each class is for (Staf Akademik screens), so two classes of one mixed kelas that
-// share no student are no kelas clash; until the plan and kurikulum load, every pair of a kelas is warned about
+// share no student are no kelas clash; until the plan and kurikulum load (and for anyone who can't read them), no kelas
+// clash is claimed
 export function useClashClass(termId: string | undefined, enabled = true) {
   const plan = usePlan(termId, enabled)
   const packages = useQuery({ queryKey: ['curriculum-packages', 'all'], enabled, queryFn: loadAllPackages })
