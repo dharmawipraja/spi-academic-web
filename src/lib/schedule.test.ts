@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -170,4 +170,19 @@ test('pickerRooms: the active rooms, plus a switched-off room the row already ha
     { id: 'x', name: 'Dapur lama', inactive: true },
   ])
   expect(pickerRooms(undefined, [{ roomId: 'a', room: 'Ruang 101' }])).toEqual([{ id: 'a', name: 'Ruang 101', inactive: false }])
+})
+
+test('openedSlots: the block panel builds Hapus, Simpan and before from the slots as it opened, not a list refetched since', () => {
+  const rabu = { day: 3, startsAt: '07:30', endsAt: '09:00', roomId: 'r1' }
+  const senin = { day: 1, startsAt: '07:30', endsAt: '09:00', roomId: 'r2' }
+  // Opened on Rabu at index 0; another staff added Senin, and a focus refetch sorted it first
+  const opened = new Map([['x', [rabu]]])
+  const live = { id: 'x', slots: [senin, rabu] }
+  const before = openedSlots(opened, live)
+  expect(before).toEqual([rabu])
+  expect(slotsWith(before, 0, null)).toEqual([])
+  const later = { ...rabu, startsAt: '13:00', endsAt: '14:30' }
+  expect(slotsWith(before, 0, later)).toEqual([later])
+  // A class made after the panel opened has no snapshot: its live list
+  expect(openedSlots(opened, { id: 'y', slots: [senin] })).toEqual([senin])
 })

@@ -22,6 +22,7 @@ import {
   pickerRooms,
   lamaOptions,
   minutes,
+  openedSlots,
   slotClashes,
   slotFor,
   slotTimeError,
@@ -43,8 +44,12 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
   const qc = useQueryClient()
   const rooms = useRooms(true)
   const { day } = target
+  // Each class's slots as the panel opened: a refetch meanwhile (window focus) must not shift target.index or before,
+  // so a change someone saved since is refused (STALE_CLASS) instead of overwritten
+  const [opened] = useState(() => new Map(live.map((o) => [o.id, o.slots])))
+  const own = (o: Offering) => openedSlots(opened, o)
   const editing = live.find((o) => o.id === target.offeringId)
-  const old = editing && target.index !== undefined ? editing.slots[target.index] : undefined
+  const old = editing && target.index !== undefined ? own(editing)[target.index] : undefined
   // A 2-block slot opens at its own first block, whichever of its two boxes was clicked; a slot at its own times
   // opens in Atur jam sendiri, with the clicked box to fall back to
   const block = old && old.day <= 6 && isBlockSlot(old) ? blocksOverlapped(old)[0] : target.block
@@ -69,14 +74,14 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
 
   const cls = live.find((o) => o.id === offeringId)
   const next = { day, startsAt: time.startsAt, endsAt: time.endsAt, roomId: roomId || null }
-  const slots = cls ? slotsWith(cls.slots, editing ? (target.index ?? null) : null, next) : []
+  const slots = cls ? slotsWith(own(cls), editing ? (target.index ?? null) : null, next) : []
   const timeError = custom ? (!startsAt || !endsAt ? 'Isi jam mulai dan jam selesai' : slotTimeError(time)) : null
-  const error = timeError ?? (cls && !editing && cls.slots.length >= MAX_SLOTS ? `Paling banyak ${MAX_SLOTS} jadwal per kelas kuliah.` : weekError(slots))
+  const error = timeError ?? (cls && !editing && own(cls).length >= MAX_SLOTS ? `Paling banyak ${MAX_SLOTS} jadwal per kelas kuliah.` : weekError(slots))
 
   const overlaps = (s: { day: number; startsAt: string; endsAt: string }) => s.day === day && s.startsAt < time.endsAt && time.startsAt < s.endsAt
   const busy = new Set(live.flatMap((o) => o.slots.filter((s, i) => !isSelf(o, i) && s.roomId && overlaps(s)).map((s) => s.roomId)))
   // A room switched off stays offered to the class that already has it in its jadwal
-  const roomList = pickerRooms(rooms.data?.items, cls?.slots ?? []).sort((a, b) => Number(busy.has(a.id)) - Number(busy.has(b.id)))
+  const roomList = pickerRooms(rooms.data?.items, cls ? own(cls) : []).sort((a, b) => Number(busy.has(a.id)) - Number(busy.has(b.id)))
   const roomName = (id: string | null) => roomList.find((r) => r.id === id)?.name ?? null
 
   // This class with its new list against every other live class of the term; warned about, never blocking
@@ -90,9 +95,9 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
       : []
 
   const save = useMutation({
-    // before: the class's jadwal this panel built on, so a change someone saved since is refused (STALE_CLASS)
+    // before: the class's jadwal as the panel opened, so a change someone saved since is refused (STALE_CLASS)
     mutationFn: async (v: { slots: typeof slots; done: string }) =>
-      unwrap(await api.PUT('/api/class-offerings/{id}/slots', { params: { path: { id: cls!.id } }, body: { slots: v.slots, before: cls!.slots } })),
+      unwrap(await api.PUT('/api/class-offerings/{id}/slots', { params: { path: { id: cls!.id } }, body: { slots: v.slots, before: own(cls!) } })),
     // Waits for the fresh list, so the next box opened never builds on this class's old slots (a PUT replaces them all)
     onSuccess: async (_d, v) => {
       await qc.invalidateQueries({ queryKey: ['class-offerings'] })
@@ -228,7 +233,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
               variant="outline"
               className="text-destructive"
               disabled={save.isPending}
-              onClick={() => save.mutate({ slots: slotsWith(editing.slots, target.index!, null), done: 'Dihapus dari jadwal' })}
+              onClick={() => save.mutate({ slots: slotsWith(own(editing), target.index!, null), done: 'Dihapus dari jadwal' })}
             >
               Hapus dari jadwal
             </Button>

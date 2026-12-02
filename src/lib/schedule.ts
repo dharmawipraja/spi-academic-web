@@ -174,6 +174,9 @@ export function slotsWith(slots: SlotRow[], index: number | null, next: SlotRow 
   return next ? rows.map((r, i) => (i === index ? next : r)) : rows.filter((_, i) => i !== index)
 }
 
+// A class's slots as the block panel opened (live list only for a class made since), so a refetch can't shift its index or before
+export const openedSlots = <T>(opened: Map<string, T[]>, o: { id: string; slots: T[] }) => opened.get(o.id) ?? o.slots
+
 // The clashes of one slot of one class, for its card in the grid and the panel's live line
 export const slotClashes = (clashes: Clash[], id: string, s: { day: number; startsAt: string; endsAt: string }) =>
   clashes.filter((c) => c.day === s.day && [c.a, c.b].some((x) => x.id === id && x.startsAt === s.startsAt && x.endsAt === s.endsAt))
