@@ -49,8 +49,13 @@ test('repeatedIds: only a not-counted row with a later attempt of the same code 
   expect([...repeatedIds(terms)]).toEqual([['a', 'diulang']])
 })
 
-test('repeatedIds: two programs\' rows of one course in one term are told apart whichever comes first', () => {
-  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd2', code: 'X1', counts: true }, { enrollmentId: 'd1', code: 'X1', counts: false }] }])]).toEqual([['d1', 'diulang']])
+// The API lists one term's rows of a course oldest first (term, course, then when the row was made)
+test('repeatedIds: two programs\' rows of one course in one term: the older row is diulang when the newer one counts', () => {
+  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd1', code: 'X1', counts: false }, { enrollmentId: 'd2', code: 'X1', counts: true }] }])]).toEqual([['d1', 'diulang']])
+})
+
+test('repeatedIds: a newer row of the same term with no nilai after the older row passed is marked as passed before', () => {
+  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd1', code: 'X1', counts: true }, { enrollmentId: 'd2', code: 'X1', counts: false }] }])]).toEqual([['d2', 'sudah lulus sebelumnya']])
 })
 
 test('repeatedIds: a newer row with no nilai after a pass is not diulang but marked as passed before', () => {

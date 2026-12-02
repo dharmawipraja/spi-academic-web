@@ -68,14 +68,17 @@ export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weigh
   return { rows: out, invalid }
 }
 
-/** The mark of each row not counted while another row of the same course counts: "diulang" when that one is in the same or a later semester (two programs' rows of one term come in either order), "sudah lulus sebelumnya" when it is earlier. */
+/**
+ * The mark of each row not counted while another row of the same course counts, by position in the API's list (term, course,
+ * then when the row was made): "diulang" when the counted row comes after it, "sudah lulus sebelumnya" when it comes before
+ * (a newer row with no nilai doesn't replace a pass, API latestCourseNilai).
+ */
 export function repeatedIds(terms: { courses: { enrollmentId: string; code: string; counts: boolean }[] }[]): Map<string, string> {
-  const rows = terms.flatMap((t, i) => t.courses.map((c) => ({ ...c, i })))
+  const rows = terms.flatMap((t) => t.courses)
   const marks = new Map<string, string>()
-  for (const r of rows) {
-    const counted = r.counts ? undefined : rows.find((l) => l.counts && l.code === r.code)
-    // Counted in this or a later semester: this attempt was redone. Counted earlier: a newer row with no nilai doesn't replace a pass (API latestCourseNilai)
-    if (counted) marks.set(r.enrollmentId, counted.i >= r.i ? 'diulang' : 'sudah lulus sebelumnya')
-  }
+  rows.forEach((r, i) => {
+    const counted = r.counts ? -1 : rows.findIndex((l) => l.counts && l.code === r.code)
+    if (counted >= 0) marks.set(r.enrollmentId, counted > i ? 'diulang' : 'sudah lulus sebelumnya')
+  })
   return marks
 }
