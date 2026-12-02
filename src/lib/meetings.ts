@@ -67,3 +67,13 @@ type Slot = Pick<Meeting, 'id' | 'offeringId' | 'date' | 'startsAt' | 'endsAt'>
 /** Another meeting of the same class, not cancelled, overlapping `at` that day: the API refuses that (MEETING_OVERLAP). */
 export const sameClassOverlap = <M extends Slot & Pick<Meeting, 'cancelledReason'>>(others: M[], at: Slot): M | undefined =>
   others.find((m) => m.id !== at.id && m.offeringId === at.offeringId && m.date === at.date && !m.cancelledReason && m.startsAt < at.endsAt && at.startsAt < m.endsAt)
+
+// The API's MEETING_HAS_ATTENDANCE: a meeting with absensi can't be cancelled, deleted or moved after today
+export const HAS_ABSENSI = 'Pertemuan ini sudah ada absensinya. Kosongkan absensinya dulu.'
+export const hasAbsensi = (m: Pick<Meeting, 'attendance'>): boolean => (m.attendance?.filled ?? 0) > 0
+
+/** Why the meeting sheet's date can't be saved: outside the semester, or after today for a meeting with absensi. */
+export function meetingDateError(m: Pick<Meeting, 'attendance'>, date: string, term: { startsOn: string | null; endsOn: string | null } | undefined, today: string): string | null {
+  if (term?.startsOn && term.endsOn && (date < term.startsOn || date > term.endsOn)) return 'Tanggal harus di dalam tanggal semester'
+  return hasAbsensi(m) && date > today ? 'Pertemuan ini sudah ada absensinya, jadi tidak bisa dipindah ke tanggal setelah hari ini.' : null
+}

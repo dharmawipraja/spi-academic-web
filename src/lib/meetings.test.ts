@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Meeting } from './meetings'
-import { addDays, fillState, formatHariTanggal, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
+import { addDays, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
@@ -79,4 +79,18 @@ test('sameClassOverlap: another live meeting of the same class at overlapping ti
   expect(sameClassOverlap([{ ...other, cancelledReason: 'Nyepi' }], at)).toBeUndefined()
   expect(sameClassOverlap([{ ...other, date: '2027-03-16' }], at)).toBeUndefined()
   expect(sameClassOverlap([{ ...other, startsAt: '11:00', endsAt: '12:00' }], at)).toBeUndefined() // touching is fine
+})
+
+test('a meeting with absensi stays on its day or an earlier one, inside the semester', () => {
+  const held = { ...base, attendance: { filled: 21, listed: 24 } }
+  const term = { startsOn: '2027-02-01', endsOn: '2027-07-31' }
+  expect(hasAbsensi(held)).toBe(true)
+  expect(hasAbsensi({ ...base, attendance: { filled: 0, listed: 24 } })).toBe(false)
+  expect(hasAbsensi(base)).toBe(false)
+  expect(meetingDateError(held, '2027-03-20', term, '2027-03-16')).toBe('Pertemuan ini sudah ada absensinya, jadi tidak bisa dipindah ke tanggal setelah hari ini.')
+  expect(meetingDateError(held, '2027-03-16', term, '2027-03-16')).toBeNull()
+  expect(meetingDateError(base, '2027-03-20', term, '2027-03-16')).toBeNull()
+  expect(meetingDateError(base, '2027-08-01', term, '2027-03-16')).toBe('Tanggal harus di dalam tanggal semester')
+  expect(meetingDateError(base, '2027-08-01', undefined, '2027-03-16')).toBeNull()
+  expect(HAS_ABSENSI).toBe('Pertemuan ini sudah ada absensinya. Kosongkan absensinya dulu.')
 })

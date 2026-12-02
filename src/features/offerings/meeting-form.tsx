@@ -11,10 +11,11 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { DosenPicker } from '@/features/semester-setup/dosen-picker'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { api, unwrap } from '@/lib/api/client'
-import { fillState, formatHariTanggal, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
+import { todayWita } from '@/lib/format'
+import { HAS_ABSENSI, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { useMeetingsBetween } from './use-term-offerings'
-import { JAM_KULIAH, clashLine, findClashes, jam, slotTimeError } from '@/lib/schedule'
+import { JAM_KULIAH, clashLine, findClashes, jam, slotTimeError, weekError } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
 
 const NO_ROOM = 'none'
@@ -81,8 +82,10 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   const overlap = sameClassOverlap(sameDay.data?.items ?? [], { id: meeting.id, offeringId: offering.id, date, startsAt, endsAt })
   const clashes = startsAt && endsAt && !slotTimeError({ startsAt, endsAt }) ? findClashes([draft, ...others]).filter((c) => (c.a.id === meeting.id || c.b.id === meeting.id) && c.a.id !== overlap?.id && c.b.id !== overlap?.id) : []
 
-  const timeError = startsAt && endsAt ? slotTimeError({ startsAt, endsAt }) : 'Isi jam mulai dan selesai'
-  const dateError = term?.startsOn && term.endsOn && (date < term.startsOn || date > term.endsOn) ? 'Tanggal harus di dalam tanggal semester' : null
+  // The day's hours are the weekly jadwal's (06.00 to 22.00)
+  const timeError = startsAt && endsAt ? (slotTimeError({ startsAt, endsAt }) ?? weekError([{ day: 1, startsAt, endsAt }])) : 'Isi jam mulai dan selesai'
+  const dateError = meetingDateError(meeting, date, term, todayWita())
+  const held = hasAbsensi(meeting)
   const labels = meetingLabels(meeting, usualRoom)
 
   return (
@@ -197,6 +200,8 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
                   Batal dibatalkan
                 </Button>
               </>
+            ) : held ? (
+              <p className="text-sm text-muted-foreground">{HAS_ABSENSI}</p>
             ) : (
               <>
                 <Label htmlFor="meeting-reason">Batalkan pertemuan ini</Label>
@@ -216,7 +221,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               Kembalikan ke jadwal
             </Button>
           )}
-          {meeting.needsCheck && (
+          {meeting.needsCheck && !held && (
             <Button variant="outline" className="mr-auto text-destructive" disabled={pending} onClick={() => setAsking(true)}>
               Hapus pertemuan
             </Button>
