@@ -20,7 +20,7 @@ import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from
 import { formatSlot } from '@/lib/schedule'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
-import { canGetClasses, coursePrograms, editable, generateSummary, lockedNote, needsActiveTerm, noClassesReason } from '@/lib/semester-setup'
+import { allCancelled, canGetClasses, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, noClassesReason, offProposalWarning } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -33,6 +33,9 @@ export function KelasPage({ id }: { id: string }) {
   const tab = search.tab ?? 'mata-kuliah'
   const [cancelling, setCancelling] = useState<Offering | null>(null)
   const [adding, setAdding] = useState(false)
+  // A kelas whose classes this term were all cancelled is made again for another semester (as on Buat kelas kuliah)
+  const [pick, setPick] = useState<string | null>(null)
+  const [askOff, setAskOff] = useState(false)
 
   // shortcut: finds the kelas in the first 100 of the list, add GET /cohorts/{id} if there are ever more kelas
   const cohorts = useQuery({
@@ -118,6 +121,8 @@ export function KelasPage({ id }: { id: string }) {
   const planRow = plan.data?.items.find((r) => r.cohort.id === id)
   const items = offerings.data ?? []
   const live = items.filter((o) => !o.cancelled)
+  const reopened = !!planRow && !!offerings.data && allCancelled(planRow, items)
+  const picked = Number(pick ?? planRow?.proposedSemester)
   // The term's own semester: its classes say it, else the plan's proposal; "sekarang" only for the running term
   const semester = items[0]?.semester ?? planRow?.proposedSemester ?? cohort.currentSemester
   const q1 = !!term && needsActiveTerm({ term, plan: [], offerings: [], anyActiveTerm: !!termList?.some((t) => t.isActive) })
@@ -173,11 +178,28 @@ export function KelasPage({ id }: { id: string }) {
               </Button>
             </div>
           ) : null}
-          {canEdit && !q1 && planRow && !planRow.generated && cohort.inHouseCount > 0 && (
-            <div>
-              <Button disabled={!canGetClasses(planRow) || generate.isPending} onClick={() => generate.mutate(planRow.proposedSemester)}>
+          {canEdit && !q1 && planRow && (!planRow.generated || reopened) && cohort.inHouseCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {reopened && canGetClasses(planRow) && (
+                <Select value={String(picked)} onValueChange={setPick}>
+                  <SelectTrigger className="h-9 w-32" aria-label="Semester kelas kuliah">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {kuliahSemesters(planRow, picked).map((n) => <SelectItem key={n} value={String(n)}>Semester {n}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+              <Button
+                disabled={!canGetClasses(planRow) || generate.isPending || (reopened && picked === planRow.proposedSemester)}
+                onClick={() => (reopened ? setAskOff(true) : generate.mutate(planRow.proposedSemester))}
+              >
                 Buat kelas kuliah dari kurikulum
               </Button>
+              {/* The same semester makes nothing: its cancelled classes stay */}
+              {reopened && canGetClasses(planRow) && picked === planRow.proposedSemester && (
+                <span className="text-sm text-amber-700 dark:text-amber-400">Semua kelas kuliahnya dibatalkan. Pilih semester lain untuk membuat yang baru, atau Pulihkan kelas kuliahnya.</span>
+              )}
             </div>
           )}
           {/* Why there is no Buat mata kuliah (or it can't run): the button alone would leave staff guessing */}
@@ -255,6 +277,16 @@ export function KelasPage({ id }: { id: string }) {
       </Tabs>
 
       {adding && <AddToKelasDialog kelas={cohort} onClose={() => setAdding(false)} />}
+      {askOff && planRow && (
+        <ConfirmDialog
+          title="Buat kelas kuliah dengan semester yang berbeda dari usulan?"
+          description={offProposalWarning([{ name: cohort.name, semester: picked, proposed: planRow.proposedSemester }]) ?? ''}
+          confirmLabel="Ya, buat kelas kuliahnya"
+          pending={generate.isPending}
+          onConfirm={() => generate.mutate(picked, { onSettled: () => { setAskOff(false); setPick(null) } })}
+          onClose={() => setAskOff(false)}
+        />
+      )}
       {cancelling && (
         <ConfirmDialog
           title={`Batalkan ${cancelling.course.code} ${cancelling.course.name} untuk kelas ${cohort.name}?`}
