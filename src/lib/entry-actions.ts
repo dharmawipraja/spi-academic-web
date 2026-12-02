@@ -120,7 +120,8 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
         canContinue(s) && act('continue', 'Lanjut program'),
       ]),
       undo: only([
-        canCancelContinue(s) && act('cancel_continue', 'Urungkan lanjut program…'),
+        // cancelContinueBlocked: the API would refuse (CONTINUE_IN_USE); Perbaiki kesalahan says why
+        canCancelContinue(s) && !s.cancelContinueBlocked && act('cancel_continue', 'Urungkan lanjut program…'),
         g && undoable && act('undo_lulus', g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…'),
         // The laporan on the wrong student, before any Lulus: since 2026-11-28 every upload lands here (the API refuses
         // while a nilai stands, and says to empty it first). A D3's only until its tugas akhir is in (TUGAS_AKHIR_ADA).

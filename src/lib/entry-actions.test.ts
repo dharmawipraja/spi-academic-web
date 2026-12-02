@@ -125,6 +125,8 @@ test('Urungkan lulus only while nothing downstream has happened; its words follo
 test('Urungkan lanjut program on a continued entry nobody has worked on yet', () => {
   expect(recordActions(entry({ origin: { kind: 'lanjut' } })).perkuliahan.undo).toEqual([{ action: 'cancel_continue', label: 'Urungkan lanjut program…' }])
   expect(recordActions(entry()).perkuliahan.undo).toEqual([])
+  // The API's CONTINUE_IN_USE (nilai, absensi, a hand-added class or magang): not offered; Perbaiki kesalahan says why
+  expect(recordActions(entry({ origin: { kind: 'lanjut' }, cancelContinueBlocked: true })).perkuliahan.undo).toEqual([])
 })
 
 test('the Wisuda step offers the actions its word fits; the Alumni step opens once Lulus', () => {
