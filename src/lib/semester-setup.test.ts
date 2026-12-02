@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -220,5 +220,25 @@ describe('coursePrograms', () => {
     expect(coursePrograms(pkgs, 'a', 1)).toEqual(['d1', 'd3'])
     expect(coursePrograms(pkgs, 'c', 1)).toEqual(['d3'])
     expect(coursePrograms(pkgs, 'x', 1)).toEqual([])
+  })
+})
+
+describe('startWarnings', () => {
+  const ganjil = term({ id: 'g', academicYear: 2026, kind: 'ganjil', name: 'Ganjil 2026/2027' })
+  const genap = term({ id: 'n', academicYear: 2026, kind: 'genap', name: 'Genap 2026/2027', startsOn: '2027-02-01' })
+  const typo = term({ id: 'x', academicYear: 2030, kind: 'ganjil', name: 'Ganjil 2030/2031', startsOn: '2030-08-01' })
+  const running = term({ id: 'r', academicYear: 2025, kind: 'genap', isActive: true, closed: true })
+  it('names every earlier term not started yet, which Mulai closes; not the running, closed or later ones', () => {
+    const later = term({ id: 'l', academicYear: 2031, kind: 'ganjil' })
+    const old = term({ id: 'o', academicYear: 2024, kind: 'ganjil', closed: true })
+    expect(startWarnings(typo, [running, old, genap, ganjil, typo, later], '2030-07-01')).toEqual([
+      'Ganjil 2026/2027 belum dimulai dan akan ditutup tanpa pernah berjalan; kelas kuliahnya tidak bisa dipakai lagi.',
+      'Genap 2026/2027 belum dimulai dan akan ditutup tanpa pernah berjalan; kelas kuliahnya tidak bisa dipakai lagi.',
+    ])
+  })
+  it('warns when the start is more than 60 days after today', () => {
+    expect(startWarnings(genap, [genap], '2026-12-03')).toEqual([]) // 60 days
+    expect(startWarnings(genap, [genap], '2026-12-02')).toEqual([`Tanggal mulainya ${formatTanggal('2027-02-01')}, lebih dari 60 hari lagi. Pastikan semesternya benar, karena Mulai semester tidak bisa diurungkan.`])
+    expect(startWarnings({ ...genap, startsOn: null }, [], '2020-01-01')).toEqual([])
   })
 })

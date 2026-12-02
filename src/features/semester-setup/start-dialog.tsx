@@ -4,18 +4,20 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { formatTanggal } from '@/lib/format'
-import { type SetupStep, startSummary } from '@/lib/semester-setup'
+import { formatTanggal, todayWita } from '@/lib/format'
+import { type SetupStep, startSummary, startWarnings } from '@/lib/semester-setup'
 
 type Term = components['schemas']['Term']
 
 /**
  * Mulai semester: what it starts with (a summary like a schedule's publish step), what isn't finished (a warning, never a
  * block: the owner's rule), and what changes. The running semester must be closed with Tutup semester first (TERM_NOT_CLOSED),
- * so while it is still open the dialog says so and can't start.
+ * so while it is still open the dialog says so and can't start. Earlier terms it would close unstarted, and a start far
+ * ahead, are named in red.
  */
-export function StartDialog({ term, running, steps, plan, offerings, withoutKelas, onClose }: {
+export function StartDialog({ term, terms, running, steps, plan, offerings, withoutKelas, onClose }: {
   term: Term
+  terms: Term[]
   running?: Term
   steps: SetupStep[]
   plan: components['schemas']['ClassPlanRow'][]
@@ -40,6 +42,7 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
   })
 
   const summary = startSummary(plan, offerings)
+  const warnings = startWarnings(term, terms, todayWita())
   const missing = [
     ...steps.filter((s) => s.key !== 'mulai' && !s.done).map((s) => `${s.title}: ${s.summary}`),
     ...(withoutKelas ? [`${withoutKelas} mahasiswa In house belum punya kelas`] : []),
@@ -56,6 +59,11 @@ export function StartDialog({ term, running, steps, plan, offerings, withoutKela
           <div role="alert" className="rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             <b>{other.name} masih berjalan.</b> Tutup dulu semester itu lewat Tutup semester, baru {term.name} bisa dimulai.
           </div>
+        )}
+        {warnings.length > 0 && (
+          <ul role="alert" className="list-disc rounded-md border border-destructive/50 bg-destructive/10 py-3 pr-3 pl-8 text-sm text-destructive">
+            {warnings.map((w) => <li key={w}>{w}</li>)}
+          </ul>
         )}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md border p-3 text-sm sm:grid-cols-4">
           {summary.map((r) => (

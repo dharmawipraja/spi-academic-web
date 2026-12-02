@@ -67,6 +67,19 @@ export function nextTermCard(terms: Term[], todayIso: string):
   return null
 }
 
+// What Mulai of this term also does that can't be undone: every earlier term not started yet is closed without ever
+// running (the API closes skipped terms), and a start date far ahead may be a mistyped year
+export function startWarnings(term: Term, terms: Term[], todayIso: string): string[] {
+  const skipped = terms
+    .filter((t) => t.id !== term.id && !t.isActive && !t.closed && rank(t) < rank(term))
+    .sort((a, b) => rank(a) - rank(b))
+    .map((t) => `${t.name} belum dimulai dan akan ditutup tanpa pernah berjalan; kelas kuliahnya tidak bisa dipakai lagi.`)
+  const far = term.startsOn && (Date.parse(term.startsOn) - Date.parse(todayIso)) / DAY > 60
+    ? [`Tanggal mulainya ${formatTanggal(term.startsOn!)}, lebih dari 60 hari lagi. Pastikan semesternya benar, karena Mulai semester tidak bisa diurungkan.`]
+    : []
+  return [...skipped, ...far]
+}
+
 export function setupSteps(input: Input): SetupStep[] {
   const { term, plan, offerings } = input
   const withStudents = plan.filter((r) => r.activeStudents > 0)

@@ -104,7 +104,7 @@ export function SetupPage({ id }: { id: string }) {
         ))}
       </ol>
       {dialog === 'dates' && <DatesDialog term={term} onClose={() => setDialog(null)} />}
-      {dialog === 'start' && <StartDialog term={term} running={running} steps={steps} plan={plan} offerings={offerings} withoutKelas={noKelas.data ?? 0} onClose={() => setDialog(null)} />}
+      {dialog === 'start' && <StartDialog term={term} terms={terms ?? []} running={running} steps={steps} plan={plan} offerings={offerings} withoutKelas={noKelas.data ?? 0} onClose={() => setDialog(null)} />}
     </div>
   )
 }
