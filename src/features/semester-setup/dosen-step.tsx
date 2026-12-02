@@ -46,12 +46,13 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   const fill = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-offerings/fill-lecturers', { body: { termId: id } })),
     onSuccess: ({ filled, notFound, several }) => {
-      done()
       // Why the rest stayed empty: nobody has the mata kuliah on their list, or more than one dosen does
       const left = [notFound > 0 && `${notFound} belum ada dosen aktif dengan mata kuliah ini di daftarnya`, several > 0 && `${several} punya lebih dari satu dosen`].filter(Boolean).join(', ')
       if (filled === 0 && !left) toast.info('Semua kelas kuliah sudah ada dosennya.')
       else if (filled === 0) toast.info(`Belum ada yang bisa diisi: ${left}. Pilih dosennya satu per satu.`)
       else toast.success(`${filled} kelas kuliah diisi.${left ? ` Masih kosong: ${left}; pilih manual.` : ''}`)
+      // Pending until the fresh list lands, so a pick (disabled meanwhile) never builds on the rows from before the fill
+      return done()
     },
     onError: (e) => toast.error(e.message),
   })
@@ -116,7 +117,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
                       courseId={o.course.id}
                       label={`Dosen ${o.course.name}`}
                       value={local[o.id] ?? o.lecturers}
-                      disabled={!canEdit}
+                      disabled={!canEdit || fill.isPending}
                       onChange={(userIds, next) => save(o.id, userIds, next, o.lecturers.map((l) => l.id))}
                     />
                   </div>
