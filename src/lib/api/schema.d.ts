@@ -1293,6 +1293,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         userIds: string[];
+                        before?: string[];
                     };
                 };
             };
@@ -1342,7 +1343,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED) */
+                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED), mata kuliah dibatalkan (CLASS_CANCELLED), atau jadwal/dosennya baru diubah orang lain sejak daftar `before` dimuat (STALE_CLASS) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1486,6 +1487,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         slots: components["schemas"]["SlotInput"][];
+                        before?: components["schemas"]["SlotKey"][];
                     };
                 };
             };
@@ -1499,7 +1501,7 @@ export interface paths {
                         "application/json": components["schemas"]["ClassOffering"];
                     };
                 };
-                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                /** @description Ruang tidak ada (ROOM_NOT_FOUND) atau sudah dinonaktifkan dan belum dipakai jadwal ini (ROOM_INACTIVE) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -1535,7 +1537,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED) */
+                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED), mata kuliah dibatalkan (CLASS_CANCELLED), atau jadwal/dosennya baru diubah orang lain sejak daftar `before` dimuat (STALE_CLASS) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1634,7 +1636,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa sudah terdaftar atau sudah mengambil mata kuliah ini, mata kuliah dibatalkan (CLASS_CANCELLED), atau semesternya sudah lewat (TERM_CLOSED) */
+                /** @description Mahasiswa sudah terdaftar atau sudah mengambil mata kuliah ini, mata kuliah tidak ada di kurikulum programnya (COURSE_NOT_IN_KURIKULUM), mata kuliah dibatalkan (CLASS_CANCELLED), atau semesternya sudah lewat (TERM_CLOSED) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2180,7 +2182,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Nilai tidak bisa diisi sekarang: dibatalkan, semester belum dimulai atau sudah ditutup (NILAI_DITUTUP), atau mahasiswanya sudah Lulus (NILAI_TERKUNCI) */
+                /** @description Nilai tidak bisa diisi sekarang: dibatalkan, semester belum dimulai, atau untuk dosen sudah ditutup lebih dari 14 hari (NILAI_DITUTUP), atau mahasiswanya sudah Lulus (NILAI_TERKUNCI) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5311,6 +5313,7 @@ export interface paths {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    active?: "1";
                 };
                 header?: never;
                 path?: never;
@@ -5318,7 +5321,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Daftar ruang, urut nama */
+                /** @description Daftar ruang, urut nama; dengan active=1 hanya yang masih dipakai */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5523,12 +5526,13 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        name: string;
+                        name?: string;
+                        isActive?: boolean;
                     };
                 };
             };
             responses: {
-                /** @description Ruang diganti namanya, di semua jadwal juga */
+                /** @description Ruang diganti namanya (di semua jadwal juga), dinonaktifkan atau diaktifkan lagi */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5860,7 +5864,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester sudah lewat (TERM_CLOSED), mata kuliah dibatalkan (CLASS_CANCELLED), pertemuan dibatalkan (MEETING_CANCELLED) atau belum berlangsung (MEETING_NOT_HELD) */
+                /** @description Semester sudah lewat (TERM_CLOSED) atau belum dimulai (TERM_NOT_STARTED), mata kuliah dibatalkan (CLASS_CANCELLED), pertemuan dibatalkan (MEETING_CANCELLED) atau belum berlangsung (MEETING_NOT_HELD) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6056,7 +6060,7 @@ export interface paths {
                         "application/json": components["schemas"]["Meeting"];
                     };
                 };
-                /** @description Di luar tanggal semester (MEETING_DATE), bertumpuk dengan pertemuan lain mata kuliah ini (MEETING_OVERLAP), ruang tidak ada (ROOM_NOT_FOUND) atau dosen tidak aktif (NOT_A_LECTURER) */
+                /** @description Di luar tanggal semester (MEETING_DATE), bertumpuk dengan pertemuan lain mata kuliah ini (MEETING_OVERLAP), ruang tidak ada (ROOM_NOT_FOUND) atau sudah dinonaktifkan dan bukan ruang pertemuan ini (ROOM_INACTIVE), atau dosen tidak aktif (NOT_A_LECTURER) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -8126,7 +8130,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Kelas semester aktif yang diampu dosen */
+                /** @description Kelas semester aktif yang diampu dosen, lalu kelas semester yang ditutup kurang dari 14 hari lalu (nilainya masih bisa diisi dosen); semester tiap kelas ada di term-nya */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -9030,6 +9034,7 @@ export interface paths {
                     kelas?: (string | "none")[];
                     angkatan?: string[];
                     lama6?: "true" | "false";
+                    notInOffering?: string;
                     sort?: "nim" | "name" | "gender" | "intakeYear" | "intakeWave" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt" | "magangStartedOn" | "magangEndedOn";
                     dir?: "asc" | "desc";
                     page?: number;
@@ -9217,6 +9222,7 @@ export interface paths {
                     kelas?: (string | "none")[];
                     angkatan?: string[];
                     lama6?: "true" | "false";
+                    notInOffering?: string;
                     sort?: "nim" | "name" | "gender" | "intakeYear" | "intakeWave" | "angkatan" | "level" | "jurusan" | "status" | "ojtPartner" | "supervisor" | "balance" | "balanceUpdatedAt" | "magangStartedOn" | "magangEndedOn";
                     dir?: "asc" | "desc";
                 };
@@ -10506,7 +10512,7 @@ export interface paths {
                         "application/json": components["schemas"]["Term"];
                     };
                 };
-                /** @description Tanggal selesai tidak setelah tanggal mulai (TERM_DATES) */
+                /** @description Tanggal selesai tidak setelah tanggal mulai, lebih dari setahun, tahun tanggal mulai bukan tahun semester ini, atau bertumpuk dengan semester lain (TERM_DATES) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -10533,7 +10539,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester ini sudah ada */
+                /** @description Semester ini sudah ada (TERM_EXISTS), atau lebih lama dari semester yang sudah berjalan (TERM_OLDER) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -10817,7 +10823,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Semester dihapus */
+                /** @description Semester dihapus; semester yang belum pernah dimulai ikut menghapus kelas kuliahnya bila semuanya dibatalkan dan tanpa absensi atau nilai */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -10860,7 +10866,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester sudah memiliki mata kuliah */
+                /** @description Semester sudah memiliki kelas kuliah yang tidak bisa ikut dihapus (TERM_IN_USE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -10911,7 +10917,7 @@ export interface paths {
                         "application/json": components["schemas"]["Term"];
                     };
                 };
-                /** @description Tanggal selesai tidak setelah tanggal mulai (TERM_DATES), atau tanggal mulai semester yang sudah berjalan diundur melewati hari ini, pertemuan yang sudah lewat atau pertemuan yang sudah ada absensinya (TERM_STARTED) */
+                /** @description Tanggal selesai tidak setelah tanggal mulai, lebih dari setahun, tahun tanggal mulai bukan tahun semester ini, atau bertumpuk dengan semester lain (TERM_DATES); atau tanggal mulai semester yang sudah berjalan diundur melewati hari ini, pertemuan yang sudah lewat atau pertemuan yang sudah ada absensinya, atau dimajukan sebelum hari ini (TERM_STARTED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -11553,6 +11559,8 @@ export interface components {
                 left: boolean;
                 /** @enum {string|null} */
                 continuedAs: "d1" | "d2" | "d3" | null;
+                /** @enum {string|null} */
+                laterStatus: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program" | null;
             }[];
         };
         FillLecturersResult: {
@@ -11565,6 +11573,12 @@ export interface components {
             startsAt: string;
             endsAt: string;
             /** Format: uuid */
+            roomId: string | null;
+        };
+        SlotKey: {
+            day: number;
+            startsAt: string;
+            endsAt: string;
             roomId: string | null;
         };
         Meeting: {
@@ -11895,6 +11909,7 @@ export interface components {
         Room: {
             id: string;
             name: string;
+            isActive: boolean;
         };
         KasirLookup: {
             /** @enum {string} */
@@ -12047,6 +12062,8 @@ export interface components {
             kelas?: (string | "none")[];
             angkatan?: number[];
             lama6?: boolean;
+            /** Format: uuid */
+            notInOffering?: string;
         };
         /** @enum {string} */
         MagangState: "belum" | "sedang" | "menunggu_laporan" | "tugas_akhir" | "menunggu_lunas";
@@ -12414,6 +12431,7 @@ export interface components {
                 name: string;
             } | null;
             tugasAkhir?: components["schemas"]["TugasAkhir"] | null;
+            cancelContinueBlocked?: boolean;
             kasirSyncedAt: string | null;
             email: string | null;
             phone: string | null;
@@ -12543,6 +12561,8 @@ export interface components {
                     code: string;
                     name: string;
                     sks: number;
+                    /** @enum {string} */
+                    level: "d1" | "d2" | "d3";
                     final: number | null;
                     counts: boolean;
                 }[];
@@ -12598,6 +12618,7 @@ export interface components {
                     code: string;
                     name: string;
                 };
+                left: boolean;
                 lecturers: {
                     id: string;
                     name: string;
