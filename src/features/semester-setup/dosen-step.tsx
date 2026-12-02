@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
+import { rowSaver } from '@/lib/row-saves'
 import { editable } from '@/lib/semester-setup'
 import { DosenPicker } from './dosen-picker'
 import { useSetupData } from './use-setup-data'
@@ -15,13 +16,6 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   type Lecturers = NonNullable<typeof offerings>[number]['lecturers']
   // Optimistic list per offering, so a quick second pick builds on the first; dropped once every save of the row has settled
   const [local, setLocal] = useState<Record<string, Lecturers>>({})
-  const inflight = useRef<Record<string, number>>({})
-  // Saves of one row run one after another and each sends the row's latest pick, so an older PUT never lands last
-  const queue = useRef<Record<string, Promise<unknown>>>({})
-  const latest = useRef<Record<string, string[]>>({})
-  // The row's list each save builds on (before): the server's when its queue starts, then what the last save sent. After a
-  // refusal it stays behind, so the saves queued on top of it are refused too and never overwrite someone else's change
-  const base = useRef<Record<string, string[]>>({})
   // Rows that were empty when the filter went on stay visible until it is toggled again, so a second dosen can be added
   const [keep, setKeep] = useState<Set<string> | null>(null)
   // Adjusted while rendering (React's pattern for state that follows a prop), guarded so it settles in one pass
@@ -29,30 +23,25 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   else if (kosong && !keep && offerings) setKeep(new Set(offerings.filter((o) => !o.cancelled && o.lecturers.length === 0).map((o) => o.id)))
   const done = () => qc.invalidateQueries({ queryKey: ['class-offerings'] })
 
+  // Each row's saves run in turn, each sending the list it builds on as before (lib/row-saves.ts)
+  const [saveRow] = useState(() => rowSaver({
+    put: async (offeringId, userIds, before) => unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds, before } })),
+    onError: (e) => {
+      toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
+      // A dosen switched off meanwhile (NOT_A_LECTURER) must drop out of the picker list; STALE_CLASS reloads the row below
+      void qc.invalidateQueries({ queryKey: ['lecturers'] })
+    },
+    settled: done,
+    // The row shows the server list again once its last save has settled, failed or not
+    idle: (offeringId) => setLocal((l) => {
+      const rest = { ...l }
+      delete rest[offeringId]
+      return rest
+    }),
+  }))
   const save = (offeringId: string, userIds: string[], next: Lecturers, server: string[]) => {
-    if (!inflight.current[offeringId]) base.current[offeringId] = server
-    inflight.current[offeringId] = (inflight.current[offeringId] ?? 0) + 1
-    latest.current[offeringId] = userIds
     setLocal((l) => ({ ...l, [offeringId]: next }))
-    queue.current[offeringId] = (queue.current[offeringId] ?? Promise.resolve()).then(async () => {
-      try {
-        const sent = latest.current[offeringId]
-        unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: sent, before: base.current[offeringId] } }))
-        base.current[offeringId] = sent
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
-        // A dosen switched off meanwhile (NOT_A_LECTURER) must drop out of the picker list; STALE_CLASS reloads the row below
-        void qc.invalidateQueries({ queryKey: ['lecturers'] })
-      } finally {
-        await done()
-        // The row shows the server list again once its last save has settled, failed or not
-        if (--inflight.current[offeringId] === 0) setLocal((l) => {
-          const rest = { ...l }
-          delete rest[offeringId]
-          return rest
-        })
-      }
-    })
+    void saveRow(offeringId, userIds, server)
   }
   const fill = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-offerings/fill-lecturers', { body: { termId: id } })),
