@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { canGetClasses, editable, generateSummary, needsActiveTerm, noKuliahKinds, offProposalWarning } from '@/lib/semester-setup'
+import { allCancelled, canGetClasses, editable, generateSummary, kuliahSemesters, needsActiveTerm, needsClasses, noKuliahKinds, offProposalWarning } from '@/lib/semester-setup'
 import { useSetupData } from './use-setup-data'
 
 type PlanRow = components['schemas']['ClassPlanRow']
@@ -54,10 +54,14 @@ export function KelasStep({ id }: { id: string }) {
 
   const canEdit = editable(term)
   const semesterOf = (r: PlanRow) => Number(semesters[r.cohort.id] ?? r.proposedSemester)
-  const todo = plan.filter((r) => canGetClasses(r) && !r.generated)
+  // A kelas whose classes were all cancelled is made again only for another semester: the same one makes nothing
+  const reopened = (r: PlanRow) => allCancelled(r, offerings)
+  const fresh = (r: PlanRow) => !r.generated || reopened(r)
+  const todo = plan.filter((r) => needsClasses(r, offerings) && !(reopened(r) && semesterOf(r) === r.proposedSemester))
   const q1 = needsActiveTerm({ term, plan, offerings, anyActiveTerm })
   const jurusanName = (r: PlanRow) => jurusan.data?.items.find((j) => j.id === r.jurusanId)?.name ?? 'jurusan'
-  const run = (r: PlanRow) => generate.mutate([{ cohortId: r.cohort.id, semester: semesterOf(r) }])
+  // Tambahkan: the semester the classes were made with, not a pick left on this screen
+  const run = (r: PlanRow) => generate.mutate([{ cohortId: r.cohort.id, semester: r.proposedSemester }])
 
   const build = () => {
     const warning = offProposalWarning(todo.map((r) => ({ name: r.cohort.name, semester: semesterOf(r), proposed: r.proposedSemester })))
@@ -66,16 +70,19 @@ export function KelasStep({ id }: { id: string }) {
   }
   // One row per kelas: its semester, programs, kelas kuliah made, and what (if anything) is in the way, with its fix
   const state = (r: PlanRow) => {
-    const n = r.generated ? r.proposedSemester : semesterOf(r)
+    const n = fresh(r) ? semesterOf(r) : r.proposedSemester
     const reason = whyNot(r)
-    if (!r.generated && reason) return <span className="text-muted-foreground">{reason}</span>
+    if (fresh(r) && reason) return <span className="text-muted-foreground">{reason}</span>
+    if (canEdit && reopened(r) && canGetClasses(r) && semesterOf(r) === r.proposedSemester) {
+      return <span className={WARN}>Semua kelas kuliahnya dibatalkan. Pilih semester lain untuk membuat yang baru, atau Pulihkan kelas kuliahnya.</span>
+    }
     const empty = r.emptyPrograms.length > 0 && (
       <span className={`flex flex-wrap items-center gap-2 ${WARN}`}>
         Kurikulum {jurusanName(r)} {r.emptyPrograms.map((l) => LEVEL_NAME[l]).join(', ')} semester {n} kosong
         <Link to="/manajemen/kurikulum" search={{ jurusanId: r.jurusanId, level: r.emptyPrograms[0] }} hash={`semester-${n}`} className="underline underline-offset-4">Isi</Link>
       </span>
     )
-    if (!r.generated) return empty || (canGetClasses(r) ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Siap dibuat</span> : null)
+    if (fresh(r)) return empty || (canGetClasses(r) ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Siap dibuat</span> : null)
     if (empty) return empty
     if (r.packageCourses > 0 && r.missingCourses > 0) {
       return (
@@ -127,13 +134,13 @@ export function KelasStep({ id }: { id: string }) {
                         <div className="text-xs text-muted-foreground">{r.activeStudents} mahasiswa{r.trainingStudents > 0 && `, ${r.trainingStudents} sedang magang`}</div>
                       </td>
                       <td className="p-2">
-                        {canEdit && !r.generated && canGetClasses(r) ? (
+                        {canEdit && fresh(r) && canGetClasses(r) ? (
                           <Select value={String(semesterOf(r))} onValueChange={(v) => setSemesters((x) => ({ ...x, [r.cohort.id]: v }))}>
                             <SelectTrigger className="h-8 w-20" aria-label={`Semester ${r.cohort.name}`}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {Array.from({ length: r.maxSemester }, (_, i) => i + 1).map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
+                              {kuliahSemesters(r, semesterOf(r)).map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         ) : (

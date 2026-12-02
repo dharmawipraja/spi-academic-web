@@ -16,6 +16,19 @@ type Input = { term: Term; plan: ClassPlanRow[]; offerings: ClassOffering[]; any
 export const canGetClasses = (r: ClassPlanRow): boolean =>
   r.activeStudents > 0 && r.proposedSemester <= r.maxSemester && r.packageCourses > 0
 
+// Every class this term made for the kelas is cancelled: Buat kelas kuliah takes another semester for it (the same one
+// makes nothing, as cancelled classes stay)
+export const allCancelled = (r: ClassPlanRow, offerings: ClassOffering[]): boolean =>
+  r.generated && !offerings.some((o) => o.cohort.id === r.cohort.id && !o.cancelled)
+
+// A kelas Buat kelas kuliah still has to run for: never run this term, or every class it made was cancelled
+export const needsClasses = (r: ClassPlanRow, offerings: ClassOffering[]): boolean => canGetClasses(r) && (!r.generated || allCancelled(r, offerings))
+
+// The semester picker's choices: semesters with kuliah for at least one program of the kelas (a magang or tugas akhir
+// semester has no mata kuliah, so Buat kelas kuliah skips it), plus the current pick
+export const kuliahSemesters = (r: ClassPlanRow, picked: number): number[] =>
+  Array.from({ length: r.maxSemester }, (_, i) => i + 1).filter((n) => n === picked || r.programs.some((l) => SEMESTER_KINDS[l][n - 1] === 'kuliah'))
+
 // The magang or tugas akhir semester a kelas's programs are all in, which has no kelas kuliah ("magang", "magang dan tugas akhir"); null otherwise
 export function noKuliahKinds(r: ClassPlanRow): string | null {
   if (r.packageCourses > 0 || r.emptyPrograms.length > 0 || r.proposedSemester > r.maxSemester) return null
@@ -48,11 +61,11 @@ export function setupSteps(input: Input): SetupStep[] {
   const { term, plan, offerings } = input
   const withStudents = plan.filter((r) => r.activeStudents > 0)
   const getting = plan.filter(canGetClasses)
-  const made = plan.filter((r) => r.generated)
+  const made = plan.filter((r) => r.generated && !allCancelled(r, offerings))
   // A kelas mixes programs: one program's empty kurikulum leaves its students with no class, even when another's is filled
   const emptyKurikulum = withStudents.filter((r) => r.emptyPrograms.length > 0).length
   const newCourses = made.filter((r) => r.missingCourses > 0).length
-  const notMade = getting.filter((r) => !r.generated).length
+  const notMade = getting.filter((r) => needsClasses(r, offerings)).length
   const live = offerings.filter((o) => !o.cancelled)
   const problems = [
     notMade && `${notMade} dari ${getting.length} kelas belum dibuat kelas kuliahnya`,
@@ -155,7 +168,7 @@ export function coursePrograms(packages: { level: 'd1' | 'd2' | 'd3'; semester: 
 
 /** Mulai semester's summary: what the semester starts with */
 export function startSummary(plan: ClassPlanRow[], offerings: ClassOffering[]): { label: string; value: number }[] {
-  const made = plan.filter((r) => r.generated)
+  const made = plan.filter((r) => r.generated && !allCancelled(r, offerings))
   const live = offerings.filter((o) => !o.cancelled)
   return [
     { label: 'Kelas yang ikut', value: made.length },

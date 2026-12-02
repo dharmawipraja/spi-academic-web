@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { canGetClasses, coursePrograms, editable, generateSummary, needsActiveTerm, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, canGetClasses, coursePrograms, editable, generateSummary, kuliahSemesters, needsActiveTerm, needsClasses, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -12,10 +12,10 @@ const term = (o: Partial<Term> = {}): Term =>
 const row = (o: Partial<Row> = {}): Row =>
   ({ cohort: { id: 'c', name: 'A' }, programs: ['d3'], emptyPrograms: [], cutiPrograms: [], activeStudents: 10, trainingStudents: 0, currentSemester: 1, proposedSemester: 2, maxSemester: 6, generated: true, jurusanId: 'j', missingCourses: 0, packageCourses: 5, existingClasses: 5, ...o }) as Row
 const off = (o: Partial<Offering> = {}): Offering =>
-  ({ cancelled: false, lecturers: [{}], slots: [{}], ...o }) as unknown as Offering
+  ({ cohort: { id: 'c', name: 'A' }, cancelled: false, lecturers: [{}], slots: [{}], ...o }) as unknown as Offering
 const step = (steps: ReturnType<typeof setupSteps>, key: string) => steps.find((s) => s.key === key)!
 const run = (o: { term?: Term; plan?: Row[]; offerings?: Offering[]; anyActiveTerm?: boolean } = {}) =>
-  setupSteps({ term: term(), plan: [], offerings: [], anyActiveTerm: true, ...o })
+  setupSteps({ term: term(), plan: [], offerings: [off()], anyActiveTerm: true, ...o })
 
 describe('setupSteps', () => {
   it('returns four rows in order with titles', () => {
@@ -63,6 +63,11 @@ describe('setupSteps', () => {
     expect(step(none, 'dosen').done).toBe(false)
     expect(step(none, 'jadwal').done).toBe(false)
   })
+  it('a kelas whose classes were all cancelled is not done: it can be given another semester', () => {
+    const cancelled = off({ cancelled: true })
+    expect(step(run({ plan: [row()], offerings: [cancelled] }), 'kelas')).toMatchObject({ done: false, summary: '1 dari 1 kelas belum dibuat kelas kuliahnya' })
+    expect(step(run({ plan: [row()], offerings: [cancelled, off()] }), 'kelas').done).toBe(true)
+  })
   it('mulai names the start date until it runs', () => {
     expect(step(run(), 'mulai')).toMatchObject({ done: false, summary: `Mulai pada tanggal mulainya, ${formatTanggal('2027-02-01')}` })
     expect(step(run({ term: term({ isActive: true }) }), 'mulai')).toMatchObject({ done: true, summary: 'Semester sudah berjalan' })
@@ -84,6 +89,21 @@ describe('helpers', () => {
     expect(canGetClasses(row({ activeStudents: 0 }))).toBe(false)
     expect(canGetClasses(row({ proposedSemester: 7 }))).toBe(false)
     expect(canGetClasses(row({ packageCourses: 0 }))).toBe(false)
+  })
+  it('allCancelled and needsClasses: a generated kelas with no live class needs classes again', () => {
+    expect(allCancelled(row(), [off({ cancelled: true })])).toBe(true)
+    expect(allCancelled(row(), [off({ cancelled: true }), off()])).toBe(false)
+    expect(allCancelled(row({ generated: false }), [])).toBe(false)
+    expect(allCancelled(row(), [off({ cohort: { id: 'other', name: 'B' } })])).toBe(true)
+    expect(needsClasses(row(), [off({ cancelled: true })])).toBe(true)
+    expect(needsClasses(row(), [off()])).toBe(false)
+    expect(needsClasses(row({ generated: false }), [])).toBe(true)
+    expect(needsClasses(row({ generated: false, activeStudents: 0 }), [])).toBe(false)
+  })
+  it('kuliahSemesters leaves out semesters with no kuliah for any program of the kelas, but keeps the current pick', () => {
+    expect(kuliahSemesters(row({ programs: ['d3'], maxSemester: 6 }), 2)).toEqual([1, 2, 5])
+    expect(kuliahSemesters(row({ programs: ['d1', 'd3'], maxSemester: 6 }), 1)).toEqual([1, 2, 5])
+    expect(kuliahSemesters(row({ programs: ['d2'], maxSemester: 4 }), 3)).toEqual([1, 2, 3])
   })
   it('editable', () => {
     expect(editable(term({ closed: true }))).toBe(false)
