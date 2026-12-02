@@ -172,3 +172,13 @@ export function slotsWith(slots: SlotRow[], index: number | null, next: SlotRow 
 // The clashes of one slot of one class, for its card in the grid and the panel's live line
 export const slotClashes = (clashes: Clash[], id: string, s: { day: number; startsAt: string; endsAt: string }) =>
   clashes.filter((c) => c.day === s.day && [c.a, c.b].some((x) => x.id === id && x.startsAt === s.startsAt && x.endsAt === s.endsAt))
+
+/**
+ * A room picker's list: the rooms in use (GET /rooms?active=1), plus the rooms this jadwal row or meeting already has that
+ * were switched off since, which it keeps (the API refuses only a newly chosen one, ROOM_INACTIVE); those are marked.
+ */
+export function pickerRooms(active: { id: string; name: string }[], kept: { roomId: string | null; room: string | null }[]): { id: string; name: string; inactive: boolean }[] {
+  const out = active.map((r) => ({ id: r.id, name: r.name, inactive: false }))
+  for (const k of kept) if (k.roomId && !out.some((r) => r.id === k.roomId)) out.push({ id: k.roomId, name: k.room ?? '', inactive: true })
+  return out
+}

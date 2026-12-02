@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { useRowSort } from '@/lib/sort-rows'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -81,13 +82,22 @@ export function RoomsPage() {
     onError: (e) => toast.error(e.message),
     onSettled: () => setDialog(null),
   })
+  // Nonaktifkan: the room leaves the pickers; jadwal and pertemuan that have it keep it. Aktifkan brings it back.
+  const toggle = useMutation({
+    mutationFn: async (r: Room) => unwrap(await api.PATCH('/api/rooms/{id}', { params: { path: { id: r.id } }, body: { isActive: !r.isActive } })),
+    onSuccess: (r) => {
+      toast.success(r.isActive ? `${r.name} diaktifkan lagi` : `${r.name} dinonaktifkan`)
+      return qc.invalidateQueries({ queryKey: ['rooms'] })
+    },
+    onError: (e) => toast.error(e.message),
+  })
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold">Ruang</h1>
-          <p className="text-sm text-muted-foreground">Ruang kelas, dapur, lab, dan ruang praktik yang dipilih di jadwal kelas kuliah.</p>
+          <p className="text-sm text-muted-foreground">Ruang kelas, dapur, lab, dan ruang praktik yang dipilih di jadwal kelas kuliah. Ruang yang dinonaktifkan tidak bisa dipilih lagi; jadwal dan pertemuan yang sudah memakainya tetap.</p>
         </div>
         <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Ruang</Button>
       </div>
@@ -101,12 +111,16 @@ export function RoomsPage() {
         empty="Belum ada ruang. Tambahkan ruangnya dulu, lalu pilih di jadwal kelas kuliah."
         columns={[
           { key: 'name', label: 'Nama', cell: (r) => r.name },
+          { label: 'Status', cell: (r) => (r.isActive ? <Badge variant="outline">Aktif</Badge> : <Badge variant="secondary">Nonaktif</Badge>) },
           {
             label: 'Aksi',
             cell: (r) => (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" aria-label={`Ubah ${r.name}`} onClick={() => setDialog({ kind: 'form', room: r })}>
                   Ubah
+                </Button>
+                <Button variant="outline" size="sm" disabled={toggle.isPending} aria-label={`${r.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${r.name}`} onClick={() => toggle.mutate(r)}>
+                  {r.isActive ? 'Nonaktifkan' : 'Aktifkan'}
                 </Button>
                 <Button variant="outline" size="sm" aria-label={`Hapus ${r.name}`} onClick={() => setDialog({ kind: 'delete', room: r })}>
                   Hapus

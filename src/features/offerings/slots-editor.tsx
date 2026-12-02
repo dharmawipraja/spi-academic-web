@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api, unwrap } from '@/lib/api/client'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS, clashLine, findClashes, slotTimeError, weekError } from '@/lib/schedule'
+import { DAY_LABELS, clashLine, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { useClashClass, useTermOfferings } from './use-term-offerings'
 
@@ -21,7 +21,8 @@ const MAX_SLOTS = 14
 export function SlotsEditor({ offering }: { offering: components['schemas']['ClassOfferingDetail'] }) {
   const qc = useQueryClient()
   const offeringId = offering.id
-  const rooms = useRooms()
+  const rooms = useRooms(true)
+  const roomList = pickerRooms(rooms.data?.items ?? [], offering.slots)
   const term = useTermOfferings(offering.term.id)
   const toClash = useClashClass(offering.term.id)
   const [saved, setSaved] = useState<Row[]>(() => offering.slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' })))
@@ -54,7 +55,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
   const week = weekError(rows)
   const invalid = rows.some((r) => !r.startsAt || !r.endsAt || slotTimeError(r)) || !!week
   // This draft against the term's other classes: a clash is warned about, and saving still works (the owner, 2026-11-20)
-  const roomName = (id: string) => rooms.data?.items.find((r) => r.id === id)?.name ?? null
+  const roomName = (id: string) => roomList.find((r) => r.id === id)?.name ?? null
   const draft = toClash({ ...offering, slots: rows.filter((r) => r.startsAt && r.endsAt).map((r) => ({ ...r, roomId: r.roomId || null, room: r.roomId ? roomName(r.roomId) : null })) })
   const others = (term.data ?? []).filter((o) => o.id !== offeringId && !o.cancelled).map(toClash)
   const clashes = findClashes([draft, ...others]).filter((c) => c.a.id === offeringId || c.b.id === offeringId)
@@ -91,9 +92,10 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NO_ROOM}>Tanpa ruang</SelectItem>
-                  {rooms.data?.items.map((room) => (
+                  {roomList.map((room) => (
                     <SelectItem key={room.id} value={room.id}>
                       {room.name}
+                      {room.inactive && <span className="text-muted-foreground"> · sudah dinonaktifkan</span>}
                     </SelectItem>
                   ))}
                 </SelectContent>

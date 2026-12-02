@@ -19,6 +19,7 @@ import {
   gridCells,
   isBlockSlot,
   jam,
+  pickerRooms,
   lamaOptions,
   minutes,
   slotClashes,
@@ -40,7 +41,7 @@ const NO_ROOM = 'none'
 // toClash: the page's useClashClass, so the panel's warnings match the grid's
 export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { target: PanelTarget; kelasClasses: Offering[]; live: Offering[]; toClash: (o: Offering) => ClashClass; onClose: () => void }) {
   const qc = useQueryClient()
-  const rooms = useRooms()
+  const rooms = useRooms(true)
   const { day } = target
   const editing = live.find((o) => o.id === target.offeringId)
   const old = editing && target.index !== undefined ? editing.slots[target.index] : undefined
@@ -74,8 +75,9 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
 
   const overlaps = (s: { day: number; startsAt: string; endsAt: string }) => s.day === day && s.startsAt < time.endsAt && time.startsAt < s.endsAt
   const busy = new Set(live.flatMap((o) => o.slots.filter((s, i) => !isSelf(o, i) && s.roomId && overlaps(s)).map((s) => s.roomId)))
-  const roomList = [...(rooms.data?.items ?? [])].sort((a, b) => Number(busy.has(a.id)) - Number(busy.has(b.id)))
-  const roomName = (id: string | null) => rooms.data?.items.find((r) => r.id === id)?.name ?? null
+  // A room switched off stays offered to the class that already has it in its jadwal
+  const roomList = pickerRooms(rooms.data?.items ?? [], cls?.slots ?? []).sort((a, b) => Number(busy.has(a.id)) - Number(busy.has(b.id)))
+  const roomName = (id: string | null) => roomList.find((r) => r.id === id)?.name ?? null
 
   // This class with its new list against every other live class of the term; warned about, never blocking
   const clashes =
@@ -147,6 +149,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
               {roomList.map((r) => (
                 <SelectItem key={r.id} value={r.id}>
                   {r.name}
+                  {r.inactive && <span className="text-muted-foreground"> · sudah dinonaktifkan</span>}
                   {busy.has(r.id) && <span className="text-muted-foreground"> · sudah dipakai di jam ini</span>}
                 </SelectItem>
               ))}

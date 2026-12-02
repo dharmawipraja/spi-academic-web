@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -154,4 +154,12 @@ test('findClashes on dates: the same room on one date clashes, on two dates it d
   expect(same.map((c) => c.kind)).toEqual(['ruang'])
   expect(clashLine(same[0])).toBe('Ruang Lab: a (Ka) dan b (Kb), Senin 15 Mar 08:00-10:00 dan 08:00-10:00')
   expect(findClashes([one('a', '2027-03-15', 'r'), one('b', '2027-03-22', 'r')])).toEqual([])
+})
+
+test('pickerRooms: the active rooms, plus a switched-off room the row already has, once and marked', () => {
+  const active = [{ id: 'a', name: 'Ruang 101' }]
+  expect(pickerRooms(active, [{ roomId: 'a', room: 'Ruang 101' }, { roomId: 'x', room: 'Dapur lama' }, { roomId: 'x', room: 'Dapur lama' }, { roomId: null, room: null }])).toEqual([
+    { id: 'a', name: 'Ruang 101', inactive: false },
+    { id: 'x', name: 'Dapur lama', inactive: true },
+  ])
 })

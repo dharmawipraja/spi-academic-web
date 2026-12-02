@@ -15,7 +15,7 @@ import { todayWita } from '@/lib/format'
 import { HAS_ABSENSI, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { useMeetingsBetween } from './use-term-offerings'
-import { JAM_KULIAH, clashLine, findClashes, jam, slotTimeError, weekError } from '@/lib/schedule'
+import { JAM_KULIAH, clashLine, findClashes, jam, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
 
 const NO_ROOM = 'none'
@@ -26,7 +26,9 @@ export type MeetingOffering = { id: string; termId: string; courseId: string; ti
 // linkToOffering: from the Kalender, a link to the mata kuliah's own page
 export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onClose }: { meeting: Meeting; offering: MeetingOffering; usualRoom?: string | null; linkToOffering?: boolean; onClose: () => void }) {
   const qc = useQueryClient()
-  const rooms = useRooms()
+  const rooms = useRooms(true)
+  // A meeting keeps its room after the room is switched off; it can't be chosen for another meeting
+  const roomList = pickerRooms(rooms.data?.items ?? [], meeting.room ? [{ roomId: meeting.room.id, room: meeting.room.name }] : [])
   const terms = useQuery({ queryKey: ['terms', 'all'], queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })) })
   const term = terms.data?.items.find((t) => t.id === offering.termId)
   const [date, setDate] = useState(meeting.date)
@@ -72,7 +74,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
 
   // Clashes on the chosen date with the term's other meetings: warned about, saving still works (the owner, 2026-11-20)
   const sameDay = useMeetingsBetween(offering.termId, date, date, /^\d{4}-\d{2}-\d{2}$/.test(date))
-  const roomName = rooms.data?.items.find((r) => r.id === roomId)?.name ?? null
+  const roomName = roomList.find((r) => r.id === roomId)?.name ?? null
   const asClash = (id: string, title: string, kelas: { id: string; name: string }, m: { date: string; startsAt: string; endsAt: string; room: { id: string; name: string } | null; lecturers: { id: string; name: string }[] }): ClashClass => ({
     id, title, kelas, lecturers: m.lecturers, slots: [{ day: weekdayOf(m.date), startsAt: m.startsAt, endsAt: m.endsAt, roomId: m.room?.id ?? null, room: m.room?.name ?? null }],
   })
@@ -166,9 +168,10 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={NO_ROOM}>Tanpa ruang</SelectItem>
-                {rooms.data?.items.map((r) => (
+                {roomList.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.name}
+                    {r.inactive && <span className="text-muted-foreground"> · sudah dinonaktifkan</span>}
                   </SelectItem>
                 ))}
               </SelectContent>
