@@ -72,6 +72,9 @@ export const sameClassOverlap = <M extends Slot & Pick<Meeting, 'cancelledReason
 export const HAS_ABSENSI = 'Pertemuan ini sudah ada absensinya. Kosongkan absensinya dulu.'
 export const hasAbsensi = (m: Pick<Meeting, 'attendance'>): boolean => (m.attendance?.filled ?? 0) > 0
 
+/** Kembalikan ke jadwal moves a meeting back to its own day; one with absensi can't go to a day after today (the API refuses). */
+export const canReset = (m: Pick<Meeting, 'attendance' | 'originalDate'>, today: string): boolean => !(hasAbsensi(m) && m.originalDate > today)
+
 /** Why the meeting sheet's date can't be saved: outside the semester, or after today for a meeting with absensi. */
 export function meetingDateError(m: Pick<Meeting, 'attendance'>, date: string, term: { startsOn: string | null; endsOn: string | null } | undefined, today: string): string | null {
   if (term?.startsOn && term.endsOn && (date < term.startsOn || date > term.endsOn)) return 'Tanggal harus di dalam tanggal semester'

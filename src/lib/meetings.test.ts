@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Meeting } from './meetings'
-import { addDays, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
+import { addDays, canReset, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
@@ -93,4 +93,8 @@ test('a meeting with absensi stays on its day or an earlier one, inside the seme
   expect(meetingDateError(base, '2027-08-01', term, '2027-03-16')).toBe('Tanggal harus di dalam tanggal semester')
   expect(meetingDateError(base, '2027-08-01', undefined, '2027-03-16')).toBeNull()
   expect(HAS_ABSENSI).toBe('Pertemuan ini sudah ada absensinya. Kosongkan absensinya dulu.')
+  // Kembalikan ke jadwal: back to its own day, unless that day is after today and absensi is filled
+  expect(canReset({ ...held, originalDate: '2027-03-20' }, '2027-03-16')).toBe(false)
+  expect(canReset({ ...held, originalDate: '2027-03-16' }, '2027-03-16')).toBe(true)
+  expect(canReset({ ...base, originalDate: '2027-03-20' }, '2027-03-16')).toBe(true)
 })

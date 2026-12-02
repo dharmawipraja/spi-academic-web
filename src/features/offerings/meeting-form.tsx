@@ -12,7 +12,7 @@ import { DosenPicker } from '@/features/semester-setup/dosen-picker'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { api, unwrap } from '@/lib/api/client'
 import { todayWita } from '@/lib/format'
-import { HAS_ABSENSI, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
+import { HAS_ABSENSI, canReset, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { useClashClass, useMeetingsBetween, useTermOfferings } from './use-term-offerings'
 import { JAM_KULIAH, clashLine, findClashes, jam, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
@@ -223,7 +223,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
           </div>
         </div>
         <SheetFooter className="flex-row flex-wrap border-t">
-          {meeting.edited && !meeting.needsCheck && (
+          {meeting.edited && !meeting.needsCheck && canReset(meeting, todayWita()) && (
             <Button variant="outline" className="mr-auto" disabled={pending} onClick={() => reset.mutate()}>
               Kembalikan ke jadwal
             </Button>
