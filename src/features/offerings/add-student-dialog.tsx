@@ -54,7 +54,7 @@ export function AddStudentDialog({ offeringId, onClose }: { offeringId: string; 
               </Button>
             </li>
           ))}
-          {(isLoading || (data && offered.length === 0)) && <li className="text-sm text-muted-foreground">{isLoading ? 'Memuat...' : search ? 'Tidak ada mahasiswa In house yang cocok di luar kelas kuliah ini.' : 'Ketik NIM atau nama untuk mencari.'}</li>}
+          {(isLoading || (data && offered.length === 0)) && <li className="text-sm text-muted-foreground">{isLoading ? 'Memuat...' : search ? 'Tidak ada mahasiswa In house yang cocok di luar kelas kuliah ini.' : 'Tidak ada lagi mahasiswa In house yang bisa ditambahkan ke kelas kuliah ini.'}</li>}
           {isFetching && !isLoading && <li className="sr-only">Memuat...</li>}
         </ul>
       </DialogContent>
