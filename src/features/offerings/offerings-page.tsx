@@ -143,13 +143,13 @@ export function OfferingsPage() {
       {blocked === 'no_active' && (
         <p className="rounded-md border bg-muted/50 p-3 text-sm">
           Belum ada semester aktif.
-          {canChange && (
+          {canChange && termId && (
             <>
-              {' '}Mulai semesternya di halaman{' '}
-              <Link to="/manajemen/semester" className="underline underline-offset-4">
-                Semester
+              {' '}Mulai semesternya di{' '}
+              <Link to="/manajemen/semester/$id" params={{ id: termId }} className="underline underline-offset-4">
+                Siapkan semester {term?.name}
               </Link>{' '}
-              sebelum membuat kelas kuliah.
+              (langkah 4, Mulai semester) sebelum membuat kelas kuliah.
             </>
           )}
         </p>

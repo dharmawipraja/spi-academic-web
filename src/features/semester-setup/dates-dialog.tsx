@@ -18,6 +18,8 @@ export function DatesDialog({ term, onClose }: { term: Term; onClose: () => void
     mutationFn: async () => unwrap(await api.PATCH('/api/terms/{id}', { params: { path: { id: term.id } }, body: { startsOn, endsOn } })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['terms'] })
+      // New dates add or drop meetings of every class
+      qc.invalidateQueries({ queryKey: ['class-offerings'] })
       onClose()
     },
     // TERM_DATES and TERM_CLOSED come back in Indonesian; show them under the form
