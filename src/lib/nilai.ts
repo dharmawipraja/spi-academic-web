@@ -34,6 +34,16 @@ export function rowMark(r: { left: boolean; continuedAs: Level | null }, leftTex
   return r.left ? { left: true, text: leftText } : null
 }
 
+/**
+ * The status shown beside a student on a class's list. A continued seat (continuedAs) is the later program, In house. On an
+ * earlier program's row the student left, the later program's status when it says why (Cuti, Keluar, Magang, Lulus); after a
+ * Lanjut into another kelas the later program is In house elsewhere, so the row keeps its own Naik program.
+ */
+export function rowStatus<S extends string>(r: { status: S; left: boolean; continuedAs: Level | null; laterStatus: S | null }): S | 'in_house' {
+  if (r.continuedAs) return 'in_house'
+  return r.left && r.laterStatus && r.laterStatus !== 'in_house' ? r.laterStatus : r.status
+}
+
 /** A saved score as it is shown in a box. */
 export const scoreText = (n: number | null) => (n === null ? '' : String(n).replace('.', ','))
 

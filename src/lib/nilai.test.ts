@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, repeatedIds, rowMark, visibleComponents } from './nilai'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -57,4 +57,13 @@ test('rowMark: a row an earlier program holds for the later one is active and sa
   expect(rowMark({ left: false, continuedAs: null }, 'berhenti ikut')).toBeNull()
   expect(rowMark({ left: true, continuedAs: null }, 'berhenti ikut')).toEqual({ left: true, text: 'berhenti ikut' })
   expect(rowMark({ left: true, continuedAs: 'd2' }, 'berhenti ikut')).toEqual({ left: false, text: 'lanjut ke D2' })
+})
+
+test('rowStatus: a continued seat is In house; a left earlier row shows the later program\'s status unless that is In house elsewhere', () => {
+  const row = (o: object) => ({ status: 'naik_program', left: true, continuedAs: null, laterStatus: null, ...o })
+  expect(rowStatus(row({ continuedAs: 'd2', laterStatus: 'in_house' }))).toBe('in_house')
+  expect(rowStatus(row({ laterStatus: 'cuti' }))).toBe('cuti')
+  expect(rowStatus(row({ laterStatus: 'in_house' }))).toBe('naik_program')
+  expect(rowStatus(row({}))).toBe('naik_program')
+  expect(rowStatus(row({ status: 'cuti', left: false, laterStatus: 'keluar' }))).toBe('cuti')
 })
