@@ -159,13 +159,15 @@ export function generateSummary(items: GenerateItem[]): { summary: string | null
 /**
  * Buat mata kuliah for kelas whose semester staff changed from the proposal: the classes come from that semester's
  * kurikulum, and the kelas can't change semester again until every one of them is cancelled, so the page asks first.
+ * A reopened kelas (all its classes this term cancelled) loses those cancelled classes: the API deletes them first.
  * Null when every kelas keeps its proposal.
  */
-export function offProposalWarning(runs: { name: string; semester: number; proposed: number }[]): string | null {
+export function offProposalWarning(runs: { name: string; semester: number; proposed: number; reopened?: boolean }[]): string | null {
   const off = runs.filter((r) => r.semester !== r.proposed)
   if (!off.length) return null
   const list = off.map((r) => `${r.name}: semester ke-${r.semester} (usulan ke-${r.proposed})`).join('; ')
-  return `${list}. Kelas kuliahnya dibuat dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua kelas kuliahnya dibatalkan.`
+  const gone = off.filter((r) => r.reopened).map((r) => r.name).join(', ')
+  return `${list}. Kelas kuliahnya dibuat dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua kelas kuliahnya dibatalkan.${gone ? ` Kelas kuliah ${gone} yang dibatalkan akan dihapus dan tidak bisa dipulihkan lagi dengan Pulihkan.` : ''}`
 }
 
 /**

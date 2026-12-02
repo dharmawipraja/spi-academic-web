@@ -64,7 +64,7 @@ export function KelasStep({ id }: { id: string }) {
   const run = (r: PlanRow) => generate.mutate([{ cohortId: r.cohort.id, semester: r.proposedSemester }])
 
   const build = () => {
-    const warning = offProposalWarning(todo.map((r) => ({ name: r.cohort.name, semester: semesterOf(r), proposed: r.proposedSemester })))
+    const warning = offProposalWarning(todo.map((r) => ({ name: r.cohort.name, semester: semesterOf(r), proposed: r.proposedSemester, reopened: reopened(r) })))
     if (warning) setOffProposal(warning)
     else generate.mutate(todo.map((r) => ({ cohortId: r.cohort.id, semester: semesterOf(r) })))
   }

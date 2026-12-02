@@ -280,7 +280,7 @@ export function KelasPage({ id }: { id: string }) {
       {askOff && planRow && (
         <ConfirmDialog
           title="Buat kelas kuliah dengan semester yang berbeda dari usulan?"
-          description={offProposalWarning([{ name: cohort.name, semester: picked, proposed: planRow.proposedSemester }]) ?? ''}
+          description={offProposalWarning([{ name: cohort.name, semester: picked, proposed: planRow.proposedSemester, reopened }]) ?? ''}
           confirmLabel="Ya, buat kelas kuliahnya"
           pending={generate.isPending}
           onConfirm={() => generate.mutate(picked, { onSettled: () => { setAskOff(false); setPick(null) } })}
