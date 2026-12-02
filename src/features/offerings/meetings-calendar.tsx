@@ -7,7 +7,8 @@ import type { ClashClass } from '@/lib/schedule'
 import { KelasTimetable } from './kelas-timetable'
 import type { KelasEntry } from './kelas-timetable'
 import { MeetingForm } from './meeting-form'
-import { useMeetingsBetween } from './use-term-offerings'
+import { useCanChange } from '@/hooks/use-can-change'
+import { useClashClass, useMeetingsBetween } from './use-term-offerings'
 import { WeekGrid } from './week-grid'
 import { WeekView } from './week-view'
 
@@ -35,13 +36,17 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
   const week = useMeetingsBetween(termId, from, to)
   const [open, setOpen] = useState<WeekMeeting | null>(null)
   const offeringOf = (id: string) => offerings.find((o) => o.id === id)
+  // The kelas programs of a meeting's class (Staf Akademik only, as on the jadwal step), so two classes of one mixed kelas
+  // that share no student are no kelas clash
+  const toClash = useClashClass(termId, useCanChange())
+  const programsOf = (id: string) => { const o = offeringOf(id); return o ? toClash(o).programs : undefined }
   const shown = (week.data?.items ?? []).filter((m) => offeringOf(m.offering.id) && (!cohortId || m.offering.cohort.id === cohortId))
   const dates = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [i + 1, formatHariTanggal(addDays(from, i))]))
 
   // Clashes on each date, among every kelas's meetings that take place; with one kelas shown, those that touch it
   const live = (week.data?.items ?? []).filter((m) => !m.cancelledReason && m.date >= from && m.date <= to)
   const clashes = findClashes(live.map((m): ClashClass => ({
-    id: m.id, title: `${m.offering.course.code} ${m.offering.course.name}`, kelas: m.offering.cohort, lecturers: m.lecturers,
+    id: m.id, title: `${m.offering.course.code} ${m.offering.course.name}`, kelas: m.offering.cohort, lecturers: m.lecturers, programs: programsOf(m.offering.id),
     slots: [{ day: m.date, startsAt: m.startsAt, endsAt: m.endsAt, roomId: m.room?.id ?? null, room: m.room?.name ?? null }],
   }))).filter((c) => !cohortId || shown.some((m) => m.id === c.a.id || m.id === c.b.id))
   const clashed = new Set(clashes.flatMap((c) => [c.a.id, c.b.id]))

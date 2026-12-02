@@ -14,7 +14,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { todayWita } from '@/lib/format'
 import { HAS_ABSENSI, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
-import { useMeetingsBetween } from './use-term-offerings'
+import { useClashClass, useMeetingsBetween, useTermOfferings } from './use-term-offerings'
 import { JAM_KULIAH, clashLine, findClashes, jam, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
 
@@ -75,11 +75,15 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   // Clashes on the chosen date with the term's other meetings: warned about, saving still works (the owner, 2026-11-20)
   const sameDay = useMeetingsBetween(offering.termId, date, date, /^\d{4}-\d{2}-\d{2}$/.test(date))
   const roomName = roomList.find((r) => r.id === roomId)?.name ?? null
-  const asClash = (id: string, title: string, kelas: { id: string; name: string }, m: { date: string; startsAt: string; endsAt: string; room: { id: string; name: string } | null; lecturers: { id: string; name: string }[] }): ClashClass => ({
-    id, title, kelas, lecturers: m.lecturers, slots: [{ day: weekdayOf(m.date), startsAt: m.startsAt, endsAt: m.endsAt, roomId: m.room?.id ?? null, room: m.room?.name ?? null }],
+  // The kelas programs of each meeting's class, so two classes of one mixed kelas that share no student are no kelas clash
+  const termClasses = useTermOfferings(offering.termId)
+  const toClash = useClashClass(offering.termId)
+  const programsOf = (offeringId: string) => { const o = termClasses.data?.find((x) => x.id === offeringId); return o ? toClash(o).programs : undefined }
+  const asClash = (id: string, offeringId: string, title: string, kelas: { id: string; name: string }, m: { date: string; startsAt: string; endsAt: string; room: { id: string; name: string } | null; lecturers: { id: string; name: string }[] }): ClashClass => ({
+    id, title, kelas, lecturers: m.lecturers, programs: programsOf(offeringId), slots: [{ day: weekdayOf(m.date), startsAt: m.startsAt, endsAt: m.endsAt, roomId: m.room?.id ?? null, room: m.room?.name ?? null }],
   })
-  const draft = asClash(meeting.id, offering.title, offering.cohort, { date, startsAt, endsAt, room: roomId ? { id: roomId, name: roomName ?? '' } : null, lecturers })
-  const others = (sameDay.data?.items ?? []).filter((m) => m.id !== meeting.id && m.date === date && !m.cancelledReason).map((m) => asClash(m.id, `${m.offering.course.code} ${m.offering.course.name}`, m.offering.cohort, m))
+  const draft = asClash(meeting.id, offering.id, offering.title, offering.cohort, { date, startsAt, endsAt, room: roomId ? { id: roomId, name: roomName ?? '' } : null, lecturers })
+  const others = (sameDay.data?.items ?? []).filter((m) => m.id !== meeting.id && m.date === date && !m.cancelledReason).map((m) => asClash(m.id, m.offering.id, `${m.offering.course.code} ${m.offering.course.name}`, m.offering.cohort, m))
   // Another meeting of this class at the same time is not a clash to warn about: the API refuses it, so it is an error here
   const overlap = sameClassOverlap(sameDay.data?.items ?? [], { id: meeting.id, offeringId: offering.id, date, startsAt, endsAt })
   const clashes = startsAt && endsAt && !slotTimeError({ startsAt, endsAt }) ? findClashes([draft, ...others]).filter((c) => (c.a.id === meeting.id || c.b.id === meeting.id) && c.a.id !== overlap?.id && c.b.id !== overlap?.id) : []
