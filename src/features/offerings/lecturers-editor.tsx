@@ -26,10 +26,14 @@ export function LecturersEditor({ offeringId, courseId, initial }: { offeringId:
   // Every pick or removal is saved at once, so a chip on screen is always a dosen of the class
   const save = useMutation({
     mutationFn: async (next: Lecturer[]) =>
-      unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: next.map((l) => l.id) } })),
+      unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: next.map((l) => l.id), before: initial.map((l) => l.id) } })),
     // Returned, so the save stays pending until the class is read again
     onSuccess: () => qc.invalidateQueries({ queryKey: ['class-offerings'] }),
-    onError: (e) => toast.error(e.message),
+    // On STALE_CLASS (someone changed the dosen since) the chips show the server's list again
+    onError: (e) => {
+      toast.error(e.message)
+      void qc.invalidateQueries({ queryKey: ['class-offerings'] })
+    },
   })
   // The class's dosen as the server has them, or the list being saved while that is out
   const chosen = save.isPending ? save.variables : initial

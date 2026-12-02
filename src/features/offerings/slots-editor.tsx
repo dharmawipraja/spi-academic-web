@@ -34,7 +34,8 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
       unwrap(
         await api.PUT('/api/class-offerings/{id}/slots', {
           params: { path: { id: offeringId } },
-          body: { slots: sent.map((r) => ({ ...r, roomId: r.roomId || null })) },
+          // before: the jadwal this editor opened with, so a change someone saved since is refused (STALE_CLASS)
+          body: { slots: sent.map((r) => ({ ...r, roomId: r.roomId || null })), before: offering.slots },
         }),
       ),
     // Only what was sent counts as saved; the boxes stay locked until the refetch lands (the page keys this editor on it)
@@ -43,7 +44,11 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
       toast.success('Jadwal disimpan')
       return qc.invalidateQueries({ queryKey: ['class-offerings'] })
     },
-    onError: (e) => toast.error(e.message),
+    // A refusal reloads the class: on STALE_CLASS the editor opens again with the jadwal saved meanwhile
+    onError: (e) => {
+      toast.error(e.message)
+      void qc.invalidateQueries({ queryKey: ['class-offerings'] })
+    },
   })
   const busy = save.isPending
   const week = weekError(rows)

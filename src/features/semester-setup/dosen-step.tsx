@@ -19,6 +19,9 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   // Saves of one row run one after another and each sends the row's latest pick, so an older PUT never lands last
   const queue = useRef<Record<string, Promise<unknown>>>({})
   const latest = useRef<Record<string, string[]>>({})
+  // The row's list each save builds on (before): the server's when its queue starts, then what the last save sent. After a
+  // refusal it stays behind, so the saves queued on top of it are refused too and never overwrite someone else's change
+  const base = useRef<Record<string, string[]>>({})
   // Rows that were empty when the filter went on stay visible until it is toggled again, so a second dosen can be added
   const [keep, setKeep] = useState<Set<string> | null>(null)
   // Adjusted while rendering (React's pattern for state that follows a prop), guarded so it settles in one pass
@@ -26,16 +29,19 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   else if (kosong && !keep && offerings) setKeep(new Set(offerings.filter((o) => !o.cancelled && o.lecturers.length === 0).map((o) => o.id)))
   const done = () => qc.invalidateQueries({ queryKey: ['class-offerings'] })
 
-  const save = (offeringId: string, userIds: string[], next: Lecturers) => {
+  const save = (offeringId: string, userIds: string[], next: Lecturers, server: string[]) => {
+    if (!inflight.current[offeringId]) base.current[offeringId] = server
     inflight.current[offeringId] = (inflight.current[offeringId] ?? 0) + 1
     latest.current[offeringId] = userIds
     setLocal((l) => ({ ...l, [offeringId]: next }))
     queue.current[offeringId] = (queue.current[offeringId] ?? Promise.resolve()).then(async () => {
       try {
-        unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: latest.current[offeringId] } }))
+        const sent = latest.current[offeringId]
+        unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: sent, before: base.current[offeringId] } }))
+        base.current[offeringId] = sent
       } catch (e) {
         toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
-        // A dosen switched off meanwhile (NOT_A_LECTURER) must drop out of the picker list
+        // A dosen switched off meanwhile (NOT_A_LECTURER) must drop out of the picker list; STALE_CLASS reloads the row below
         void qc.invalidateQueries({ queryKey: ['lecturers'] })
       } finally {
         await done()
@@ -122,7 +128,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
                       label={`Dosen ${o.course.name}`}
                       value={local[o.id] ?? o.lecturers}
                       disabled={!canEdit}
-                      onChange={(userIds, next) => save(o.id, userIds, next)}
+                      onChange={(userIds, next) => save(o.id, userIds, next, o.lecturers.map((l) => l.id))}
                     />
                   </div>
                 </li>

@@ -7,7 +7,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useRooms } from '@/features/rooms/use-rooms'
-import { api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import {
   DAY_LABELS,
@@ -88,15 +88,23 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
       : []
 
   const save = useMutation({
+    // before: the class's jadwal this panel built on, so a change someone saved since is refused (STALE_CLASS)
     mutationFn: async (v: { slots: typeof slots; done: string }) =>
-      unwrap(await api.PUT('/api/class-offerings/{id}/slots', { params: { path: { id: cls!.id } }, body: { slots: v.slots } })),
+      unwrap(await api.PUT('/api/class-offerings/{id}/slots', { params: { path: { id: cls!.id } }, body: { slots: v.slots, before: cls!.slots } })),
     // Waits for the fresh list, so the next box opened never builds on this class's old slots (a PUT replaces them all)
     onSuccess: async (_d, v) => {
       await qc.invalidateQueries({ queryKey: ['class-offerings'] })
       toast.success(v.done)
       onClose()
     },
-    onError: (e) => toast.error(e.message),
+    // A stale panel closes once the fresh list is in: its box may now hold another slot
+    onError: async (e) => {
+      toast.error(e.message)
+      if (e instanceof ApiError && e.code === 'STALE_CLASS') {
+        await qc.invalidateQueries({ queryKey: ['class-offerings'] })
+        onClose()
+      }
+    },
   })
 
   const title = old ?? JAM_KULIAH[target.block ?? 0]
