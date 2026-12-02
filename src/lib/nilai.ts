@@ -68,8 +68,14 @@ export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weigh
   return { rows: out, invalid }
 }
 
-/** Enrollments shown as "diulang": not counted while another row of the same course is listed. Any other row, not only a later one: two programs' rows of one course in one term come in either order. */
-export function repeatedIds(terms: { courses: { enrollmentId: string; code: string; counts: boolean }[] }[]): Set<string> {
-  const rows = terms.flatMap((t) => t.courses)
-  return new Set(rows.filter((r) => !r.counts && rows.some((l) => l !== r && l.code === r.code)).map((r) => r.enrollmentId))
+/** The mark of each row not counted while another row of the same course counts: "diulang" when that one is in the same or a later semester (two programs' rows of one term come in either order), "sudah lulus sebelumnya" when it is earlier. */
+export function repeatedIds(terms: { courses: { enrollmentId: string; code: string; counts: boolean }[] }[]): Map<string, string> {
+  const rows = terms.flatMap((t, i) => t.courses.map((c) => ({ ...c, i })))
+  const marks = new Map<string, string>()
+  for (const r of rows) {
+    const counted = r.counts ? undefined : rows.find((l) => l.counts && l.code === r.code)
+    // Counted in this or a later semester: this attempt was redone. Counted earlier: a newer row with no nilai doesn't replace a pass (API latestCourseNilai)
+    if (counted) marks.set(r.enrollmentId, counted.i >= r.i ? 'diulang' : 'sudah lulus sebelumnya')
+  }
+  return marks
 }
