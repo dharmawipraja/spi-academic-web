@@ -167,7 +167,7 @@ export function offProposalWarning(runs: { name: string; semester: number; propo
   if (!off.length) return null
   const list = off.map((r) => `${r.name}: semester ke-${r.semester} (usulan ke-${r.proposed})`).join('; ')
   const gone = off.filter((r) => r.reopened).map((r) => r.name).join(', ')
-  return `${list}. Kelas kuliahnya dibuat dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua kelas kuliahnya dibatalkan.${gone ? ` Kelas kuliah ${gone} yang dibatalkan akan dihapus dan tidak bisa dipulihkan lagi dengan Pulihkan.` : ''}`
+  return `${list}. Kelas kuliahnya dibuat dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua kelas kuliahnya dibatalkan.${gone ? ` Kelas kuliah yang dibatalkan di kelas ${gone} akan dihapus dan tidak bisa dipulihkan lagi dengan Pulihkan.` : ''}`
 }
 
 /**

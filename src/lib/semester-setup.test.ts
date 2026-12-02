@@ -190,7 +190,7 @@ describe('offProposalWarning', () => {
   })
   it('says the cancelled kelas kuliah of a kelas whose classes were all cancelled are deleted', () => {
     expect(offProposalWarning([{ name: 'A', semester: 3, proposed: 2 }, { name: 'B', semester: 3, proposed: 2, reopened: true }]))
-      .toBe('A: semester ke-3 (usulan ke-2); B: semester ke-3 (usulan ke-2). Kelas kuliahnya dibuat dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua kelas kuliahnya dibatalkan. Kelas kuliah B yang dibatalkan akan dihapus dan tidak bisa dipulihkan lagi dengan Pulihkan.')
+      .toBe('A: semester ke-3 (usulan ke-2); B: semester ke-3 (usulan ke-2). Kelas kuliahnya dibuat dari kurikulum semester yang dipilih, dan semesternya baru bisa diganti lagi setelah semua kelas kuliahnya dibatalkan. Kelas kuliah yang dibatalkan di kelas B akan dihapus dan tidak bisa dipulihkan lagi dengan Pulihkan.')
   })
 })
 
