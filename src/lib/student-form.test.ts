@@ -166,7 +166,7 @@ describe('kelasMove', () => {
   it('joins no classes for a student who is not In house, a Lulus one included, and keeps them marked on the old lists', () => {
     for (const status of ['training', 'cuti', 'keluar', 'lulus']) {
       expect(kelasMove({ ...base, status })).toEqual({
-        note: 'Namanya tetap di kelas kuliah kelas lamanya semester ini, ditandai berhenti ikut, sampai ia kembali In house. Kelas kuliah di kelas FBS1-26B hanya diikuti mahasiswa In house.',
+        note: 'Bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, sampai ia kembali In house. Kelas kuliah di kelas FBS1-26B hanya diikuti mahasiswa In house.',
         toast: '',
       })
     }

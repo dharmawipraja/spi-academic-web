@@ -92,7 +92,9 @@ export type Clash = { kind: 'kelas' | 'dosen' | 'ruang'; who: string; day: numbe
 // Two classes that share a kelas, a dosen or a room at overlapping times on one day. Only warned about, never blocked
 // (the owner, 2026-11-20): merging two kelas in one room may be meant. Pairwise over every row: fine for a semester's
 // few hundred rows.
-// Unknown or empty programs count as shared, so a clash is never hidden for lack of data
+// Unknown or empty programs count as shared, so a clash is never hidden for lack of data.
+// shortcut: a student continued mid-semester inside one mixed kelas sits in the earlier program's class and the new
+// program's, so two classes with disjoint programs can share them; upgrade by checking class rosters if that bites.
 const sharePrograms = (a: ClashClass, b: ClashClass) => !a.programs?.length || !b.programs?.length || a.programs.some((p) => b.programs!.includes(p))
 
 export function findClashes(classes: ClashClass[]): Clash[] {

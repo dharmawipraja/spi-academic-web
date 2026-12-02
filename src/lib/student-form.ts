@@ -145,7 +145,7 @@ export function kelasMove(m: { from: string | null; to: string | null; toName?: 
   }
   const only = `Kelas kuliah di kelas ${m.toName} hanya diikuti mahasiswa In house.`
   // Not In house, their rows there are already marked (left_reason status): they stay on those lists until the student is back
-  return { note: m.from ? `Namanya tetap di kelas kuliah kelas lamanya semester ini, ditandai berhenti ikut, sampai ia kembali In house. ${only}` : only, toast: '' }
+  return { note: m.from ? `Bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, sampai ia kembali In house. ${only}` : only, toast: '' }
 }
 
 // Asal options: the programs below the chosen one
