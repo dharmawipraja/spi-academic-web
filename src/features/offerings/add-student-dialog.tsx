@@ -7,19 +7,20 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { useDebounced } from '@/lib/use-debounced'
 
-// Stays open for adding several; students already on the class's list aren't offered
-export function AddStudentDialog({ offeringId, enrolled, onClose }: { offeringId: string; enrolled: string[]; onClose: () => void }) {
+// Stays open for adding several; students already in the class (also on an earlier program's row) aren't offered: the
+// API leaves them out (notInOffering), so a page of results is never all of them
+export function AddStudentDialog({ offeringId, onClose }: { offeringId: string; onClose: () => void }) {
   const qc = useQueryClient()
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounced(searchInput.trim())
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['students', 'in_house', search],
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search: search || undefined, status: ['in_house'], pageSize: 20 } } })),
+    queryKey: ['students', 'in_house', 'not-in', offeringId, search],
+    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search: search || undefined, status: ['in_house'], notInOffering: offeringId, pageSize: 20 } } })),
     // The previous results stay while the next search loads, so the list doesn't flicker
     placeholderData: keepPreviousData,
   })
-  const offered = data?.items.filter((s) => !enrolled.includes(s.id)) ?? []
+  const offered = data?.items ?? []
   const add = useMutation({
     mutationFn: async (studentProfileId: string) =>
       unwrap(await api.POST('/api/class-offerings/{id}/enrollments', { params: { path: { id: offeringId } }, body: { studentProfileId } })),
@@ -27,6 +28,8 @@ export function AddStudentDialog({ offeringId, enrolled, onClose }: { offeringId
       const s = detail.students.find((x) => x.studentProfileId === id)
       toast.success(`${s ? `${s.name} (${s.nim})` : 'Mahasiswa'} ditambahkan`)
       qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      // The one added leaves this list
+      qc.invalidateQueries({ queryKey: ['students', 'in_house', 'not-in', offeringId] })
     },
     onError: (e) => toast.error(e.message),
   })
@@ -51,7 +54,7 @@ export function AddStudentDialog({ offeringId, enrolled, onClose }: { offeringId
               </Button>
             </li>
           ))}
-          {(isLoading || (data && offered.length === 0)) && <li className="text-sm text-muted-foreground">{isLoading ? 'Memuat...' : 'Tidak ada mahasiswa In house yang cocok di luar kelas kuliah ini.'}</li>}
+          {(isLoading || (data && offered.length === 0)) && <li className="text-sm text-muted-foreground">{isLoading ? 'Memuat...' : search ? 'Tidak ada mahasiswa In house yang cocok di luar kelas kuliah ini.' : 'Ketik NIM atau nama untuk mencari.'}</li>}
           {isFetching && !isLoading && <li className="sr-only">Memuat...</li>}
         </ul>
       </DialogContent>

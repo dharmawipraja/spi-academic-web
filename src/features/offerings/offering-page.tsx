@@ -211,7 +211,7 @@ export function OfferingPage({ id }: { id: string }) {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === 'add' && <AddStudentDialog offeringId={id} enrolled={data.students.map((s) => s.studentProfileId)} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'add' && <AddStudentDialog offeringId={id} onClose={() => setDialog(null)} />}
     </div>
   )
 }
