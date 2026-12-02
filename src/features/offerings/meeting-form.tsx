@@ -28,7 +28,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   const qc = useQueryClient()
   const rooms = useRooms(true)
   // A meeting keeps its room after the room is switched off; it can't be chosen for another meeting
-  const roomList = pickerRooms(rooms.data?.items ?? [], meeting.room ? [{ roomId: meeting.room.id, room: meeting.room.name }] : [])
+  const roomList = pickerRooms(rooms.data?.items, meeting.room ? [{ roomId: meeting.room.id, room: meeting.room.name }] : [])
   const terms = useQuery({ queryKey: ['terms', 'all'], queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })) })
   const term = terms.data?.items.find((t) => t.id === offering.termId)
   const [date, setDate] = useState(meeting.date)

@@ -22,7 +22,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
   const qc = useQueryClient()
   const offeringId = offering.id
   const rooms = useRooms(true)
-  const roomList = pickerRooms(rooms.data?.items ?? [], offering.slots)
+  const roomList = pickerRooms(rooms.data?.items, offering.slots)
   const term = useTermOfferings(offering.term.id)
   const toClash = useClashClass(offering.term.id)
   const [saved, setSaved] = useState<Row[]>(() => offering.slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' })))

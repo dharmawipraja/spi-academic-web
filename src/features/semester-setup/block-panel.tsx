@@ -76,7 +76,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
   const overlaps = (s: { day: number; startsAt: string; endsAt: string }) => s.day === day && s.startsAt < time.endsAt && time.startsAt < s.endsAt
   const busy = new Set(live.flatMap((o) => o.slots.filter((s, i) => !isSelf(o, i) && s.roomId && overlaps(s)).map((s) => s.roomId)))
   // A room switched off stays offered to the class that already has it in its jadwal
-  const roomList = pickerRooms(rooms.data?.items ?? [], cls?.slots ?? []).sort((a, b) => Number(busy.has(a.id)) - Number(busy.has(b.id)))
+  const roomList = pickerRooms(rooms.data?.items, cls?.slots ?? []).sort((a, b) => Number(busy.has(a.id)) - Number(busy.has(b.id)))
   const roomName = (id: string | null) => roomList.find((r) => r.id === id)?.name ?? null
 
   // This class with its new list against every other live class of the term; warned about, never blocking

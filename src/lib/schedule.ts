@@ -175,10 +175,11 @@ export const slotClashes = (clashes: Clash[], id: string, s: { day: number; star
 
 /**
  * A room picker's list: the rooms in use (GET /rooms?active=1), plus the rooms this jadwal row or meeting already has that
- * were switched off since, which it keeps (the API refuses only a newly chosen one, ROOM_INACTIVE); those are marked.
+ * were switched off since, which it keeps (the API refuses only a newly chosen one, ROOM_INACTIVE); those are marked once
+ * the active list has loaded (undefined while it loads, so a room is never called switched off for lack of data).
  */
-export function pickerRooms(active: { id: string; name: string }[], kept: { roomId: string | null; room: string | null }[]): { id: string; name: string; inactive: boolean }[] {
-  const out = active.map((r) => ({ id: r.id, name: r.name, inactive: false }))
-  for (const k of kept) if (k.roomId && !out.some((r) => r.id === k.roomId)) out.push({ id: k.roomId, name: k.room ?? '', inactive: true })
+export function pickerRooms(active: { id: string; name: string }[] | undefined, kept: { roomId: string | null; room: string | null }[]): { id: string; name: string; inactive: boolean }[] {
+  const out = (active ?? []).map((r) => ({ id: r.id, name: r.name, inactive: false }))
+  for (const k of kept) if (k.roomId && !out.some((r) => r.id === k.roomId)) out.push({ id: k.roomId, name: k.room ?? '', inactive: active !== undefined })
   return out
 }

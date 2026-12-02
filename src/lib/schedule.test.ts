@@ -162,4 +162,5 @@ test('pickerRooms: the active rooms, plus a switched-off room the row already ha
     { id: 'a', name: 'Ruang 101', inactive: false },
     { id: 'x', name: 'Dapur lama', inactive: true },
   ])
+  expect(pickerRooms(undefined, [{ roomId: 'a', room: 'Ruang 101' }])).toEqual([{ id: 'a', name: 'Ruang 101', inactive: false }])
 })
