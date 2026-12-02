@@ -17,8 +17,8 @@ const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).joi
 // Mata kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program.
 // The newest started term opens as a week calendar, the way a student reads their timetable; earlier terms are tables.
 // Classes made ahead for a term that hasn't started stay folded away, so they aren't read as this semester's.
-// missing: courses of the student's own kurikulum their kelas has no class for this term (a kelas mixes programs, so one
-// that joined after Buat kelas kuliah needs it run again)
+// missing: courses of the student's own kurikulum their kelas has no class for this term (not run yet this term, or a
+// kelas mixes programs and one joined after the run)
 export function ClassList({ classes, level, missing = 0 }: { classes: Classes; level: Level; missing?: number }) {
   const canEdit = useCanChange()
   // Newest term first already; group consecutive rows of one term
@@ -47,6 +47,8 @@ export function ClassList({ classes, level, missing = 0 }: { classes: Classes; l
             <TableCell className="whitespace-normal">
               <span className="font-mono text-xs">{c.course.code}</span> {c.course.name}
               {c.level !== level && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[c.level]}</span>}
+              {/* Left In house mid-term (Cuti, magang, Lanjut into another kelas): still on the class's list, not attended */}
+              {c.left && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs text-muted-foreground">berhenti ikut</span>}
             </TableCell>
             <TableCell className="whitespace-normal">{c.lecturers.length ? lecturerNames(c) : <Empty />}</TableCell>
             <TableCell>{c.slots.length ? c.slots.map((s) => <div key={`${s.day}${s.startsAt}`}>{formatSlot(s)}</div>) : <Empty />}</TableCell>
@@ -95,7 +97,10 @@ export function ClassList({ classes, level, missing = 0 }: { classes: Classes; l
                 <TabsTrigger value="daftar">Daftar</TabsTrigger>
               </TabsList>
               <TabsContent value="kalender">
-                <WeekCalendar classes={t.rows} describe={(c) => ({ title: `${c.course.code} ${c.course.name}`, subtitle: lecturerNames(c) })} />
+                {/* Only the classes the student still attends; the ones left are in Daftar, marked */}
+                {t.rows.some((c) => !c.left)
+                  ? <WeekCalendar classes={t.rows.filter((c) => !c.left)} describe={(c) => ({ title: `${c.course.code} ${c.course.name}`, subtitle: lecturerNames(c) })} />
+                  : <p className="text-sm text-muted-foreground">Tidak ada kelas kuliah yang masih diikuti semester ini.</p>}
               </TabsContent>
               <TabsContent value="daftar">{table(t.rows)}</TabsContent>
             </Tabs>
