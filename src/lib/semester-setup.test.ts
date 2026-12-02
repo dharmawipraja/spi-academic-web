@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -220,6 +220,22 @@ describe('coursePrograms', () => {
     expect(coursePrograms(pkgs, 'a', 1)).toEqual(['d1', 'd3'])
     expect(coursePrograms(pkgs, 'c', 1)).toEqual(['d3'])
     expect(coursePrograms(pkgs, 'x', 1)).toEqual([])
+  })
+})
+
+describe('pastMeetingsWarning', () => {
+  const running = term({ isActive: true, startsOn: '2027-02-10' })
+  const msg = 'Pertemuan untuk tanggal yang sudah lewat akan dibuat di setiap kelas kuliah, dengan absensi kosong.'
+  it('warns when a running term starts earlier, before today WITA', () => {
+    expect(pastMeetingsWarning(running, '2027-02-01', '2027-02-15')).toBe(msg)
+  })
+  it('stays quiet when the start does not move earlier, the new start is today or later, or the term never started', () => {
+    expect(pastMeetingsWarning(running, '2027-02-10', '2027-02-15')).toBeNull()
+    expect(pastMeetingsWarning(running, '2027-02-12', '2027-02-15')).toBeNull()
+    expect(pastMeetingsWarning(running, '2027-02-05', '2027-02-05')).toBeNull()
+    expect(pastMeetingsWarning(term({ startsOn: '2027-02-10' }), '2027-02-01', '2027-02-15')).toBeNull()
+    expect(pastMeetingsWarning(term({ isActive: true, startsOn: null }), '2027-02-01', '2027-02-15')).toBeNull()
+    expect(pastMeetingsWarning(running, '', '2027-02-15')).toBeNull()
   })
 })
 

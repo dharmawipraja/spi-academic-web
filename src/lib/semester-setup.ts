@@ -67,6 +67,13 @@ export function nextTermCard(terms: Term[], todayIso: string):
   return null
 }
 
+// Ubah tanggal of a running term whose start moves earlier, to before today WITA: the API makes the meetings of the days
+// added that already went by, with nobody marked present
+export const pastMeetingsWarning = (term: Term, startsOn: string, todayIso: string): string | null =>
+  term.isActive && !term.closed && term.startsOn && startsOn && startsOn < term.startsOn && startsOn < todayIso
+    ? 'Pertemuan untuk tanggal yang sudah lewat akan dibuat di setiap kelas kuliah, dengan absensi kosong.'
+    : null
+
 // What Mulai of this term also does that can't be undone: every earlier term not started yet is closed without ever
 // running (the API closes skipped terms), and a start date far ahead may be a mistyped year
 export function startWarnings(term: Term, terms: Term[], todayIso: string): string[] {
