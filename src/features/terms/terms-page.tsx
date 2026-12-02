@@ -194,7 +194,8 @@ export function TermsPage() {
     : undefined
   const act = useMutation({
     mutationFn: async (term: Term) => unwrap(await api.DELETE('/api/terms/{id}', { params: { path: { id: term.id } } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['terms'] }),
+    // A never-started semester goes with its cancelled classes
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['terms'] }), qc.invalidateQueries({ queryKey: ['class-offerings'] })]),
     onError: (e) => toast.error(e.message),
     onSettled: () => setDialog(null),
   })
@@ -278,7 +279,8 @@ export function TermsPage() {
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
           title="Hapus semester?"
-          description={`${dialog.term.name} akan dihapus.`}
+          // The list doesn't know a term's classes, so the rule is said here and the API answers TERM_IN_USE otherwise
+          description={`${dialog.term.name} akan dihapus. Semester yang punya kelas kuliah hanya bisa dihapus bila belum pernah dimulai dan semua kelas kuliahnya sudah dibatalkan tanpa absensi atau nilai; kelas kuliah itu ikut terhapus.`}
           confirmLabel="Hapus"
           pending={act.isPending}
           onConfirm={() => act.mutate(dialog.term)}
