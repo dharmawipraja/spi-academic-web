@@ -36,12 +36,22 @@ export function noKuliahKinds(r: ClassPlanRow): string | null {
   return kinds.size ? [...kinds].map((k) => SEMESTER_KIND_LABELS[k!]).join(' dan ') : null
 }
 
-export const editable = (term: Term): boolean => !term.closed
+const rank = (t: Term): number => t.academicYear * 2 + (t.kind === 'genap' ? 1 : 0)
+// A term ranked before a started one (active or closed) can never start: the API refuses Mulai with TERM_OLDER
+const olderThanStarted = (term: Term, terms: Term[]): boolean =>
+  !term.isActive && !term.closed && terms.some((t) => (t.isActive || t.closed) && rank(t) > rank(term))
+
+// Why a term's classes, dosen and jadwal can only be looked at; null when they can still be prepared
+export function lockedNote(term: Term, terms: Term[]): string | null {
+  if (term.closed) return `${term.name} sudah lewat, jadi hanya bisa dilihat.`
+  if (olderThanStarted(term, terms)) return `${term.name} lebih lama dari semester yang sudah berjalan, jadi tidak bisa dimulai dan hanya bisa dilihat.`
+  return null
+}
+export const editable = (term: Term, terms: Term[] = []): boolean => lockedNote(term, terms) === null
 
 /** Q1: Buat mata kuliah needs a running semester, so step 2 explains it when none runs */
 export const needsActiveTerm = (i: Input): boolean => !i.anyActiveTerm && !i.term.isActive
 
-const rank = (t: Term): number => t.academicYear * 2 + (t.kind === 'genap' ? 1 : 0)
 const DAY = 86_400_000
 
 export function nextTermCard(terms: Term[], todayIso: string):

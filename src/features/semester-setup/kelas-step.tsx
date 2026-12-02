@@ -28,7 +28,7 @@ function whyNot(r: PlanRow): string | null {
 
 export function KelasStep({ id }: { id: string }) {
   const qc = useQueryClient()
-  const { term, plan, offerings, anyActiveTerm, isLoading, error } = useSetupData(id)
+  const { term, terms, plan, offerings, anyActiveTerm, isLoading, error } = useSetupData(id)
   const jurusan = useJurusan()
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [semesters, setSemesters] = useState<Record<string, string>>({})
@@ -52,7 +52,7 @@ export function KelasStep({ id }: { id: string }) {
   if (isLoading || !plan || !offerings) return <p className="text-sm text-muted-foreground">Memuat…</p>
   if (!term) return <p className="text-sm text-muted-foreground">Semester tidak ditemukan.</p>
 
-  const canEdit = editable(term)
+  const canEdit = editable(term, terms)
   const semesterOf = (r: PlanRow) => Number(semesters[r.cohort.id] ?? r.proposedSemester)
   // A kelas whose classes were all cancelled is made again only for another semester: the same one makes nothing
   const reopened = (r: PlanRow) => allCancelled(r, offerings)

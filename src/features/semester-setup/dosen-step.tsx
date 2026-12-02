@@ -11,7 +11,7 @@ import { useSetupData } from './use-setup-data'
 
 export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolean; onKosong: (on: boolean) => void }) {
   const qc = useQueryClient()
-  const { term, plan, offerings, isLoading, error } = useSetupData(id)
+  const { term, terms, plan, offerings, isLoading, error } = useSetupData(id)
   type Lecturers = NonNullable<typeof offerings>[number]['lecturers']
   // Optimistic list per offering, so a quick second pick builds on the first; dropped once every save of the row has settled
   const [local, setLocal] = useState<Record<string, Lecturers>>({})
@@ -65,7 +65,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   if (isLoading || !plan || !offerings) return <p className="text-sm text-muted-foreground">Memuat…</p>
   if (!term) return <p className="text-sm text-muted-foreground">Semester tidak ditemukan.</p>
 
-  const canEdit = editable(term)
+  const canEdit = editable(term, terms)
   const live = offerings.filter((o) => !o.cancelled)
   const empty = live.filter((o) => (local[o.id] ?? o.lecturers).length === 0).length
   const shown = kosong ? live.filter((o) => (keep ? keep.has(o.id) : o.lecturers.length === 0)) : live

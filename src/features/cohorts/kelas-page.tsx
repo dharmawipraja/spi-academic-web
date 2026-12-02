@@ -20,7 +20,7 @@ import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from
 import { formatSlot } from '@/lib/schedule'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
-import { canGetClasses, coursePrograms, editable, generateSummary, needsActiveTerm, noClassesReason } from '@/lib/semester-setup'
+import { canGetClasses, coursePrograms, editable, generateSummary, lockedNote, needsActiveTerm, noClassesReason } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -114,7 +114,7 @@ export function KelasPage({ id }: { id: string }) {
       </div>
     )
   }
-  const canEdit = !!term && editable(term)
+  const canEdit = !!term && editable(term, termList)
   const planRow = plan.data?.items.find((r) => r.cohort.id === id)
   const items = offerings.data ?? []
   const live = items.filter((o) => !o.cancelled)
@@ -151,7 +151,7 @@ export function KelasPage({ id }: { id: string }) {
           </Select>
         )}
       </div>
-      {term && !canEdit && <p className="rounded-md border bg-muted/50 p-3 text-sm">{term.name} sudah lewat, jadi hanya bisa dilihat.</p>}
+      {term && !canEdit && <p className="rounded-md border bg-muted/50 p-3 text-sm">{lockedNote(term, termList ?? [])}</p>}
 
       <Tabs value={tab} onValueChange={(v) => navigate({ search: (p) => ({ ...p, tab: v as typeof tab }), replace: true })}>
         <TabsList>

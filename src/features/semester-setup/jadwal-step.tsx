@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toClashClass } from '@/features/offerings/use-term-offerings'
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, JAM_KULIAH, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, slotClashes } from '@/lib/schedule'
-import { editable } from '@/lib/semester-setup'
+import { editable, lockedNote } from '@/lib/semester-setup'
 import { BlockPanel, type PanelTarget } from './block-panel'
 import { useSetupData } from './use-setup-data'
 
@@ -24,14 +24,14 @@ const CLICK = 'cursor-pointer hover:brightness-95 focus-visible:ring-3 focus-vis
 const dosenOf = (o: Offering) => (o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : 'Belum ada dosen')
 
 export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string; onKelas: (kelas: string) => void }) {
-  const { term, plan, offerings, isLoading, error } = useSetupData(id)
+  const { term, terms, plan, offerings, isLoading, error } = useSetupData(id)
   const [target, setTarget] = useState<PanelTarget | null>(null)
 
   if (error) return <p className="text-sm text-destructive">{error.message}</p>
   if (isLoading || !plan || !offerings) return <p className="text-sm text-muted-foreground">Memuat…</p>
   if (!term) return <p className="text-sm text-muted-foreground">Semester tidak ditemukan.</p>
 
-  const canEdit = editable(term)
+  const canEdit = editable(term, terms)
   const live = offerings.filter((o) => !o.cancelled)
   const groups = new Map<string, Offering[]>()
   for (const o of live) groups.set(o.cohort.id, [...(groups.get(o.cohort.id) ?? []), o])
@@ -56,7 +56,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
       <p className="text-sm text-muted-foreground">
         {canEdit
           ? 'Klik kotak kosong, lalu pilih kelas kuliah dan ruangnya. Kalau dosen atau ruang sudah dipakai di jam itu, akan muncul tanda oranye.'
-          : 'Semester ini sudah ditutup, jadwalnya hanya bisa dilihat.'}
+          : lockedNote(term, terms ?? [])}
       </p>
     </div>
   )

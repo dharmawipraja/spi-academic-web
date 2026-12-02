@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { formatTanggal } from '@/lib/format'
-import { STEP_HELP, editable, setupSteps, type StepKey } from '@/lib/semester-setup'
+import { STEP_HELP, editable, lockedNote, setupSteps, type StepKey } from '@/lib/semester-setup'
 import { DatesDialog } from './dates-dialog'
 import { StartDialog } from './start-dialog'
 import { useSetupData, useStudentsWithoutKelas } from './use-setup-data'
@@ -13,7 +13,7 @@ const STEP_TO = { kelas: '/manajemen/semester/$id/kelas', dosen: '/manajemen/sem
 export function SetupPage({ id }: { id: string }) {
   const { term, terms, plan, offerings, anyActiveTerm, isLoading, error } = useSetupData(id)
   const [dialog, setDialog] = useState<'dates' | 'start' | null>(null)
-  const canEdit = !!term && editable(term)
+  const canEdit = !!term && editable(term, terms)
   const noKelas = useStudentsWithoutKelas(canEdit && !term?.isActive)
 
   if (error) return <p className="text-sm text-destructive">{error.message}</p>
@@ -47,7 +47,7 @@ export function SetupPage({ id }: { id: string }) {
           Semester
         </Link>
         <h1 className="text-xl font-semibold">
-          {term.isActive ? `Semester ${term.name} · sedang berjalan` : term.closed ? `Semester ${term.name}` : `Siapkan Semester ${term.name}`}
+          {term.closed ? `Semester ${term.name} · ditutup` : term.isActive ? `Semester ${term.name} · sedang berjalan` : canEdit ? `Siapkan Semester ${term.name}` : `Semester ${term.name}`}
         </h1>
         {/* The dates are set when the semester is made: a line to read and change, not a step */}
         <p className="text-sm text-muted-foreground">
@@ -58,12 +58,12 @@ export function SetupPage({ id }: { id: string }) {
               <button type="button" className="text-primary underline underline-offset-4" onClick={() => setDialog('dates')}>Ubah tanggal</button>
             </>
           )}
-          {!term.isActive && running && running.id !== term.id && !term.closed && ` · ${running.name} masih berjalan${running.endsOn ? ` sampai ${formatTanggal(running.endsOn)}` : ''}`}
+          {!term.isActive && running && running.id !== term.id && !term.closed && !running.closed && ` · ${running.name} masih berjalan${running.endsOn ? ` sampai ${formatTanggal(running.endsOn)}` : ''}`}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           {canEdit
             ? 'Ikuti langkah dari atas ke bawah. Semua tersimpan otomatis, jadi bisa ditinggal dan dilanjutkan kapan saja.'
-            : 'Semester ini sudah lewat, jadi hanya bisa dilihat.'}
+            : lockedNote(term, terms ?? [])}
         </p>
       </div>
 

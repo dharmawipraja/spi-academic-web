@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, canGetClasses, coursePrograms, editable, generateSummary, kuliahSemesters, needsActiveTerm, needsClasses, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, canGetClasses, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -108,6 +108,17 @@ describe('helpers', () => {
   it('editable', () => {
     expect(editable(term({ closed: true }))).toBe(false)
     expect(editable(term())).toBe(true)
+  })
+  it('a term ranked before a started one is not editable: it can never start', () => {
+    const running = term({ id: 'r', academicYear: 2026, kind: 'genap', isActive: true })
+    const older = term({ id: 'o', academicYear: 2026, kind: 'ganjil', name: 'Ganjil 2026/2027' })
+    const later = term({ id: 'l', academicYear: 2027, kind: 'ganjil' })
+    expect(editable(older, [running, older, later])).toBe(false)
+    expect(lockedNote(older, [running, older])).toBe('Ganjil 2026/2027 lebih lama dari semester yang sudah berjalan, jadi tidak bisa dimulai dan hanya bisa dilihat.')
+    expect(editable(older, [term({ ...running, isActive: false, closed: true }), older])).toBe(false)
+    expect(editable(later, [running, older, later])).toBe(true)
+    expect(editable(running, [running, later])).toBe(true)
+    expect(lockedNote(term({ closed: true }), [])).toBe('Genap 2026/2027 sudah lewat, jadi hanya bisa dilihat.')
   })
   it('needsActiveTerm', () => {
     const input = (anyActiveTerm: boolean, isActive = false) => ({ term: term({ isActive }), plan: [], offerings: [], anyActiveTerm })
