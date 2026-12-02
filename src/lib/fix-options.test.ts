@@ -36,6 +36,7 @@ test('Lanjut program keliru: only on a continued entry; its classes alone do not
   expect(by(lanjut, history({ classes: [{ profileId: 'p1' }] as History['classes'] })).lanjut).toMatchObject({ ok: true, target: 'cancel_continue' })
   expect(by(student({ origin: { kind: 'lanjut' } as Student['origin'], graduation: { word: 'belum_bayar' } as Student['graduation'] })).lanjut).toMatchObject({ ok: false, how: 'Urungkan lanjut program tidak bisa: program ini sudah punya data wisuda.' })
   expect(by(student()).lanjut).toBeUndefined()
+  expect(by(student({ origin: { kind: 'lanjut' } as Student['origin'], cancelContinueBlocked: true })).lanjut).toMatchObject({ ok: false, how: 'Urungkan lanjut program tidak bisa: program ini sudah punya nilai, absensi, kelas kuliah yang ditambahkan sendiri atau magang.' })
 })
 
 test('Tugas akhir salah diunggah: D3 with the document in; Urungkan while In house and before its nilai, else why not', () => {
