@@ -143,7 +143,11 @@ export function OfferingPage({ id }: { id: string }) {
         </p>
       )}
       {data.termClosed && (
-        <p className="rounded-md border bg-muted/50 p-3 text-sm">{data.term.name} sudah lewat, jadi kelas kuliah ini tidak bisa diubah lagi.</p>
+        <p className="rounded-md border bg-muted/50 p-3 text-sm">
+          {canChange
+            ? `${data.term.name} sudah lewat: dosen, jadwal, pertemuan dan mahasiswanya tidak bisa diubah lagi. Nilai masih bisa diperbaiki oleh Staf Akademik.`
+            : `${data.term.name} sudah lewat, jadi kelas kuliah ini tidak bisa diubah lagi.`}
+        </p>
       )}
       {!canChange && <p className="-mt-3 text-xs text-muted-foreground">Hanya lihat. Perubahan dilakukan oleh Staf Akademik dan dosen kelas kuliah ini.</p>}
 

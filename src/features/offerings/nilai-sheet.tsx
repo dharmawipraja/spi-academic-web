@@ -87,7 +87,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   }
   // A Lulus student's nilai can't change (the API refuses the save), so their boxes are off and say why
   const leftBadge = (r: Row) => {
-    const mark = rowMark(r, 'tidak lagi di kelas')
+    const mark = rowMark(r, 'berhenti ikut')
     return (
       <>
         {mark && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">{mark.text}</span>}

@@ -163,9 +163,12 @@ describe('kelasMove', () => {
     expect(kelasMove({ ...base, to: null, toName: undefined })).toEqual({ note: 'Ia keluar dari kelas kuliah di kelas lamanya dan tidak masuk kelas kuliah lain.', toast: 'ia keluar dari kelas kuliah di kelas lamanya' })
     expect(kelasMove({ ...base, to: null, toName: undefined, cleared: true })?.note).toBe('Kelas dikosongkan karena tahun masuk, gelombang masuk atau jurusan berubah. Ia keluar dari kelas kuliah di kelas lamanya dan tidak masuk kelas kuliah lain.')
   })
-  it('joins no classes for a student who is not In house, a Lulus one included', () => {
+  it('joins no classes for a student who is not In house, a Lulus one included, and keeps them marked on the old lists', () => {
     for (const status of ['training', 'cuti', 'keluar', 'lulus']) {
-      expect(kelasMove({ ...base, status })).toEqual({ note: 'Ia keluar dari kelas kuliah di kelas lamanya. Kelas kuliah di kelas FBS1-26B hanya diikuti mahasiswa In house.', toast: 'ia keluar dari kelas kuliah di kelas lamanya' })
+      expect(kelasMove({ ...base, status })).toEqual({
+        note: 'Namanya tetap di kelas kuliah kelas lamanya semester ini, ditandai berhenti ikut, sampai ia kembali In house. Kelas kuliah di kelas FBS1-26B hanya diikuti mahasiswa In house.',
+        toast: '',
+      })
     }
   })
 })

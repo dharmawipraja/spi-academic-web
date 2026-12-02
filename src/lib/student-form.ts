@@ -129,8 +129,8 @@ export type ContinueFormInput = z.input<typeof continueFormSchema>
 export type ContinueFormValues = z.output<typeof continueFormSchema>
 
 // What the note under Kelas and the save toast say about the student's mata kuliah. The API moves them only for an
-// In house student going to another kelas; anyone else, or a student left with no kelas, leaves the old kelas's
-// classes and joins none. `status` is the one the save keeps (a Lulus student stays Lulus); `cleared` means a tahun
+// In house student going to another kelas. A student left with no kelas leaves the old kelas's classes and joins none;
+// one not In house joins none and stays on the old lists, marked. `status` is the one the save keeps (a Lulus student stays Lulus); `cleared` means a tahun
 // masuk, gelombang or jurusan change emptied the kelas.
 export function kelasMove(m: { from: string | null; to: string | null; toName?: string; status: string; cleared: boolean }): { note: string; toast: string } | null {
   if (m.from === m.to) return null
@@ -144,7 +144,8 @@ export function kelasMove(m: { from: string | null; to: string | null; toName?: 
       : { note: `Ia masuk kelas kuliah di kelas ${m.toName}.`, toast: `ia masuk kelas kuliah di ${m.toName}` }
   }
   const only = `Kelas kuliah di kelas ${m.toName} hanya diikuti mahasiswa In house.`
-  return m.from ? { note: `${leave}. ${only}`, toast: 'ia keluar dari kelas kuliah di kelas lamanya' } : { note: only, toast: '' }
+  // Not In house, their rows there are already marked (left_reason status): they stay on those lists until the student is back
+  return { note: m.from ? `Namanya tetap di kelas kuliah kelas lamanya semester ini, ditandai berhenti ikut, sampai ia kembali In house. ${only}` : only, toast: '' }
 }
 
 // Asal options: the programs below the chosen one

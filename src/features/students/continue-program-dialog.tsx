@@ -68,7 +68,7 @@ export function ContinueProgramDialog({ student, onDone, onClose }: { student: S
         <DialogHeader>
           <DialogTitle>Lanjut program</DialogTitle>
           <DialogDescription>
-            {student.name} · {student.nim}. NIM dan akunnya tetap. {student.status === 'lulus' ? `Data ${LEVEL_LABELS[student.level]} ${student.jurusan.code} yang sudah Lulus tidak berubah.` : `Data ${LEVEL_LABELS[student.level]} ${student.jurusan.code} ditutup sebagai Naik program. Kelas kuliahnya semester ini tetap di daftar nilai, ditandai keluar, dan masih bisa dinilai; program yang baru ikut kelas kuliah di kelas yang dipilih.`}
+            {student.name} · {student.nim}. NIM dan akunnya tetap. {student.status === 'lulus' ? `Data ${LEVEL_LABELS[student.level]} ${student.jurusan.code} yang sudah Lulus tidak berubah.` : `Data ${LEVEL_LABELS[student.level]} ${student.jurusan.code} ditutup sebagai Naik program. Kelas kuliahnya semester ini tetap di daftar nilai dan masih bisa dinilai: di kelas yang sama ditandai lanjut ke ${level ? LEVEL_LABELS[level as keyof typeof LEVEL_LABELS] : 'program yang baru'}, di kelas lain ditandai berhenti ikut. Program yang baru ikut kelas kuliah di kelas yang dipilih.`}
           </DialogDescription>
         </DialogHeader>
         <form id="continue-form" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
