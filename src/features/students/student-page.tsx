@@ -199,7 +199,7 @@ export function StudentPage({ id }: { id: string }) {
           <div id={FIX_ANCHORS.magang} className="scroll-mt-4">
           <MagangCard student={s} history={h.magang} undo={h.magangUndo} periods={h.periods} locked={editing !== null} open={magang} onOpen={setMagang} onUpload={() => setAction('upload')} />
           </div>
-          <CourseNilaiCard profileId={id} />
+          <CourseNilaiCard profileId={id} level={s.level} />
           <ClassList classes={h.classes} level={s.level} missing={s.missingClasses} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">

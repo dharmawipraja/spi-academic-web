@@ -49,6 +49,10 @@ test('repeatedIds: only a not-counted row with a later attempt of the same code 
   expect([...repeatedIds(terms)]).toEqual(['a'])
 })
 
+test('repeatedIds: two programs\' rows of one course in one term are told apart whichever comes first', () => {
+  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd2', code: 'X1', counts: true }, { enrollmentId: 'd1', code: 'X1', counts: false }] }])]).toEqual(['d1'])
+})
+
 test('rowMark: a row an earlier program holds for the later one is active and says so; a row left In house is marked left', () => {
   expect(rowMark({ left: false, continuedAs: null }, 'berhenti ikut')).toBeNull()
   expect(rowMark({ left: true, continuedAs: null }, 'berhenti ikut')).toEqual({ left: true, text: 'berhenti ikut' })

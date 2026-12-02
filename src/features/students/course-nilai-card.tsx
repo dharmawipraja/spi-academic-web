@@ -1,10 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Empty } from '@/components/detail-sections'
 import { api, unwrap } from '@/lib/api/client'
+import { LEVEL_LABELS, type Level } from '@/lib/labels'
 import { finalText, repeatedIds } from '@/lib/nilai'
 
-/** Nilai mata kuliah of the student, one block per semester; a replaced attempt stays as a muted row marked "diulang". */
-export function CourseNilaiCard({ profileId }: { profileId: string }) {
+/**
+ * Nilai mata kuliah of the student, one block per semester; a replaced attempt stays as a muted row marked "diulang".
+ * Every program of the student is listed, so a row of a program other than the one viewed (`level`) is tagged, as in ClassList.
+ */
+export function CourseNilaiCard({ profileId, level }: { profileId: string; level: Level }) {
   const { data, isError } = useQuery({
     queryKey: ['students', profileId, 'course-nilai'],
     queryFn: async () => unwrap(await api.GET('/api/students/{id}/course-nilai', { params: { path: { id: profileId } } })),
@@ -27,6 +31,7 @@ export function CourseNilaiCard({ profileId }: { profileId: string }) {
                   <span className="min-w-0 wrap-break-word">
                     <span className="font-mono text-xs">{c.code}</span> {c.name}
                     <span className="text-muted-foreground"> · {c.sks} SKS</span>
+                    {c.level !== level && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[c.level]}</span>}
                   </span>
                   <span className="flex shrink-0 items-center gap-2 tabular-nums">
                     {again && <span className="rounded-full border px-1.5 py-0.5 text-xs">diulang</span>}
