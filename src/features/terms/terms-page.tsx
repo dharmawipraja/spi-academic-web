@@ -244,14 +244,14 @@ export function TermsPage() {
           },
           {
             label: 'Aksi',
-            // Mulai semester is on its Siapkan page only, after its steps; Hapus is rare, so it sits in ⋯ (not on the active one)
+            // Mulai semester is on its Siapkan page only, after its steps; Hapus is rare, so it sits in ⋯ (only on a semester never started: the API keeps any that ran)
             cell: (t) => (
               <div className="flex items-center gap-2">
                 {t.isActive && !t.closed && <Button size="sm" onClick={() => setDialog({ kind: 'close', term: t })}>Tutup semester</Button>}
                 <Button asChild variant="outline" size="sm">
                   <Link to="/manajemen/semester/$id" params={{ id: t.id }}>{!t.isActive && !t.closed ? 'Lanjutkan' : 'Lihat'}</Link>
                 </Button>
-                {!t.isActive && <DropdownMenu>
+                {!t.isActive && !t.closed && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="sm" aria-label={`Aksi lain ${t.name}`}>
                       <MoreHorizontal />
@@ -280,7 +280,7 @@ export function TermsPage() {
         <ConfirmDialog
           title="Hapus semester?"
           // The list doesn't know a term's classes, so the rule is said here and the API answers TERM_IN_USE otherwise
-          description={`${dialog.term.name} akan dihapus. Semester yang punya kelas kuliah hanya bisa dihapus bila belum pernah dimulai dan semua kelas kuliahnya sudah dibatalkan tanpa absensi atau nilai; kelas kuliah itu ikut terhapus.`}
+          description={`${dialog.term.name} akan dihapus. Bila semester ini punya kelas kuliah, semuanya harus sudah dibatalkan tanpa absensi atau nilai; kelas kuliah itu ikut terhapus.`}
           confirmLabel="Hapus"
           pending={act.isPending}
           onConfirm={() => act.mutate(dialog.term)}

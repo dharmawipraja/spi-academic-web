@@ -100,6 +100,9 @@ export function wisudaActions(g: Pick<NonNullable<Student['graduation']>, 'word'
 
 type Step = { main: Act[]; undo: Act[] }
 
+// In house with the laporan in, before Lulus: the Tugas akhir and Laporan diterima lists
+const laporanIn = (s: Student) => s.status === 'in_house' && (s.magang.state === 'tugas_akhir' || s.magang.state === 'menunggu_lunas')
+
 /** The student page's steps: each step's buttons and quiet undo links, and the action each unmet Syarat lulus line links to. */
 export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; alumni: Step; syarat: Partial<Record<'magang' | 'laporan' | 'nilai' | 'tugasAkhir', Act<MagangAct>>> } {
   const g = s.graduation
@@ -113,9 +116,10 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
   return {
     perkuliahan: {
       main: only([
-        // The laporan itself is given on the Magang card; here only a file replaced for a graduate (the wrong PDF, or one lost in Drive).
-        // Not for Batal wisuda, where Ikutkan wisuda lagi brings the student back.
-        g && g.word !== 'batal' && act('upload', 'Ganti laporan'),
+        // The laporan itself is given on the Magang card; here only a file replaced once it is in: a revised one before Lulus
+        // (the API takes it while In house), or a graduate's wrong PDF or one lost in Drive. Not for Batal wisuda, where
+        // Ikutkan wisuda lagi brings the student back.
+        (g ? g.word !== 'batal' : laporanIn(s)) && act('upload', 'Ganti laporan'),
         s.status !== 'lulus' && s.status !== 'naik_program' && act('status', 'Ubah status perkuliahan'),
         canContinue(s) && act('continue', 'Lanjut program'),
       ]),
@@ -125,7 +129,7 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
         g && undoable && act('undo_lulus', g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…'),
         // The laporan on the wrong student, before any Lulus: since 2026-11-28 every upload lands here (the API refuses
         // while a nilai stands, and says to empty it first). A D3's only until its tugas akhir is in (TUGAS_AKHIR_ADA).
-        s.status === 'in_house' && (s.magang.state === 'tugas_akhir' || (s.magang.state === 'menunggu_lunas' && !hasTugasAkhir(s.level))) && act('undo_lulus', 'Urungkan unggah laporan…'),
+        laporanIn(s) && (s.magang.state === 'tugas_akhir' || !hasTugasAkhir(s.level)) && act('undo_lulus', 'Urungkan unggah laporan…'),
       ]),
     },
     wisuda: { main: g ? wisudaActions(g).map((a) => act(a, WISUDA_ACTION_LABELS[a])) : [], undo: [] },

@@ -45,7 +45,7 @@ export function DosenNilaiPage() {
       <div>
         <h1 className="text-xl font-semibold">Nilai</h1>
         <p className="text-sm text-muted-foreground">
-          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, nilai ujian laporan magang untuk laporan yang Anda uji, dan nilai tugas akhir untuk tugas akhir D3 yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}.
+          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, nilai ujian laporan magang untuk laporan yang Anda uji, dan nilai tugas akhir untuk tugas akhir D3 yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}. Mahasiswa yang masih magang baru muncul di sini setelah kembali dari tempat magang, dan yang sudah Lulus tidak tampil lagi.
         </p>
       </div>
       {data.total === 0 && <p className="text-muted-foreground">Belum ada mahasiswa yang perlu Anda nilai.</p>}

@@ -138,7 +138,7 @@ export function OfferingPage({ id }: { id: string }) {
 
       {data.cancelled && (
         <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          Kelas kuliah ini dibatalkan: tidak ada di daftar, jadwal, dan KRS, dan Buat kelas kuliah tidak membuatnya lagi.
+          Kelas kuliah ini dibatalkan: tidak ada di daftar dan jadwal, dan Buat kelas kuliah tidak membuatnya lagi.
           {canChange && !data.termClosed && ' Pulihkan bila dibatalkan karena keliru; mahasiswanya ikut kembali.'}
         </p>
       )}
@@ -194,7 +194,7 @@ export function OfferingPage({ id }: { id: string }) {
       {dialog?.kind === 'cancel' && (
         <ConfirmDialog
           title={`Batalkan ${data.course.code} ${data.course.name} untuk kelas ${data.cohort.name}?`}
-          description="Kelas kuliah ini hilang dari daftar, jadwal, dan KRS mahasiswanya, dan Buat kelas kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
+          description="Kelas kuliah ini hilang dari daftar dan jadwal, dan Buat kelas kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
           confirmLabel="Batalkan kelas kuliah ini"
           pending={setCancelled.isPending}
           onConfirm={() => setCancelled.mutate(true)}
@@ -204,7 +204,7 @@ export function OfferingPage({ id }: { id: string }) {
       {dialog?.kind === 'remove' && (
         <ConfirmDialog
           title={`Keluarkan ${dialog.who}?`}
-          description="Ia hilang dari kelas kuliah ini dan dari KRS-nya, dan Buat kelas kuliah tidak memasukkannya lagi. Tambahkan lagi lewat Tambah mahasiswa bila keliru."
+          description="Ia hilang dari daftar mahasiswa kelas kuliah ini, dan Buat kelas kuliah tidak memasukkannya lagi. Tambahkan lagi lewat Tambah mahasiswa bila keliru."
           confirmLabel="Keluarkan"
           pending={removeStudent.isPending}
           onConfirm={() => removeStudent.mutate(dialog.enrollmentId)}

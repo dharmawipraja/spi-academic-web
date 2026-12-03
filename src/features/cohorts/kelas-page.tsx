@@ -290,7 +290,7 @@ export function KelasPage({ id }: { id: string }) {
       {cancelling && (
         <ConfirmDialog
           title={`Batalkan ${cancelling.course.code} ${cancelling.course.name} untuk kelas ${cohort.name}?`}
-          description="Kelas kuliah ini hilang dari daftar, jadwal, dan KRS mahasiswanya, dan Buat kelas kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
+          description="Kelas kuliah ini hilang dari daftar dan jadwal, dan Buat kelas kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
           confirmLabel="Batalkan kelas kuliah ini"
           pending={setCancelled.isPending}
           onConfirm={() => setCancelled.mutate({ offeringId: cancelling.id, cancel: true })}

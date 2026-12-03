@@ -10823,7 +10823,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Semester dihapus; semester yang belum pernah dimulai ikut menghapus kelas kuliahnya bila semuanya dibatalkan dan tanpa absensi atau nilai */
+                /** @description Semester yang belum pernah dimulai dihapus, dan kelas kuliahnya ikut terhapus bila semuanya dibatalkan dan tanpa absensi atau nilai */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -10866,7 +10866,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester sudah memiliki kelas kuliah yang tidak bisa ikut dihapus (TERM_IN_USE) */
+                /** @description Semester sudah pernah dimulai, atau memiliki kelas kuliah yang tidak bisa ikut dihapus (TERM_IN_USE) */
                 409: {
                     headers: {
                         [name: string]: unknown;

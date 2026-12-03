@@ -7,7 +7,7 @@ import type { components } from '@/lib/api/schema'
 
 type Term = components['schemas']['Term']
 
-/** Tutup semester: the normal end of the running semester; dosen stop editing absensi and nilai, Staf Akademik still can. */
+/** Tutup semester: the normal end of the running semester; dosen stop editing absensi, and nilai after 14 days (R5); Staf Akademik still can. */
 export function CloseTermDialog({ term, open, onOpenChange }: { term: Term; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient()
   const close = useMutation({
@@ -36,7 +36,7 @@ export function CloseTermDialog({ term, open, onOpenChange }: { term: Term; open
         <DialogHeader>
           <DialogTitle>Tutup semester {term.name}?</DialogTitle>
           <DialogDescription>
-            Setelah ditutup, dosen tidak bisa lagi mengubah absensi dan nilai semester ini. Staf Akademik masih bisa memperbaiki nilai. Semester ini tetap tampil sampai semester berikutnya dimulai.
+            Setelah ditutup, dosen tidak bisa lagi mengubah absensi semester ini, dan nilainya hanya dalam 14 hari setelah ditutup. Staf Akademik masih bisa memperbaiki nilai kapan saja. Semester ini tetap tampil sampai semester berikutnya dimulai.
           </DialogDescription>
         </DialogHeader>
         {preview.isError ? (

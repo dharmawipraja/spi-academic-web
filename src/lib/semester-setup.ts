@@ -145,7 +145,7 @@ export const STEP_HELP: Record<StepKey, string> = {
   kelas: 'Kelas kuliah dibuat dari kurikulum tiap program di kelas. Mahasiswa otomatis ikut kelas kuliah programnya, tidak perlu dimasukkan satu per satu.',
   dosen: 'Pilih dosen tiap kelas kuliah. Isi dosen otomatis mengisi yang dosennya jelas dari daftar mata kuliah dosen; sisanya dipilih satu per satu.',
   jadwal: 'Klik kotak kosong di jadwal mingguan tiap kelas, lalu pilih kelas kuliah dan ruangnya. Tanda oranye berarti dosen atau ruang sudah dipakai di jam itu.',
-  mulai: 'Tutup dulu semester yang sedang berjalan lewat Tutup semester, lalu mulai semester ini pada tanggal mulainya. Setelah dimulai, mahasiswa dan dosen melihat jadwalnya.',
+  mulai: 'Tutup dulu semester yang sedang berjalan lewat Tutup semester, lalu mulai semester ini pada tanggal mulainya. Setelah dimulai, dosen melihat jadwalnya dan bisa mengisi absensi dan nilai.',
 }
 
 /** After Buat mata kuliah: one line for the kelas that got classes ("2 kelas: 7 mata kuliah dibuat; 1 dilewati"), and one "kelas: reason" line per skip */

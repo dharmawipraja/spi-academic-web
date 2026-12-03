@@ -88,7 +88,7 @@ test('the Syarat lulus links: Mulai magang while Belum magang, Unggah laporan ak
   expect(recordActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })).syarat).toEqual(nilai)
 })
 
-test('Perkuliahan: Ubah status until Lulus or Naik program, Lanjut program toward a higher program, Ganti laporan for a graduate', () => {
+test('Perkuliahan: Ubah status until Lulus or Naik program, Lanjut program toward a higher program, Ganti laporan once a laporan is in', () => {
   expect(recordActions(entry()).perkuliahan.main).toEqual([
     { action: 'status', label: 'Ubah status perkuliahan' },
     { action: 'continue', label: 'Lanjut program' },
@@ -105,6 +105,10 @@ test('Perkuliahan: Ubah status until Lulus or Naik program, Lanjut program towar
   // Batal wisuda brings the student back with Ikutkan wisuda lagi, not a new laporan
   expect(ids(recordActions(lulus('batal')).perkuliahan.main)).toEqual(['continue'])
   expect(recordActions(entry({ status: 'naik_program', hasLaterProgram: true, magang: { state: null } })).perkuliahan.main).toEqual([])
+  // Before Lulus, a laporan already in is replaced here too (a revised one after its ujian laporan failed); not one still to come
+  expect(ids(recordActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })).perkuliahan.main)).toEqual(['upload', 'status', 'continue'])
+  expect(ids(recordActions(entry({ level: 'd3', magang: { state: 'tugas_akhir', endedAs: 'kembali' } })).perkuliahan.main)).toEqual(['upload', 'status'])
+  expect(ids(recordActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } })).perkuliahan.main)).toEqual(['status', 'continue'])
 })
 
 test('Urungkan lulus only while nothing downstream has happened; its words follow how the student became Lulus', () => {

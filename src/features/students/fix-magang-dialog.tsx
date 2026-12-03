@@ -24,12 +24,14 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
   const [supervisor, setSupervisor] = useState<string | null>(magang.supervisor.id)
   const [from, setFrom] = useState(place.from ?? '')
   const [endedOn, setEndedOn] = useState(magang.endedOn ?? '')
-  const showEnd = isLast && !!magang.endedOn
+  // A Berhenti's day is the Cuti or Keluar that stopped it: the API moves it only from Riwayat status (BERHENTI_DATE)
+  const showEnd = isLast && !!magang.endedOn && magang.endedAs === 'kembali'
+  const berhentiNote = isLast && magang.endedAs === 'berhenti'
   // The status day follows the fixed date where the API moves it too (fixMagangPlace): Training's Sejak is its Mulai, and an
-  // In house (after Kembali), Cuti or Keluar (after Berhenti) that began on the latest magang's end follows that end
+  // In house that began on the latest magang's end (Kembali) follows that end
   const sinceNote = `Tanggal Sejak status ${STUDENT_STATUS_LABELS[student.status]} ikut berubah.`
   const fromMoves = isFirst && magang.endedAs === null && student.status === 'training'
-  const endMoves = isLatest && student.statusSince === magang.endedOn && (magang.endedAs === 'kembali' ? student.status === 'in_house' : student.status === 'cuti' || student.status === 'keluar')
+  const endMoves = isLatest && student.statusSince === magang.endedOn && student.status === 'in_house'
   // Only what changed is sent; an unchanged date isn't checked, as an imported one may be blank. The place and the magang
   // are two routes. A running magang changes its dosen with Ganti dosen pembimbing, so only an ended one offers it here.
   const ended = magang.endedAs !== null
@@ -92,7 +94,8 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
               </>
             )}
             <DateField id="fix-from" label={isFirst ? 'Mulai magang' : 'Pindah sejak'} value={from} unchangedBlank={!place.from} note={fromMoves ? sinceNote : undefined} onChange={setFrom} />
-            {showEnd && <DateField id="fix-ended" label={magang.endedAs === 'berhenti' ? 'Berhenti' : 'Kembali'} value={endedOn} note={endMoves ? sinceNote : undefined} onChange={setEndedOn} />}
+            {showEnd && <DateField id="fix-ended" label="Kembali" value={endedOn} note={endMoves ? sinceNote : undefined} onChange={setEndedOn} />}
+            {berhentiNote && <p className="text-sm text-muted-foreground">Tanggal berhentinya sama dengan tanggal status yang menghentikannya. Ubah lewat Perbaiki pada baris itu di Riwayat status.</p>}
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>

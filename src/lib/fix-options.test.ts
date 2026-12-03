@@ -18,13 +18,14 @@ test('an In house student: status, program and data can be fixed; nothing about 
 
 test('magang: the latest step names its Urungkan; without one, says why', () => {
   const magang = [{}] as History['magang']
-  expect(by(student({ status: 'training' }), history({ magang, magangUndo: 'pindah' })).magang_step).toMatchObject({ ok: true, how: 'Pakai Urungkan pindah tempat di kotak Magang.', target: 'magang' })
+  expect(by(student({ status: 'training' }), history({ magang, magangUndo: 'pindah' })).magang_step).toMatchObject({ ok: true, how: 'Pakai Urungkan pindah di kotak Magang.', target: 'magang' })
   expect(by(student({ status: 'training' }), history({ magang })).magang_step).toMatchObject({ ok: false, how: 'Langkah terakhirnya sudah tidak bisa diurungkan (sudah ada langkah sesudahnya).' })
 })
 
 test('Lulus keliru: offered while nothing came after; otherwise names what is in the way, first things first', () => {
   const lulus = (g: object, o: Partial<Student> = {}) => by(student({ status: 'lulus', graduation: { word: 'belum_bayar', feePaid: false, lulusVia: 'unggah', ...g } as unknown as Student['graduation'], ...o }), history({ magang: [{}] as History['magang'] })).lulus
   expect(lulus({})).toMatchObject({ ok: true, target: 'undo_lulus', how: 'Urungkan unggah laporan: laporan, Lulus dan data wisudanya dibatalkan.' })
+  expect(lulus({ lulusVia: 'luluskan' })).toMatchObject({ ok: true, target: 'undo_lulus', how: 'Urungkan lulus: Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada.' })
   expect(lulus({ feePaid: true })).toMatchObject({ ok: false, how: 'Urungkan unggah laporan tidak bisa: biaya wisudanya sudah ditandai bayar: hapus tanda bayarnya dulu di halaman Wisuda.' })
   expect(lulus({ word: 'sudah_diwisuda', lulusVia: 'luluskan' })).toMatchObject({ ok: false, how: 'Urungkan lulus tidak bisa: ia sudah tercatat Sudah diwisuda di gelombang wisuda.' })
   expect(by(student({ status: 'lulus' })).status).toMatchObject({ ok: false })

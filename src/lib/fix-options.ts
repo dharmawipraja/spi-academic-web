@@ -12,11 +12,12 @@ export const FIX_ANCHORS = { magang: 'kotak-magang', riwayat_status: 'kotak-riwa
 
 export type FixOption = { key: string; problem: string; ok: boolean; how: string; target?: FixTarget }
 
-const MAGANG_STEP: Record<NonNullable<History['magangUndo']>, string> = {
-  mulai: 'Mulai magang',
-  pindah: 'Pindah tempat',
-  kembali: 'Kembali dari tempat magang',
-  berhenti: 'Berhenti magang',
+// The Urungkan link of each magang step, as the kotak Magang names it
+export const MAGANG_UNDO_TITLES: Record<NonNullable<History['magangUndo']>, string> = {
+  mulai: 'Urungkan mulai magang',
+  pindah: 'Urungkan pindah',
+  kembali: 'Urungkan kembali dari tempat magang',
+  berhenti: 'Urungkan berhenti',
 }
 
 /**
@@ -42,7 +43,7 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
   if (h.magang.length) {
     out.push(
       h.magangUndo
-        ? { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: true, how: `Pakai Urungkan ${MAGANG_STEP[h.magangUndo].toLowerCase()} di kotak Magang.`, target: 'magang' }
+        ? { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: true, how: `Pakai ${MAGANG_UNDO_TITLES[h.magangUndo]} di kotak Magang.`, target: 'magang' }
         : { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: false, how: final ? 'Magangnya sudah selesai dengan status ini; urungkan dulu Lulus atau lanjut programnya.' : 'Langkah terakhirnya sudah tidak bisa diurungkan (sudah ada langkah sesudahnya).' },
     )
     out.push(
@@ -66,7 +67,7 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
       : s.hasLaterProgram ? 'ia sudah Lanjut program: urungkan dulu lanjut programnya dari data program yang baru'
       : !['belum_bayar', 'belum_lunas', 'menunggu'].includes(g.word) ? `ia sudah tercatat ${WISUDA_WORD_LABELS[g.word]} di gelombang wisuda`
       : null
-    out.push(why ? { key: 'lulus', problem: 'Lulus keliru', ok: false, how: `${via} tidak bisa: ${why}.` } : { key: 'lulus', problem: 'Lulus keliru', ok: true, how: `${via}: laporan, Lulus dan data wisudanya dibatalkan.`, target: 'undo_lulus' })
+    out.push(why ? { key: 'lulus', problem: 'Lulus keliru', ok: false, how: `${via} tidak bisa: ${why}.` } : { key: 'lulus', problem: 'Lulus keliru', ok: true, how: g.lulusVia === 'luluskan' ? `${via}: Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada.` : `${via}: laporan, Lulus dan data wisudanya dibatalkan.`, target: 'undo_lulus' })
   }
 
   if (s.origin.kind === 'lanjut') {

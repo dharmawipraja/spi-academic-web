@@ -84,7 +84,7 @@ export function StartDialog({ term, terms, running, steps, plan, offerings, with
         <div className="text-sm">
           <p className="font-medium">Setelah dimulai</p>
           <ul className="mt-1 list-disc pl-5 text-muted-foreground">
-            <li>Mahasiswa dan dosen melihat jadwal {term.name}.</li>
+            <li>Dosen melihat jadwal {term.name} dan bisa mengisi absensi dan nilainya.</li>
             {other && !notClosed && <li>{other.name} yang sudah ditutup tidak lagi tampil sebagai semester yang berjalan, dan tidak bisa dimulai kembali.</li>}
           </ul>
         </div>
