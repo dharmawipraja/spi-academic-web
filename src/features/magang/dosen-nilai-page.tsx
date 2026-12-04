@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileTextIcon, MapPinIcon } from 'lucide-react'
+import { MapPinIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { FileDownload } from '@/components/file-download'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -43,9 +44,9 @@ export function DosenNilaiPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">Nilai</h1>
+        <h1 className="text-xl font-semibold">Nilai magang & tugas akhir</h1>
         <p className="text-sm text-muted-foreground">
-          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, nilai ujian laporan magang untuk laporan yang Anda uji, dan nilai tugas akhir untuk tugas akhir D3 yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}. Mahasiswa yang masih magang baru muncul di sini setelah kembali dari tempat magang, dan yang sudah Lulus tidak tampil lagi.
+          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, nilai ujian laporan magang untuk laporan yang Anda uji, dan nilai tugas akhir untuk tugas akhir D3 yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}. Mahasiswa yang masih magang baru muncul di sini setelah kembali dari tempat magang, dan yang sudah Lulus tidak tampil lagi. Nilai mata kuliah diisi di Kelas kuliah saya.
         </p>
       </div>
       {data.total === 0 && <p className="text-muted-foreground">Belum ada mahasiswa yang perlu Anda nilai.</p>}
@@ -76,18 +77,8 @@ function Group({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (r
               {r.returnedOn && ` · kembali ${formatTanggal(r.returnedOn)}`}
             </span>
           </span>
-          {r.laporan && (
-            <a href={r.laporan.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm underline">
-              <FileTextIcon aria-hidden className="size-3.5 shrink-0" />
-              <span className="break-all">Laporan akhir · diterima {formatTanggal(r.laporan.receivedOn)}</span>
-            </a>
-          )}
-          {r.tugasAkhir && (
-            <a href={r.tugasAkhir.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm underline">
-              <FileTextIcon aria-hidden className="size-3.5 shrink-0" />
-              <span className="break-all">Tugas akhir · diterima {formatTanggal(r.tugasAkhir.receivedOn)}</span>
-            </a>
-          )}
+          {r.laporan && <DocDownload id={r.id} doc="laporan" label={`Unduh laporan akhir · diterima ${formatTanggal(r.laporan.receivedOn)}`} />}
+          {r.tugasAkhir && <DocDownload id={r.id} doc="tugas-akhir" label={`Unduh tugas akhir · diterima ${formatTanggal(r.tugasAkhir.receivedOn)}`} />}
           {/* Stacked on a phone, so the long labels never squeeze the nilai */}
           <dl className="mt-1 grid gap-x-3 text-sm sm:grid-cols-[auto_1fr]">
             {r.pembimbing && <Score label="Nilai magang (Anda pembimbing)" value={r.magangScore} />}
@@ -101,6 +92,11 @@ function Group({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (r
       ))}
     </section>
   )
+}
+
+/** The PDF through the API (no Drive access needed); an error shows as a toast, not as a saved file */
+function DocDownload({ id, doc, label }: { id: string; doc: 'laporan' | 'tugas-akhir'; label: string }) {
+  return <FileDownload label={label} fallbackName={`${doc}.pdf`} load={() => api.GET('/api/me/nilai-students/{id}/{doc}', { params: { path: { id, doc } }, parseAs: 'blob' })} />
 }
 
 function Score({ label, value }: { label: string; value: number | null }) {

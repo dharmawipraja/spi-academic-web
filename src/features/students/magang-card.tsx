@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Empty } from '@/components/detail-sections'
+import { FileDownload } from '@/components/file-download'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SupervisorField, useMagangOutcome } from '@/features/magang/magang-dialog'
@@ -118,9 +119,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
         {
           label: 'Tugas akhir',
           value: ta.document ? (
-            <a href={ta.document.url} target="_blank" rel="noreferrer" className="underline wrap-break-word">
-              Diterima {formatTanggal(ta.document.receivedOn)}
-            </a>
+            <FileDownload label={`Unduh · diterima ${formatTanggal(ta.document.receivedOn)}`} fallbackName="tugas-akhir.pdf" load={() => api.GET('/api/students/{id}/tugas-akhir', { params: { path: { id: s.id } }, parseAs: 'blob' })} />
           ) : (
             'Belum diunggah'
           ),

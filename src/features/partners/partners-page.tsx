@@ -6,6 +6,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
+import { FileDownload } from '@/components/file-download'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -218,9 +219,7 @@ export function PartnersPage() {
             cell: (p) =>
               p.mou ? (
                 <>
-                  <a href={p.mou.url} target="_blank" rel="noreferrer" className="underline">
-                    Buka di Drive
-                  </a>
+                  <FileDownload label="Unduh MoU" fallbackName="MoU.pdf" load={() => api.GET('/api/partners/{id}/mou', { params: { path: { id: p.id } }, parseAs: 'blob' })} />
                   <div className="text-xs text-muted-foreground">Diunggah {formatTanggalWita(p.mou.uploadedAt)}</div>
                 </>
               ) : (

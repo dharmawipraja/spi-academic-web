@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
+import { FileDownload } from '@/components/file-download'
 import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { type Act, type EntryAction, recordActions } from '@/lib/entry-actions'
 import { type RecordStep, type SyaratLine, recordSteps } from '@/lib/student-record'
@@ -73,9 +75,7 @@ export function RecordSteps({ student: s, onAction, locked }: { student: Student
   const canEdit = useCanChange()
   const links: Partial<Record<RecordStep['key'], ReactNode>> = {
     perkuliahan: s.magang.laporan && (
-      <a href={s.magang.laporan.url} target="_blank" rel="noreferrer" className="underline">
-        Buka laporan di Drive
-      </a>
+      <FileDownload label="Unduh laporan akhir" fallbackName="laporan.pdf" load={() => api.GET('/api/students/{id}/laporan', { params: { path: { id: s.id } }, parseAs: 'blob' })} />
     ),
     wisuda: canEdit && g && g.word !== 'batal' && (
       <Link to="/manajemen/wisuda" search={{}} className="underline">
