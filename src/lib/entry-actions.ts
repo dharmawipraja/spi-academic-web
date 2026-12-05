@@ -31,9 +31,9 @@ const MAGANG_LABELS: Record<MagangAct, string> = {
   undo_tugas_akhir: 'Urungkan unggah tugas akhir',
 }
 
-// Each Magang list's actions, in the order staff reach for them. The nilai magang can go in once back, the nilai ujian
-// laporan magang once the laporan is in; D3's tugas akhir after that (SPI, 2026-12-01). No Mulai magang after a Kembali (the owner, 2026-11-19; the API refuses it too,
-// SUDAH_KEMBALI) unless its nilai magang failed: then the student repeats it (the owner, 2026-11-28)
+// Each Magang list's actions, in the order staff reach for them. Isi nilai once back (its penguji can be picked ahead), its
+// parts once the laporan is in; D3's tugas akhir after that (SPI, 2026-12-01). No Mulai magang after a Kembali (the owner,
+// 2026-11-19; the API refuses it too, SUDAH_KEMBALI), also not after a failed ujian laporan magang (SPI, 2026-12-05)
 const BY_LIST: Record<MagangState, MagangAct[]> = {
   belum: ['start'],
   sedang: ['finish', 'move', 'supervisor', 'upload'],
@@ -42,31 +42,38 @@ const BY_LIST: Record<MagangState, MagangAct[]> = {
   menunggu_lunas: ['nilai', 'luluskan'],
 }
 
-// "Mulai magang lagi": after a magang that ended Berhenti, or one back with a failed nilai magang
-const startsAgain = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'berhenti' || repeats(s)
-const repeats = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'kembali' && s.magang.magangScore !== null && !nilaiPassed(s.magang.magangScore)
+// "Mulai magang lagi": after a magang that ended Berhenti
+const startsAgain = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'berhenti'
 // One student at a time: their own dialog, never the bulk bar
 const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai', 'upload_tugas_akhir', 'undo_tugas_akhir']
 
-/** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the five lists (Cuti, Keluar, Lulus, Naik program). A D3 in Laporan diterima has its tugas akhir in, so it can be replaced or taken back there. */
-export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangAct>[] {
+/**
+ * Whether a D3's tugas akhir is in. One student's own answers carry it; a list row doesn't, but a D3 in Laporan diterima with
+ * a passed ujian laporan magang has it (without it the API's magangStateSql puts it in Tugas akhir). One whose ujian laporan
+ * hasn't passed waits in Laporan diterima with no tugas akhir yet.
+ */
+const tugasAkhirIn = (s: Pick<Student, 'magang' | 'level' | 'tugasAkhir'>) =>
+  hasTugasAkhir(s.level) && (s.tugasAkhir !== undefined ? !!s.tugasAkhir?.document : s.magang.state === 'menunggu_lunas' && nilaiPassed(s.magang.ujianLaporan.average))
+
+/** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the five lists (Cuti, Keluar, Lulus, Naik program). A D3 whose tugas akhir is in (Laporan diterima) can have it replaced or taken back there. */
+export function magangActions(s: Pick<Student, 'magang' | 'level' | 'tugasAkhir'>): Act<MagangAct>[] {
   const { state } = s.magang
   if (!state) return []
-  // A D3 whose tugas akhir is in keeps its Urungkan, also when repeating magang: Mulai is refused until it is taken back
-  // Its upload replaces the file (a failed tugas akhir is redone so); the API refuses it while the nilai magang or ujian laporan failed (0 is filled in, null is not), so not then
-  const failed = [s.magang.magangScore, s.magang.ujianLaporanScore].some((n) => n !== null && !nilaiPassed(n))
-  const hasTa = state === 'menunggu_lunas' && hasTugasAkhir(s.level)
-  const undoTa: MagangAct[] = hasTa ? [...(failed ? [] : ['upload_tugas_akhir' as const]), 'undo_tugas_akhir'] : []
-  const list: MagangAct[] = [...(repeats(s) ? ['start', 'nilai'] as MagangAct[] : BY_LIST[state]), ...undoTa]
+  // The tugas akhir upload (and its replace, as a failed tugas akhir is redone) needs the ujian laporan magang average
+  // passed, as the API (MAGANG_BELUM_LULUS): not while incomplete or 0. A D3 whose tugas akhir is in keeps its Urungkan.
+  const passed = nilaiPassed(s.magang.ujianLaporan.average)
+  const hasTa = state === 'menunggu_lunas' && tugasAkhirIn(s)
+  const undoTa: MagangAct[] = hasTa ? [...(passed ? ['upload_tugas_akhir' as const] : []), 'undo_tugas_akhir'] : []
+  const list: MagangAct[] = [...BY_LIST[state].filter((a) => a !== 'upload_tugas_akhir' || passed), ...undoTa]
   return list.map((a) => act(a, a === 'start' && startsAgain(s) ? 'Mulai magang lagi' : MAGANG_LABELS[a]))
 }
 
 /** The Magang list's bulk bar: the list's actions that work on several students at once. */
 export const bulkMagangActions = (list: MagangState): Act<MagangAct>[] => BY_LIST[list].filter((a) => !ONE_AT_A_TIME.includes(a)).map((a) => act(a, MAGANG_LABELS[a]))
 
-/** What a magang dialog for one entry starts from: its latest magang's tempat and dosen, the day its current place began, and its kelas. `again` (how that magang ended: Berhenti, or Kembali with a failed nilai magang): Mulai magang then reads "Mulai magang lagi", prefilled from that magang. */
+/** What a magang dialog for one entry starts from: its latest magang's tempat and dosen, the day its current place began, and its kelas. `again` ('berhenti' after a magang that ended so): Mulai magang then reads "Mulai magang lagi", prefilled from that magang. */
 export const dialogStart = (s: Pick<Student, 'magang' | 'ojtPartner' | 'supervisor' | 'cohort'>) => ({
-  again: startsAgain(s) ? s.magang.endedAs : null,
+  again: startsAgain(s) ? ('berhenti' as const) : null,
   current: { ojtPartner: s.ojtPartner, supervisor: s.supervisor, placeSince: s.magang.placeSince, kelas: s.cohort?.name },
 })
 
@@ -129,7 +136,7 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
         g && undoable && act('undo_lulus', g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…'),
         // The laporan on the wrong student, before any Lulus: since 2026-11-28 every upload lands here (the API refuses
         // while a nilai stands, and says to empty it first). A D3's only until its tugas akhir is in (TUGAS_AKHIR_ADA).
-        laporanIn(s) && (s.magang.state === 'tugas_akhir' || !hasTugasAkhir(s.level)) && act('undo_lulus', 'Urungkan unggah laporan…'),
+        laporanIn(s) && !tugasAkhirIn(s) && act('undo_lulus', 'Urungkan unggah laporan…'),
       ]),
     },
     wisuda: { main: g ? wisudaActions(g).map((a) => act(a, WISUDA_ACTION_LABELS[a])) : [], undo: [] },

@@ -56,7 +56,7 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
   // D3's tugas akhir on the wrong student or the wrong file: Urungkan unggah tugas akhir, as the API allows it
   const ta = hasTugasAkhir(s.level) ? s.tugasAkhir : null
   if (ta?.document) {
-    const why = s.status !== 'in_house' ? `statusnya ${STUDENT_STATUS_LABELS[s.status]}` : ta.score !== null ? 'nilai tugas akhirnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai' : null
+    const why = s.status !== 'in_house' ? `statusnya ${STUDENT_STATUS_LABELS[s.status]}` : ta.nilai?.graders.some((g) => Object.values(g.scores).some((v) => v !== null)) ? 'nilai tugas akhirnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai' : null
     out.push(why ? { key: 'tugas_akhir', problem: 'Tugas akhir salah diunggah', ok: false, how: `Urungkan unggah tugas akhir tidak bisa: ${why}.` } : { key: 'tugas_akhir', problem: 'Tugas akhir salah diunggah', ok: true, how: 'Pakai Urungkan unggah tugas akhir di kotak Magang.', target: 'magang' })
   }
 

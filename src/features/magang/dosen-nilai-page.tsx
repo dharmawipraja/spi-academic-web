@@ -1,10 +1,7 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPinIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
 import { FileDownload } from '@/components/file-download'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
@@ -14,20 +11,25 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { LEVEL_LABELS } from '@/lib/labels'
-import { PASS_RULE_TEXT, nilaiField, nilaiInputText, nilaiPassed, nilaiText } from '@/lib/magang'
+import { EXAM_LABELS, GRADER_ROLE_LABELS, LEVEL_LABELS } from '@/lib/labels'
+import { PASS_RULE_TEXT, examNilaiText, nilaiPassed, nilaiText } from '@/lib/magang'
+import { COMPONENT_LABELS, type Component, graderChange, parseScoreInput, scoreText, visibleComponents } from '@/lib/nilai'
 
 type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
 
-// Still missing a nilai that is this dosen's to give
-const todo = (r: Row) => (r.pembimbing && r.magangScore === null) || (r.penguji && r.ujianLaporanScore === null) || (r.pengujiTugasAkhir && r.tugasAkhirScore === null)
+// Still missing a part that is this dosen's to give (their result is empty until every part with a weight is in), once the document is in
+const todo = (r: Row) => r.result === null && !!r.document
+// A student comes once per exam this dosen grades
+const rowKey = (r: Row) => `${r.id}-${r.exam}`
+const DOCS = { ujian_laporan: { doc: 'laporan', name: 'laporan akhir' }, tugas_akhir: { doc: 'tugas-akhir', name: 'tugas akhir' } } as const
+const resultText = (n: number | null) => (n === null ? 'belum lengkap' : nilaiText(n))
 
 /**
- * A dosen's own Nilai page (the owner, 2026-11-28): the students they supervised, once back from magang (nilai magang),
- * those whose laporan akhir they examine (nilai ujian laporan magang) and D3s whose tugas akhir they examine (nilai tugas
- * akhir, SPI 2026-12-01), one card each, at 360px too. Those still to grade come
- * first, as Google Classroom's "To review" lists work waiting for a grade. A dosen's nilai counts at once.
+ * A dosen's own Nilai page (SPI, 2026-12-05): one card per student and exam they grade, the ujian laporan magang (as the
+ * magang's pembimbing, or penguji 1 or 2) and D3's tugas akhir, at 360px too. Each dosen fills their own five parts; the
+ * exam's nilai is the average of the three dosen's results. Those still to grade come first, as Google Classroom's
+ * "To review" lists work waiting for a grade, with how many of the graders are done.
  */
 export function DosenNilaiPage() {
   const [page, setPage] = useState(1)
@@ -40,20 +42,24 @@ export function DosenNilaiPage() {
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (isError || !data) return <p className="text-sm text-destructive">Gagal memuat mahasiswa yang Anda nilai.</p>
   const waiting = data.items.filter(todo)
-  const done = data.items.filter((r) => !todo(r))
+  const noDocument = data.items.filter((r) => !r.document)
+  const done = data.items.filter((r) => !todo(r) && r.document)
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">Nilai magang & tugas akhir</h1>
+        <h1 className="text-xl font-semibold">Nilai ujian laporan magang & tugas akhir</h1>
         <p className="text-sm text-muted-foreground">
-          Nilai magang untuk mahasiswa bimbingan Anda yang sudah kembali, nilai ujian laporan magang untuk laporan yang Anda uji, dan nilai tugas akhir untuk tugas akhir D3 yang Anda uji. Lulus bila nilainya {PASS_RULE_TEXT}. Mahasiswa yang masih magang baru muncul di sini setelah kembali dari tempat magang, dan yang sudah Lulus tidak tampil lagi. Nilai mata kuliah diisi di Kelas kuliah saya.
+          Mahasiswa yang laporan akhirnya (dan tugas akhir D3-nya) Anda nilai sebagai pembimbing atau penguji, satu kartu per ujian. Tiap dosen mengisi kelima bagian
+          nilainya sendiri; nilai akhirnya rata-rata hasil ketiga dosen, lulus bila {PASS_RULE_TEXT}. Mahasiswa bimbingan Anda muncul setelah kembali dari tempat
+          magang, dan yang sudah Lulus tidak tampil lagi. Nilai mata kuliah diisi di Kelas kuliah saya.
         </p>
       </div>
       {data.total === 0 && <p className="text-muted-foreground">Belum ada mahasiswa yang perlu Anda nilai.</p>}
       {waiting.length > 0 && <Group title="Perlu dinilai" rows={waiting} onOpen={setOpen} />}
+      {noDocument.length > 0 && <Group title="Menunggu dokumen" rows={noDocument} onOpen={setOpen} />}
       {done.length > 0 && <Group title="Sudah dinilai" rows={done} onOpen={setOpen} />}
-      {data.total > PAGE_SIZE && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} unit="mahasiswa" />}
-      {open && <DosenNilaiDialog student={open} onClose={() => setOpen(null)} />}
+      {data.total > PAGE_SIZE && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} unit="nilai" />}
+      {open && <DosenNilaiDialog row={open} onClose={() => setOpen(null)} />}
     </div>
   )
 }
@@ -65,7 +71,10 @@ function Group({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (r
         {title} ({rows.length})
       </h2>
       {rows.map((r) => (
-        <div key={r.id} className="flex flex-col gap-1 rounded-md border p-3">
+        <div key={rowKey(r)} className="flex flex-col gap-1 rounded-md border p-3">
+          <span className="text-sm text-muted-foreground">
+            {EXAM_LABELS[r.exam]} · {GRADER_ROLE_LABELS[r.role]}
+          </span>
           <span className="font-medium wrap-break-word">{r.name}</span>
           <span className="text-sm text-muted-foreground">
             <span className="font-mono">{r.nim}</span> · <span title={r.jurusan.name}>{r.jurusan.code}</span> {LEVEL_LABELS[r.level as keyof typeof LEVEL_LABELS] ?? r.level}
@@ -77,17 +86,22 @@ function Group({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (r
               {r.returnedOn && ` · kembali ${formatTanggal(r.returnedOn)}`}
             </span>
           </span>
-          {r.laporan && <DocDownload id={r.id} doc="laporan" label={`Unduh laporan akhir · diterima ${formatTanggal(r.laporan.receivedOn)}`} />}
-          {r.tugasAkhir && <DocDownload id={r.id} doc="tugas-akhir" label={`Unduh tugas akhir · diterima ${formatTanggal(r.tugasAkhir.receivedOn)}`} />}
-          {/* Stacked on a phone, so the long labels never squeeze the nilai */}
+          {r.document && <DocDownload id={r.id} doc={DOCS[r.exam].doc} label={`Unduh ${DOCS[r.exam].name} · diterima ${formatTanggal(r.document.receivedOn)}`} />}
+          {/* Stacked on a phone, so the labels never squeeze the nilai */}
           <dl className="mt-1 grid gap-x-3 text-sm sm:grid-cols-[auto_1fr]">
-            {r.pembimbing && <Score label="Nilai magang (Anda pembimbing)" value={r.magangScore} />}
-            {r.penguji && <Score label="Nilai ujian laporan magang (Anda penguji)" value={r.ujianLaporanScore} />}
-            {r.pengujiTugasAkhir && <Score label="Nilai tugas akhir (Anda penguji)" value={r.tugasAkhirScore} />}
+            <dt className="text-muted-foreground">Hasil Anda</dt>
+            <dd>{resultText(r.result)}</dd>
+            <dt className="text-muted-foreground">Nilai akhir</dt>
+            <dd className={r.average !== null && !nilaiPassed(r.average) ? 'text-destructive' : undefined}>{examNilaiText(r)}</dd>
           </dl>
-          <Button variant={todo(r) ? 'default' : 'outline'} size="sm" className="mt-1 min-h-11 self-start md:min-h-8" onClick={() => onOpen(r)}>
-            {todo(r) ? 'Isi nilai' : 'Ubah nilai'}
-          </Button>
+          {r.document ? (
+            <Button variant={todo(r) ? 'default' : 'outline'} size="sm" className="mt-1 min-h-11 self-start md:min-h-8" onClick={() => onOpen(r)}>
+              {todo(r) ? 'Isi nilai' : 'Ubah nilai'}
+            </Button>
+          ) : (
+            // A pembimbing sees the student once back; the parts wait for the laporan (the API's LAPORAN_BELUM_ADA)
+            <p className="mt-1 text-sm text-muted-foreground">Nilainya diisi setelah laporan akhirnya diterima.</p>
+          )}
         </div>
       ))}
     </section>
@@ -99,76 +113,80 @@ function DocDownload({ id, doc, label }: { id: string; doc: 'laporan' | 'tugas-a
   return <FileDownload label={label} fallbackName={`${doc}.pdf`} load={() => api.GET('/api/me/nilai-students/{id}/{doc}', { params: { path: { id, doc } }, parseAs: 'blob' })} />
 }
 
-function Score({ label, value }: { label: string; value: number | null }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={value !== null && !nilaiPassed(value) ? 'text-destructive' : undefined}>{value === null ? 'belum diisi' : nilaiText(value)}</dd>
-    </>
-  )
-}
-
-const schema = z.object({ magangScore: nilaiField, ujianLaporanScore: nilaiField, tugasAkhirScore: nilaiField })
-
-/** The dosen's own nilai for one student: only the field(s) that are theirs, sent only when changed. */
-function DosenNilaiDialog({ student: s, onClose }: { student: Row; onClose: () => void }) {
+/** The dosen's own five parts of one exam, with the weights; only the parts changed are sent. */
+function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }) {
   const qc = useQueryClient()
-  const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
-    resolver: zodResolver(schema),
-    defaultValues: { magangScore: nilaiInputText(s.magangScore), ujianLaporanScore: nilaiInputText(s.ujianLaporanScore), tugasAkhirScore: nilaiInputText(s.tugasAkhirScore) },
-  })
+  const [typed, setTyped] = useState<Partial<Record<Component, string>>>({})
+  const [tried, setTried] = useState(false)
+  const change = graderChange({ dosen: null, scores: s.scores }, undefined, typed, s.weights)
   const save = useMutation({
-    mutationFn: async (v: z.output<typeof schema>) =>
-      unwrap(
-        await api.PATCH('/api/me/nilai', {
-          body: {
-            studentProfileId: s.id,
-            ...(s.pembimbing && v.magangScore !== s.magangScore && { magangScore: v.magangScore }),
-            ...(s.penguji && v.ujianLaporanScore !== s.ujianLaporanScore && { ujianLaporanScore: v.ujianLaporanScore }),
-            ...(s.pengujiTugasAkhir && v.tugasAkhirScore !== s.tugasAkhirScore && { tugasAkhirScore: v.tugasAkhirScore }),
-          },
-        }),
-      ),
-    // The answer is the magang's nilai only; the refetch also brings the tugas akhir's
-    onSuccess: () => {
+    mutationFn: async (scores: Partial<Record<Component, number | null>>) => unwrap(await api.PATCH('/api/me/nilai', { body: { studentProfileId: s.id, exam: s.exam, scores } })),
+    onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['nilai-students'] })
-      toast.success(`Nilai ${s.name} disimpan`)
+      toast.success(`Nilai ${s.name} disimpan · hasil Anda ${resultText(data.result)}`)
       onClose()
     },
-    onError: (e) => form.setError('root', { message: e.message }),
   })
-  const field = (name: 'magangScore' | 'ujianLaporanScore' | 'tugasAkhirScore', label: string) => (
-    <Controller
-      name={name}
-      control={form.control}
-      render={({ field: f, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <div className="flex items-center gap-2">
-            <Input {...f} id={name} inputMode="decimal" className="w-24" aria-invalid={fieldState.invalid} />
-            <span className="text-sm text-muted-foreground">/ 100</span>
-          </div>
-          <FieldError errors={[fieldState.error]} />
-        </Field>
-      )}
-    />
-  )
+  const submit = () => {
+    setTried(true)
+    if (change === 'invalid' || save.isPending) return
+    // Nothing changed: nothing to save
+    if (!change?.scores) return onClose()
+    save.mutate(change.scores)
+  }
   return (
     <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Nilai {s.name}</DialogTitle>
-          <DialogDescription>Lulus bila nilainya {PASS_RULE_TEXT}. Nilai Anda langsung dipakai; Staf Akademik masih bisa memperbaikinya.</DialogDescription>
+          <DialogDescription>
+            {EXAM_LABELS[s.exam]} · {GRADER_ROLE_LABELS[s.role]}. Isi kelima bagian nilai Anda, 0 sampai 100. Hasil Anda dihitung dari bobotnya; nilai akhirnya rata-rata
+            hasil ketiga dosen, lulus bila {PASS_RULE_TEXT}. Staf Akademik masih bisa memperbaikinya.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            submit()
+          }}
+          noValidate
+        >
           <FieldGroup>
-            {s.pembimbing && field('magangScore', 'Nilai magang')}
-            {s.penguji && field('ujianLaporanScore', 'Nilai ujian laporan magang')}
-            {s.pengujiTugasAkhir && field('tugasAkhirScore', 'Nilai tugas akhir')}
+            {visibleComponents(s.weights).map((c) => {
+              const text = typed[c]
+              const invalid = tried && text !== undefined && parseScoreInput(text) === 'invalid'
+              const id = `nilai-${c}`
+              return (
+                <Field key={c} data-invalid={invalid}>
+                  <FieldLabel htmlFor={id}>
+                    {COMPONENT_LABELS[c]} <span className="font-normal text-muted-foreground">· bobot {s.weights[c]}%</span>
+                  </FieldLabel>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id={id}
+                      inputMode="decimal"
+                      className="w-24"
+                      aria-invalid={invalid || undefined}
+                      value={text ?? scoreText(s.scores[c])}
+                      disabled={save.isPending}
+                      onChange={(e) => setTyped((t) => ({ ...t, [c]: e.target.value }))}
+                    />
+                    <span className="text-sm text-muted-foreground">/ 100</span>
+                  </div>
+                  {invalid && <FieldError>Isi 0 sampai 100, paling banyak 2 angka di belakang koma.</FieldError>}
+                </Field>
+              )
+            })}
           </FieldGroup>
-          {form.formState.errors.root && (
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+            <dt className="text-muted-foreground">Hasil Anda</dt>
+            <dd>{resultText(s.result)}</dd>
+            <dt className="text-muted-foreground">Nilai akhir</dt>
+            <dd>{s.done === 3 ? examNilaiText(s) : `setelah ketiga dosen mengisi (${examNilaiText(s)})`}</dd>
+          </dl>
+          {save.error && (
             <p role="alert" className="mt-3 text-sm wrap-break-word text-destructive">
-              {form.formState.errors.root.message}
+              {save.error.message}
             </p>
           )}
           <DialogFooter className="mt-4">

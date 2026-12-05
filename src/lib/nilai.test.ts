@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, progressText, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
+import { changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -76,4 +76,27 @@ test('rowStatus: a continued seat is In house; a left earlier row shows the late
   expect(rowStatus(row({ laterStatus: 'in_house' }))).toBe('naik_program')
   expect(rowStatus(row({}))).toBe('naik_program')
   expect(rowStatus(row({ status: 'cuti', left: false, laterStatus: 'keluar' }))).toBe('cuti')
+})
+
+test('graderChange: one Simpan of one grader row sends a new dosen alone, else only the parts that changed', () => {
+  const w = EXAM_WEIGHTS
+  const empty = { kehadiran: null, tugas: null, sikap: null, praktik: null, ujian: null }
+  const g = { dosen: { id: 'd1', name: 'A' }, scores: { ...empty, kehadiran: 80 } }
+  expect(graderChange(g, undefined, {}, w)).toBeNull()
+  expect(graderChange(g, 'd1', { kehadiran: '80' }, w)).toBeNull()
+  expect(graderChange(g, undefined, { kehadiran: '80', tugas: '70,5', sikap: '' }, w)).toEqual({ scores: { tugas: 70.5 } })
+  expect(graderChange(g, undefined, { kehadiran: '' }, w)).toEqual({ scores: { kehadiran: null } })
+  expect(graderChange(g, undefined, { tugas: '101' }, w)).toBe('invalid')
+  // A new dosen fills the parts themselves (the API clears the last one's): never sent with parts, even typed ones
+  expect(graderChange(g, 'd2', { tugas: '70' }, w)).toEqual({ dosenId: 'd2' })
+  expect(graderChange({ dosen: null, scores: empty }, 'd2', {}, w)).toEqual({ dosenId: 'd2' })
+  // Kosongkan: a picked dosen with no parts is removed with null alone; null on a row with no dosen is no change
+  const picked = { dosen: { id: 'd1', name: 'A' }, scores: empty }
+  expect(graderChange(picked, null, {}, w)).toEqual({ dosenId: null })
+  expect(graderChange(picked, null, { tugas: '70' }, w)).toEqual({ dosenId: null })
+  expect(graderChange({ dosen: null, scores: empty }, null, {}, w)).toBeNull()
+})
+
+test('EXAM_WEIGHTS mirrors the API (20/10/10/35/25) for an exam with nothing saved yet', () => {
+  expect(EXAM_WEIGHTS).toEqual({ kehadiran: 20, tugas: 10, sikap: 10, praktik: 35, ujian: 25 })
 })

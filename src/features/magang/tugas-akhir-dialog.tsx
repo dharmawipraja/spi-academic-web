@@ -100,7 +100,7 @@ export function TugasAkhirDialog({ student: s, onClose }: { student: Student; on
   )
 }
 
-/** Urungkan unggah tugas akhir: the document goes to the Drive bin, the penguji stays. The API refuses while a nilai tugas akhir stands and says so. */
+/** Urungkan unggah tugas akhir: the document goes to the Drive bin, the dosen picked to grade it stay. The API refuses while a nilai tugas akhir stands and says so. */
 export function UndoTugasAkhirDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
   const qc = useQueryClient()
   const undo = useMutation({
@@ -117,7 +117,7 @@ export function UndoTugasAkhirDialog({ student: s, onClose }: { student: Student
         <DialogHeader>
           <DialogTitle>Urungkan unggah tugas akhir?</DialogTitle>
           <DialogDescription>
-            Tugas akhir {s.name} dipindah ke sampah Google Drive; dosen pengujinya tetap. {s.name} kembali ke daftar Tugas akhir.
+            Tugas akhir {s.name} dipindah ke sampah Google Drive; dosen penilai yang sudah dipilih tetap. {s.name} kembali ke daftar Tugas akhir.
           </DialogDescription>
         </DialogHeader>
         {undo.error && (

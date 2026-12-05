@@ -68,6 +68,21 @@ export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weigh
   return { rows: out, invalid }
 }
 
+// The weights of an ujian laporan or tugas akhir with nothing saved yet, as the API's EXAM_WEIGHTS (both the mata kuliah defaults)
+export const EXAM_WEIGHTS: Weights = { kehadiran: 20, tugas: 10, sikap: 10, praktik: 35, ujian: 25 }
+
+/**
+ * The PATCH /api/magang/nilai part of one grader row's Simpan: a new dosen alone (the API clears the last dosen's parts, the
+ * new one fills them), or null alone to remove the dosen (Kosongkan), else only the parts that changed; null when nothing
+ * changed, 'invalid' for a bad box. `dosen` undefined: not changed here.
+ */
+export function graderChange(g: { dosen: { id: string } | null; scores: Record<Component, number | null> }, dosen: string | null | undefined, typed: Partial<Record<Component, string>>, weights: Weights) {
+  if (dosen !== undefined && dosen !== (g.dosen?.id ?? null)) return { dosenId: dosen }
+  const { rows, invalid } = changedRows([{ enrollmentId: '', scores: g.scores }], { '': typed }, weights)
+  if (invalid) return 'invalid' as const
+  return rows[0] ? { scores: rows[0].scores } : null
+}
+
 /**
  * The mark of each row not counted while another row of the same course counts, by position in the API's list (term, course,
  * then when the row was made): "diulang" when the counted row comes after it, "sudah lulus sebelumnya" when it comes before

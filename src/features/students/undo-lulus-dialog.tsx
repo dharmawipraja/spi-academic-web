@@ -47,7 +47,7 @@ export function UndoLulusDialog({ student, onDone, onClose }: { student: Student
             {undo.error.message}
           </p>
         )}
-        {needsDosen && <SupervisorField label="Pilih dosen pembimbing pengganti" value={supervisor} onChange={setSupervisor} />}
+        {needsDosen && <SupervisorField label="Pilih dosen pembimbing pengganti" clears value={supervisor} onChange={setSupervisor} />}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={undo.isPending} onClick={onClose}>
             Batal

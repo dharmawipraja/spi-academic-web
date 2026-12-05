@@ -24,6 +24,11 @@ export const semesterNote = (level: Level, semester: number) => {
 }
 // Only D3 ends with a tugas akhir in semester 6 (SPI, 2026-12-01; the API's PROGRAM_STRUCTURE)
 export const hasTugasAkhir = (level: Level): boolean => level === 'd3'
+// The three dosen who grade the ujian laporan magang and D3's tugas akhir, and the two exams (SPI, 2026-12-05)
+export type GraderRole = components['schemas']['Grader']['role']
+export const GRADER_ROLE_LABELS: Record<GraderRole, string> = { pembimbing: 'Pembimbing', penguji_1: 'Penguji 1', penguji_2: 'Penguji 2' }
+export type Exam = components['schemas']['GradeBody']['exam']
+export const EXAM_LABELS: Record<Exam, string> = { ujian_laporan: 'Nilai ujian laporan magang', tugas_akhir: 'Nilai tugas akhir' }
 // A kelas mixes programs (SPI, 2026-11-27): the programs of the students in it, as the kelas list and page show them
 // A kelas with no students now but graduates (Lulus ends the membership) says so, not that nobody was ever in it
 export const programsLabel = (programs: Level[], graduates = 0) => (programs.length ? programs.map((l) => LEVEL_LABELS[l]).join(', ') : graduates ? 'Semua sudah lulus' : 'Belum ada mahasiswa')
@@ -93,7 +98,7 @@ export const NILAI_STATES = ['belum', 'gagal', 'lulus'] as const
 export const NILAI_STATE_LABELS: Record<(typeof NILAI_STATES)[number], string> = {
   belum: 'Belum dinilai',
   gagal: 'Ada nilai 0',
-  // Every nilai given so far passed: magang, ujian laporan magang once the laporan is in, D3's tugas akhir, and every mata kuliah taken
+  // Every nilai given so far passed: the ujian laporan magang once the laporan is in, D3's tugas akhir, and every mata kuliah taken
   lulus: 'Sudah dinilai, lulus',
 }
 
@@ -101,9 +106,10 @@ export const MAGANG_LIST_LABELS: Record<MagangState, string> = {
   belum: 'Belum magang',
   sedang: 'Sedang magang',
   menunggu_laporan: 'Menunggu laporan',
-  // D3 only: the laporan is in, the tugas akhir not yet (SPI, 2026-12-01)
+  // D3 only: the laporan is in and its ujian laporan magang passed, the tugas akhir not yet (SPI, 2026-12-01; 2026-12-05)
   tugas_akhir: 'Tugas akhir',
-  // The laporan is in (for D3, the tugas akhir too): it waits for the nilai, biaya kuliah lunas and Luluskan (renamed from Menunggu lunas, 2026-11-28)
+  // The laporan is in: it waits for the nilai, biaya kuliah lunas and Luluskan (renamed from Menunggu lunas, 2026-11-28). A D3
+  // waits here for its ujian laporan magang, moves to Tugas akhir once it passed, and comes back once the tugas akhir is in.
   menunggu_lunas: 'Laporan diterima',
 }
 

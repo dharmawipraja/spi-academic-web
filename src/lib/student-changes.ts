@@ -1,7 +1,8 @@
 import type { components } from './api/schema'
 import { formatTanggal, formatTanggalWita } from './format'
 import { nilaiText } from './magang'
-import { ALUMNI_STATUS_LABELS, GENDER_LABELS, INTAKE_WAVE_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS } from './labels'
+import { ALUMNI_STATUS_LABELS, EXAM_LABELS, GENDER_LABELS, GRADER_ROLE_LABELS, INTAKE_WAVE_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS } from './labels'
+import { COMPONENT_LABELS } from './nilai'
 
 export type StudentChange = components['schemas']['StudentChange']
 type Value = StudentChange['changes'][number]['from']
@@ -32,11 +33,6 @@ const FIELD_LABELS: Record<string, string> = {
   supervisorId: 'Dosen pembimbing',
   laporanName: 'Laporan akhir',
   laporanReceivedOn: 'Laporan diterima',
-  magangScore: 'Nilai magang',
-  examinerId: 'Dosen penguji laporan magang',
-  ujianLaporanScore: 'Nilai ujian laporan magang',
-  // The same nilai under its name before 2026-12-01: the audit rows keep the old key
-  tugasAkhirScore: 'Nilai ujian laporan magang',
   alumniStatus: 'Status alumni',
   alumniSince: 'Alumni sejak',
   workplace: 'Tempat kerja',
@@ -46,6 +42,10 @@ const FIELD_LABELS: Record<string, string> = {
   batalReason: 'Alasan batal',
 }
 
+const GRADE_FIELD_LABELS: Record<string, string> = { exam: 'Penilaian', role: 'Peran', dosenId: 'Dosen', ...COMPONENT_LABELS }
+// The five parts of a grade: numbers shown as a nilai
+const NILAI_FIELDS = new Set(Object.keys(COMPONENT_LABELS))
+
 // A field some steps use in their own sense: a status fix's day is its Sejak, and only Koreksi kehadiran's outcome is the
 // wisuda attendance (a laporan upload's is a different word)
 const STEP_FIELD_LABELS: Record<string, Record<string, string>> = {
@@ -54,9 +54,11 @@ const STEP_FIELD_LABELS: Record<string, Record<string, string>> = {
   // D3's tugas akhir (SPI, 2026-12-01): its own document, penguji and nilai
   'tugas_akhir.uploaded': { name: 'Tugas akhir', receivedOn: 'Tugas akhir diterima' },
   'tugas_akhir.undone': { name: 'Tugas akhir', receivedOn: 'Tugas akhir diterima' },
-  'tugas_akhir.nilai_saved': { examinerId: 'Dosen penguji tugas akhir', score: 'Nilai tugas akhir' },
+  // One grader's save of the ujian laporan magang or tugas akhir (SPI, 2026-12-05): which exam and grader, the dosen picked
+  // (the API gives the name) and the five parts. Rows from before then (the old single-penguji fields) show only the step.
+  'magang.nilai_saved': GRADE_FIELD_LABELS,
+  'tugas_akhir.nilai_saved': GRADE_FIELD_LABELS,
 }
-const NILAI_FIELDS = new Set(['magangScore', 'ujianLaporanScore', 'tugasAkhirScore', 'score'])
 
 // Enum values by field, as the rest of the page words them
 const VALUE_LABELS: Record<string, Record<string, string>> = {
@@ -67,6 +69,8 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   status: STUDENT_STATUS_LABELS,
   alumniStatus: ALUMNI_STATUS_LABELS,
   outcome: { hadir: 'Hadir', tidak_hadir: 'Tidak hadir', tidak_ikut: 'Tidak ikut' },
+  exam: EXAM_LABELS,
+  role: GRADER_ROLE_LABELS,
 }
 
 function valueText(field: string, v: Value): string {

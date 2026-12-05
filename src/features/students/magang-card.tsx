@@ -14,7 +14,7 @@ import { MAGANG_UNDO_TITLES } from '@/lib/fix-options'
 import { canFixMagang, dialogStart, type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal } from '@/lib/format'
 import { hasTugasAkhir } from '@/lib/labels'
-import { type StudentHistory, lamaText, nilaiText } from '@/lib/magang'
+import { type ExamProgress, type StudentHistory, examNilaiText, lamaText, nilaiPassed } from '@/lib/magang'
 import { dayText, luluskanMissing, magangStatusLine } from '@/lib/student-record'
 import { refreshStudentViews } from '@/lib/student-views'
 import { FixMagangDialog } from './fix-magang-dialog'
@@ -99,21 +99,20 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
     </div>
   )
   const Dialog_ = open && open !== 'nilai' && open !== 'upload_tugas_akhir' && open !== 'undo_tugas_akhir' && MAGANG_DIALOGS[open]
-  const score = (v: number | null | undefined) => (v === null || v === undefined ? <Empty /> : nilaiText(v))
-  // The counted magang's nilai, once the student is back from it. Read from the student, not the history: a D3 entry's
+  // An exam's nilai, red below the pass mark as on the Magang list, as Luluskan will skip it
+  const exam = (n: ExamProgress | null) => <span className={n && n.average !== null && !nilaiPassed(n.average) ? 'text-destructive' : undefined}>{examNilaiText(n)}</span>
+  // The counted magang's ujian laporan magang: the average of its three dosen, else how many are in, once the student is back from it. Read from the student, not the history: a D3 entry's
   // magang may be its D2 entry's (Naik program), with no history of its own.
   const nilai = s.magang.endedAs === 'kembali' && (s.magang.state === 'menunggu_laporan' || s.magang.state === 'tugas_akhir' || s.magang.state === 'menunggu_lunas' || s.status === 'lulus') && (
     <Rows
       rows={[
-        { label: 'Nilai magang', value: score(s.magang.magangScore) },
-        { label: 'Dosen penguji laporan magang', value: s.magang.examiner?.name ?? <Empty /> },
-        { label: 'Nilai ujian laporan magang', value: score(s.magang.ujianLaporanScore) },
+        { label: 'Nilai ujian laporan magang', value: exam(s.magang.ujianLaporan) },
       ]}
     />
   )
   // D3's tugas akhir (SPI, 2026-12-01), once the laporan is in or anything of it is recorded
   const ta = hasTugasAkhir(s.level) ? s.tugasAkhir : null
-  const tugasAkhir = ta && (laporan || ta.document || ta.examiner) && (
+  const tugasAkhir = ta && (laporan || ta.document || ta.nilai) && (
     <Rows
       rows={[
         {
@@ -124,8 +123,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
             'Belum diunggah'
           ),
         },
-        { label: 'Dosen penguji tugas akhir', value: ta.examiner?.name ?? <Empty /> },
-        { label: 'Nilai tugas akhir', value: score(ta.score) },
+        { label: 'Nilai tugas akhir', value: exam(ta.nilai) },
       ]}
     />
   )
@@ -225,7 +223,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
                 <p role="alert" className="text-sm text-destructive">
                   {replace}
                 </p>
-                <SupervisorField label="Pilih dosen pembimbing pengganti" value={supervisor} onChange={setSupervisor} />
+                <SupervisorField label="Pilih dosen pembimbing pengganti" clears value={supervisor} onChange={setSupervisor} />
               </>
             )}
             <DialogFooter>

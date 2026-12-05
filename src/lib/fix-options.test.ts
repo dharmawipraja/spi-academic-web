@@ -42,11 +42,14 @@ test('Lanjut program keliru: only on a continued entry; its classes alone do not
 
 test('Tugas akhir salah diunggah: D3 with the document in; Urungkan while In house and before its nilai, else why not', () => {
   const doc = { name: 't.pdf', url: 'u', receivedOn: '2027-06-01' }
-  const d3 = (score: number | null, o: Partial<Student> = {}) => by(student({ level: 'd3', tugasAkhir: { document: doc, examiner: null, score }, ...o })).tugas_akhir
+  // One grader's one part is enough to block (API NILAI_ADA); a picked dosen alone is not
+  const graders = (kehadiran: number | null) => (['pembimbing', 'penguji_1', 'penguji_2'] as const).map((role) => ({ role, dosen: { id: role, name: role }, scores: { kehadiran: role === 'penguji_2' ? kehadiran : null, tugas: null, sikap: null, praktik: null, ujian: null }, result: null }))
+  const nilai = (score: number | null) => ({ weights: { kehadiran: 20, tugas: 10, sikap: 10, praktik: 35, ujian: 25 }, graders: graders(score), average: null, done: 0 })
+  const d3 = (score: number | null, o: Partial<Student> = {}) => by(student({ level: 'd3', tugasAkhir: { document: doc, nilai: nilai(score) }, ...o })).tugas_akhir
   expect(d3(null)).toMatchObject({ ok: true, target: 'magang', how: 'Pakai Urungkan unggah tugas akhir di kotak Magang.' })
   expect(d3(70)).toMatchObject({ ok: false, how: 'Urungkan unggah tugas akhir tidak bisa: nilai tugas akhirnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai.' })
   expect(d3(null, { status: 'cuti' })).toMatchObject({ ok: false, how: 'Urungkan unggah tugas akhir tidak bisa: statusnya Cuti.' })
   // No document, or no tugas akhir at all (D1, D2): nothing to offer
-  expect(by(student({ level: 'd3', tugasAkhir: { document: null, examiner: null, score: null } })).tugas_akhir).toBeUndefined()
+  expect(by(student({ level: 'd3', tugasAkhir: { document: null, nilai: null } })).tugas_akhir).toBeUndefined()
   expect(by(student({ level: 'd2', tugasAkhir: null })).tugas_akhir).toBeUndefined()
 })

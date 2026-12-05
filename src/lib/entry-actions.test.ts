@@ -8,7 +8,7 @@ const entry = (o: Record<string, unknown> = {}) =>
   ({
     status: 'in_house', level: 'd1', hasLaterProgram: false, origin: { kind: 'baru' }, ojtPartner: null, supervisor: null, cohort: null, graduation: null, alumni: null,
     ...o,
-    magang: { state: 'belum', endedAs: null, placeSince: null, laporan: null, magangScore: null, examiner: null, ujianLaporanScore: null, ...(o.magang as object) },
+    magang: { state: 'belum', endedAs: null, placeSince: null, laporan: null, ujianLaporan: { average: null, done: 0 }, ...(o.magang as object) },
   }) as unknown as Student
 const ids = (acts: Act[]) => acts.map((a) => a.action)
 const labels = (acts: Act[]) => acts.map((a) => a.label)
@@ -20,27 +20,34 @@ test('each magang list offers its own actions, the same on its row menu and on t
   expect(labels(magangActions(entry({ status: 'training', magang: { state: 'sedang' } })))).toEqual(['Kembali dari tempat magang', 'Pindah tempat', 'Ganti dosen pembimbing', 'Unggah laporan akhir'])
 })
 
-test('back from magang: Unggah laporan akhir and Isi nilai, and no Mulai magang (owner, 2026-11-19) unless the nilai magang failed (owner, 2026-11-28)', () => {
+test('back from magang: Unggah laporan akhir and Isi nilai, and no Mulai magang (owner, 2026-11-19), also after a failed ujian laporan magang (SPI, 2026-12-05)', () => {
   const nilai = { action: 'nilai', label: 'Isi nilai' }
   expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }, nilai])
-  expect(magangActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali', magangScore: 30 } }))).toEqual([{ action: 'upload', label: 'Unggah laporan akhir' }, nilai])
-  // At 0 the student repeats magang, with or without the laporan in
-  for (const state of ['menunggu_laporan', 'menunggu_lunas']) {
-    expect(magangActions(entry({ magang: { state, endedAs: 'kembali', magangScore: 0 } })), state).toEqual([{ action: 'start', label: 'Mulai magang lagi' }, nilai])
-  }
+  // An average of 0 is changed with Isi nilai; it never opens Mulai magang again
+  expect(magangActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali', ujianLaporan: { average: 0, done: 3 } } }))).toEqual([nilai, { action: 'luluskan', label: 'Luluskan' }])
   // Both are one student at a time
   expect(bulkMagangActions('menunggu_laporan')).toEqual([])
 })
 
 test('D3 tugas akhir: Unggah tugas akhir and Isi nilai on its list, Urungkan unggah tugas akhir once it is in; each one at a time', () => {
-  const d3 = (state: string, o: object = {}) => entry({ level: 'd3', ...o, magang: { state, endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, magangScore: 80, ujianLaporanScore: 80 } })
+  const d3 = (state: string, average: number | null = 80, o: object = {}) => entry({ level: 'd3', ...o, magang: { state, endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, ujianLaporan: { average, done: average === null ? 2 : 3 } } })
   expect(magangActions(d3('tugas_akhir'))).toEqual([{ action: 'upload_tugas_akhir', label: 'Unggah tugas akhir' }, { action: 'nilai', label: 'Isi nilai' }])
   expect(ids(magangActions(d3('menunggu_lunas')))).toEqual(['nilai', 'luluskan', 'upload_tugas_akhir', 'undo_tugas_akhir'])
   expect(labels(magangActions(d3('menunggu_lunas'))).at(-1)).toBe('Urungkan unggah tugas akhir')
-  // Nilai magang changed to 0 after the tugas akhir: Mulai magang lagi is refused (TUGAS_AKHIR_ADA) until the tugas akhir is taken back
-  expect(ids(magangActions(entry({ level: 'd3', magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, magangScore: 0 } })))).toEqual(['start', 'nilai', 'undo_tugas_akhir'])
-  // A failed ujian laporan magang takes the replace away too (the API refuses it), the Urungkan stays
-  expect(ids(magangActions(entry({ level: 'd3', magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, magangScore: 80, ujianLaporanScore: 0 } })))).not.toContain('upload_tugas_akhir')
+  // The upload needs the ujian laporan magang average passed (the API's MAGANG_BELUM_LULUS): not while incomplete or 0; the Urungkan stays
+  expect(magangActions(d3('tugas_akhir', null))).toEqual([{ action: 'nilai', label: 'Isi nilai' }])
+  expect(ids(magangActions(d3('tugas_akhir', 0)))).toEqual(['nilai'])
+  // A D3 waits in Laporan diterima until the ujian laporan magang passes (the API's magangStateSql), with no tugas akhir yet:
+  // nothing to take back, and its laporan can still be taken back
+  for (const average of [null, 0]) {
+    expect(ids(magangActions(d3('menunggu_lunas', average))), String(average)).toEqual(['nilai', 'luluskan'])
+    expect(ids(recordActions(d3('menunggu_lunas', average)).perkuliahan.undo), String(average)).toEqual(['undo_lulus'])
+  }
+  // One student's own answers say it outright: a tugas akhir in whose ujian laporan was later changed to 0 keeps its Urungkan
+  const doc = { name: 't.pdf', url: 'u', receivedOn: '2027-06-01' }
+  expect(ids(magangActions(d3('menunggu_lunas', 0, { tugasAkhir: { document: doc, nilai: null } })))).toEqual(['nilai', 'luluskan', 'undo_tugas_akhir'])
+  expect(recordActions(d3('menunggu_lunas', 0, { tugasAkhir: { document: doc, nilai: null } })).perkuliahan.undo).toEqual([])
+  expect(ids(magangActions(d3('menunggu_lunas', 80, { tugasAkhir: { document: null, nilai: null } })))).toEqual(['nilai', 'luluskan'])
   // D1 and D2 have no tugas akhir to replace or take back
   expect(ids(magangActions(entry({ level: 'd2', magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })))).toEqual(['nilai', 'luluskan'])
   expect(bulkMagangActions('tugas_akhir')).toEqual([])
@@ -62,8 +69,8 @@ test('after a Berhenti, Mulai reads "Mulai magang lagi" and its dialog starts fr
   expect(dialogStart(stopped)).toEqual({ again: 'berhenti', current: { ojtPartner: partner, supervisor: dosen, placeSince: '2026-08-01', kelas: 'D1 A' } })
   expect(labels(magangActions(entry()))).toEqual(['Mulai magang'])
   expect(dialogStart(entry()).again).toBeNull()
-  // back with a failed nilai magang: the dialog says that, not Berhenti
-  expect(dialogStart(entry({ magang: { endedAs: 'kembali', magangScore: 0 } })).again).toBe('kembali')
+  // Back with a failed ujian laporan magang: no Mulai magang lagi
+  expect(dialogStart(entry({ magang: { endedAs: 'kembali', ujianLaporan: { average: 0, done: 3 } } })).again).toBeNull()
 })
 
 test('the bulk bar has every list action that works on several students; Unggah laporan akhir is one at a time', () => {

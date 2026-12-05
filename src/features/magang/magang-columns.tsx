@@ -9,7 +9,7 @@ import { clipped, type Student } from '@/features/students/student-table'
 import { type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
-import { lamaText, type MagangList, nilaiPassed, nilaiText } from '@/lib/magang'
+import { type ExamProgress, examNilaiText, lamaText, type MagangList, nilaiPassed } from '@/lib/magang'
 import { paymentState } from '@/lib/payment'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
 
@@ -45,19 +45,21 @@ const TEMPAT: Col = { key: 'ojtPartner', label: 'Tempat magang', cell: (s) => cl
 // Biaya kuliah as staff read it here: Lunas, or what is still owed
 const BIAYA: Col = { key: 'balance', label: 'Biaya kuliah', cell: (s) => (paymentState(s) === 'belum_lunas' ? <>sisa <SisaBayar student={s} /></> : <SisaBayar student={s} />) }
 const KEMBALI: Col = { key: 'magangEndedOn', label: 'Kembali sejak', cell: (s) => date(s.magang.endedOn) }
-// A nilai out of 100, a dash until entered; one below the pass mark is marked, as Luluskan will skip it
-const nilai = (label: string, pick: (s: Student) => number | null): Col => ({
+// An exam's nilai out of 100 (the average of its three dosen), else how many are in; one below the pass mark is marked, as
+// Luluskan will skip it
+const nilai = (label: string, pick: (s: Student) => ExamProgress): Col => ({
   label,
   cell: (s) => {
-    const v = pick(s)
-    return <span className={v !== null && !nilaiPassed(v) ? 'text-destructive' : undefined}>{nilaiText(v)}</span>
+    const n = pick(s)
+    return <span className={n.average !== null && !nilaiPassed(n.average) ? 'text-destructive' : undefined}>{examNilaiText(n)}</span>
   },
 })
 
 const LAPORAN: Col = { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) }
-const UJIAN_LAPORAN = nilai('Nilai ujian laporan magang', (s) => s.magang.ujianLaporanScore)
+const UJIAN_LAPORAN = nilai('Nilai ujian laporan magang', (s) => s.magang.ujianLaporan)
 
-// Who, which kelas, then for those under way or back: where, with whom, since when and how long
+// Who, which kelas, then for those under way or back: where, with whom, since when and how long. No nilai while waiting
+// for the laporan: the ujian laporan magang's parts need it
 const LIST_COLUMNS: Record<MagangList, Col[]> = {
   belum: [NIM, NAMA, PROGRAM, { key: 'angkatan', label: 'Angkatan', cell: (s) => s.angkatan }, { label: 'Kelas', cell: (s) => clipped(s.cohort?.name) }],
   sedang: [
@@ -69,9 +71,9 @@ const LIST_COLUMNS: Record<MagangList, Col[]> = {
     { key: 'magangStartedOn', label: 'Mulai magang', cell: (s) => date(s.magang.startedOn) },
     { label: 'Lama', cell: (s) => lamaText(s.magang.startedOn, todayWita()) },
   ],
-  menunggu_laporan: [NIM, NAMA, PROGRAM, TEMPAT, KEMBALI, { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn, todayWita()) }, nilai('Nilai magang', (s) => s.magang.magangScore), BIAYA],
-  tugas_akhir: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, nilai('Nilai magang', (s) => s.magang.magangScore), UJIAN_LAPORAN, BIAYA],
-  menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, nilai('Nilai magang', (s) => s.magang.magangScore), UJIAN_LAPORAN, BIAYA],
+  menunggu_laporan: [NIM, NAMA, PROGRAM, TEMPAT, KEMBALI, { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn, todayWita()) }, BIAYA],
+  tugas_akhir: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, UJIAN_LAPORAN, BIAYA],
+  menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, UJIAN_LAPORAN, BIAYA],
 }
 
 /** The list's columns, and at the end the row menu: the row's own magang actions, as on its Magang card. No onAction

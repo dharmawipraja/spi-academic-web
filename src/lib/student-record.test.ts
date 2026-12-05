@@ -80,22 +80,19 @@ test('syaratLulus ticks the magang once the laporan is in', () => {
   expect(rows[0]).toMatchObject({ key: 'magang', mark: 'done' })
   expect(rows[2]).toEqual({ key: 'laporan', mark: 'done', text: `Laporan akhir diterima ${formatTanggal('2026-11-10')}` })
 })
-test('syaratLulus lists the two nilai once back from magang: missing, passed, or failed with what follows', () => {
-  const back = (scores: object) => syarat({ status: 'in_house', outstandingBalance: 0, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { name: 'l.pdf', url: 'u', receivedOn: '2026-11-10' }, magangScore: null, ujianLaporanScore: null, ...scores } }).slice(3)
-  expect(back({})).toEqual([
-    { key: 'nilai_magang', mark: 'todo', text: 'Nilai magang belum diisi' },
-    { key: 'nilai_ujian_laporan', mark: 'todo', text: 'Nilai ujian laporan magang belum diisi' },
-  ])
-  expect(back({ magangScore: 30, ujianLaporanScore: 0 })).toEqual([
-    { key: 'nilai_magang', mark: 'done', text: 'Nilai magang 30' },
-    { key: 'nilai_ujian_laporan', mark: 'todo', text: 'Nilai ujian laporan magang 0, tidak lulus · laporan diperbaiki dan diuji lagi' },
-  ])
-  expect(back({ magangScore: 0 })[0]).toEqual({ key: 'nilai_magang', mark: 'todo', text: 'Nilai magang 0, tidak lulus · mengulang magang' })
-  // Still on magang: no nilai lines yet
-  expect(syarat({ status: 'training', magang: { state: 'sedang', endedAs: null, laporan: null, magangScore: null, ujianLaporanScore: null } }).map((l) => l.key)).toEqual(['magang', 'biaya_kuliah', 'laporan'])
+// An exam's nilai as the API gives it (SPI, 2026-12-05): the average of three dosen once all three are in, else how many are
+const exam = (average: number | null, done = average === null ? 0 : 3) => ({ average, done })
+test('syaratLulus lists the ujian laporan magang once back: the average of three dosen, how many are in, or failed with what follows', () => {
+  const back = (ujianLaporan: object) => syarat({ status: 'in_house', outstandingBalance: 0, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { name: 'l.pdf', url: 'u', receivedOn: '2026-11-10' }, ujianLaporan } }).slice(3)
+  expect(back(exam(null))).toEqual([{ key: 'nilai_ujian_laporan', mark: 'todo', text: 'Nilai ujian laporan magang belum lengkap · 0 dari 3 dosen' }])
+  expect(back(exam(null, 2))).toEqual([{ key: 'nilai_ujian_laporan', mark: 'todo', text: 'Nilai ujian laporan magang belum lengkap · 2 dari 3 dosen' }])
+  expect(back(exam(76.33))).toEqual([{ key: 'nilai_ujian_laporan', mark: 'done', text: 'Nilai ujian laporan magang 76,33' }])
+  expect(back(exam(0))).toEqual([{ key: 'nilai_ujian_laporan', mark: 'todo', text: 'Nilai ujian laporan magang 0, tidak lulus · laporan diperbaiki dan diuji lagi' }])
+  // Still on magang: no nilai line yet
+  expect(syarat({ status: 'training', magang: { state: 'sedang', endedAs: null, laporan: null, ujianLaporan: exam(null) } }).map((l) => l.key)).toEqual(['magang', 'biaya_kuliah', 'laporan'])
 })
 test('syaratLulus adds the mata kuliah line once back: the ones Luluskan stops at, or all passed', () => {
-  const back = (courseGaps: unknown) => syarat({ status: 'in_house', outstandingBalance: 0, courseGaps, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { name: 'l.pdf', url: 'u', receivedOn: '2026-11-10' }, magangScore: 80, ujianLaporanScore: 80 } }).at(-1)
+  const back = (courseGaps: unknown) => syarat({ status: 'in_house', outstandingBalance: 0, courseGaps, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { name: 'l.pdf', url: 'u', receivedOn: '2026-11-10' }, ujianLaporan: exam(80) } }).at(-1)
   expect(back([])).toEqual({ key: 'nilai_mata_kuliah', mark: 'done', text: 'Nilai mata kuliah lulus semua' })
   expect(back([{ code: 'MK101', name: 'A', final: null }, { code: 'MK102', name: 'B', final: 0 }])).toEqual({ key: 'nilai_mata_kuliah', mark: 'todo', text: 'Nilai mata kuliah belum lengkap atau 0: MK101 (belum diisi), MK102 (0)' })
   const five = ['MK1', 'MK2', 'MK3', 'MK4', 'MK5'].map((code) => ({ code, name: code, final: 0 }))
@@ -107,20 +104,22 @@ test('syaratLulus adds the mata kuliah line once back: the ones Luluskan stops a
 test('syaratLulus for D3: the tugas akhir and its nilai once the laporan is in, and the kurikulum semesters not yet taken', () => {
   const laporan = { name: 'l.pdf', url: 'u', receivedOn: '2026-11-10' }
   const d3 = (tugasAkhir: object, o: object = {}) =>
-    syarat({ status: 'in_house', level: 'd3', outstandingBalance: 0, courseGaps: [], kurikulumGaps: [], tugasAkhir: { document: null, examiner: null, score: null, ...tugasAkhir }, magang: { state: 'tugas_akhir', endedAs: 'kembali', laporan, magangScore: 80, ujianLaporanScore: 75 }, ...o }).slice(5)
+    syarat({ status: 'in_house', level: 'd3', outstandingBalance: 0, courseGaps: [], kurikulumGaps: [], tugasAkhir: { document: null, nilai: null, ...tugasAkhir }, magang: { state: 'tugas_akhir', endedAs: 'kembali', laporan, ujianLaporan: exam(75) }, ...o }).slice(4)
   expect(d3({})).toEqual([{ key: 'tugas_akhir', mark: 'todo', text: 'Tugas akhir belum diunggah' }, { key: 'nilai_mata_kuliah', mark: 'done', text: 'Nilai mata kuliah lulus semua' }])
   const doc = { name: 't.pdf', url: 'u', receivedOn: '2027-06-01' }
   expect(d3({ document: doc }).slice(0, 2)).toEqual([
     { key: 'tugas_akhir', mark: 'done', text: `Tugas akhir diterima ${formatTanggal('2027-06-01')}` },
-    { key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir belum diisi' },
+    { key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir belum lengkap · 0 dari 3 dosen' },
   ])
-  expect(d3({ document: doc, score: 0 })[1]).toEqual({ key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir 0, tidak lulus · tugas akhir diperbaiki dan diuji lagi' })
-  expect(d3({ document: doc, score: 88.5 })[1]).toEqual({ key: 'nilai_tugas_akhir', mark: 'done', text: 'Nilai tugas akhir 88,5' })
+  // A dosen picked but nothing saved yet comes as an exam with none done
+  expect(d3({ document: doc, nilai: exam(null, 1) })[1]).toEqual({ key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir belum lengkap · 1 dari 3 dosen' })
+  expect(d3({ document: doc, nilai: exam(0) })[1]).toEqual({ key: 'nilai_tugas_akhir', mark: 'todo', text: 'Nilai tugas akhir 0, tidak lulus · tugas akhir diperbaiki dan diuji lagi' })
+  expect(d3({ document: doc, nilai: exam(88.5) })[1]).toEqual({ key: 'nilai_tugas_akhir', mark: 'done', text: 'Nilai tugas akhir 88,5' })
   // The kurikulum semesters Luluskan would stop at, worded as its message
   expect(d3({}, { kurikulumGaps: [5] })[1]).toEqual({ key: 'kurikulum', mark: 'todo', text: 'Belum mengikuti perkuliahan semester 5' })
   expect(d3({}, { kurikulumGaps: [2, 3, 5] })[1].text).toBe('Belum mengikuti perkuliahan semester 2, 3 dan 5')
   // D1 and D2 have no tugas akhir line
-  expect(syarat({ status: 'in_house', level: 'd2', outstandingBalance: 0, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan, magangScore: 80, ujianLaporanScore: 75 } }).map((l) => l.key)).not.toContain('tugas_akhir')
+  expect(syarat({ status: 'in_house', level: 'd2', outstandingBalance: 0, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan, ujianLaporan: exam(75) } }).map((l) => l.key)).not.toContain('tugas_akhir')
 })
 
 test('syaratLulus shows the sisa for biaya kuliah', () => {
@@ -135,7 +134,7 @@ test('a Riwayat status line says the status, the day, the reason and who recorde
 test('the Magang card line when no magang is under way: back and waiting, laporan in and what is owed, why it stopped, done, or none yet', () => {
   type H = Parameters<typeof magangStatusLine>[1]
   type P = Parameters<typeof magangStatusLine>[2]
-  const entry = (o: Record<string, unknown>) => ({ ...base, ...o, magang: { state: null, laporan: null, magangScore: null, examiner: null, ujianLaporanScore: null, ...(o.magang as object) } }) as unknown as Student
+  const entry = (o: Record<string, unknown>) => ({ ...base, ...o, magang: { state: null, laporan: null, ujianLaporan: exam(null), ...(o.magang as object) } }) as unknown as Student
   const day = formatTanggal('2026-09-01')
   const back = [{ endedAs: 'kembali', endedOn: '2026-09-01' }] as unknown as H
   const stopped = [{ endedAs: 'berhenti', endedOn: '2026-09-01' }] as unknown as H
@@ -143,27 +142,30 @@ test('the Magang card line when no magang is under way: back and waiting, lapora
 
   expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'menunggu_laporan' } }), back, [])).toBe(`Kembali ${day} · menunggu laporan akhir`)
   expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 500_000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' } } }), back, [])).toBe(
-    `Laporan diterima ${formatTanggal('2026-09-05')} · nilai magang belum diisi · nilai ujian laporan magang belum diisi · biaya kuliah belum lunas · sisa ${formatRupiah(500_000)}`,
+    `Laporan diterima ${formatTanggal('2026-09-05')} · nilai ujian laporan magang 0 dari 3 dosen · biaya kuliah belum lunas · sisa ${formatRupiah(500_000)}`,
   )
   // What Luluskan still needs, in the order it checks: a failed nilai by its value; nothing left reads "siap diluluskan"
-  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, ujianLaporanScore: 0 } }), back, [])).toBe(
+  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, ujianLaporan: exam(0) } }), back, [])).toBe(
     `Laporan diterima ${formatTanggal('2026-09-05')} · nilai ujian laporan magang 0`,
   )
-  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, ujianLaporanScore: 78 } }), back, [])).toBe(
+  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, ujianLaporan: exam(null, 2) } }), back, [])).toBe(
+    `Laporan diterima ${formatTanggal('2026-09-05')} · nilai ujian laporan magang 2 dari 3 dosen`,
+  )
+  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, ujianLaporan: exam(78) } }), back, [])).toBe(
     `Laporan diterima ${formatTanggal('2026-09-05')} · siap diluluskan`,
   )
   // A mata kuliah Luluskan would stop at keeps it from siap diluluskan
-  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, courseGaps: [{ code: 'MK101', name: 'A', final: 0 }], magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, ujianLaporanScore: 78 } }), back, [])).toBe(
+  expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000, courseGaps: [{ code: 'MK101', name: 'A', final: 0 }], magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, ujianLaporan: exam(78) } }), back, [])).toBe(
     `Laporan diterima ${formatTanggal('2026-09-05')} · nilai mata kuliah MK101 (0)`,
   )
-  // D3: the tugas akhir and the kurikulum semesters come after the two nilai, in Luluskan's order; its list reads the same line
+  // D3: the tugas akhir and the kurikulum semesters come after the ujian laporan magang, in Luluskan's order; its list reads the same line
   const paid = { status: 'in_house', level: 'd3', outstandingBalance: 0, totalFee: 1000, paidAmount: 1000 }
-  const ta = (o: object) => ({ document: null, examiner: null, score: null, ...o })
-  expect(magangStatusLine(entry({ ...paid, tugasAkhir: ta({}), kurikulumGaps: [5], courseGaps: [{ code: 'MK101', name: 'A', final: 0 }], magang: { state: 'tugas_akhir', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, ujianLaporanScore: 78 } }), back, [])).toBe(
+  const ta = (o: object) => ({ document: null, nilai: null, ...o })
+  expect(magangStatusLine(entry({ ...paid, tugasAkhir: ta({}), kurikulumGaps: [5], courseGaps: [{ code: 'MK101', name: 'A', final: 0 }], magang: { state: 'tugas_akhir', laporan: { receivedOn: '2026-09-05' }, ujianLaporan: exam(78) } }), back, [])).toBe(
     `Laporan diterima ${formatTanggal('2026-09-05')} · tugas akhir belum diunggah · belum mengikuti perkuliahan semester 5 · nilai mata kuliah MK101 (0)`,
   )
-  const inD3 = (score: number | null) => entry({ ...paid, tugasAkhir: ta({ document: { receivedOn: '2027-06-01' }, score }), magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, magangScore: 80, ujianLaporanScore: 78 } })
-  expect(magangStatusLine(inD3(null), back, [])).toBe(`Laporan diterima ${formatTanggal('2026-09-05')} · nilai tugas akhir belum diisi`)
+  const inD3 = (score: number | null) => entry({ ...paid, tugasAkhir: ta({ document: { receivedOn: '2027-06-01' }, nilai: score === null ? null : exam(score) }), magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' }, ujianLaporan: exam(78) } })
+  expect(magangStatusLine(inD3(null), back, [])).toBe(`Laporan diterima ${formatTanggal('2026-09-05')} · nilai tugas akhir 0 dari 3 dosen`)
   expect(magangStatusLine(inD3(0), back, [])).toBe(`Laporan diterima ${formatTanggal('2026-09-05')} · nilai tugas akhir 0`)
   expect(magangStatusLine(inD3(70), back, [])).toBe(`Laporan diterima ${formatTanggal('2026-09-05')} · siap diluluskan`)
   // The Cuti or Keluar that stopped it began on its last day; one on another day is not the reason

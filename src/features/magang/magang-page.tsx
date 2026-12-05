@@ -33,9 +33,9 @@ const route = getRouteApi('/_auth/manajemen/magang')
 // Belum: the oldest angkatan first, most likely due. Sedang: the earliest Mulai first, so the longest Lama. Menunggu: the
 // earliest Kembali first, so the longest wait. An unknown Mulai or Kembali sorts first: staff look into it.
 const LIST_NOTES: Partial<Record<MagangList, string>> = {
-  menunggu_laporan: 'Sudah kembali dari tempat magang. Nilai magangnya bisa diisi sekarang lewat ⋯ di barisnya. Setelah laporan akhirnya masuk, unggah di sana juga; ia pindah ke Laporan diterima (D3: ke Tugas akhir).',
-  tugas_akhir: 'D3 yang laporan magangnya sudah diterima. Setelah nilai magang dan nilai ujian laporan magangnya lulus, unggah tugas akhirnya lewat ⋯ di barisnya; ia pindah ke Laporan diterima.',
-  menunggu_lunas: 'Laporan akhirnya sudah diterima (untuk D3, setelah tugas akhirnya diterima). Ia Lulus lewat Luluskan, setelah nilai magang dan nilai ujian laporan magangnya (dari dosen penguji) diisi, keduanya lebih dari 0, untuk D3 juga nilai tugas akhirnya, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
+  menunggu_laporan: 'Sudah kembali dari tempat magang. Penguji ujian laporan magangnya bisa dipilih sekarang lewat Isi nilai di ⋯ barisnya; nilainya diisi setelah laporan akhirnya masuk. Unggah laporannya di sana juga; ia pindah ke Laporan diterima.',
+  tugas_akhir: 'D3 yang laporan magangnya sudah diterima dan nilai ujian laporan magangnya dari ketiga dosen lulus. Unggah tugas akhirnya lewat ⋯ di barisnya; ia kembali ke Laporan diterima.',
+  menunggu_lunas: 'Laporan akhirnya sudah diterima. D3 pindah ke Tugas akhir setelah nilai ujian laporan magangnya lulus, dan kembali ke sini setelah tugas akhirnya diterima. Ia Lulus lewat Luluskan, setelah nilai ujian laporan magangnya (rata-rata pembimbing, penguji 1 dan penguji 2) lengkap dan lebih dari 0, untuk D3 juga nilai tugas akhirnya, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
 }
 
 const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', tugas_akhir: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }
@@ -154,7 +154,7 @@ export function MagangPage() {
           title="Impor nilai"
           templatePath="/api/magang/nilai/import-template"
           importPath="/api/magang/nilai/import"
-          templateFilename="template-nilai-magang.xlsx"
+          templateFilename="template-nilai-ujian.xlsx"
           successNoun="nilai mahasiswa"
           onImported={() => refreshStudentViews(qc)}
           onClose={() => setImporting(false)}

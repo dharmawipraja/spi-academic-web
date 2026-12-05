@@ -13,7 +13,7 @@ export function SupervisorDialog(p: MagangDialogProps) {
       canSave={!!supervisor && supervisor !== now}
       send={async () => unwrap(await api.POST('/api/magang/supervisor', { body: { target: p.target, supervisorId: supervisor! } }))}
     >
-      <SupervisorField value={supervisor} current={p.current?.supervisor} onChange={setSupervisor} />
+      <SupervisorField value={supervisor} current={p.current?.supervisor} clears={supervisor !== now} onChange={setSupervisor} />
     </MagangDialog>
   )
 }

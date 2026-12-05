@@ -1,173 +1,264 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { XIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import { SearchPicker } from '@/components/search-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { useLecturers } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { hasTugasAkhir } from '@/lib/labels'
-import { PASS_RULE_TEXT, nilaiField, nilaiInputText } from '@/lib/magang'
+import { EXAM_LABELS, type Exam, GRADER_ROLE_LABELS, type GraderRole, hasTugasAkhir } from '@/lib/labels'
+import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
+import { COMPONENT_LABELS, type Component, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText, visibleComponents, type Weights } from '@/lib/nilai'
 import { refreshStudentViews } from '@/lib/student-views'
-import { SupervisorField } from './magang-dialog'
 
 type Student = components['schemas']['StudentSummary']
-type TugasAkhir = components['schemas']['TugasAkhir']
+type ExamNilai = components['schemas']['ExamNilai']
+type Grader = ExamNilai['graders'][number]
+type Change = NonNullable<Exclude<ReturnType<typeof graderChange>, 'invalid'>>
 
-const schema = z
-  .object({ magangScore: nilaiField, examinerId: z.string().nullable(), ujianLaporanScore: nilaiField, taExaminerId: z.string().nullable(), taScore: nilaiField })
-  .refine((v) => v.ujianLaporanScore === null || v.examinerId, { path: ['examinerId'], message: 'Pilih dosen penguji untuk nilai ujian laporan magang' })
-  .refine((v) => v.taScore === null || v.taExaminerId, { path: ['taExaminerId'], message: 'Pilih dosen penguji untuk nilai tugas akhir' })
-type Values = z.input<typeof schema>
-type Out = z.output<typeof schema>
+const ROLES = Object.keys(GRADER_ROLE_LABELS) as GraderRole[]
+const noScores = { kehadiran: null, tugas: null, sikap: null, praktik: null, ujian: null }
+// A D3's tugas akhir before anything of it is saved: the API has no row yet, and picking its first dosen makes one
+const NOTHING_YET: ExamNilai = { weights: EXAM_WEIGHTS, graders: ROLES.map((role) => ({ role, dosen: null, scores: noScores, result: null })), average: null, done: 0 }
+const nilaiKey = (id: string) => ['students', id, 'nilai']
 
 /**
- * Isi nilai for one student back from magang: nilai magang, the dosen penguji who examined the laporan akhir, and nilai
- * ujian laporan magang, each out of 100 (Google Classroom's grade dialog shows a score the same way). For D3, once the
- * laporan is in, also the tugas akhir's own penguji and nilai (SPI, 2026-12-01). The tugas akhir is read fresh when the
- * dialog opens (a list row has none, and a cached one may miss a nilai the penguji gave since), so an unchanged field
- * never clears it. Only what changed is sent.
+ * Isi nilai for one student back from magang (SPI, 2026-12-05): per exam (the ujian laporan magang; D3's tugas akhir too) a
+ * table of its three dosen, Pembimbing, Penguji 1 and Penguji 2, each with their five parts and result, and the exam's nilai
+ * (the average of the three) under it. Each row saves on its own, as a dosen's scorecard does on Grain or Workable.
  */
 export function NilaiDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
-  const d3 = hasTugasAkhir(s.level) && !!s.magang.laporan
-  const detail = useQuery({
-    queryKey: ['students', s.id, 'nilai-dialog'],
-    enabled: d3,
+  const nilai = useQuery({
+    queryKey: nilaiKey(s.id),
+    // Never a cached copy on reopen: a dosen may have saved parts since, and the diff is against what is shown
     gcTime: 0,
-    queryFn: async () => unwrap(await api.GET('/api/students/{id}', { params: { path: { id: s.id } } })),
+    queryFn: async () => unwrap(await api.GET('/api/students/{id}/nilai', { params: { path: { id: s.id } } })),
   })
-  const ta = d3 ? detail.data?.tugasAkhir : null
-  if (d3 && !ta)
-    return (
-      <Dialog open onOpenChange={(open) => !open && onClose()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Isi nilai</DialogTitle>
-            <DialogDescription>{detail.isError ? 'Gagal memuat data tugas akhir.' : 'Memuat...'}</DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
-    )
-  return <NilaiForm student={s} ta={ta ?? null} onClose={onClose} />
-}
-
-function NilaiForm({ student: s, ta: opened, onClose }: { student: Student; ta: TugasAkhir | null; onClose: () => void }) {
-  const qc = useQueryClient()
-  // The defaults and the diff share the tugas akhir as it was when the dialog opened, whatever refetches meanwhile
-  const [ta] = useState(opened)
-  const m = s.magang
-  const hasLaporan = !!m.laporan
-  const form = useForm<Values, unknown, Out>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      magangScore: nilaiInputText(m.magangScore),
-      examinerId: m.examiner?.id ?? null,
-      ujianLaporanScore: nilaiInputText(m.ujianLaporanScore),
-      taExaminerId: ta?.examiner?.id ?? null,
-      taScore: nilaiInputText(ta?.score ?? null),
-    },
-  })
-  const save = useMutation({
-    // Two parts, two routes: the magang's nilai, then D3's tugas akhir; each only when something in it changed
-    mutationFn: async (v: Out) => {
-      const changed = {
-        ...(v.magangScore !== m.magangScore && { magangScore: v.magangScore }),
-        ...(v.examinerId !== (m.examiner?.id ?? null) && { examinerId: v.examinerId }),
-        ...(v.ujianLaporanScore !== m.ujianLaporanScore && { ujianLaporanScore: v.ujianLaporanScore }),
-      }
-      if (Object.keys(changed).length) unwrap(await api.PATCH('/api/magang/nilai', { body: { studentProfileId: s.id, ...changed } }))
-      if (!ta) return
-      const taChanged = {
-        ...(v.taExaminerId !== (ta.examiner?.id ?? null) && { examinerId: v.taExaminerId }),
-        ...(v.taScore !== ta.score && { score: v.taScore }),
-      }
-      if (Object.keys(taChanged).length) unwrap(await api.PATCH('/api/magang/tugas-akhir/nilai', { body: { studentProfileId: s.id, ...taChanged } }))
-    },
-    onSuccess: () => {
-      refreshStudentViews(qc)
-      toast.success(`Nilai ${s.name} disimpan`)
-      onClose()
-    },
-    // The magang part may already be saved when the tugas akhir part is refused: the views reload, the message says why
-    onError: (e) => {
-      refreshStudentViews(qc)
-      form.setError('root', { message: e.message })
-    },
-  })
-
-  const scoreField = (name: 'magangScore' | 'ujianLaporanScore' | 'taScore', label: string, disabled = false, note?: string) => (
-    <Controller
-      name={name}
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <div className="flex items-center gap-2">
-            <Input {...field} id={name} inputMode="decimal" className="w-24" disabled={disabled} aria-invalid={fieldState.invalid} />
-            <span className="text-sm text-muted-foreground">/ 100</span>
-          </div>
-          {fieldState.error ? <FieldError errors={[fieldState.error]} /> : note && <FieldDescription>{note}</FieldDescription>}
-        </Field>
-      )}
-    />
-  )
-  const penguji = (name: 'examinerId' | 'taExaminerId', label: string, current: { id: string; name: string } | null | undefined) => (
-    <Controller
-      name={name}
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <div>
-          <SupervisorField id={name} label={label} placeholder="Pilih dosen penguji" value={field.value} current={current} onChange={field.onChange} />
-          <FieldError errors={[fieldState.error]} />
-        </div>
-      )}
-    />
-  )
-
   return (
-    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
-      <DialogContent>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-4xl lg:max-w-6xl">
         <DialogHeader>
           <DialogTitle>Isi nilai</DialogTitle>
           <DialogDescription>
-            Nilai magang dan nilai ujian laporan magang {s.name}
-            {ta && ', dan nilai tugas akhirnya'}. Lulus bila setiap nilainya {PASS_RULE_TEXT}; kosongkan nilai yang belum ada.
+            {s.name}: tiap dosen mengisi kelima bagian nilainya, lalu Simpan di barisnya. Hasil tiap dosen dihitung dari bobot; nilainya rata-rata hasil ketiga
+            dosen, lulus bila {PASS_RULE_TEXT}.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
-          <FieldGroup>
-            {scoreField('magangScore', 'Nilai magang')}
-            {penguji('examinerId', 'Dosen penguji laporan magang', m.examiner)}
-            {scoreField('ujianLaporanScore', 'Nilai ujian laporan magang', !hasLaporan, hasLaporan ? 'Nilai dari dosen penguji untuk laporan akhirnya.' : 'Diisi setelah laporan akhirnya diterima.')}
-            {ta && (
-              <FieldSet>
-                <FieldLegend>Tugas akhir</FieldLegend>
-                <FieldGroup>
-                  {penguji('taExaminerId', 'Dosen penguji tugas akhir', ta.examiner)}
-                  {scoreField('taScore', 'Nilai tugas akhir', !ta.document, ta.document ? 'Nilai dari dosen penguji untuk tugas akhirnya.' : 'Diisi setelah tugas akhirnya diunggah.')}
-                </FieldGroup>
-              </FieldSet>
+        {!nilai.data ? (
+          <p className={nilai.isError ? 'text-destructive' : 'text-muted-foreground'}>{nilai.isError ? nilai.error.message : 'Memuat...'}</p>
+        ) : (
+          <>
+            {nilai.data.ujianLaporan ? (
+              <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={s.magang.laporan ? null : 'Bagian nilainya diisi setelah laporan akhirnya diterima.'} />
+            ) : (
+              <section>
+                <h3 className="font-medium">{EXAM_LABELS.ujian_laporan}</h3>
+                <p className="text-muted-foreground">Belum ada magang yang selesai (Kembali dari tempat magang).</p>
+              </section>
             )}
-          </FieldGroup>
-          {form.formState.errors.root && (
-            <p role="alert" className="mt-3 text-sm wrap-break-word text-destructive">
-              {form.formState.errors.root.message}
-            </p>
-          )}
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? 'Menyimpan…' : 'Simpan nilai'}
-            </Button>
-          </DialogFooter>
-        </form>
+            {/* The API says why when a part is saved before the tugas akhir is uploaded (TUGAS_AKHIR_BELUM_ADA) */}
+            {hasTugasAkhir(s.level) && <ExamTable student={s} exam="tugas_akhir" nilai={nilai.data.tugasAkhir ?? NOTHING_YET} blocked={null} />}
+          </>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Tutup
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function ExamTable({ student, exam, nilai, blocked }: { student: Student; exam: Exam; nilai: ExamNilai; blocked: string | null }) {
+  const cols = visibleComponents(nilai.weights)
+  return (
+    <section className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3 className="font-medium">{EXAM_LABELS[exam]}</h3>
+        <span className="text-muted-foreground">Bobot {cols.map((c) => nilai.weights[c]).join(' · ')}</span>
+      </div>
+      {/* Scrolls sideways inside its border on a phone, never the dialog, as the kelas kuliah nilai sheet does */}
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full">
+          <thead className="bg-muted/50 text-left">
+            <tr>
+              <th scope="col" className="sticky left-0 bg-muted p-2">Peran</th>
+              <th scope="col" className="p-2">Dosen</th>
+              {cols.map((c) => (
+                <th key={c} scope="col" className="p-2 text-right">{COMPONENT_LABELS[c]}</th>
+              ))}
+              <th scope="col" className="p-2 text-right">Hasil</th>
+              <th scope="col" className="p-2"><span className="sr-only">Simpan</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {nilai.graders.map((g) => (
+              <GraderRow
+                key={g.role}
+                student={student}
+                exam={exam}
+                g={g}
+                weights={nilai.weights}
+                cols={cols}
+                blocked={!!blocked}
+                // The three dosen of an exam are different people (the API's DOSEN_SAMA); the ujian laporan's pembimbing row holds the magang's own
+                taken={nilai.graders.flatMap((o) => (o.role !== g.role && o.dosen ? [o.dosen.id] : []))}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {blocked && <p className="text-muted-foreground">{blocked}</p>}
+      <p role="status" className="font-medium">
+        {nilai.average !== null ? `Nilai: ${nilaiText(nilai.average)}` : `${nilai.done} dari 3 dosen`}
+      </p>
+    </section>
+  )
+}
+
+function GraderRow({ student: s, exam, g, weights, cols, blocked, taken }: { student: Student; exam: Exam; g: Grader; weights: Weights; cols: Component[]; blocked: boolean; taken: string[] }) {
+  const qc = useQueryClient()
+  const lecturers = useLecturers()
+  // Only what was changed here: the picked dosen (null: Kosongkan), and the boxes typed in
+  const [dosen, setDosen] = useState<string | null>()
+  const [typed, setTyped] = useState<Partial<Record<Component, string>>>({})
+  const change = graderChange(g, dosen, typed, weights)
+  const newDosen = !!change && change !== 'invalid' && 'dosenId' in change
+  const removing = newDosen && dosen === null
+  const role = GRADER_ROLE_LABELS[g.role]
+  const id = `nilai-${exam}-${g.role}`
+
+  const save = useMutation({
+    mutationFn: async (body: Change) => unwrap(await api.PATCH('/api/magang/nilai', { body: { studentProfileId: s.id, exam, role: g.role, ...body } })),
+    onSuccess: (data) => {
+      qc.setQueryData(nilaiKey(s.id), data)
+      refreshStudentViews(qc)
+      setDosen(undefined)
+      setTyped({})
+      toast.success(`${EXAM_LABELS[exam]}: ${role} disimpan`)
+    },
+    // Also a toast: on a phone the line under the row may be scrolled out of view beside the Simpan button
+    onError: (e) => toast.error(e.message),
+  })
+  const submit = () => change && change !== 'invalid' && !save.isPending && save.mutate(change)
+  // Parts belong to a picked dosen; a new pick is saved first, and the new dosen fills their own
+  const partsOff = blocked || !g.dosen || newDosen || save.isPending
+  const hadParts = Object.values(g.scores).some((v) => v !== null)
+  // A dosen with no parts can be removed; one with parts keeps them until they are emptied (the API's NILAI_ADA)
+  const canClear = !!g.dosen && !hadParts && dosen === undefined && !save.isPending
+  const note = save.error
+    ? save.error.message
+    : change === 'invalid'
+      ? 'Isi 0 sampai 100, paling banyak 2 desimal.'
+      : removing
+        ? `${g.dosen?.name} tidak lagi menjadi ${role} saat disimpan.`
+        : newDosen
+        ? hadParts
+          ? `Nilai dari ${g.dosen?.name} di baris ini dikosongkan saat disimpan; dosen baru mengisi nilainya sendiri.`
+          : 'Simpan dosennya dulu, lalu isi nilainya.'
+        : null
+
+  const box = (c: Component) => {
+    const text = typed[c]
+    const changed = !newDosen && change !== null && change !== 'invalid' && 'scores' in change && c in change.scores
+    return (
+      <span className="relative inline-block">
+        <Input
+          inputMode="decimal"
+          enterKeyHint="done"
+          className="h-9 w-16 px-2 text-right tabular-nums"
+          aria-label={`${COMPONENT_LABELS[c]} ${role} ${EXAM_LABELS[exam].toLowerCase()}`}
+          aria-invalid={(text !== undefined && parseScoreInput(text) === 'invalid') || undefined}
+          value={text ?? scoreText(g.scores[c])}
+          disabled={partsOff}
+          onChange={(e) => {
+            save.reset()
+            setTyped((t) => ({ ...t, [c]: e.target.value }))
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            submit()
+          }}
+        />
+        {changed && <span aria-hidden className="absolute -top-1 -right-1 size-2 rounded-full bg-amber-500" />}
+      </span>
+    )
+  }
+
+  return (
+    <>
+      <tr className="border-t">
+        <th scope="row" className="sticky left-0 bg-popover p-2 text-left font-normal whitespace-nowrap">{role}</th>
+        <td className="min-w-48 p-2">
+          {exam === 'ujian_laporan' && g.role === 'pembimbing' ? (
+            // The magang's own dosen pembimbing; changed with Ganti dosen pembimbing, not here
+            <span>{g.dosen?.name ?? '–'}</span>
+          ) : (
+            <>
+              <label htmlFor={id} className="sr-only">Dosen {role} {EXAM_LABELS[exam].toLowerCase()}</label>
+              {/* A clear button beside the picked dosen, as 7shifts' assignee select and Calendly's Remove beside an assignee */}
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1">
+                  <SearchPicker
+                    id={id}
+                    value={dosen === undefined ? (g.dosen?.id ?? null) : dosen}
+                    selectedLabel={dosen === null ? undefined : g.dosen?.name}
+                    options={(lecturers.data?.items ?? []).filter((l) => !taken.includes(l.id)).map((l) => ({ value: l.id, label: l.active ? l.name : `${l.name} (tidak aktif)` }))}
+                    placeholder="Pilih dosen"
+                    emptyText="Tidak ada dosen yang cocok"
+                    disabled={save.isPending}
+                    onChange={(v) => {
+                      save.reset()
+                      setDosen(v)
+                      setTyped({})
+                    }}
+                  />
+                </div>
+                {canClear && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    title="Kosongkan"
+                    aria-label={`Kosongkan dosen ${role} ${EXAM_LABELS[exam].toLowerCase()}`}
+                    onClick={() => {
+                      save.reset()
+                      setDosen(null)
+                      setTyped({})
+                    }}
+                  >
+                    <XIcon />
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </td>
+        {cols.map((c) => (
+          <td key={c} className="p-2 text-right">{box(c)}</td>
+        ))}
+        <td className="p-2 text-right tabular-nums">{nilaiText(g.result)}</td>
+        <td className="p-2">
+          <Button type="button" size="sm" disabled={!change || change === 'invalid' || save.isPending} onClick={submit}>
+            {save.isPending ? 'Menyimpan…' : 'Simpan'}
+          </Button>
+        </td>
+      </tr>
+      {note && (
+        <tr>
+          {/* Under its row, so it is clear which dosen it is about */}
+          <td colSpan={cols.length + 4} className="px-2 pb-2">
+            <p role={save.error ? 'alert' : undefined} className={`wrap-break-word ${save.error || change === 'invalid' ? 'text-destructive' : 'text-muted-foreground'}`}>
+              {note}
+            </p>
+          </td>
+        </tr>
+      )}
+    </>
   )
 }

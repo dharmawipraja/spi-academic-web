@@ -88,7 +88,7 @@ export function RecordSteps({ student: s, onAction, locked }: { student: Student
   // The action an unmet Syarat line links to
   const syaratAct = (item: SyaratLine): Btn | undefined => {
     // Isi nilai stays offered while back from magang, so it links only from a nilai still missing or failed
-    const nilai = (item.key === 'nilai_magang' || item.key === 'nilai_ujian_laporan' || item.key === 'nilai_tugas_akhir') && item.mark !== 'done'
+    const nilai = (item.key === 'nilai_ujian_laporan' || item.key === 'nilai_tugas_akhir') && item.mark !== 'done'
     const a = item.key === 'magang' || item.key === 'laporan' ? acts.syarat[item.key] : item.key === 'tugas_akhir' ? acts.syarat.tugasAkhir : nilai ? acts.syarat.nilai : undefined
     return a && btn(a)
   }

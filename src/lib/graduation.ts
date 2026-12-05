@@ -146,7 +146,7 @@ type LaporanOutcome = LaporanPreview['outcome']
 export const laporanPreviewLine = (name: string, p: Pick<LaporanPreview, 'outcome'>, level?: Level): string =>
   p.outcome === 'ganti_file'
     ? `Laporan diganti. Status ${name} dan nilainya tidak berubah.`
-    : `Laporan diterima. ${name} lulus lewat Luluskan, setelah nilai magang dan nilai ujian laporan magangnya diisi${level && hasTugasAkhir(level) ? ', tugas akhirnya diterima dan dinilai, dan' : ' dan'} biaya kuliahnya lunas.`
+    : `Laporan diterima. ${name} lulus lewat Luluskan, setelah nilai ujian laporan magangnya dari ketiga dosen lengkap${level && hasTugasAkhir(level) ? ', tugas akhirnya diterima dan dinilai, dan' : ' dan'} biaya kuliahnya lunas.`
 
 export const laporanButton = (outcome: LaporanOutcome): string => (outcome === 'ganti_file' ? 'Ganti laporan' : 'Unggah laporan')
 
@@ -243,7 +243,7 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
   if (g.word === null) {
     // Luluskan refuses a Cuti student, so waiting for lunas would not help
     if (g.status === 'cuti') return { ...none, sentence: 'Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.' }
-    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah nilai magang dan nilai ujian laporan magangmu diisi, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
+    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah nilai ujian laporan magangmu dari ketiga dosen lengkap, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
   }
   if (g.word === 'batal') return { ...none, sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' }
   const headline = `Selamat, kamu sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`
