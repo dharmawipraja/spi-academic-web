@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
+import { loadAll } from '@/lib/load-all'
 import { useDebounced } from '@/lib/use-debounced'
 
 // Stays open for adding several; students already in the class (also on an earlier program's row) aren't offered: the
@@ -16,7 +17,7 @@ export function AddStudentDialog({ offeringId, onClose }: { offeringId: string; 
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ['students', 'in_house', 'not-in', offeringId, search],
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search: search || undefined, status: ['in_house'], notInOffering: offeringId, pageSize: 20 } } })),
+    queryFn: () => loadAll(async (page) => unwrap(await api.GET('/api/students', { params: { query: { search: search || undefined, status: ['in_house'], notInOffering: offeringId, page, pageSize: 100 } } }))),
     // The previous results stay while the next search loads, so the list doesn't flicker
     placeholderData: keepPreviousData,
   })

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, unwrap } from '@/lib/api/client'
+import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { useDebounced } from '@/lib/use-debounced'
 
@@ -18,7 +19,7 @@ export function CourseMultiPicker({ id, value, onChange, disabled }: { id?: stri
   const q = useDebounced(query.trim())
   const { data } = useQuery({
     queryKey: ['courses', 'picker', q],
-    queryFn: async () => unwrap(await api.GET('/api/courses', { params: { query: { search: q || undefined, pageSize: 20 } } })),
+    queryFn: () => loadAll(async (page) => unwrap(await api.GET('/api/courses', { params: { query: { search: q || undefined, page, pageSize: 100 } } }))),
     enabled: open,
   })
   const matches = data?.items.filter((c) => !value.some((v) => v.id === c.id)) ?? []

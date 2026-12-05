@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, unwrap } from '@/lib/api/client'
+import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { useDebounced } from '@/lib/use-debounced'
 
@@ -22,7 +23,7 @@ export function DosenPicker({ courseId, value, onChange, disabled, label }: { co
   const { data } = useQuery({
     queryKey: ['lecturers', 'search', courseId, search],
     enabled: open,
-    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, courseId, pageSize: 10 } } })),
+    queryFn: () => loadAll(async (page) => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, courseId, page, pageSize: 100 } } }))),
   })
   const chosen = new Set(value.map((l) => l.id))
   // Chosen dosen first, so one can always be unticked, then the search hits

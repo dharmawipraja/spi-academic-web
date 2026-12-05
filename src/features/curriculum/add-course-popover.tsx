@@ -10,20 +10,13 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, ApiError, unwrap } from '@/lib/api/client'
+import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 
 type Course = components['schemas']['Course']
 
-// Every mata kuliah, so the picker lists them all before anything is typed.
-// shortcut: pages through 100 at a time and filters in the browser, upgrade when the catalogue outgrows a few hundred.
-async function loadAllCourses() {
-  const items: Course[] = []
-  for (let page = 1; ; page++) {
-    const r = unwrap(await api.GET('/api/courses', { params: { query: { page, pageSize: 100 } } }))
-    items.push(...r.items)
-    if (items.length >= r.total || r.items.length === 0) return items
-  }
-}
+// Every mata kuliah, loaded once and filtered in the browser as staff type
+const loadAllCourses = () => loadAll(async (page) => unwrap(await api.GET('/api/courses', { params: { query: { page, pageSize: 100 } } })))
 
 const schema = z.object({
   code: z.string().trim().min(1, 'Kode mata kuliah wajib diisi'),
@@ -52,7 +45,7 @@ export function AddCoursePopover({ semester, disabled, whereIs, inColumn, onAdd 
   const q = query.trim().toLowerCase()
   const { data } = useQuery({ queryKey: ['courses', 'all'], queryFn: loadAllCourses, enabled: open })
   // Same fields as the API's search: code, English name, Indonesian name
-  const matches = data?.filter((c) => !inColumn(c.id) && [c.code, c.name, c.nameIndonesian].some((f) => f?.toLowerCase().includes(q))) ?? []
+  const matches = data?.items.filter((c) => !inColumn(c.id) && [c.code, c.name, c.nameIndonesian].some((f) => f?.toLowerCase().includes(q))) ?? []
 
   const form = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { code: '', name: '', nameIndonesian: '', sks: 2 } })
   const create = form.handleSubmit(async (v) => {

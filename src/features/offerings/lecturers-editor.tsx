@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
+import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { useDebounced } from '@/lib/use-debounced'
 
@@ -21,7 +22,7 @@ export function LecturersEditor({ offeringId, courseId, initial }: { offeringId:
   const { data } = useQuery({
     // Its own key part: ['lecturers', 'all' | 'active'] is the pickers' list, which a search for "all" would otherwise read
     queryKey: ['lecturers', 'search', courseId, search],
-    queryFn: async () => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, courseId, pageSize: 10 } } })),
+    queryFn: () => loadAll(async (page) => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, courseId, page, pageSize: 100 } } }))),
   })
   // Every pick or removal is saved at once, so a chip on screen is always a dosen of the class
   const save = useMutation({

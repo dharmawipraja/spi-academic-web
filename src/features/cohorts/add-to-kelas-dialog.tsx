@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { api, unwrap } from '@/lib/api/client'
+import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { INTAKE_WAVE_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
@@ -44,7 +45,7 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
   }
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ['students', 'kelas-candidates', kelas.id, query],
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query } })),
+    queryFn: () => loadAll(async (page) => unwrap(await api.GET('/api/students', { params: { query: { ...query, page } } }))),
     placeholderData: keepPreviousData,
   })
   // Students who can be added first; this kelas's own members last, shown so staff see who is already in

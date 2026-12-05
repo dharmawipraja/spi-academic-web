@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
+import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { todayWita } from '@/lib/format'
 import { laporanButton, laporanErrorField, laporanPreviewLine } from '@/lib/graduation'
@@ -40,9 +41,9 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
 
   const found = useQuery({
     queryKey: ['students', 'laporan-search', search],
-    enabled: search.length >= 2 && !fixed,
+    enabled: !fixed,
     placeholderData: keepPreviousData,
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { search, pageSize: 20 } } })),
+    queryFn: () => loadAll(async (page) => unwrap(await api.GET('/api/students', { params: { query: { search: search || undefined, page, pageSize: 100 } } }))),
   })
   // The preview gives the upload's own refusals, so the line below is what the upload will do
   const preview = useQuery({
@@ -108,7 +109,7 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
               options={(found.data?.items ?? []).map((s) => ({ value: s.id, label: `${s.nim} · ${s.name}`, hint: studentHint(s) }))}
               placeholder="Cari NIM atau nama"
               searchPlaceholder="Ketik NIM atau nama"
-              emptyText={search.length < 2 ? 'Ketik minimal 2 huruf' : 'Tidak ada mahasiswa yang cocok'}
+              emptyText="Tidak ada mahasiswa yang cocok"
               onSearch={setText}
               onChange={(id) => {
                 setPicked(found.data?.items.find((s) => s.id === id) ?? null)
