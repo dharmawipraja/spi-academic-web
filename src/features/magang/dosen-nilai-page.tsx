@@ -41,9 +41,9 @@ export function DosenNilaiPage() {
   })
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (isError || !data) return <p className="text-sm text-destructive">Gagal memuat mahasiswa yang Anda nilai.</p>
-  const waiting = data.items.filter(todo)
-  const noDocument = data.items.filter((r) => !r.document)
-  const done = data.items.filter((r) => !todo(r) && r.document)
+  // The owner, 2026-12-05: what a dosen grades as pembimbing apart from what they grade as penguji (1 or 2)
+  const asPembimbing = data.items.filter((r) => r.role === 'pembimbing')
+  const asPenguji = data.items.filter((r) => r.role !== 'pembimbing')
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -55,21 +55,37 @@ export function DosenNilaiPage() {
         </p>
       </div>
       {data.total === 0 && <p className="text-muted-foreground">Belum ada mahasiswa yang perlu Anda nilai.</p>}
-      {waiting.length > 0 && <Group title="Perlu dinilai" rows={waiting} onOpen={setOpen} />}
-      {noDocument.length > 0 && <Group title="Menunggu dokumen" rows={noDocument} onOpen={setOpen} />}
-      {done.length > 0 && <Group title="Sudah dinilai" rows={done} onOpen={setOpen} />}
+      {asPembimbing.length > 0 && <RoleSection title="Sebagai pembimbing" rows={asPembimbing} onOpen={setOpen} />}
+      {asPenguji.length > 0 && <RoleSection title="Sebagai penguji" rows={asPenguji} onOpen={setOpen} />}
       {data.total > PAGE_SIZE && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} unit="nilai" />}
       {open && <DosenNilaiDialog row={open} onClose={() => setOpen(null)} />}
     </div>
   )
 }
 
+/** One role's cards, those still to grade first */
+function RoleSection({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (r: Row) => void }) {
+  const waiting = rows.filter(todo)
+  const noDocument = rows.filter((r) => !r.document)
+  const done = rows.filter((r) => !todo(r) && r.document)
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-base font-semibold">
+        {title} ({rows.length})
+      </h2>
+      {waiting.length > 0 && <Group title="Perlu dinilai" rows={waiting} onOpen={onOpen} />}
+      {noDocument.length > 0 && <Group title="Menunggu dokumen" rows={noDocument} onOpen={onOpen} />}
+      {done.length > 0 && <Group title="Sudah dinilai" rows={done} onOpen={onOpen} />}
+    </section>
+  )
+}
+
 function Group({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (r: Row) => void }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">
+      <h3 className="text-sm font-medium">
         {title} ({rows.length})
-      </h2>
+      </h3>
       {rows.map((r) => (
         <div key={rowKey(r)} className="flex flex-col gap-1 rounded-md border p-3">
           <span className="text-sm text-muted-foreground">
