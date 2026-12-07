@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { AUDIT_ACTION_LABELS } from '@/features/audit/audit-labels'
 import { changeLines, stepOnly } from './student-changes'
 
 test('changeLines words each known field as the page does, and leaves out the rest', () => {
@@ -42,4 +43,15 @@ test('a field some steps use in their own sense is worded for that step', () => 
   expect(changeLines({ action: 'tugas_akhir.uploaded', changes: [{ field: 'driveId', from: null, to: 'x' }, { field: 'name', from: null, to: 'TA.pdf' }, { field: 'receivedOn', from: null, to: '2027-06-01' }, { field: 'outcome', from: null, to: 'diterima' }] })).toEqual(['Tugas akhir: TA.pdf', 'Tugas akhir diterima: 1 Jun 2027'])
   expect(changeLines({ action: 'tugas_akhir.undone', changes: [{ field: 'name', from: 'TA.pdf', to: null }] })).toEqual(['Tugas akhir: TA.pdf → (kosong)'])
   expect(changeLines({ action: 'magang.laporan_uploaded', changes: [{ field: 'outcome', from: null, to: 'menunggu' }, { field: 'partnerId', from: 'Hotel A', to: 'Hotel B' }] })).toEqual(['Tempat magang: Hotel A → Hotel B'])
+})
+
+test('the template SPI actions have a Riwayat label and their fields read in Indonesian', () => {
+  expect(AUDIT_ACTION_LABELS['student.prior_grades_imported']).toBe('Nilai sebelum sistem diimpor')
+  expect(AUDIT_ACTION_LABELS['student.prior_grade_deleted']).toBe('Nilai sebelum sistem dihapus')
+  expect(AUDIT_ACTION_LABELS['settings.updated']).toBe('Pengaturan dokumen diubah')
+  expect(changeLines({ action: 'magang.nilai_saved', changes: [{ field: 'format', from: null, to: 35.5 }, { field: 'teori', from: 10, to: 12 }] }))
+    .toEqual(['Kesesuaian format: 35,5', 'Konsep dan landasan teori: 10 → 12'])
+  expect(changeLines({ action: 'student.document_downloaded', changes: [{ field: 'document', from: null, to: 'transkrip' }, { field: 'certificateNumber', from: null, to: 7 }] })).toEqual(['No Sertifikat: 7'])
+  expect(changeLines({ action: 'student.prior_grade_deleted', changes: [{ field: 'code', from: 'MK101', to: null }, { field: 'score', from: 84.5, to: null }] }))
+    .toEqual(['Kode mata kuliah: MK101 → (kosong)', 'Nilai: 84.5 → (kosong)'])
 })

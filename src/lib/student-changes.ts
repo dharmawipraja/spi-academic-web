@@ -2,7 +2,7 @@ import type { components } from './api/schema'
 import { formatTanggal, formatTanggalWita } from './format'
 import { nilaiText } from './magang'
 import { ALUMNI_STATUS_LABELS, EXAM_LABELS, GENDER_LABELS, GRADER_ROLE_LABELS, INTAKE_WAVE_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS } from './labels'
-import { COMPONENT_LABELS } from './nilai'
+import { ASPECT_LABELS, COMPONENT_LABELS } from './nilai'
 
 export type StudentChange = components['schemas']['StudentChange']
 type Value = StudentChange['changes'][number]['from']
@@ -42,9 +42,9 @@ const FIELD_LABELS: Record<string, string> = {
   batalReason: 'Alasan batal',
 }
 
-const GRADE_FIELD_LABELS: Record<string, string> = { exam: 'Penilaian', role: 'Peran', dosenId: 'Dosen', ...COMPONENT_LABELS }
+const GRADE_FIELD_LABELS: Record<string, string> = { exam: 'Penilaian', role: 'Peran', dosenId: 'Dosen', ...COMPONENT_LABELS, ...ASPECT_LABELS }
 // The five parts of a grade: numbers shown as a nilai
-const NILAI_FIELDS = new Set(Object.keys(COMPONENT_LABELS))
+const NILAI_FIELDS = new Set([...Object.keys(COMPONENT_LABELS), ...Object.keys(ASPECT_LABELS)])
 
 // A field some steps use in their own sense: a status fix's day is its Sejak, and only Koreksi kehadiran's outcome is the
 // wisuda attendance (a laporan upload's is a different word)
@@ -58,6 +58,9 @@ const STEP_FIELD_LABELS: Record<string, Record<string, string>> = {
   // (the API gives the name) and the five parts. Rows from before then (the old single-penguji fields) show only the step.
   'magang.nilai_saved': GRADE_FIELD_LABELS,
   'tugas_akhir.nilai_saved': GRADE_FIELD_LABELS,
+  // Template SPI (2026-12-06): the number a transkrip download gave, and the row of nilai sebelum sistem a Hapus removed
+  'student.document_downloaded': { certificateNumber: 'No Sertifikat' },
+  'student.prior_grade_deleted': { code: 'Kode mata kuliah', semester: 'Semester', sks: 'SKS', score: 'Nilai' },
 }
 
 // Enum values by field, as the rest of the page words them
