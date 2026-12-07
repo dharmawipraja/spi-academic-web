@@ -27,7 +27,7 @@ const resultText = (n: number | null) => (n === null ? 'belum lengkap' : nilaiTe
 
 /**
  * A dosen's own Nilai page (SPI, 2026-12-05): one card per student and exam they grade, the ujian laporan magang (as the
- * magang's pembimbing, or penguji 1 or 2) and D3's tugas akhir, at 360px too. Each dosen fills their own five parts; the
+ * magang's pembimbing, or penguji 1 or 2) and D3's tugas akhir, at 360px too. Each dosen fills the aspects of their own role; the
  * exam's nilai is the average of the three dosen's results. Those still to grade come first, as Google Classroom's
  * "To review" lists work waiting for a grade, with how many of the graders are done.
  */
@@ -49,8 +49,8 @@ export function DosenNilaiPage() {
       <div>
         <h1 className="text-xl font-semibold">Nilai ujian laporan magang & tugas akhir</h1>
         <p className="text-sm text-muted-foreground">
-          Mahasiswa yang laporan akhirnya (dan tugas akhir D3-nya) Anda nilai sebagai pembimbing atau penguji, satu kartu per ujian. Tiap dosen mengisi kelima bagian
-          nilainya sendiri; nilai akhirnya rata-rata hasil ketiga dosen, lulus bila {PASS_RULE_TEXT}. Mahasiswa bimbingan Anda muncul setelah kembali dari tempat
+          Mahasiswa yang laporan akhirnya (dan tugas akhir D3-nya) Anda nilai sebagai pembimbing atau penguji, satu kartu per ujian. Tiap dosen mengisi nilai tiap aspeknya
+          sendiri; nilai akhirnya rata-rata hasil ketiga dosen, lulus bila {PASS_RULE_TEXT}. Mahasiswa bimbingan Anda muncul setelah kembali dari tempat
           magang, dan yang sudah Lulus tidak tampil lagi. Nilai mata kuliah diisi di Kelas kuliah saya.
         </p>
       </div>
@@ -129,7 +129,7 @@ function DocDownload({ id, doc, label }: { id: string; doc: 'laporan' | 'tugas-a
   return <FileDownload label={label} fallbackName={`${doc}.pdf`} load={() => api.GET('/api/me/nilai-students/{id}/{doc}', { params: { path: { id, doc } }, parseAs: 'blob' })} />
 }
 
-/** The dosen's own five parts of one exam, with the weights; only the parts changed are sent. */
+/** The dosen's own aspects of one exam, with the weights; only the parts changed are sent. */
 function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }) {
   const qc = useQueryClient()
   const [typed, setTyped] = useState<Partial<Record<Aspect, string>>>({})
@@ -156,7 +156,7 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
         <DialogHeader>
           <DialogTitle>Nilai {s.name}</DialogTitle>
           <DialogDescription>
-            {EXAM_LABELS[s.exam]} · {GRADER_ROLE_LABELS[s.role]}. Isi kelima bagian nilai Anda, 0 sampai 100. Hasil Anda dihitung dari bobotnya; nilai akhirnya rata-rata
+            {EXAM_LABELS[s.exam]} · {GRADER_ROLE_LABELS[s.role]}. Isi nilai tiap aspek Anda, 0 sampai 100. Hasil Anda dihitung dari bobotnya; nilai akhirnya rata-rata
             hasil ketiga dosen, lulus bila {PASS_RULE_TEXT}. Staf Akademik masih bisa memperbaikinya.
           </DialogDescription>
         </DialogHeader>

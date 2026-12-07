@@ -12,6 +12,8 @@ const FIELD_LABELS: Record<string, string> = {
   name: 'Nama lengkap',
   nim: 'NIM',
   nik: 'NIK',
+  birthPlace: 'Tempat lahir',
+  birthDate: 'Tanggal lahir',
   gender: 'Gender',
   phone: 'No HP',
   email: 'Email',
@@ -43,8 +45,8 @@ const FIELD_LABELS: Record<string, string> = {
 }
 
 const GRADE_FIELD_LABELS: Record<string, string> = { exam: 'Penilaian', role: 'Peran', dosenId: 'Dosen', ...COMPONENT_LABELS, ...ASPECT_LABELS }
-// The five parts of a grade: numbers shown as a nilai
-const NILAI_FIELDS = new Set([...Object.keys(COMPONENT_LABELS), ...Object.keys(ASPECT_LABELS)])
+// The parts of a grade, and a nilai sebelum sistem's score: numbers shown as a nilai
+const NILAI_FIELDS = new Set([...Object.keys(COMPONENT_LABELS), ...Object.keys(ASPECT_LABELS), 'score'])
 
 // A field some steps use in their own sense: a status fix's day is its Sejak, and only Koreksi kehadiran's outcome is the
 // wisuda attendance (a laporan upload's is a different word)

@@ -73,8 +73,15 @@ function SettingsForm({ settings }: { settings: Settings }) {
     try {
       await save.mutateAsync(v)
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'NOMOR_SERTIFIKAT_TERPAKAI') form.setError('nextCertificateNumber', { message: e.message }, { shouldFocus: true })
-      else setError(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.')
+      if (e instanceof ApiError && e.code === 'NOMOR_SERTIFIKAT_TERPAKAI') {
+        // The page is stale: show the current count in the field, keeping what else was typed
+        const fresh = await api.GET('/api/settings')
+        if (fresh.data) {
+          qc.setQueryData(SETTINGS_KEY, fresh.data)
+          form.setValue('nextCertificateNumber', String(fresh.data.nextCertificateNumber), { shouldDirty: true })
+        }
+        form.setError('nextCertificateNumber', { message: 'Nomor ini sudah terpakai sejak halaman dibuka. Nomor berikutnya sudah diperbarui, periksa lalu simpan lagi.' }, { shouldFocus: true })
+      } else setError(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.')
     }
   }
   return (

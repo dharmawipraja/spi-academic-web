@@ -53,5 +53,7 @@ test('the template SPI actions have a Riwayat label and their fields read in Ind
     .toEqual(['Kesesuaian format: 35,5', 'Konsep dan landasan teori: 10 → 12'])
   expect(changeLines({ action: 'student.document_downloaded', changes: [{ field: 'document', from: null, to: 'transkrip' }, { field: 'certificateNumber', from: null, to: 7 }] })).toEqual(['No Sertifikat: 7'])
   expect(changeLines({ action: 'student.prior_grade_deleted', changes: [{ field: 'code', from: 'MK101', to: null }, { field: 'score', from: 84.5, to: null }] }))
-    .toEqual(['Kode mata kuliah: MK101 → (kosong)', 'Nilai: 84.5 → (kosong)'])
+    .toEqual(['Kode mata kuliah: MK101 → (kosong)', 'Nilai: 84,5 → (kosong)'])
+  expect(changeLines({ action: 'student.updated', changes: [{ field: 'birthPlace', from: null, to: 'Denpasar' }, { field: 'birthDate', from: '2004-03-09', to: '2004-03-10' }] }))
+    .toEqual(['Tempat lahir: Denpasar', 'Tanggal lahir: 9 Mar 2004 → 10 Mar 2004'])
 })
