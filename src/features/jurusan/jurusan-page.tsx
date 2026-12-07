@@ -10,7 +10,7 @@ import { useRowSort } from '@/lib/sort-rows'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
@@ -20,22 +20,27 @@ import { useJurusan } from '../master/lookups'
 type Jurusan = components['schemas']['Jurusan']
 type Dialog = { kind: 'form'; jurusan?: Jurusan } | { kind: 'delete'; jurusan: Jurusan }
 
-const schema = z.object({ code: z.string().trim().min(1, 'Kode wajib diisi'), name: z.string().trim().min(1, 'Nama wajib diisi') })
+const schema = z.object({ code: z.string().trim().min(1, 'Kode wajib diisi'), name: z.string().trim().min(1, 'Nama wajib diisi'), nameIndonesian: z.string().trim().max(120, 'Maksimal 120 karakter') })
+
+const LABELS = { code: 'Kode', name: 'Nama', nameIndonesian: 'Nama Indonesia (Bidang Studi)' }
 
 function JurusanFormDialog({ jurusan, onClose }: { jurusan?: Jurusan; onClose: () => void }) {
   const qc = useQueryClient()
   const save = useMutation({
-    mutationFn: async (body: z.infer<typeof schema>) =>
-      jurusan
+    mutationFn: async (v: z.infer<typeof schema>) => {
+      // Blank clears it (null)
+      const body = { ...v, nameIndonesian: v.nameIndonesian || null }
+      return jurusan
         ? unwrap(await api.PATCH('/api/jurusan/{id}', { params: { path: { id: jurusan.id } }, body }))
-        : unwrap(await api.POST('/api/jurusan', { body })),
+        : unwrap(await api.POST('/api/jurusan', { body }))
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['jurusan'] })
       onClose()
     },
     onError: (e) => toast.error(e.message),
   })
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { code: jurusan?.code ?? '', name: jurusan?.name ?? '' } })
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { code: jurusan?.code ?? '', name: jurusan?.name ?? '', nameIndonesian: jurusan?.nameIndonesian ?? '' } })
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -45,15 +50,16 @@ function JurusanFormDialog({ jurusan, onClose }: { jurusan?: Jurusan; onClose: (
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
-            {(['code', 'name'] as const).map((name) => (
+            {(['code', 'name', 'nameIndonesian'] as const).map((name) => (
               <Controller
                 key={name}
                 name={name}
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={name}>{name === 'code' ? 'Kode' : 'Nama'}</FieldLabel>
+                    <FieldLabel htmlFor={name}>{LABELS[name]}</FieldLabel>
                     <Input {...field} id={name} aria-invalid={fieldState.invalid} />
+                    {name === 'nameIndonesian' && <FieldDescription>Tampil sebagai Bidang Studi di transkrip</FieldDescription>}
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}
@@ -80,7 +86,7 @@ export function JurusanPage() {
   const { data } = query
   const [dialog, setDialog] = useState<Dialog | null>(null)
   // The whole list comes at once, so it sorts here
-  const sorted = useRowSort(data?.items ?? [], { code: (j) => j.code, name: (j) => j.name })
+  const sorted = useRowSort(data?.items ?? [], { code: (j) => j.code, name: (j) => j.name, nameIndonesian: (j) => j.nameIndonesian ?? '' })
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await api.DELETE('/api/jurusan/{id}', { params: { path: { id } } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['jurusan'] }),
@@ -105,6 +111,7 @@ export function JurusanPage() {
         columns={[
           { key: 'code', label: 'Kode', cell: (j) => j.code },
           { key: 'name', label: 'Nama', cell: (j) => j.name },
+          { key: 'nameIndonesian', label: 'Nama Indonesia', cell: (j) => j.nameIndonesian ?? '-' },
           {
             label: 'Aksi',
             cell: (j) => (

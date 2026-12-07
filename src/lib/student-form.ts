@@ -40,6 +40,13 @@ const studentFields = z.object({
   angkatan,
   name: z.string().trim().min(1, 'Nama lengkap wajib diisi'),
   gender: required.pipe(z.enum(['l', 'p'])),
+  // Both are required, as the API requires them; the date is a day from 1950 to today
+  birthPlace: z.string().trim().min(1, 'Tempat lahir wajib diisi').max(100, 'Tempat lahir maksimal 100 karakter'),
+  birthDate: z
+    .string()
+    .min(1, { error: 'Tanggal lahir wajib diisi', abort: true })
+    .refine((d) => d >= '1950-01-01', 'Tanggal lahir paling awal 1 Januari 1950')
+    .refine((d) => d <= todayWita(), 'Tanggal lahir tidak boleh melewati hari ini'),
   status: z.enum(MANUAL_STATUSES),
   // Blank Sejak: today on a status change, otherwise left as it is. The API asks for the reason when Cuti or Keluar begins.
   // Its range is checked with the status below (sinceRule)
@@ -65,7 +72,7 @@ const sinceRule = (v: { status: string; statusSince: string }, ctx: z.Refinement
 }
 
 // One small form per card on the student record, and one for Tambah
-export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, phone: true, email: true })
+export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, birthPlace: true, birthDate: true, phone: true, email: true })
 export const programSchema = studentFields.pick({ intakeYear: true, intakeWave: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
 export const statusSchema = studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule)
 export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true })
@@ -104,6 +111,7 @@ const ERROR_FIELDS: Record<string, string[]> = {
   SAME_PROGRAM: ['level', 'status'],
   STATUS_REASON_REQUIRED: ['statusReason'],
   NIM_LOCKED: ['nim'],
+  BIRTH_REQUIRED: ['birthPlace', 'birthDate'],
 }
 export function errorField(e: { code: string; details?: unknown }, fields: readonly string[]): string | undefined {
   if (e.code === 'VALIDATION_ERROR') {

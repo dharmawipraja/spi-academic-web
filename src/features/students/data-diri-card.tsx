@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Empty } from '@/components/detail-sections'
+import { formatTanggal, todayWita } from '@/lib/format'
 import { GENDER_LABELS } from '@/lib/labels'
 import { type DataDiriInput, type DataDiriValues, changedFields, dataDiriSchema } from '@/lib/student-form'
 import { type CardProps, CardForm, Rows, SectionCard } from './section-card'
@@ -15,8 +16,8 @@ import { placeError, useStudentPatch } from './use-student-patch'
 type Props = CardProps & { scope?: string; otherLevels?: string }
 const FIELDS = Object.keys(dataDiriSchema.shape)
 
-const valuesOf = (s: Student): DataDiriInput => ({ name: s.name, nim: s.nim, nik: s.nik ?? '', gender: s.gender, phone: s.phone ?? '', email: s.email ?? '' })
-const toApi = (v: DataDiriInput) => ({ name: v.name, nim: v.nim, nik: v.nik || null, gender: v.gender as Student['gender'], phone: v.phone, email: v.email || null })
+const valuesOf = (s: Student): DataDiriInput => ({ name: s.name, nim: s.nim, nik: s.nik ?? '', gender: s.gender, birthPlace: s.birthPlace ?? '', birthDate: s.birthDate ?? '', phone: s.phone ?? '', email: s.email ?? '' })
+const toApi = (v: DataDiriInput) => ({ name: v.name, nim: v.nim, nik: v.nik || null, gender: v.gender as Student['gender'], birthPlace: v.birthPlace, birthDate: v.birthDate, phone: v.phone, email: v.email || null })
 
 // The same order read-only and in the form, so Ubah puts the cursor in Nama
 export function DataDiriCard(p: Props) {
@@ -30,6 +31,8 @@ export function DataDiriCard(p: Props) {
           { label: 'NIM', value: <span className="font-mono">{s.nim}</span> },
           { label: 'NIK', value: s.nik ? <span className="font-mono">{s.nik}</span> : <Empty /> },
           { label: 'Gender', value: GENDER_LABELS[s.gender] },
+          { label: 'Tempat lahir', value: s.birthPlace ?? <Empty /> },
+          { label: 'Tanggal lahir', value: s.birthDate ? formatTanggal(s.birthDate) : <Empty /> },
           { label: 'No HP', value: s.phone ?? <Empty /> },
           { label: 'Email', value: s.email ?? <Empty /> },
         ]}
@@ -80,6 +83,8 @@ function DataDiriForm(p: Props) {
         ]}
         required
       />
+      <TextField name="birthPlace" label="Tempat lahir" required />
+      <TextField name="birthDate" label="Tanggal lahir" required type="date" min="1950-01-01" max={todayWita()} />
       <TextField name="phone" label="No HP" required />
       <TextField name="email" label="Email" />
     </CardForm>

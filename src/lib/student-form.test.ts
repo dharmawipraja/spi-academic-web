@@ -2,7 +2,7 @@ import { describe, expect, it, test } from 'vitest'
 import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
-  expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['email', 'gender', 'name', 'nik', 'nim', 'phone'])
+  expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['birthDate', 'birthPlace', 'email', 'gender', 'name', 'nik', 'nim', 'phone'])
   expect(Object.keys(programSchema.shape).sort()).toEqual(['angkatan', 'cameFromLevel', 'cohortId', 'intakeWave', 'intakeYear', 'jurusanId', 'level'])
   for (const k of ['totalFee', 'paidAmount']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
   for (const k of ['status', 'statusSince', 'statusReason', 'ojtPartnerId', 'supervisorId']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
@@ -17,6 +17,7 @@ describe('errorField', () => {
     expect(errorField({ code: 'SAME_PROGRAM' }, PROGRAM)).toBe('level')
     expect(errorField({ code: 'SAME_PROGRAM' }, STATUS)).toBe('status')
     expect(errorField({ code: 'NIM_LOCKED' }, DATA_DIRI)).toBe('nim')
+    expect(errorField({ code: 'BIRTH_REQUIRED' }, DATA_DIRI)).toBe('birthPlace')
   })
   it('leaves a refusal about another card, or an unknown one, to the card error line', () => {
     expect(errorField({ code: 'NIM_TAKEN' }, PROGRAM)).toBeUndefined()
@@ -46,7 +47,7 @@ describe('changedFields', () => {
 })
 
 describe('newStudentSchema', () => {
-  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', intakeYear: '2025', nik: '', angkatan: '25', level: 'd3', jurusanId: 'j', email: '', phone: '081234567890', cohortId: 'k' }
+  const ok = { nim: ' d3fbs-001 ', name: 'A', gender: 'l', birthPlace: 'Denpasar', birthDate: '2005-07-16', intakeYear: '2025', nik: '', angkatan: '25', level: 'd3', jurusanId: 'j', email: '', phone: '081234567890', cohortId: 'k' }
   it('asks for the NIM when it is empty', () => {
     const r = newStudentSchema.safeParse({ ...ok, nim: ' ' })
     expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['nim', 'NIM wajib diisi']])
@@ -62,6 +63,13 @@ describe('newStudentSchema', () => {
     const r = newStudentSchema.safeParse({ ...ok, angkatan: ' ', phone: '' })
     expect(r.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['angkatan', 'Angkatan wajib diisi'], ['phone', 'No HP wajib diisi']])
     expect(newStudentSchema.safeParse({ ...ok, cohortId: 'none' }).success).toBe(true)
+  })
+  it('requires Tempat lahir and a Tanggal lahir between 1950 and today', () => {
+    const issues = (v: object) => newStudentSchema.safeParse({ ...ok, ...v }).error?.issues.map((i) => [i.path.join('.'), i.message])
+    expect(issues({ birthPlace: ' ', birthDate: '' })).toEqual([['birthPlace', 'Tempat lahir wajib diisi'], ['birthDate', 'Tanggal lahir wajib diisi']])
+    expect(issues({ birthDate: '1949-12-31' })).toEqual([['birthDate', 'Tanggal lahir paling awal 1 Januari 1950']])
+    expect(issues({ birthDate: '2999-01-01' })).toEqual([['birthDate', 'Tanggal lahir tidak boleh melewati hari ini']])
+    expect(newStudentSchema.parse({ ...ok, birthPlace: ' Denpasar ' }).birthPlace).toBe('Denpasar')
   })
   it('takes a 16-digit NIK or none, and an angkatan number', () => {
     expect(newStudentSchema.parse({ ...ok, nik: ' 5171014501070001 ', angkatan: '25' })).toMatchObject({ nik: '5171014501070001', angkatan: '25' })

@@ -25,6 +25,8 @@ const defaults: NewStudentInput = {
   nik: '',
   name: '',
   gender: '',
+  birthPlace: '',
+  birthDate: '',
   intakeYear: String(currentYearWita()),
   intakeWave: 'reguler',
   angkatan: '',
@@ -41,6 +43,8 @@ const SUMMARY: [Path<NewStudentInput>, string][] = [
   ['name', 'Nama lengkap'],
   ['nim', 'NIM'],
   ['gender', 'Gender'],
+  ['birthPlace', 'Tempat lahir'],
+  ['birthDate', 'Tanggal lahir'],
   ['phone', 'No HP'],
   ['nik', 'NIK'],
   ['email', 'Email'],
@@ -68,9 +72,8 @@ export function NewStudentPage() {
             nik: v.nik || null,
             name: v.name,
             gender: v.gender,
-            // TODO(template-spi Task 11): the form gets Tempat lahir and Tanggal lahir; until then the API refuses Simpan (422)
-            birthPlace: '',
-            birthDate: '',
+            birthPlace: v.birthPlace,
+            birthDate: v.birthDate,
             status: 'in_house',
             statusSince: todayWita(),
             intakeYear: Number(v.intakeYear),
@@ -149,6 +152,8 @@ export function NewStudentPage() {
                 <TextField name="name" label="Nama lengkap" required />
                 <TextField name="nim" label="NIM" required mono after={<KasirNimCheck nim={nim} onFound={fillName} />} />
                 <SelectField control={form.control} name="gender" label="Gender" options={[{ value: 'l', label: GENDER_LABELS.l }, { value: 'p', label: GENDER_LABELS.p }]} required />
+                <TextField name="birthPlace" label="Tempat lahir" required />
+                <TextField name="birthDate" label="Tanggal lahir" required type="date" min="1950-01-01" max={todayWita()} />
                 <TextField name="phone" label="No HP" required />
                 <TextField name="nik" label="NIK" mono numeric hint="16 angka sesuai KTP" />
                 <TextField name="email" label="Email" />
