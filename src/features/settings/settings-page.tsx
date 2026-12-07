@@ -11,6 +11,7 @@ import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { TextField } from '@/features/students/student-fields'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { refreshStudentViews } from '@/lib/student-views'
 
 // Pengaturan dokumen: the values printed on the dokumen kelulusan, and the running No Sertifikat (template SPI, 2026-12-06)
 type Settings = components['schemas']['Settings']
@@ -73,16 +74,20 @@ function SettingsForm({ settings }: { settings: Settings }) {
     },
   })
   const takeBack = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/settings/certificate/take-back')),
+    // The number shown: the API refuses when a download gave a higher one since (NOMOR_TERAKHIR_BERUBAH)
+    mutationFn: async (number: number) => unwrap(await api.POST('/api/settings/certificate/take-back', { body: { number } })),
     onSuccess: (saved) => {
       qc.setQueryData(SETTINGS_KEY, saved)
       // Only the count follows; other fields keep what was typed
       form.resetField('nextCertificateNumber', { defaultValue: String(saved.nextCertificateNumber) })
       setConfirmTakeBack(false)
+      void refreshStudentViews(qc)
       toast.success('Nomor sertifikat ditarik kembali')
     },
     onError: (e) => {
       setConfirmTakeBack(false)
+      // Show the number that is last now
+      if (e instanceof ApiError && e.code === 'NOMOR_TERAKHIR_BERUBAH') void qc.invalidateQueries({ queryKey: SETTINGS_KEY })
       toast.error(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.')
     },
   })
@@ -184,7 +189,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           description={`Nomor ${last.label ?? last.number} dilepas dari ${last.name} (${last.nim}) dan nomor berikutnya menjadi ${last.number}. Transkrip yang sudah dicetak dengan nomor ini tidak berlaku lagi; saat diunduh lagi, transkripnya mendapat nomor berikutnya.`}
           confirmLabel="Tarik kembali"
           pending={takeBack.isPending}
-          onConfirm={() => takeBack.mutate()}
+          onConfirm={() => takeBack.mutate(last.number)}
           onClose={() => setConfirmTakeBack(false)}
         />
       )}

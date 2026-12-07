@@ -73,14 +73,14 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
   if (s.origin.kind === 'lanjut') {
     // cancelContinueBlocked: the API's CONTINUE_IN_USE check on this entry's own data
     const ok = canCancelContinue(s) && !s.cancelContinueBlocked
-    const why = s.hasLaterProgram ? 'program ini sudah dilanjutkan lagi' : s.status !== 'in_house' ? `statusnya sudah ${STUDENT_STATUS_LABELS[s.status]}` : s.graduation ? 'program ini sudah punya data wisuda' : 'program ini sudah punya nilai, absensi, kelas kuliah yang ditambahkan sendiri atau magang'
+    const why = s.hasLaterProgram ? 'program ini sudah dilanjutkan lagi' : s.status !== 'in_house' ? `statusnya sudah ${STUDENT_STATUS_LABELS[s.status]}` : s.graduation ? 'program ini sudah punya data wisuda' : 'program ini sudah punya nilai, absensi, kelas kuliah yang ditambahkan sendiri atau di semester yang sudah ditutup, atau magang'
     out.push(ok ? { key: 'lanjut', problem: 'Lanjut program keliru', ok: true, how: 'Urungkan lanjut program: data program ini dihapus dan program sebelumnya kembali seperti semula.', target: 'cancel_continue' } : { key: 'lanjut', problem: 'Lanjut program keliru', ok: false, how: `Urungkan lanjut program tidak bisa: ${why}.` })
   }
 
   out.push(
     final
       ? { key: 'program', problem: 'Program, jurusan atau kelas salah', ok: false, how: `Program, jurusan dan kelas data yang sudah ${STUDENT_STATUS_LABELS[s.status]} dikunci; tahun masuk dan angkatan masih bisa diubah di kotak Program.`, target: 'edit_program' }
-      : { key: 'program', problem: 'Program, jurusan, tahun masuk atau kelas salah', ok: true, how: hasClasses ? 'Ubah di kotak Program. Program dan jurusan hanya bisa diubah sebelum ia punya kelas kuliah; kelas bisa dipindah kapan saja.' : 'Ubah di kotak Program.', target: 'edit_program' },
+      : { key: 'program', problem: 'Program, jurusan, tahun masuk atau kelas salah', ok: true, how: hasClasses ? 'Ubah di kotak Program. Program dan jurusan bisa diubah selama kelas kuliahnya belum punya nilai, absensi, kelas yang ditambahkan sendiri atau semester yang sudah ditutup; kelas bisa dipindah kapan saja.' : 'Ubah di kotak Program.', target: 'edit_program' },
   )
   out.push({ key: 'data', problem: 'Nama, NIM, NIK, gender, email atau No HP salah', ok: true, how: 'Ubah di kotak Data diri.', target: 'edit_data' })
   if (g) out.push({ key: 'wisuda', problem: 'Langkah wisuda keliru (tanda bayar, Tidak ikut, Batal)', ok: true, how: 'Pakai Urungkan atau aksi lawannya di halaman Wisuda, pada baris mahasiswa ini.', target: 'wisuda' })

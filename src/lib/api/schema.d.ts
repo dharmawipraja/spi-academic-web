@@ -9135,7 +9135,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TakeBackInput"];
+                };
+            };
             responses: {
                 /** @description Nomor sertifikat tertinggi ditarik kembali; nomor berikutnya kembali ke nomor itu */
                 200: {
@@ -9144,6 +9148,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Settings"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Belum masuk */
@@ -9164,8 +9177,17 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Belum ada nomor sertifikat yang diberikan (TIDAK_ADA_NOMOR) */
+                /** @description Belum ada nomor sertifikat yang diberikan (TIDAK_ADA_NOMOR), atau nomor terakhir bukan lagi nomor yang dikirim (NOMOR_TERAKHIR_BERUBAH) */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13284,6 +13306,9 @@ export interface components {
             programNameD2: string;
             programNameD3: string;
             nextCertificateNumber: number;
+        };
+        TakeBackInput: {
+            number: number;
         };
         StudentPage: {
             items: components["schemas"]["StudentSummary"][];
