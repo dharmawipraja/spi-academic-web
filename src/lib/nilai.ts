@@ -1,4 +1,4 @@
-import { LEVEL_LABELS, type Level } from './labels'
+import { type GraderRole, LEVEL_LABELS, type Level } from './labels'
 
 export type Component = 'kehadiran' | 'tugas' | 'sikap' | 'praktik' | 'ujian'
 export type Weights = Record<Component, number>
@@ -68,19 +68,39 @@ export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weigh
   return { rows: out, invalid }
 }
 
-// The weights of an ujian laporan or tugas akhir with nothing saved yet, as the API's EXAM_WEIGHTS (both the mata kuliah defaults)
-export const EXAM_WEIGHTS: Weights = { kehadiran: 20, tugas: 10, sikap: 10, praktik: 35, ujian: 25 }
+// SPI's exam forms, as the API's exam-sql.ts: the pembimbing grades 3 aspects, each of the two penguji 5 (Laporan: first 3, Seminar: last 2)
+export const PEMBIMBING_ASPECTS = ['format', 'bimbingan', 'ketepatan'] as const
+export const PENGUJI_ASPECTS = ['pendahuluan', 'teori', 'pembahasan', 'presentasi', 'materi'] as const
+export type Aspect = (typeof PEMBIMBING_ASPECTS)[number] | (typeof PENGUJI_ASPECTS)[number]
+export const ASPECT_LABELS: Record<Aspect, string> = {
+  format: 'Kesesuaian format', bimbingan: 'Keaktifan bimbingan', ketepatan: 'Ketepatan waktu',
+  pendahuluan: 'Pendahuluan', teori: 'Konsep dan landasan teori', pembahasan: 'Pembahasan, kesimpulan & saran', presentasi: 'Cara presentasi', materi: 'Penguasaan materi',
+}
+/** The aspects a role grades; both penguji grade the same five */
+export const aspectsOf = (role: GraderRole): readonly Aspect[] => (role === 'pembimbing' ? PEMBIMBING_ASPECTS : PENGUJI_ASPECTS)
+
+// The weights of an ujian laporan or tugas akhir with nothing saved yet, as the API's EXAM_WEIGHTS
+export const EXAM_WEIGHTS = {
+  pembimbing: { format: 40, bimbingan: 30, ketepatan: 30 },
+  penguji: { pendahuluan: 20, teori: 20, pembahasan: 20, presentasi: 20, materi: 20 },
+}
 
 /**
  * The PATCH /api/magang/nilai part of one grader row's Simpan: a new dosen alone (the API clears the last dosen's parts, the
- * new one fills them), or null alone to remove the dosen (Kosongkan), else only the parts that changed; null when nothing
- * changed, 'invalid' for a bad box. `dosen` undefined: not changed here.
+ * new one fills them), or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when
+ * nothing changed, 'invalid' for a bad box. `dosen` undefined: not changed here.
  */
-export function graderChange(g: { dosen: { id: string } | null; scores: Record<Component, number | null> }, dosen: string | null | undefined, typed: Partial<Record<Component, string>>, weights: Weights) {
+export function graderChange(g: { role: GraderRole; dosen: { id: string } | null; scores: Partial<Record<Aspect, number | null>> }, dosen: string | null | undefined, typed: Partial<Record<Aspect, string>>) {
   if (dosen !== undefined && dosen !== (g.dosen?.id ?? null)) return { dosenId: dosen }
-  const { rows, invalid } = changedRows([{ enrollmentId: '', scores: g.scores }], { '': typed }, weights)
-  if (invalid) return 'invalid' as const
-  return rows[0] ? { scores: rows[0].scores } : null
+  const scores: Partial<Record<Aspect, number | null>> = {}
+  for (const a of aspectsOf(g.role)) {
+    const text = typed[a]
+    if (text === undefined) continue
+    const parsed = parseScoreInput(text)
+    if (parsed === 'invalid') return 'invalid' as const
+    if (parsed !== (g.scores[a] ?? null)) scores[a] = parsed
+  }
+  return Object.keys(scores).length ? { scores } : null
 }
 
 /**

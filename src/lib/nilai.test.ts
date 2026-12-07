@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
+import { ASPECT_LABELS, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -78,25 +78,32 @@ test('rowStatus: a continued seat is In house; a left earlier row shows the late
   expect(rowStatus(row({ status: 'cuti', left: false, laterStatus: 'keluar' }))).toBe('cuti')
 })
 
-test('graderChange: one Simpan of one grader row sends a new dosen alone, else only the parts that changed', () => {
-  const w = EXAM_WEIGHTS
-  const empty = { kehadiran: null, tugas: null, sikap: null, praktik: null, ujian: null }
-  const g = { dosen: { id: 'd1', name: 'A' }, scores: { ...empty, kehadiran: 80 } }
-  expect(graderChange(g, undefined, {}, w)).toBeNull()
-  expect(graderChange(g, 'd1', { kehadiran: '80' }, w)).toBeNull()
-  expect(graderChange(g, undefined, { kehadiran: '80', tugas: '70,5', sikap: '' }, w)).toEqual({ scores: { tugas: 70.5 } })
-  expect(graderChange(g, undefined, { kehadiran: '' }, w)).toEqual({ scores: { kehadiran: null } })
-  expect(graderChange(g, undefined, { tugas: '101' }, w)).toBe('invalid')
-  // A new dosen fills the parts themselves (the API clears the last one's): never sent with parts, even typed ones
-  expect(graderChange(g, 'd2', { tugas: '70' }, w)).toEqual({ dosenId: 'd2' })
-  expect(graderChange({ dosen: null, scores: empty }, 'd2', {}, w)).toEqual({ dosenId: 'd2' })
-  // Kosongkan: a picked dosen with no parts is removed with null alone; null on a row with no dosen is no change
-  const picked = { dosen: { id: 'd1', name: 'A' }, scores: empty }
-  expect(graderChange(picked, null, {}, w)).toEqual({ dosenId: null })
-  expect(graderChange(picked, null, { tugas: '70' }, w)).toEqual({ dosenId: null })
-  expect(graderChange({ dosen: null, scores: empty }, null, {}, w)).toBeNull()
+test('EXAM_WEIGHTS mirrors the API: pembimbing 40/30/30, penguji 5 x 20, each summing to 100', () => {
+  expect(EXAM_WEIGHTS.pembimbing).toEqual({ format: 40, bimbingan: 30, ketepatan: 30 })
+  expect(Object.values(EXAM_WEIGHTS.penguji)).toEqual([20, 20, 20, 20, 20])
 })
 
-test('EXAM_WEIGHTS mirrors the API (20/10/10/35/25) for an exam with nothing saved yet', () => {
-  expect(EXAM_WEIGHTS).toEqual({ kehadiran: 20, tugas: 10, sikap: 10, praktik: 35, ujian: 25 })
+test('graderChange: a dosen pick goes alone; Kosongkan is null alone, and no change on a row with no dosen is null', () => {
+  const g = { role: 'penguji_2' as const, dosen: { id: 'd1' }, scores: { teori: 80 } }
+  expect(graderChange(g, 'd1', { teori: '80' })).toBeNull()
+  expect(graderChange(g, 'd2', { teori: '70' })).toEqual({ dosenId: 'd2' })
+  expect(graderChange({ ...g, scores: {} }, null, { teori: '70' })).toEqual({ dosenId: null })
+  expect(graderChange({ ...g, dosen: null, scores: {} }, null, {})).toBeNull()
+})
+
+const penguji = { role: 'penguji_1' as const, dosen: { id: 'd' }, scores: { pendahuluan: 70 } }
+
+test('graderChange: a penguji\'s typed aspect is sent as a number, a saved value typed back drops out', () => {
+  expect(graderChange(penguji, undefined, { teori: '85' })).toEqual({ scores: { teori: 85 } })
+  expect(graderChange(penguji, undefined, { pendahuluan: '70', teori: '' })).toBeNull()
+  expect(graderChange(penguji, undefined, { pendahuluan: '' })).toEqual({ scores: { pendahuluan: null } })
+  expect(graderChange(penguji, undefined, { teori: '101' })).toBe('invalid')
+})
+
+test('graderChange: a pembimbing ignores no-change boxes and another role\'s aspects, a new dosen goes alone', () => {
+  const pembimbing = { role: 'pembimbing' as const, dosen: { id: 'd' }, scores: { format: 90 } }
+  expect(graderChange(pembimbing, undefined, { format: '90', materi: '50' })).toBeNull()
+  expect(graderChange(pembimbing, undefined, { ketepatan: '80,5' })).toEqual({ scores: { ketepatan: 80.5 } })
+  expect(graderChange(pembimbing, 'e', { format: '10' })).toEqual({ dosenId: 'e' })
+  expect(ASPECT_LABELS.teori).toBe('Konsep dan landasan teori')
 })

@@ -13,7 +13,7 @@ import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
 import { EXAM_LABELS, GRADER_ROLE_LABELS, LEVEL_LABELS } from '@/lib/labels'
 import { PASS_RULE_TEXT, examNilaiText, nilaiPassed, nilaiText } from '@/lib/magang'
-import { COMPONENT_LABELS, type Component, graderChange, parseScoreInput, scoreText, visibleComponents } from '@/lib/nilai'
+import { ASPECT_LABELS, type Aspect, aspectsOf, graderChange, parseScoreInput, scoreText } from '@/lib/nilai'
 
 type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
@@ -132,11 +132,11 @@ function DocDownload({ id, doc, label }: { id: string; doc: 'laporan' | 'tugas-a
 /** The dosen's own five parts of one exam, with the weights; only the parts changed are sent. */
 function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }) {
   const qc = useQueryClient()
-  const [typed, setTyped] = useState<Partial<Record<Component, string>>>({})
+  const [typed, setTyped] = useState<Partial<Record<Aspect, string>>>({})
   const [tried, setTried] = useState(false)
-  const change = graderChange({ dosen: null, scores: s.scores }, undefined, typed, s.weights)
+  const change = graderChange({ role: s.role, dosen: null, scores: s.scores }, undefined, typed)
   const save = useMutation({
-    mutationFn: async (scores: Partial<Record<Component, number | null>>) => unwrap(await api.PATCH('/api/me/nilai', { body: { studentProfileId: s.id, exam: s.exam, scores } })),
+    mutationFn: async (scores: Partial<Record<Aspect, number | null>>) => unwrap(await api.PATCH('/api/me/nilai', { body: { studentProfileId: s.id, exam: s.exam, scores } })),
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['nilai-students'] })
       toast.success(`Nilai ${s.name} disimpan · hasil Anda ${resultText(data.result)}`)
@@ -168,14 +168,14 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
           noValidate
         >
           <FieldGroup>
-            {visibleComponents(s.weights).map((c) => {
+            {aspectsOf(s.role).map((c) => {
               const text = typed[c]
               const invalid = tried && text !== undefined && parseScoreInput(text) === 'invalid'
               const id = `nilai-${c}`
               return (
                 <Field key={c} data-invalid={invalid}>
                   <FieldLabel htmlFor={id}>
-                    {COMPONENT_LABELS[c]} <span className="font-normal text-muted-foreground">· bobot {s.weights[c]}%</span>
+                    {ASPECT_LABELS[c]} <span className="font-normal text-muted-foreground">· bobot {s.weights[c]}%</span>
                   </FieldLabel>
                   <div className="flex items-center gap-2">
                     <Input
@@ -183,7 +183,7 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
                       inputMode="decimal"
                       className="w-24"
                       aria-invalid={invalid || undefined}
-                      value={text ?? scoreText(s.scores[c])}
+                      value={text ?? scoreText(s.scores[c] ?? null)}
                       disabled={save.isPending}
                       onChange={(e) => setTyped((t) => ({ ...t, [c]: e.target.value }))}
                     />

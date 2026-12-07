@@ -68,6 +68,9 @@ export function NewStudentPage() {
             nik: v.nik || null,
             name: v.name,
             gender: v.gender,
+            // TODO(template-spi Task 11): the form gets Tempat lahir and Tanggal lahir; until then the API refuses Simpan (422)
+            birthPlace: '',
+            birthDate: '',
             status: 'in_house',
             statusSince: todayWita(),
             intakeYear: Number(v.intakeYear),

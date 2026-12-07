@@ -5073,6 +5073,7 @@ export interface paths {
                     "application/json": {
                         code: string;
                         name: string;
+                        nameIndonesian?: string | null;
                     };
                 };
             };
@@ -5230,6 +5231,7 @@ export interface paths {
                     "application/json": {
                         code?: string;
                         name?: string;
+                        nameIndonesian?: string | null;
                     };
                 };
             };
@@ -6641,7 +6643,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Satu dosen penilai satu ujian (ujian laporan magang atau tugas akhir D3) disimpan: dosennya (Penguji 1, Penguji 2, Pembimbing tugas akhir; null menghapusnya) dan/atau kelima bagian nilainya; yang tidak dikirim tidak berubah, null mengosongkan. Dosen baru mengosongkan nilai dosen sebelumnya. Jawabannya nilai mahasiswa itu: ketiga dosen, bobot, rata-rata dan berapa yang sudah lengkap */
+                /** @description Satu dosen penilai satu ujian (ujian laporan magang atau tugas akhir D3) disimpan: dosennya (Penguji 1, Penguji 2, Pembimbing tugas akhir; null menghapusnya) dan/atau nilai aspek perannya (Pembimbing tiga, Penguji lima); yang tidak dikirim tidak berubah, null mengosongkan. Dosen baru mengosongkan nilai dosen sebelumnya. Jawabannya nilai mahasiswa itu: ketiga dosen, bobot, rata-rata dan berapa yang sudah lengkap */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6695,7 +6697,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Data tidak valid, termasuk dosen untuk Pembimbing ujian laporan magang (itu dosen pembimbing magangnya) */
+                /** @description Data tidak valid, termasuk dosen untuk Pembimbing ujian laporan magang (itu dosen pembimbing magangnya), atau aspek milik peran lain (ASPEK_SALAH) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -8199,7 +8201,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Ujian yang dinilai dosen ini, satu baris per mahasiswa per ujian, untuk mahasiswa In house yang sudah kembali dari tempat magang: ujian laporan magang (Pembimbing selalu, Penguji 1 dan 2 setelah laporan akhirnya diterima) dan tugas akhir D3 (ketiga dosen setelah tugas akhirnya diterima). Berisi perannya, kelima bagian nilainya sendiri dan hasilnya, serta rata-rata ujian setelah ketiga dosen lengkap (done dari 3); yang belum lengkap diisi dosen ini lebih dulu */
+                /** @description Ujian yang dinilai dosen ini, satu baris per mahasiswa per ujian, untuk mahasiswa In house yang sudah kembali dari tempat magang: ujian laporan magang (Pembimbing selalu, Penguji 1 dan 2 setelah laporan akhirnya diterima) dan tugas akhir D3 (ketiga dosen setelah tugas akhirnya diterima). Berisi perannya, bobot dan nilai aspek perannya sendiri dan hasilnya, serta rata-rata ujian setelah ketiga dosen lengkap (done dari 3); yang belum lengkap diisi dosen ini lebih dulu */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8363,7 +8365,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Kelima bagian nilai dosen ini di ujian itu disimpan (sebagai Pembimbing, Penguji 1 atau Penguji 2, dari siapa dia di ujian itu); yang tidak dikirim tidak berubah, null mengosongkan. Jawabannya hanya nilainya sendiri, hasilnya, dan rata-rata ujian setelah ketiga dosen lengkap */
+                /** @description Nilai aspek peran dosen ini di ujian itu disimpan (sebagai Pembimbing, Penguji 1 atau Penguji 2, dari siapa dia di ujian itu); yang tidak dikirim tidak berubah, null mengosongkan. Jawabannya hanya nilainya sendiri, bobot perannya, hasilnya, dan rata-rata ujian setelah ketiga dosen lengkap */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8417,7 +8419,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Data tidak valid */
+                /** @description Data tidak valid, atau aspek milik peran lain (ASPEK_SALAH) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -8996,6 +8998,127 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pengaturan dokumen kelulusan dan nomor sertifikat */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Settings"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SettingsInput"];
+                };
+            };
+            responses: {
+                /** @description Pengaturan disimpan dan dikonfirmasi */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Settings"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Nomor sertifikat berikutnya sudah dipakai (NOMOR_SERTIFIKAT_TERPAKAI) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/students": {
         parameters: {
             query?: never;
@@ -9090,6 +9213,9 @@ export interface paths {
                         name: string;
                         /** @enum {string} */
                         gender: "l" | "p";
+                        birthPlace: string;
+                        /** Format: date */
+                        birthDate: string;
                         intakeYear: number;
                         /** @enum {string} */
                         intakeWave?: "reguler" | "non_reguler";
@@ -9283,13 +9409,13 @@ export interface paths {
                 header?: never;
                 path: {
                     id: string;
-                    document: "transkrip" | "sertifikat-kelulusan" | "sertifikat-cambridge";
+                    document: "transkrip" | "sertifikat-kelulusan";
                 };
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Transkrip nilai, sertifikat kelulusan atau sertifikat Cambridge sebagai Word atau PDF, dibuat dari data saat ini; dinamai <dokumen>-<NIM>.<docx|pdf> */
+                /** @description Transkrip nilai (dengan No Sertifikat, diberikan sekali pada unduhan transkrip pertama) atau sertifikat kelulusan sebagai Word atau PDF, dibuat dari data saat ini; dinamai <dokumen>-<NIM>.<docx|pdf> */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -9326,7 +9452,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Program ini belum Lulus (BELUM_LULUS) */
+                /** @description Program ini belum Lulus (BELUM_LULUS), atau transkrip diminta sebelum Pengaturan dokumen pernah disimpan (PENGATURAN_BELUM_DIKONFIRMASI) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -9679,13 +9805,86 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Nilai ujian laporan magang dan nilai tugas akhir (D3) mahasiswa: per ujian ketiga dosennya (Pembimbing, Penguji 1, Penguji 2) dengan kelima bagian nilai dan hasilnya, bobotnya, rata-ratanya setelah ketiganya lengkap, dan berapa dosen yang sudah lengkap (done dari 3); null bila belum ada magang yang dihitung atau tugas akhir */
+                /** @description Nilai ujian laporan magang dan nilai tugas akhir (D3) mahasiswa: per ujian ketiga dosennya (Pembimbing, Penguji 1, Penguji 2) dengan nilai aspek perannya (Pembimbing tiga, Penguji lima) dan hasilnya, bobotnya, rata-ratanya setelah ketiganya lengkap, dan berapa dosen yang sudah lengkap (done dari 3); null bila belum ada magang yang dihitung atau tugas akhir */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["StudentNilai"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{id}/transkrip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Baris transkrip: mata kuliah dan nilai sebelum sistem urut semester lalu kode, lalu magang (Praktek Kerja Lapangan) dan tugas akhir (D3), masing-masing dengan kredit, angka, huruf dan K.N; jumlah kredit, jumlah K.N, IPK (null bila belum ada baris) dan berapa nilai yang belum ada (missing, tidak ikut dijumlah) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Transkrip"];
                     };
                 };
                 /** @description Belum masuk */
@@ -9821,6 +10020,9 @@ export interface paths {
                         name?: string;
                         /** @enum {string} */
                         gender?: "l" | "p";
+                        birthPlace?: string;
+                        /** Format: date */
+                        birthDate?: string;
                         intakeYear?: number;
                         /** @enum {string} */
                         intakeWave?: "reguler" | "non_reguler";
@@ -10331,6 +10533,322 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/prior-grades/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Templat impor (.xlsx) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/prior-grades/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    dryRun?: "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Jumlah baris yang diimpor; dengan dryRun=1, jumlah baris yang akan diimpor dan belum ada yang disimpan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportSummary"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data berubah saat impor berlangsung */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description File terlalu besar */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Jenis file tidak diizinkan */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description File tidak valid; tidak ada baris yang diimpor */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{id}/prior-grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Nilai sebelum sistem data program ini dan program sebelumnya, urut semester lalu kode */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriorGrades"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{id}/prior-grades/{gradeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    gradeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Nilai dihapus; daftar nilai sebelum sistem yang tersisa */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriorGrades"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa atau nilainya tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data programnya atau program sesudahnya sudah Lulus (NILAI_TERKUNCI) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -12144,6 +12662,7 @@ export interface components {
             id: string;
             code: string;
             name: string;
+            nameIndonesian: string | null;
         };
         RoomPage: {
             items: components["schemas"]["Room"][];
@@ -12240,11 +12759,18 @@ export interface components {
         };
         ExamNilai: {
             weights: {
-                kehadiran: number;
-                tugas: number;
-                sikap: number;
-                praktik: number;
-                ujian: number;
+                pembimbing: {
+                    format: number;
+                    bimbingan: number;
+                    ketepatan: number;
+                };
+                penguji: {
+                    pendahuluan: number;
+                    teori: number;
+                    pembahasan: number;
+                    presentasi: number;
+                    materi: number;
+                };
             };
             graders: components["schemas"]["Grader"][];
             average: number | null;
@@ -12258,11 +12784,14 @@ export interface components {
                 name: string;
             } | null;
             scores: {
-                kehadiran: number | null;
-                tugas: number | null;
-                sikap: number | null;
-                praktik: number | null;
-                ujian: number | null;
+                format?: number | null;
+                bimbingan?: number | null;
+                ketepatan?: number | null;
+                pendahuluan?: number | null;
+                teori?: number | null;
+                pembahasan?: number | null;
+                presentasi?: number | null;
+                materi?: number | null;
             };
             result: number | null;
         };
@@ -12276,11 +12805,14 @@ export interface components {
             /** Format: uuid */
             dosenId?: string | null;
             scores?: {
-                kehadiran?: number | null;
-                tugas?: number | null;
-                sikap?: number | null;
-                praktik?: number | null;
-                ujian?: number | null;
+                format?: number | null;
+                bimbingan?: number | null;
+                ketepatan?: number | null;
+                pendahuluan?: number | null;
+                teori?: number | null;
+                pembahasan?: number | null;
+                presentasi?: number | null;
+                materi?: number | null;
             };
         };
         TugasAkhirUndoBody: {
@@ -12488,18 +13020,24 @@ export interface components {
                 receivedOn: string;
             } | null;
             weights: {
-                kehadiran: number;
-                tugas: number;
-                sikap: number;
-                praktik: number;
-                ujian: number;
+                format?: number;
+                bimbingan?: number;
+                ketepatan?: number;
+                pendahuluan?: number;
+                teori?: number;
+                pembahasan?: number;
+                presentasi?: number;
+                materi?: number;
             };
             scores: {
-                kehadiran: number | null;
-                tugas: number | null;
-                sikap: number | null;
-                praktik: number | null;
-                ujian: number | null;
+                format?: number | null;
+                bimbingan?: number | null;
+                ketepatan?: number | null;
+                pendahuluan?: number | null;
+                teori?: number | null;
+                pembahasan?: number | null;
+                presentasi?: number | null;
+                materi?: number | null;
             };
             result: number | null;
             average: number | null;
@@ -12509,18 +13047,24 @@ export interface components {
             /** @enum {string} */
             role: "pembimbing" | "penguji_1" | "penguji_2";
             weights: {
-                kehadiran: number;
-                tugas: number;
-                sikap: number;
-                praktik: number;
-                ujian: number;
+                format?: number;
+                bimbingan?: number;
+                ketepatan?: number;
+                pendahuluan?: number;
+                teori?: number;
+                pembahasan?: number;
+                presentasi?: number;
+                materi?: number;
             };
             scores: {
-                kehadiran: number | null;
-                tugas: number | null;
-                sikap: number | null;
-                praktik: number | null;
-                ujian: number | null;
+                format?: number | null;
+                bimbingan?: number | null;
+                ketepatan?: number | null;
+                pendahuluan?: number | null;
+                teori?: number | null;
+                pembahasan?: number | null;
+                presentasi?: number | null;
+                materi?: number | null;
             };
             result: number | null;
             average: number | null;
@@ -12532,11 +13076,14 @@ export interface components {
             /** @enum {string} */
             exam: "ujian_laporan" | "tugas_akhir";
             scores: {
-                kehadiran?: number | null;
-                tugas?: number | null;
-                sikap?: number | null;
-                praktik?: number | null;
-                ujian?: number | null;
+                format?: number | null;
+                bimbingan?: number | null;
+                ketepatan?: number | null;
+                pendahuluan?: number | null;
+                teori?: number | null;
+                pembahasan?: number | null;
+                presentasi?: number | null;
+                materi?: number | null;
             };
         };
         Overview: {
@@ -12650,6 +13197,23 @@ export interface components {
             type: "restaurant" | "hotel";
             mouEndedOn: string | null;
         };
+        Settings: components["schemas"]["SettingsInput"] & {
+            confirmedAt: string | null;
+        };
+        SettingsInput: {
+            schoolNameId: string;
+            schoolShortName: string;
+            schoolNameEn: string;
+            licenseNumber: string;
+            city: string;
+            directorName: string;
+            headOfEducationName: string;
+            jurusanLabel: string;
+            programNameD1: string;
+            programNameD2: string;
+            programNameD3: string;
+            nextCertificateNumber: number;
+        };
         StudentPage: {
             items: components["schemas"]["StudentSummary"][];
             page: number;
@@ -12688,6 +13252,8 @@ export interface components {
             name: string;
             /** @enum {string} */
             gender: "l" | "p";
+            birthPlace: string | null;
+            birthDate: string | null;
             intakeYear: number;
             /** @enum {string} */
             intakeWave: "reguler" | "non_reguler";
@@ -12863,6 +13429,24 @@ export interface components {
                 }[];
             }[];
         };
+        Transkrip: {
+            rows: components["schemas"]["TranskripRow"][];
+            totalKredit: number;
+            totalKn: number;
+            ipk: number | null;
+            missing: number;
+        };
+        TranskripRow: {
+            no: number;
+            nameIndonesian: string | null;
+            name: string;
+            kredit: number;
+            angka: number;
+            letter: string;
+            kn: number;
+            /** @enum {string} */
+            source: "kuliah" | "sebelum_sistem" | "magang" | "tugas_akhir";
+        };
         FixPeriodBody: {
             /** Format: date */
             startedOn: string;
@@ -12879,6 +13463,17 @@ export interface components {
             cohortId?: string | null;
             /** @enum {string} */
             intakeWave?: "reguler" | "non_reguler";
+        };
+        PriorGrades: {
+            items: {
+                id: string;
+                code: string;
+                name: string;
+                nameIndonesian: string | null;
+                semester: number;
+                sks: number;
+                score: number;
+            }[];
         };
         StudentHistory: {
             programs: {

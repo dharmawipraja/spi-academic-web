@@ -11,7 +11,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { EXAM_LABELS, type Exam, GRADER_ROLE_LABELS, type GraderRole, hasTugasAkhir } from '@/lib/labels'
 import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
-import { COMPONENT_LABELS, type Component, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText, visibleComponents, type Weights } from '@/lib/nilai'
+import { ASPECT_LABELS, type Aspect, aspectsOf, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText } from '@/lib/nilai'
 import { refreshStudentViews } from '@/lib/student-views'
 
 type Student = components['schemas']['StudentSummary']
@@ -20,15 +20,14 @@ type Grader = ExamNilai['graders'][number]
 type Change = NonNullable<Exclude<ReturnType<typeof graderChange>, 'invalid'>>
 
 const ROLES = Object.keys(GRADER_ROLE_LABELS) as GraderRole[]
-const noScores = { kehadiran: null, tugas: null, sikap: null, praktik: null, ujian: null }
 // A D3's tugas akhir before anything of it is saved: the API has no row yet, and picking its first dosen makes one
-const NOTHING_YET: ExamNilai = { weights: EXAM_WEIGHTS, graders: ROLES.map((role) => ({ role, dosen: null, scores: noScores, result: null })), average: null, done: 0 }
+const NOTHING_YET: ExamNilai = { weights: EXAM_WEIGHTS, graders: ROLES.map((role) => ({ role, dosen: null, scores: {}, result: null })), average: null, done: 0 }
 const nilaiKey = (id: string) => ['students', id, 'nilai']
 
 /**
- * Isi nilai for one student back from magang (SPI, 2026-12-05): per exam (the ujian laporan magang; D3's tugas akhir too) a
- * table of its three dosen, Pembimbing, Penguji 1 and Penguji 2, each with their five parts and result, and the exam's nilai
- * (the average of the three) under it. Each row saves on its own, as a dosen's scorecard does on Grain or Workable.
+ * Isi nilai for one student back from magang (SPI's exam forms): per exam (the ujian laporan magang; D3's tugas akhir too) a
+ * Pembimbing table (3 aspects) and a Penguji table (Penguji 1 and 2, 5 aspects under Laporan and Seminar), each dosen with their
+ * result, and the exam's nilai (the average of the three) under them. Each row saves on its own, as a dosen's scorecard does on Grain or Workable.
  */
 export function NilaiDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
   const nilai = useQuery({
@@ -43,7 +42,7 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
         <DialogHeader>
           <DialogTitle>Isi nilai</DialogTitle>
           <DialogDescription>
-            {s.name}: tiap dosen mengisi kelima bagian nilainya, lalu Simpan di barisnya. Hasil tiap dosen dihitung dari bobot; nilainya rata-rata hasil ketiga
+            {s.name}: tiap dosen mengisi aspek nilainya, lalu Simpan di barisnya. Hasil tiap dosen dihitung dari bobot; nilainya rata-rata hasil ketiga
             dosen, lulus bila {PASS_RULE_TEXT}.
           </DialogDescription>
         </DialogHeader>
@@ -74,44 +73,23 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
 }
 
 function ExamTable({ student, exam, nilai, blocked }: { student: Student; exam: Exam; nilai: ExamNilai; blocked: string | null }) {
-  const cols = visibleComponents(nilai.weights)
+  const group = (title: string, roles: GraderRole[], weights: Partial<Record<Aspect, number>>) => (
+    <GraderTable
+      key={title}
+      title={title}
+      weights={weights}
+      graders={nilai.graders.filter((g) => roles.includes(g.role))}
+      all={nilai.graders}
+      student={student}
+      exam={exam}
+      blocked={!!blocked}
+    />
+  )
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h3 className="font-medium">{EXAM_LABELS[exam]}</h3>
-        <span className="text-muted-foreground">Bobot {cols.map((c) => nilai.weights[c]).join(' · ')}</span>
-      </div>
-      {/* Scrolls sideways inside its border on a phone, never the dialog, as the kelas kuliah nilai sheet does */}
-      <div className="overflow-x-auto rounded-md border">
-        <table className="w-full">
-          <thead className="bg-muted/50 text-left">
-            <tr>
-              <th scope="col" className="sticky left-0 bg-muted p-2">Peran</th>
-              <th scope="col" className="p-2">Dosen</th>
-              {cols.map((c) => (
-                <th key={c} scope="col" className="p-2 text-right">{COMPONENT_LABELS[c]}</th>
-              ))}
-              <th scope="col" className="p-2 text-right">Hasil</th>
-              <th scope="col" className="p-2"><span className="sr-only">Simpan</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {nilai.graders.map((g) => (
-              <GraderRow
-                key={g.role}
-                student={student}
-                exam={exam}
-                g={g}
-                weights={nilai.weights}
-                cols={cols}
-                blocked={!!blocked}
-                // The three dosen of an exam are different people (the API's DOSEN_SAMA); the ujian laporan's pembimbing row holds the magang's own
-                taken={nilai.graders.flatMap((o) => (o.role !== g.role && o.dosen ? [o.dosen.id] : []))}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <h3 className="font-medium">{EXAM_LABELS[exam]}</h3>
+      {group('Pembimbing', ['pembimbing'], nilai.weights.pembimbing)}
+      {group('Penguji', ['penguji_1', 'penguji_2'], nilai.weights.penguji)}
       {blocked && <p className="text-muted-foreground">{blocked}</p>}
       <p role="status" className="font-medium">
         {nilai.average !== null ? `Nilai: ${nilaiText(nilai.average)}` : `${nilai.done} dari 3 dosen`}
@@ -120,13 +98,61 @@ function ExamTable({ student, exam, nilai, blocked }: { student: Student; exam: 
   )
 }
 
-function GraderRow({ student: s, exam, g, weights, cols, blocked, taken }: { student: Student; exam: Exam; g: Grader; weights: Weights; cols: Component[]; blocked: boolean; taken: string[] }) {
+function GraderTable({ title, weights, graders, all, student, exam, blocked }: { title: string; weights: Partial<Record<Aspect, number>>; graders: Grader[]; all: Grader[]; student: Student; exam: Exam; blocked: boolean }) {
+  const aspects = aspectsOf(graders[0].role)
+  return (
+    <div className="flex flex-col gap-1">
+      <h4 className="text-muted-foreground">{title}</h4>
+      {/* Scrolls sideways inside its border on a phone, never the dialog, as the kelas kuliah nilai sheet does */}
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full">
+          <thead className="bg-muted/50 text-left">
+            {aspects.length > 3 && (
+              // SPI's penguji form: the first three aspects grade the laporan, the last two the seminar
+              <tr>
+                <td colSpan={2}><span className="sr-only">Peran dan dosen</span></td>
+                <th scope="colgroup" colSpan={3} className="p-2 text-center">Laporan</th>
+                <th scope="colgroup" colSpan={aspects.length - 3} className="p-2 text-center">Seminar</th>
+                <td colSpan={2}><span className="sr-only">Hasil dan Simpan</span></td>
+              </tr>
+            )}
+            <tr>
+              <th scope="col" className="sticky left-0 bg-muted p-2">Peran</th>
+              <th scope="col" className="p-2">Dosen</th>
+              {aspects.map((a) => (
+                <th key={a} scope="col" className="p-2 text-right">{ASPECT_LABELS[a]} ({weights[a]}%)</th>
+              ))}
+              <th scope="col" className="p-2 text-right">Hasil</th>
+              <th scope="col" className="p-2"><span className="sr-only">Simpan</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {graders.map((g) => (
+              <GraderRow
+                key={g.role}
+                student={student}
+                exam={exam}
+                g={g}
+                blocked={blocked}
+                // The three dosen of an exam are different people (the API's DOSEN_SAMA); the ujian laporan's pembimbing row holds the magang's own
+                taken={all.flatMap((o) => (o.role !== g.role && o.dosen ? [o.dosen.id] : []))}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; exam: Exam; g: Grader; blocked: boolean; taken: string[] }) {
+  const cols = aspectsOf(g.role)
   const qc = useQueryClient()
   const lecturers = useLecturers()
   // Only what was changed here: the picked dosen (null: Kosongkan), and the boxes typed in
   const [dosen, setDosen] = useState<string | null>()
-  const [typed, setTyped] = useState<Partial<Record<Component, string>>>({})
-  const change = graderChange(g, dosen, typed, weights)
+  const [typed, setTyped] = useState<Partial<Record<Aspect, string>>>({})
+  const change = graderChange(g, dosen, typed)
   const newDosen = !!change && change !== 'invalid' && 'dosenId' in change
   const removing = newDosen && dosen === null
   const role = GRADER_ROLE_LABELS[g.role]
@@ -162,7 +188,7 @@ function GraderRow({ student: s, exam, g, weights, cols, blocked, taken }: { stu
           : 'Simpan dosennya dulu, lalu isi nilainya.'
         : null
 
-  const box = (c: Component) => {
+  const box = (c: Aspect) => {
     const text = typed[c]
     const changed = !newDosen && change !== null && change !== 'invalid' && 'scores' in change && c in change.scores
     return (
@@ -171,9 +197,9 @@ function GraderRow({ student: s, exam, g, weights, cols, blocked, taken }: { stu
           inputMode="decimal"
           enterKeyHint="done"
           className="h-9 w-16 px-2 text-right tabular-nums"
-          aria-label={`${COMPONENT_LABELS[c]} ${role} ${EXAM_LABELS[exam].toLowerCase()}`}
+          aria-label={`${ASPECT_LABELS[c]} ${role} ${EXAM_LABELS[exam].toLowerCase()}`}
           aria-invalid={(text !== undefined && parseScoreInput(text) === 'invalid') || undefined}
-          value={text ?? scoreText(g.scores[c])}
+          value={text ?? scoreText(g.scores[c] ?? null)}
           disabled={partsOff}
           onChange={(e) => {
             save.reset()

@@ -8,7 +8,6 @@ import { api } from '@/lib/api/client'
 const DOCUMENTS = [
   { key: 'transkrip', label: 'Transkrip nilai' },
   { key: 'sertifikat-kelulusan', label: 'Sertifikat kelulusan' },
-  { key: 'sertifikat-cambridge', label: 'Sertifikat Cambridge' },
 ] as const
 type DocumentKey = (typeof DOCUMENTS)[number]['key']
 

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { fixOptions } from './fix-options'
+import { EXAM_WEIGHTS } from './nilai'
 
 type Student = components['schemas']['StudentSummary']
 type History = Parameters<typeof fixOptions>[1]
@@ -43,8 +44,8 @@ test('Lanjut program keliru: only on a continued entry; its classes alone do not
 test('Tugas akhir salah diunggah: D3 with the document in; Urungkan while In house and before its nilai, else why not', () => {
   const doc = { name: 't.pdf', url: 'u', receivedOn: '2027-06-01' }
   // One grader's one part is enough to block (API NILAI_ADA); a picked dosen alone is not
-  const graders = (kehadiran: number | null) => (['pembimbing', 'penguji_1', 'penguji_2'] as const).map((role) => ({ role, dosen: { id: role, name: role }, scores: { kehadiran: role === 'penguji_2' ? kehadiran : null, tugas: null, sikap: null, praktik: null, ujian: null }, result: null }))
-  const nilai = (score: number | null) => ({ weights: { kehadiran: 20, tugas: 10, sikap: 10, praktik: 35, ujian: 25 }, graders: graders(score), average: null, done: 0 })
+  const graders = (kehadiran: number | null) => (['pembimbing', 'penguji_1', 'penguji_2'] as const).map((role) => ({ role, dosen: { id: role, name: role }, scores: { teori: role === 'penguji_2' ? kehadiran : null }, result: null }))
+  const nilai = (score: number | null) => ({ weights: EXAM_WEIGHTS, graders: graders(score), average: null, done: 0 })
   const d3 = (score: number | null, o: Partial<Student> = {}) => by(student({ level: 'd3', tugasAkhir: { document: doc, nilai: nilai(score) }, ...o })).tugas_akhir
   expect(d3(null)).toMatchObject({ ok: true, target: 'magang', how: 'Pakai Urungkan unggah tugas akhir di kotak Magang.' })
   expect(d3(70)).toMatchObject({ ok: false, how: 'Urungkan unggah tugas akhir tidak bisa: nilai tugas akhirnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai.' })
