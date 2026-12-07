@@ -76,6 +76,12 @@ export const ASPECT_LABELS: Record<Aspect, string> = {
   format: 'Kesesuaian format', bimbingan: 'Keaktifan bimbingan', ketepatan: 'Ketepatan waktu',
   pendahuluan: 'Pendahuluan', teori: 'Konsep dan landasan teori', pembahasan: 'Pembahasan, kesimpulan & saran', presentasi: 'Cara presentasi', materi: 'Penguasaan materi',
 }
+/** SPI's indicator for each pembimbing aspect, verbatim from the form; the penguji aspects have none */
+export const PEMBIMBING_INDICATORS: Partial<Record<Aspect, string>> = {
+  format: 'Kelengkapan bagian laporan, sistematika, format pengetikan, tabel/gambar, kutipan dan daftar pustaka sesuai pedoman SPI.',
+  bimbingan: 'Kehadiran dan kesiapan saat bimbingan, komunikasi, tindak lanjut masukan, serta konsistensi menunjukkan perkembangan laporan.',
+  ketepatan: 'Kepatuhan terhadap jadwal/tenggat, ketepatan pengumpulan draf, penyelesaian revisi, dan penyerahan laporan akhir.',
+}
 /** The aspects a role grades; both penguji grade the same five */
 export const aspectsOf = (role: GraderRole): readonly Aspect[] => (role === 'pembimbing' ? PEMBIMBING_ASPECTS : PENGUJI_ASPECTS)
 

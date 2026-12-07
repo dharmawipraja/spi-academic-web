@@ -6,14 +6,14 @@ import { FileDownload } from '@/components/file-download'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
 import { EXAM_LABELS, GRADER_ROLE_LABELS, LEVEL_LABELS } from '@/lib/labels'
 import { PASS_RULE_TEXT, examNilaiText, nilaiPassed, nilaiText } from '@/lib/magang'
-import { ASPECT_LABELS, type Aspect, aspectsOf, graderChange, parseScoreInput, scoreText } from '@/lib/nilai'
+import { ASPECT_LABELS, type Aspect, PEMBIMBING_INDICATORS, aspectsOf, graderChange, parseScoreInput, scoreText } from '@/lib/nilai'
 
 type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
@@ -172,17 +172,20 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
               const text = typed[c]
               const invalid = tried && text !== undefined && parseScoreInput(text) === 'invalid'
               const id = `nilai-${c}`
+              const hint = PEMBIMBING_INDICATORS[c]
               return (
                 <Field key={c} data-invalid={invalid}>
                   <FieldLabel htmlFor={id}>
                     {ASPECT_LABELS[c]} <span className="font-normal text-muted-foreground">· bobot {s.weights[c]}%</span>
                   </FieldLabel>
+                  {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
                   <div className="flex items-center gap-2">
                     <Input
                       id={id}
                       inputMode="decimal"
                       className="w-24"
                       aria-invalid={invalid || undefined}
+                      aria-describedby={hint ? `${id}-hint` : undefined}
                       value={text ?? scoreText(s.scores[c] ?? null)}
                       disabled={save.isPending}
                       onChange={(e) => setTyped((t) => ({ ...t, [c]: e.target.value }))}
