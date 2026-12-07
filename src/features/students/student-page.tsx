@@ -31,6 +31,7 @@ import { PaymentCard } from './payment-card'
 import { ProgramCard } from './program-card'
 import { RecordSteps } from './record-steps'
 import { StatusDialog } from './status-dialog'
+import { TranskripCard } from './transkrip-card'
 import { StatusHistory } from './status-history'
 import { UndoLulusDialog } from './undo-lulus-dialog'
 import type { CardProps } from './section-card'
@@ -199,7 +200,8 @@ export function StudentPage({ id }: { id: string }) {
           <div id={FIX_ANCHORS.magang} className="scroll-mt-4">
           <MagangCard student={s} history={h.magang} undo={h.magangUndo} periods={h.periods} locked={editing !== null} open={magang} onOpen={setMagang} onUpload={() => setAction('upload')} />
           </div>
-          <CourseNilaiCard profileId={id} level={s.level} />
+          <CourseNilaiCard profileId={id} level={s.level} canEdit={canEdit} />
+          <TranskripCard profileId={id} lulus={s.status === 'lulus'} />
           <ClassList classes={h.classes} level={s.level} missing={s.missingClasses} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">

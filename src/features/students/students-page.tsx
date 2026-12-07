@@ -26,7 +26,7 @@ import { useCanChange } from '@/hooks/use-can-change'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/mahasiswa/')
-type Dialog = { kind: 'import' } | { kind: 'bulk' } | { kind: 'alumni' }
+type Dialog = { kind: 'import' } | { kind: 'prior' } | { kind: 'bulk' } | { kind: 'alumni' }
 
 export function StudentsPage() {
   const qc = useQueryClient()
@@ -76,6 +76,9 @@ export function StudentsPage() {
           </Button>
           <Button variant="outline" onClick={() => setDialog({ kind: 'import' })}>
             Impor Excel
+          </Button>
+          <Button variant="outline" onClick={() => setDialog({ kind: 'prior' })}>
+            Impor nilai sebelum sistem
           </Button>
           <Button asChild>
             <Link to="/manajemen/mahasiswa/baru" search={true}>
@@ -142,6 +145,17 @@ export function StudentsPage() {
           importPath="/api/students/import"
           templateFilename="template-database-mahasiswa.xlsx"
           successNoun="mahasiswa"
+          onImported={() => refreshStudentViews(qc)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'prior' && (
+        <ImportDialog
+          title="Impor nilai sebelum sistem"
+          templatePath="/api/students/prior-grades/import-template"
+          importPath="/api/students/prior-grades/import"
+          templateFilename="template-nilai-sebelum-sistem.xlsx"
+          successNoun="nilai"
           onImported={() => refreshStudentViews(qc)}
           onClose={() => setDialog(null)}
         />
