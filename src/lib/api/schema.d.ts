@@ -1718,7 +1718,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED) */
+                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED), atau mahasiswanya sudah Lulus dengan nilai kelas ini (NILAI_TERKUNCI) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1949,7 +1949,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED) */
+                /** @description Semester mata kuliah ini sudah lewat (TERM_CLOSED), atau mahasiswanya sudah Lulus dengan nilai kelas ini (NILAI_TERKUNCI) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -9119,6 +9119,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/certificate/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Nomor sertifikat tertinggi ditarik kembali; nomor berikutnya kembali ke nomor itu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Settings"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum ada nomor sertifikat yang diberikan (TIDAK_ADA_NOMOR) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/students": {
         parameters: {
             query?: never;
@@ -13199,7 +13261,16 @@ export interface components {
         };
         Settings: components["schemas"]["SettingsInput"] & {
             confirmedAt: string | null;
+            lastCertificate: components["schemas"]["LastCertificate"];
         };
+        LastCertificate: {
+            number: number;
+            label: string | null;
+            /** Format: uuid */
+            studentId: string;
+            name: string;
+            nim: string;
+        } | null;
         SettingsInput: {
             schoolNameId: string;
             schoolShortName: string;

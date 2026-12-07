@@ -110,6 +110,12 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
       ]}
     />
   )
+  // Who can't Isi nilai (Pimpinan; anyone after Lulus) still sees each dosen's result (audit, 2026-12-08)
+  const viewNilai = nilai && (!canEdit || s.status === 'lulus') && (
+    <Button type="button" size="sm" variant="link" className="h-auto w-fit px-0" onClick={() => onOpen('nilai')}>
+      Lihat nilai
+    </Button>
+  )
   // D3's tugas akhir (SPI, 2026-12-01), once the laporan is in or anything of it is recorded
   const ta = hasTugasAkhir(s.level) ? s.tugasAkhir : null
   const tugasAkhir = ta && (laporan || ta.document || ta.nilai) && (
@@ -149,6 +155,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           <p className="text-sm text-muted-foreground">{magangStatusLine(s, history, periods)}</p>
           {nilai}
           {tugasAkhir}
+          {viewNilai}
           {actions}
         </>
       )}
@@ -200,7 +207,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
           onClose={() => onOpen(null)}
         />
       )}
-      {open === 'nilai' && <NilaiDialog student={s} onClose={() => onOpen(null)} />}
+      {open === 'nilai' && <NilaiDialog student={s} readOnly={!canEdit || s.status === 'lulus'} onClose={() => onOpen(null)} />}
       {open === 'upload_tugas_akhir' && <TugasAkhirDialog student={s} onClose={() => onOpen(null)} />}
       {open === 'undo_tugas_akhir' && <UndoTugasAkhirDialog student={s} onClose={() => onOpen(null)} />}
       {outcome.dialog}

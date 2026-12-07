@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
@@ -52,7 +53,8 @@ const toInput = (s: Settings): Input => ({ ...Object.fromEntries(TEXT_FIELDS.map
 export function SettingsPage() {
   const query = useQuery({ queryKey: SETTINGS_KEY, queryFn: async () => unwrap(await api.GET('/api/settings')) })
   if (query.isError) return <p className="text-sm text-destructive">Gagal memuat Pengaturan dokumen.</p>
-  if (!query.data) return <p className="text-muted-foreground">Memuat...</p>
+  // Wait for a fresh read: the form starts from it, and a cached count may already be used
+  if (!query.data || !query.isFetchedAfterMount) return <p className="text-muted-foreground">Memuat...</p>
   return <SettingsForm settings={query.data} />
 }
 
@@ -60,6 +62,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
   const form = useForm<Input, unknown, Values>({ resolver: zodResolver(schema), defaultValues: toInput(settings) })
   const [error, setError] = useState<string>()
+  const [confirmCount, setConfirmCount] = useState<Values>()
+  const [confirmTakeBack, setConfirmTakeBack] = useState(false)
   const save = useMutation({
     mutationFn: async (body: Values) => unwrap(await api.PUT('/api/settings', { body })),
     onSuccess: (saved) => {
@@ -68,21 +72,47 @@ function SettingsForm({ settings }: { settings: Settings }) {
       toast.success('Pengaturan dokumen disimpan')
     },
   })
-  const submit = async (v: Values) => {
-    setError(undefined)
+  const takeBack = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/settings/certificate/take-back')),
+    onSuccess: (saved) => {
+      qc.setQueryData(SETTINGS_KEY, saved)
+      // Only the count follows; other fields keep what was typed
+      form.resetField('nextCertificateNumber', { defaultValue: String(saved.nextCertificateNumber) })
+      setConfirmTakeBack(false)
+      toast.success('Nomor sertifikat ditarik kembali')
+    },
+    onError: (e) => {
+      setConfirmTakeBack(false)
+      toast.error(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.')
+    },
+  })
+  const last = settings.lastCertificate
+  const persist = async (v: Values) => {
     try {
       await save.mutateAsync(v)
     } catch (e) {
       if (e instanceof ApiError && e.code === 'NOMOR_SERTIFIKAT_TERPAKAI') {
         // The page is stale: show the current count in the field, keeping what else was typed
-        const fresh = await api.GET('/api/settings')
-        if (fresh.data) {
-          qc.setQueryData(SETTINGS_KEY, fresh.data)
-          form.setValue('nextCertificateNumber', String(fresh.data.nextCertificateNumber), { shouldDirty: true })
+        try {
+          const fresh = await api.GET('/api/settings')
+          if (fresh.data) {
+            qc.setQueryData(SETTINGS_KEY, fresh.data)
+            form.setValue('nextCertificateNumber', String(fresh.data.nextCertificateNumber), { shouldDirty: true })
+          }
+        } catch {
+          // The message below still says to check the count
         }
         form.setError('nextCertificateNumber', { message: 'Nomor ini sudah terpakai sejak halaman dibuka. Nomor berikutnya sudah diperbarui, periksa lalu simpan lagi.' }, { shouldFocus: true })
       } else setError(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.')
+    } finally {
+      setConfirmCount(undefined)
     }
+  }
+  // A changed count asks first: the next transkrip downloaded takes it and it can't be edited after
+  const submit = (v: Values) => {
+    setError(undefined)
+    if (v.nextCertificateNumber !== settings.nextCertificateNumber) setConfirmCount(v)
+    else void persist(v)
   }
   return (
     <div className="flex max-w-2xl flex-col gap-4">
@@ -108,6 +138,23 @@ function SettingsForm({ settings }: { settings: Settings }) {
             <FieldGroup>
               <TextField name="nextCertificateNumber" label="Nomor sertifikat berikutnya" required numeric mono hint="Nomor berikutnya yang dipakai saat transkrip pertama kali diunduh" />
             </FieldGroup>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
+              <p>
+                <span className="text-muted-foreground">Nomor terakhir diberikan: </span>
+                {last ? (
+                  <>
+                    <span className="font-mono">{last.label ?? last.number}</span> untuk {last.name} ({last.nim})
+                  </>
+                ) : (
+                  'belum ada'
+                )}
+              </p>
+              {last && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmTakeBack(true)}>
+                  Tarik kembali nomor
+                </Button>
+              )}
+            </div>
           </section>
           {error && (
             <p role="alert" className="text-sm text-destructive">
@@ -121,6 +168,26 @@ function SettingsForm({ settings }: { settings: Settings }) {
           </div>
         </form>
       </FormProvider>
+      {confirmCount && (
+        <ConfirmDialog
+          title={`Ubah nomor berikutnya menjadi ${confirmCount.nextCertificateNumber}?`}
+          description={`Transkrip yang pertama kali diunduh setelah ini mendapat No Sertifikat ${confirmCount.nextCertificateNumber}. Nomor yang sudah diberikan tidak berubah.`}
+          confirmLabel="Simpan"
+          pending={save.isPending}
+          onConfirm={() => void persist(confirmCount)}
+          onClose={() => setConfirmCount(undefined)}
+        />
+      )}
+      {confirmTakeBack && last && (
+        <ConfirmDialog
+          title={`Tarik kembali nomor ${last.number}?`}
+          description={`Nomor ${last.label ?? last.number} dilepas dari ${last.name} (${last.nim}) dan nomor berikutnya menjadi ${last.number}. Transkrip yang sudah dicetak dengan nomor ini tidak berlaku lagi; saat diunduh lagi, transkripnya mendapat nomor berikutnya.`}
+          confirmLabel="Tarik kembali"
+          pending={takeBack.isPending}
+          onConfirm={() => takeBack.mutate()}
+          onClose={() => setConfirmTakeBack(false)}
+        />
+      )}
     </div>
   )
 }

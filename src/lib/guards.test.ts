@@ -22,7 +22,7 @@ test('users are kept inside their portals and pages', () => {
   expect(resolveAccess(me(['pimpinan']), '/manajemen/pengguna')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['admin_sistem']), '/manajemen/pengguna')).toBeNull()
   expect(resolveAccess(me(['staf_akademik']), '/manajemen/pegawai')).toBeNull()
-  expect(resolveAccess(me(['staf_akademik']), '/manajemen/pengaturan-dokumen')).toBeNull()
+  expect(resolveAccess(me(['staf_akademik']), '/manajemen/pengaturan-dokumen')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['admin_sistem']), '/manajemen/pengaturan-dokumen')).toBeNull()
   expect(resolveAccess(me(['pimpinan']), '/manajemen/pengaturan-dokumen')).toEqual({ redirect: '/manajemen' })
   expect(resolveAccess(me(['pimpinan']), '/manajemen/pegawai')).toEqual({ redirect: '/manajemen' })

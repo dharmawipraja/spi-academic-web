@@ -23,7 +23,7 @@ import { refreshStudentViews } from '@/lib/student-views'
  * row with no nilai after a pass, which the API does not count, is marked "sudah lulus sebelumnya".
  * Every program of the student is listed, so a row of a program other than the one viewed (`level`) is tagged, as in ClassList.
  * "Sebelum sistem" lists the nilai from before the system, as the API sends them (a course can show twice when two program
- * entries of the chain each have one); Staf Akademik (`canEdit`) can delete one, after a confirm.
+ * entries of the chain each have one); Staf Akademik (`canEdit`, not once Lulus) can delete one, after a confirm.
  */
 export function CourseNilaiCard({ profileId, level, canEdit }: { profileId: string; level: Level; canEdit: boolean }) {
   const qc = useQueryClient()

@@ -29,7 +29,7 @@ const nilaiKey = (id: string) => ['students', id, 'nilai']
  * Pembimbing table (3 aspects) and a Penguji table (Penguji 1 and 2, 5 aspects under Laporan and Seminar), each dosen with their
  * result, and the exam's nilai (the average of the three) under them. Each row saves on its own, as a dosen's scorecard does on Grain or Workable.
  */
-export function NilaiDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
+export function NilaiDialog({ student: s, readOnly = false, onClose }: { student: Student; readOnly?: boolean; onClose: () => void }) {
   const nilai = useQuery({
     queryKey: nilaiKey(s.id),
     // Never a cached copy on reopen: a dosen may have saved parts since, and the diff is against what is shown
@@ -40,14 +40,19 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl lg:max-w-6xl">
         <DialogHeader>
-          <DialogTitle>Isi nilai</DialogTitle>
+          <DialogTitle>{readOnly ? 'Nilai' : 'Isi nilai'}</DialogTitle>
           <DialogDescription>
-            {s.name}: tiap dosen mengisi aspek nilainya, lalu Simpan di barisnya. Hasil tiap dosen dihitung dari bobot; nilainya rata-rata hasil ketiga
-            dosen, lulus bila {PASS_RULE_TEXT}.
+            {readOnly ? `${s.name}: hasil tiap dosen dan nilainya, rata-rata hasil ketiga dosen.` : <>{s.name}: tiap dosen mengisi aspek nilainya, lalu Simpan di barisnya. Hasil tiap dosen dihitung dari bobot; nilainya rata-rata hasil ketiga
+            dosen, lulus bila {PASS_RULE_TEXT}.</>}
           </DialogDescription>
         </DialogHeader>
         {!nilai.data ? (
           <p className={nilai.isError ? 'text-destructive' : 'text-muted-foreground'}>{nilai.isError ? nilai.error.message : 'Memuat...'}</p>
+        ) : readOnly ? (
+          <>
+            {nilai.data.ujianLaporan && <ExamView exam="ujian_laporan" nilai={nilai.data.ujianLaporan} />}
+            {nilai.data.tugasAkhir && <ExamView exam="tugas_akhir" nilai={nilai.data.tugasAkhir} />}
+          </>
         ) : (
           <>
             {nilai.data.ujianLaporan ? (
@@ -69,6 +74,29 @@ export function NilaiDialog({ student: s, onClose }: { student: Student; onClose
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** One exam for those who only read it (Pimpinan; after Lulus): each dosen's result, then the nilai, as Grain's scorecard lists each grader */
+function ExamView({ exam, nilai }: { exam: Exam; nilai: ExamNilai }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="font-medium">{EXAM_LABELS[exam]}</h3>
+      <ul className="divide-y rounded-md border text-sm">
+        {nilai.graders.map((g) => (
+          <li key={g.role} className="flex items-baseline justify-between gap-3 px-3 py-2">
+            <span className="min-w-0 wrap-break-word">
+              {GRADER_ROLE_LABELS[g.role]} · {g.dosen?.name ?? 'belum ada dosen'}
+            </span>
+            <span className="shrink-0 tabular-nums">{g.result === null ? 'belum lengkap' : nilaiText(g.result)}</span>
+          </li>
+        ))}
+        <li className="flex items-baseline justify-between gap-3 px-3 py-2 font-medium">
+          <span>Nilai</span>
+          <span className="tabular-nums">{nilai.average === null ? `${nilai.done} dari 3 dosen` : nilaiText(nilai.average)}</span>
+        </li>
+      </ul>
+    </section>
   )
 }
 

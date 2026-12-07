@@ -93,4 +93,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'student.prior_grades_imported': 'Nilai sebelum sistem diimpor',
   'student.prior_grade_deleted': 'Nilai sebelum sistem dihapus',
   'settings.updated': 'Pengaturan dokumen diubah',
+  'student.certificate_taken_back': 'Nomor sertifikat ditarik kembali',
+  'room.created': 'Ruang dibuat',
+  'room.updated': 'Ruang diubah',
+  'room.deleted': 'Ruang dihapus',
 }

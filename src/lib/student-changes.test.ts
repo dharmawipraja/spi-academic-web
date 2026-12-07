@@ -57,3 +57,11 @@ test('the template SPI actions have a Riwayat label and their fields read in Ind
   expect(changeLines({ action: 'student.updated', changes: [{ field: 'birthPlace', from: null, to: 'Denpasar' }, { field: 'birthDate', from: '2004-03-09', to: '2004-03-10' }] }))
     .toEqual(['Tempat lahir: Denpasar', 'Tanggal lahir: 9 Mar 2004 → 10 Mar 2004'])
 })
+
+test('the audit-fix actions of 2026-12-08 read in Indonesian', () => {
+  expect(AUDIT_ACTION_LABELS['student.certificate_taken_back']).toBe('Nomor sertifikat ditarik kembali')
+  expect(changeLines({ action: 'student.certificate_taken_back', changes: [{ field: 'certificateNumber', from: 7, to: null }, { field: 'nextCertificateNumber', from: 8, to: 7 }] }))
+    .toEqual(['No Sertifikat: 7 → (kosong)', 'Nomor berikutnya: 8 → 7'])
+  expect(changeLines({ action: 'student.prior_grades_imported', changes: [{ field: 'code', from: null, to: 'MK101' }, { field: 'score', from: null, to: 80 }] }))
+    .toEqual(['Kode mata kuliah: MK101', 'Nilai: 80'])
+})

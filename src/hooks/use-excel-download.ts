@@ -6,7 +6,7 @@ import { downloadBlob, fileNameOf } from '@/lib/download'
 type BlobResult = { data?: Blob; error?: unknown; response: Response }
 
 /** An "Unduh Excel" button's download: saves the file under the name the API gave it (`fallback` if none), toasts a failure */
-export function useExcelDownload(fallback: string, get: () => Promise<BlobResult>) {
+export function useExcelDownload(fallback: string, get: () => Promise<BlobResult>, onDone?: () => void) {
   return useMutation({
     mutationFn: async () => {
       const { data, error, response } = await get()
@@ -14,7 +14,10 @@ export function useExcelDownload(fallback: string, get: () => Promise<BlobResult
       const blob = unwrap<Blob>({ data, error: error as Parameters<typeof unwrap>[0]['error'], response })
       return { blob, name: fileNameOf(response, fallback) }
     },
-    onSuccess: ({ blob, name }) => downloadBlob(blob, name),
+    onSuccess: ({ blob, name }) => {
+      downloadBlob(blob, name)
+      onDone?.()
+    },
     onError: (e) => toast.error(e.message),
   })
 }

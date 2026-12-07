@@ -57,7 +57,8 @@ export function DosenNilaiPage() {
       {data.total === 0 && <p className="text-muted-foreground">Belum ada mahasiswa yang perlu Anda nilai.</p>}
       {asPembimbing.length > 0 && <RoleSection title="Sebagai pembimbing" rows={asPembimbing} onOpen={setOpen} />}
       {asPenguji.length > 0 && <RoleSection title="Sebagai penguji" rows={asPenguji} onOpen={setOpen} />}
-      {data.total > PAGE_SIZE && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} unit="nilai" />}
+      {/* Also past the last page, after cards left (a Lulus), so the way back stays */}
+      {(data.total > PAGE_SIZE || page > 1) && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} unit="nilai" />}
       {open && <DosenNilaiDialog row={open} onClose={() => setOpen(null)} />}
     </div>
   )
@@ -70,9 +71,8 @@ function RoleSection({ title, rows, onOpen }: { title: string; rows: Row[]; onOp
   const done = rows.filter((r) => !todo(r) && r.document)
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold">
-        {title} ({rows.length})
-      </h2>
+      {/* No count: it would be this page's only */}
+      <h2 className="text-base font-semibold">{title}</h2>
       {waiting.length > 0 && <Group title="Perlu dinilai" rows={waiting} onOpen={onOpen} />}
       {noDocument.length > 0 && <Group title="Menunggu dokumen" rows={noDocument} onOpen={onOpen} />}
       {done.length > 0 && <Group title="Sudah dinilai" rows={done} onOpen={onOpen} />}

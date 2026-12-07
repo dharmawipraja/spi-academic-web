@@ -63,6 +63,9 @@ const STEP_FIELD_LABELS: Record<string, Record<string, string>> = {
   // Template SPI (2026-12-06): the number a transkrip download gave, and the row of nilai sebelum sistem a Hapus removed
   'student.document_downloaded': { certificateNumber: 'No Sertifikat' },
   'student.prior_grade_deleted': { code: 'Kode mata kuliah', semester: 'Semester', sks: 'SKS', score: 'Nilai' },
+  // Audit fixes (owner, 2026-12-08): one row per nilai sebelum sistem imported, and the No Sertifikat Admin Sistem took back
+  'student.prior_grades_imported': { code: 'Kode mata kuliah', semester: 'Semester', sks: 'SKS', score: 'Nilai' },
+  'student.certificate_taken_back': { certificateNumber: 'No Sertifikat', certificateLabel: 'Teks No Sertifikat', nextCertificateNumber: 'Nomor berikutnya' },
 }
 
 // Enum values by field, as the rest of the page words them

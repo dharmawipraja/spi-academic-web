@@ -13,7 +13,7 @@ test('homePathForRoles picks the first portal or the no-access page', () => {
 })
 test('navItems shows master data to Staf Akademik, Dosen to Staf Akademik and Pegawai to Admin Sistem', () => {
   expect(navItems('manajemen', ['pimpinan']).map((i) => i.label)).toEqual(['Beranda', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Magang', 'Mitra'])
-  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Beranda', 'Semester', 'Kelas', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Kurikulum', 'Mata kuliah', 'Ruang', 'Jurusan', 'Dosen', 'Magang', 'Wisuda', 'Mitra', 'Pengaturan dokumen'])
+  expect(navItems('manajemen', ['staf_akademik']).map((i) => i.label)).toEqual(['Beranda', 'Semester', 'Kelas', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Kurikulum', 'Mata kuliah', 'Ruang', 'Jurusan', 'Dosen', 'Magang', 'Wisuda', 'Mitra'])
   expect(navItems('manajemen', ['admin_sistem']).map((i) => i.label)).toEqual(['Beranda', 'Pegawai', 'Pengaturan dokumen', 'Pengguna', 'Log Audit'])
   expect(navItems('manajemen', ['pimpinan', 'dosen']).map((i) => i.label)).toEqual(['Beranda', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Magang', 'Mitra'])
   expect(navItems('dosen', ['dosen']).map((i) => i.to)).toEqual(['/dosen', '/dosen/jadwal', '/dosen/kelas', '/dosen/magang', '/dosen/nilai'])
@@ -22,19 +22,19 @@ test('navItems shows master data to Staf Akademik, Dosen to Staf Akademik and Pe
 
 test('menu groups for staf_akademik and admin_sistem', () => {
   const staf = navGroups(navItems('manajemen', ['staf_akademik']))
-  expect(staf.map((g) => g.group)).toEqual([null, 'Setiap semester', 'Data dasar', 'Kemahasiswaan', 'Kemitraan', 'Pengaturan'])
+  expect(staf.map((g) => g.group)).toEqual([null, 'Setiap semester', 'Data dasar', 'Kemahasiswaan', 'Kemitraan'])
   expect(staf[0].items.map((i) => i.label)).toEqual(['Beranda'])
   expect(staf[1].items.map((i) => i.label)).toEqual(['Semester', 'Kelas', 'Mahasiswa', 'Kelas kuliah & jadwal'])
   expect(staf[2].items.map((i) => i.label)).toEqual(['Kurikulum', 'Mata kuliah', 'Ruang', 'Jurusan', 'Dosen'])
   expect(staf[3].items.map((i) => i.label)).toEqual(['Magang', 'Wisuda'])
   expect(staf[4].items.map((i) => i.label)).toEqual(['Mitra'])
-  expect(staf[5].items.map((i) => i.label)).toEqual(['Pengaturan dokumen'])
   expect(staf[1].items.map((i) => i.to)).toEqual(['/manajemen/semester', '/manajemen/kelas', '/manajemen/mahasiswa', '/manajemen/jadwal'])
   const admin = navGroups(navItems('manajemen', ['admin_sistem']))
   expect(admin.map((g) => g.group)).toEqual([null, 'Data dasar', 'Pengaturan'])
   expect(admin[1].items.map((i) => i.label)).toEqual(['Pegawai'])
   expect(admin[2].items.map((i) => i.label)).toEqual(['Pengaturan dokumen', 'Pengguna', 'Log Audit'])
-  // Pimpinan and Dosen never get it
+  // Only Admin Sistem gets it (owner, 2026-12-08)
+  expect(navItems('manajemen', ['staf_akademik']).some((i) => i.to === '/manajemen/pengaturan-dokumen')).toBe(false)
   expect(navItems('manajemen', ['pimpinan']).some((i) => i.to === '/manajemen/pengaturan-dokumen')).toBe(false)
   expect(navItems('dosen', ['dosen']).some((i) => i.to.endsWith('pengaturan-dokumen'))).toBe(false)
 })
