@@ -55,6 +55,8 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     // Kemahasiswaan: the student's path outside class, in the order it happens (later Pengajuan, Alumni)
     const km = item('Kemahasiswaan', staf)
     const admin = item('Pengaturan', ['admin_sistem'])
+    // Pengaturan dokumen is for both: Staf Akademik confirms it before the first transkrip
+    const settings = item('Pengaturan', ['staf_akademik', 'admin_sistem'])
     // Pimpinan reads these too (owner, 2026-11-30): ungrouped for them, since the group names describe staff work
     const read = (group: NavGroup) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: ['staf_akademik', 'pimpinan'], group: roles.includes('staf_akademik') ? group : undefined })
     items.push(
@@ -71,6 +73,7 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
       read('Kemahasiswaan')('Magang', 'magang'),
       km('Wisuda', 'wisuda'),
       read('Kemitraan')('Mitra', 'mitra'),
+      settings('Pengaturan dokumen', 'pengaturan-dokumen'),
       admin('Pengguna', 'pengguna'),
       admin('Log Audit', 'audit'),
     )

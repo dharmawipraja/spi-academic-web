@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { useExcelDownload } from '@/hooks/use-excel-download'
-import { api } from '@/lib/api/client'
+import { api, unwrap } from '@/lib/api/client'
 
 // The dokumen kelulusan of a Lulus program (owner, 2026-12-01), each as Word (to touch up) or PDF (to print).
 // Laid out as a list of certificates with their download links, like Codecademy's certificates card and Elicit's format choice.
@@ -31,7 +33,9 @@ function DocumentRow({ id, nim, document, label }: { id: string; nim: string; do
   )
 }
 
-export function DocumentsCard({ student }: { student: { id: string; nim: string } }) {
+export function DocumentsCard({ student }: { student: { id: string; nim: string; birthPlace?: string | null; birthDate?: string | null } }) {
+  // Same key as the Pengaturan dokumen page, so saving there clears the notice here
+  const settings = useQuery({ queryKey: ['settings'], queryFn: async () => unwrap(await api.GET('/api/settings')) })
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="dokumen-kelulusan">
       <h2 id="dokumen-kelulusan" className="font-medium">Dokumen kelulusan</h2>
@@ -40,6 +44,13 @@ export function DocumentsCard({ student }: { student: { id: string; nim: string 
           <DocumentRow key={d.key} id={student.id} nim={student.nim} document={d.key} label={d.label} />
         ))}
       </ul>
+      {settings.data && !settings.data.confirmedAt && (
+        <p className="text-sm text-muted-foreground">
+          Transkrip bisa diunduh setelah{' '}
+          <Link to="/manajemen/pengaturan-dokumen" className="underline">Pengaturan dokumen</Link> disimpan.
+        </p>
+      )}
+      {(!student.birthPlace || !student.birthDate) && <p className="text-sm text-muted-foreground">Tempat/tanggal lahir belum diisi.</p>}
     </section>
   )
 }

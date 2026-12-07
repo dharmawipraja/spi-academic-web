@@ -33,6 +33,7 @@ import { Route as AuthManajemenMagangRouteImport } from './routes/_auth/manajeme
 import { Route as AuthManajemenMataKuliahRouteImport } from './routes/_auth/manajemen/mata-kuliah'
 import { Route as AuthManajemenMitraRouteImport } from './routes/_auth/manajemen/mitra'
 import { Route as AuthManajemenPegawaiRouteImport } from './routes/_auth/manajemen/pegawai'
+import { Route as AuthManajemenPengaturanDokumenRouteImport } from './routes/_auth/manajemen/pengaturan-dokumen'
 import { Route as AuthManajemenPenggunaRouteImport } from './routes/_auth/manajemen/pengguna'
 import { Route as AuthManajemenRuangRouteImport } from './routes/_auth/manajemen/ruang'
 import { Route as AuthManajemenWisudaRouteImport } from './routes/_auth/manajemen/wisuda'
@@ -174,6 +175,12 @@ const AuthManajemenPegawaiRoute = AuthManajemenPegawaiRouteImport.update({
   path: '/pegawai',
   getParentRoute: () => AuthManajemenRoute,
 } as any)
+const AuthManajemenPengaturanDokumenRoute =
+  AuthManajemenPengaturanDokumenRouteImport.update({
+    id: '/pengaturan-dokumen',
+    path: '/pengaturan-dokumen',
+    getParentRoute: () => AuthManajemenRoute,
+  } as any)
 const AuthManajemenPenggunaRoute = AuthManajemenPenggunaRouteImport.update({
   id: '/pengguna',
   path: '/pengguna',
@@ -312,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/manajemen/mata-kuliah': typeof AuthManajemenMataKuliahRoute
   '/manajemen/mitra': typeof AuthManajemenMitraRoute
   '/manajemen/pegawai': typeof AuthManajemenPegawaiRoute
+  '/manajemen/pengaturan-dokumen': typeof AuthManajemenPengaturanDokumenRoute
   '/manajemen/pengguna': typeof AuthManajemenPenggunaRoute
   '/manajemen/ruang': typeof AuthManajemenRuangRoute
   '/manajemen/wisuda': typeof AuthManajemenWisudaRoute
@@ -354,6 +362,7 @@ export interface FileRoutesByTo {
   '/manajemen/mata-kuliah': typeof AuthManajemenMataKuliahRoute
   '/manajemen/mitra': typeof AuthManajemenMitraRoute
   '/manajemen/pegawai': typeof AuthManajemenPegawaiRoute
+  '/manajemen/pengaturan-dokumen': typeof AuthManajemenPengaturanDokumenRoute
   '/manajemen/pengguna': typeof AuthManajemenPenggunaRoute
   '/manajemen/ruang': typeof AuthManajemenRuangRoute
   '/manajemen/wisuda': typeof AuthManajemenWisudaRoute
@@ -402,6 +411,7 @@ export interface FileRoutesById {
   '/_auth/manajemen/mata-kuliah': typeof AuthManajemenMataKuliahRoute
   '/_auth/manajemen/mitra': typeof AuthManajemenMitraRoute
   '/_auth/manajemen/pegawai': typeof AuthManajemenPegawaiRoute
+  '/_auth/manajemen/pengaturan-dokumen': typeof AuthManajemenPengaturanDokumenRoute
   '/_auth/manajemen/pengguna': typeof AuthManajemenPenggunaRoute
   '/_auth/manajemen/ruang': typeof AuthManajemenRuangRoute
   '/_auth/manajemen/wisuda': typeof AuthManajemenWisudaRoute
@@ -450,6 +460,7 @@ export interface FileRouteTypes {
     | '/manajemen/mata-kuliah'
     | '/manajemen/mitra'
     | '/manajemen/pegawai'
+    | '/manajemen/pengaturan-dokumen'
     | '/manajemen/pengguna'
     | '/manajemen/ruang'
     | '/manajemen/wisuda'
@@ -492,6 +503,7 @@ export interface FileRouteTypes {
     | '/manajemen/mata-kuliah'
     | '/manajemen/mitra'
     | '/manajemen/pegawai'
+    | '/manajemen/pengaturan-dokumen'
     | '/manajemen/pengguna'
     | '/manajemen/ruang'
     | '/manajemen/wisuda'
@@ -539,6 +551,7 @@ export interface FileRouteTypes {
     | '/_auth/manajemen/mata-kuliah'
     | '/_auth/manajemen/mitra'
     | '/_auth/manajemen/pegawai'
+    | '/_auth/manajemen/pengaturan-dokumen'
     | '/_auth/manajemen/pengguna'
     | '/_auth/manajemen/ruang'
     | '/_auth/manajemen/wisuda'
@@ -743,6 +756,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthManajemenPegawaiRouteImport
       parentRoute: typeof AuthManajemenRoute
     }
+    '/_auth/manajemen/pengaturan-dokumen': {
+      id: '/_auth/manajemen/pengaturan-dokumen'
+      path: '/pengaturan-dokumen'
+      fullPath: '/manajemen/pengaturan-dokumen'
+      preLoaderRoute: typeof AuthManajemenPengaturanDokumenRouteImport
+      parentRoute: typeof AuthManajemenRoute
+    }
     '/_auth/manajemen/pengguna': {
       id: '/_auth/manajemen/pengguna'
       path: '/pengguna'
@@ -941,6 +961,7 @@ interface AuthManajemenRouteChildren {
   AuthManajemenMataKuliahRoute: typeof AuthManajemenMataKuliahRoute
   AuthManajemenMitraRoute: typeof AuthManajemenMitraRoute
   AuthManajemenPegawaiRoute: typeof AuthManajemenPegawaiRoute
+  AuthManajemenPengaturanDokumenRoute: typeof AuthManajemenPengaturanDokumenRoute
   AuthManajemenPenggunaRoute: typeof AuthManajemenPenggunaRoute
   AuthManajemenRuangRoute: typeof AuthManajemenRuangRoute
   AuthManajemenWisudaRoute: typeof AuthManajemenWisudaRoute
@@ -969,6 +990,7 @@ const AuthManajemenRouteChildren: AuthManajemenRouteChildren = {
   AuthManajemenMataKuliahRoute: AuthManajemenMataKuliahRoute,
   AuthManajemenMitraRoute: AuthManajemenMitraRoute,
   AuthManajemenPegawaiRoute: AuthManajemenPegawaiRoute,
+  AuthManajemenPengaturanDokumenRoute: AuthManajemenPengaturanDokumenRoute,
   AuthManajemenPenggunaRoute: AuthManajemenPenggunaRoute,
   AuthManajemenRuangRoute: AuthManajemenRuangRoute,
   AuthManajemenWisudaRoute: AuthManajemenWisudaRoute,
