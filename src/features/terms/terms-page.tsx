@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi, useRouteContext } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -20,13 +20,14 @@ import type { components } from '@/lib/api/schema'
 import { currentYearWita, formatTanggal, todayWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
+import { canChangeData } from '@/lib/portals'
 import { nextTermCard, setupSteps } from '@/lib/semester-setup'
 import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MoreHorizontal } from 'lucide-react'
 
 type Term = components['schemas']['Term']
-type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'delete' | 'close'; term: Term }
+type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'delete' | 'close' | 'reopen'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -74,7 +75,7 @@ function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; in
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !create.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Siapkan semester baru</DialogTitle>
@@ -142,7 +143,7 @@ function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; in
             </div>
           </FieldGroup>
           <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" disabled={create.isPending} onClick={onClose}>
               Batal
             </Button>
             <Button type="submit" disabled={create.isPending}>
@@ -159,6 +160,10 @@ const route = getRouteApi('/_auth/manajemen/semester/')
 
 export function TermsPage() {
   const qc = useQueryClient()
+  // Staf Akademik runs the semesters; Admin Sistem sees the list only for Buka lagi (owner, 2026-12-09)
+  const { me } = useRouteContext({ from: '/_auth' })
+  const staf = canChangeData(me.roles)
+  const admin = me.roles.includes('admin_sistem')
   // Sort and page live in the URL, so a refresh or Back keeps them; with no sort the newest semester comes first
   const navigate = route.useNavigate()
   const search = route.useSearch()
@@ -180,7 +185,7 @@ export function TermsPage() {
   // Beranda's "Siapkan" lands here with ?baru to open the new-term dialog, once
   const baru = route.useSearch().baru
   // The dialog opens while rendering; the effect then drops ?baru from the URL so it doesn't open again
-  if (baru && all.data && !dialog) setDialog({ kind: 'create', next: nextTerm(all.data.items) })
+  if (staf && baru && all.data && !dialog) setDialog({ kind: 'create', next: nextTerm(all.data.items) })
   useEffect(() => {
     if (baru && all.data) navigate({ search: (s) => ({ ...s, baru: undefined }), replace: true })
   }, [baru, all.data, navigate])
@@ -188,7 +193,7 @@ export function TermsPage() {
   const card = all.data ? nextTermCard(all.data.items, todayWita()) : null
   // How far the semester being prepared is, for its Status badge
   const preparing = card?.kind === 'siapkan' ? card.term : undefined
-  const setup = useSetupData(preparing?.id, !!preparing)
+  const setup = useSetupData(preparing?.id, !!preparing && staf)
   const progress = preparing && setup.plan && setup.offerings
     ? setupSteps({ term: preparing, plan: setup.plan, offerings: setup.offerings, anyActiveTerm: setup.anyActiveTerm }).filter((x) => x.done).length
     : undefined
@@ -199,13 +204,23 @@ export function TermsPage() {
     onError: (e) => toast.error(e.message),
     onSettled: () => setDialog(null),
   })
+  // Buka lagi: the active semester's Tutup undone; refused (KELAS_BERUBAH) once a student it covers moved kelas since
+  const reopen = useMutation({
+    mutationFn: async (term: Term) => unwrap(await api.POST('/api/terms/{id}/reopen', { params: { path: { id: term.id } } })),
+    onSuccess: async (t) => {
+      await Promise.all([qc.invalidateQueries({ queryKey: ['terms'] }), qc.invalidateQueries({ queryKey: ['class-offerings'] })])
+      setDialog(null)
+      toast.success(`${t.name} dibuka lagi`)
+    },
+    onError: (e) => toast.error(e.message),
+  })
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Semester</h1>
         {/* One way in: continue the semester being prepared, or prepare the next one (its year and Jenis can be changed in the dialog) */}
-        {card?.kind === 'siapkan' ? (
+        {!staf ? null : card?.kind === 'siapkan' ? (
           <Button asChild>
             <Link to="/manajemen/semester/$id" params={{ id: card.term.id }}>Lanjutkan siapkan {card.term.name}</Link>
           </Button>
@@ -227,11 +242,11 @@ export function TermsPage() {
           {
             key: 'name',
             label: 'Nama',
-            cell: (t) => (
+            cell: (t) => staf ? (
               <Link to="/manajemen/semester/$id" params={{ id: t.id }} className="font-medium underline-offset-4 hover:underline">
                 {t.name}
               </Link>
-            ),
+            ) : <span className="font-medium">{t.name}</span>,
           },
           { key: 'startsOn', label: 'Tanggal', cell: (t) => (t.startsOn && t.endsOn ? `${formatTanggal(t.startsOn)} – ${formatTanggal(t.endsOn)}` : '-') },
           {
@@ -247,11 +262,12 @@ export function TermsPage() {
             // Mulai semester is on its Siapkan page only, after its steps; Hapus is rare, so it sits in ⋯ (only on a semester never started: the API keeps any that ran)
             cell: (t) => (
               <div className="flex items-center gap-2">
-                {t.isActive && !t.closed && <Button size="sm" onClick={() => setDialog({ kind: 'close', term: t })}>Tutup semester</Button>}
-                <Button asChild variant="outline" size="sm">
+                {staf && t.isActive && !t.closed && <Button size="sm" onClick={() => setDialog({ kind: 'close', term: t })}>Tutup semester</Button>}
+                {admin && t.isActive && t.closed && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'reopen', term: t })}>Buka lagi</Button>}
+                {staf && <Button asChild variant="outline" size="sm">
                   <Link to="/manajemen/semester/$id" params={{ id: t.id }}>{!t.isActive && !t.closed ? 'Lanjutkan' : 'Lihat'}</Link>
-                </Button>
-                {!t.isActive && !t.closed && <DropdownMenu>
+                </Button>}
+                {staf && !t.isActive && !t.closed && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="sm" aria-label={`Aksi lain ${t.name}`}>
                       <MoreHorizontal />
@@ -276,6 +292,16 @@ export function TermsPage() {
         />
       )}
       {dialog?.kind === 'close' && <CloseTermDialog term={dialog.term} open onOpenChange={(o) => !o && setDialog(null)} />}
+      {dialog?.kind === 'reopen' && (
+        <ConfirmDialog
+          title={`Buka lagi ${dialog.term.name}?`}
+          description="Tutup semester dibatalkan: absensi, nilai, jadwal, dosen dan daftar mahasiswa kelas kuliahnya bisa diubah lagi sampai Tutup semester berikutnya. Pakai bila semester ini ditutup terlalu cepat."
+          confirmLabel="Buka lagi"
+          pending={reopen.isPending}
+          onConfirm={() => reopen.mutate(dialog.term)}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
           title="Hapus semester?"

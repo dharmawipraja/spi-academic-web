@@ -59,7 +59,8 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     // Pimpinan reads these too (owner, 2026-11-30): ungrouped for them, since the group names describe staff work
     const read = (group: NavGroup) => (label: string, path: string): NavItem => ({ label, to: `${base}/${path}`, roles: ['staf_akademik', 'pimpinan'], group: roles.includes('staf_akademik') ? group : undefined })
     items.push(
-      semester('Semester', 'semester'),
+      // Admin Sistem too, for Buka lagi of a semester closed too early (owner, 2026-12-09); the page shows them only that
+      { ...semester('Semester', 'semester'), roles: ['staf_akademik', 'admin_sistem'] },
       semester('Kelas', 'kelas'),
       read('Setiap semester')('Mahasiswa', 'mahasiswa'),
       read('Setiap semester')('Kelas kuliah & jadwal', 'jadwal'),

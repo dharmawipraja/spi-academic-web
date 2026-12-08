@@ -2182,7 +2182,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Nilai tidak bisa diisi sekarang: dibatalkan, semester belum dimulai, atau untuk dosen sudah ditutup lebih dari 14 hari (NILAI_DITUTUP), atau mahasiswanya sudah Lulus (NILAI_TERKUNCI) */
+                /** @description Nilai tidak bisa diisi sekarang: dibatalkan, semester belum dimulai, atau untuk dosen sudah ditutup lebih dari 14 hari (NILAI_DITUTUP), atau mahasiswanya sudah Lulus (NILAI_TERKUNCI), atau nilai yang diubah baru disimpan orang lain sejak `before` dimuat (NILAI_BERUBAH) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4562,7 +4562,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Gelombang sudah ditutup, nama gelombang sudah dipakai, atau upacaranya sudah lewat dan mau dipindah ke hari yang akan datang (CEREMONY_PASSED) */
+                /** @description Gelombang sudah ditutup, nama gelombang sudah dipakai, atau gelombangnya sudah ditutup dan upacaranya mau dipindah ke hari yang akan datang (CEREMONY_PASSED) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -11576,6 +11576,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/terms/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Semester dibuka lagi (Tutup yang terlalu awal dibatalkan) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Term"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Semester tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Bukan semester yang sedang berjalan (TERM_NOT_ACTIVE), atau kelas mahasiswa berubah sejak ditutup (KELAS_BERUBAH; details.nims) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/terms/{id}/close-preview": {
         parameters: {
             query?: never;
@@ -12504,6 +12586,13 @@ export interface components {
                 /** Format: uuid */
                 enrollmentId: string;
                 scores: {
+                    kehadiran?: number | null;
+                    tugas?: number | null;
+                    sikap?: number | null;
+                    praktik?: number | null;
+                    ujian?: number | null;
+                };
+                before?: {
                     kehadiran?: number | null;
                     tugas?: number | null;
                     sikap?: number | null;

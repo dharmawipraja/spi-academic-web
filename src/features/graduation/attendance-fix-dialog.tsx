@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, unwrap } from '@/lib/api/client'
-import type { Candidate } from '@/lib/graduation'
+import { BELUM_BAYAR_REASON, type Candidate } from '@/lib/graduation'
 import { refreshStudentViews } from '@/lib/student-views'
 import { ReasonDialog } from './reason-dialog'
 
@@ -24,7 +24,7 @@ export function AttendanceFixDialog({ c, roundId, onClose }: { c: Candidate; rou
       title="Koreksi kehadiran"
       description={
         hadir
-          ? `${c.name} menjadi Hadir dan Sudah diwisuda.${c.outcome === 'tidak_ikut' ? ' Ini hanya bisa bila kasir menunjukkan biaya kuliahnya lunas.' : ''} Status Alumni tidak berubah.`
+          ? `${c.name} menjadi Hadir dan Sudah diwisuda.${c.outcome === 'tidak_ikut' ? (c.tidakIkutReason === BELUM_BAYAR_REASON ? ' Ini hanya bisa setelah biaya wisudanya ditandai dibayar.' : ' Ini hanya bisa bila kasir menunjukkan biaya kuliahnya lunas.') : ''} Status Alumni tidak berubah.`
           : `${c.name} menjadi Tidak hadir dan menunggu gelombang wisuda berikutnya. Bila ada gelombang yang dibuka, ia ikut gelombang itu. Status Alumni tidak berubah.`
       }
       confirmLabel={`Koreksi kehadiran: ${c.name} menjadi ${hadir ? 'Hadir' : 'Tidak hadir'}`}

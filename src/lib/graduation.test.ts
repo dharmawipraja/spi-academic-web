@@ -153,8 +153,8 @@ test('closeSentence names the no-shows and counts the two Alumni groups apart', 
   expect(closeSentence({ diwisuda: 10, tidakHadir: [], menunggu: 0, alumni: 10, alumniBatal: 0 })).toBe('10 diwisuda. 0 menunggu gelombang wisuda berikutnya. 10 menjadi Alumni: 10 yang lulus di gelombang ini, hadir atau tidak.')
 })
 
-test('Koreksi kehadiran is offered to Hadir, Tidak hadir and the automatic belum lunas Tidak ikut', () => {
-  expect([{ outcome: 'hadir' }, { outcome: 'tidak_hadir' }, { outcome: 'tidak_ikut', tidakIkutReason: 'biaya kuliah belum lunas' }, { outcome: 'tidak_ikut', tidakIkutReason: 'sudah bekerja' }, { outcome: 'tidak_ikut', tidakIkutReason: 'belum bayar biaya wisuda' }, { outcome: null }].map((c) => canFixAttendance(c as Candidate))).toEqual([true, true, true, false, false, false])
+test('Koreksi kehadiran is offered to Hadir, Tidak hadir and the automatic belum lunas and belum bayar Tidak ikut', () => {
+  expect([{ outcome: 'hadir' }, { outcome: 'tidak_hadir' }, { outcome: 'tidak_ikut', tidakIkutReason: 'biaya kuliah belum lunas' }, { outcome: 'tidak_ikut', tidakIkutReason: 'sudah bekerja' }, { outcome: 'tidak_ikut', tidakIkutReason: 'belum bayar biaya wisuda' }, { outcome: null }].map((c) => canFixAttendance(c as Candidate))).toEqual([true, true, true, false, true, false])
 })
 
 test('withoutRefused takes the refused ids out of the ticks and keeps the rest', () => {

@@ -175,11 +175,13 @@ export function visibleCandidates(rows: Candidate[], o: { q?: string; word?: str
   })
 }
 
-/** The reason the API writes when closing turns a Biaya kuliah belum lunas student into Tidak ikut; Koreksi kehadiran matches on it. */
-const BELUM_LUNAS_REASON = 'biaya kuliah belum lunas'
+/** The reasons the API writes when closing turns a Biaya kuliah belum lunas or a biaya wisuda belum bayar student into Tidak ikut; Koreksi kehadiran matches on them. */
+export const BELUM_LUNAS_REASON = 'biaya kuliah belum lunas'
+export const BELUM_BAYAR_REASON = 'belum bayar biaya wisuda'
 
-/** Koreksi kehadiran applies to Hadir, Tidak hadir and that automatic Tidak ikut; the API refuses the rest. */
-export const canFixAttendance = (c: Pick<Candidate, 'outcome' | 'tidakIkutReason'>): boolean => c.outcome === 'hadir' || c.outcome === 'tidak_hadir' || (c.outcome === 'tidak_ikut' && c.tidakIkutReason === BELUM_LUNAS_REASON)
+/** Koreksi kehadiran applies to Hadir, Tidak hadir and those automatic Tidak ikut (belum bayar too: owner, 2026-12-09); the API refuses the rest. */
+export const canFixAttendance = (c: Pick<Candidate, 'outcome' | 'tidakIkutReason'>): boolean =>
+  c.outcome === 'hadir' || c.outcome === 'tidak_hadir' || (c.outcome === 'tidak_ikut' && (c.tidakIkutReason === BELUM_LUNAS_REASON || c.tidakIkutReason === BELUM_BAYAR_REASON))
 
 /** The live numbers of the attendance page: Terdaftar rows are Hadir when ticked and Tidak hadir when not; every row that cannot attend is Tidak ikut. */
 export function attendanceCounts(rows: AttendanceRow[], ticked: Set<string>): { hadir: number; tidakHadir: number; tidakIkut: number } {
