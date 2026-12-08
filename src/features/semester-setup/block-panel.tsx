@@ -107,6 +107,8 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
     // A stale panel closes once the fresh list is in: its box may now hold another slot
     onError: async (e) => {
       toast.error(e.message)
+      // A room switched off meanwhile (ROOM_INACTIVE) drops out of the picker
+      void qc.invalidateQueries({ queryKey: ['rooms'] })
       if (e instanceof ApiError && e.code === 'STALE_CLASS') {
         await qc.invalidateQueries({ queryKey: ['class-offerings'] })
         onClose()

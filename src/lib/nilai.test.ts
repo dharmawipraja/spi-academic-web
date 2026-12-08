@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ASPECT_LABELS, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
+import { ASPECT_LABELS, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, lulusRow, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -31,8 +31,8 @@ const w = { kehadiran: 0, tugas: 50, sikap: 0, praktik: 0, ujian: 50 }
 const saved = [{ enrollmentId: 'a', scores: { kehadiran: null, tugas: 60, sikap: null, praktik: null, ujian: null } }]
 
 test('changedRows: clearing gives null, 0 is a real score, the saved value typed back drops out', () => {
-  expect(changedRows(saved, { a: { tugas: '' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { tugas: null } }])
-  expect(changedRows(saved, { a: { ujian: '0' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 0 } }])
+  expect(changedRows(saved, { a: { tugas: '' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { tugas: null }, before: { tugas: 60 } }])
+  expect(changedRows(saved, { a: { ujian: '0' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 0 }, before: { ujian: null } }])
   expect(changedRows(saved, { a: { tugas: '60' } }, w)).toEqual({ rows: [], invalid: 0 })
 })
 
@@ -106,4 +106,11 @@ test('graderChange: a pembimbing ignores no-change boxes and another role\'s asp
   expect(graderChange(pembimbing, undefined, { ketepatan: '80,5' })).toEqual({ scores: { ketepatan: 80.5 } })
   expect(graderChange(pembimbing, 'e', { format: '10' })).toEqual({ dosenId: 'e' })
   expect(ASPECT_LABELS.teori).toBe('Konsep dan landasan teori')
+})
+
+test('lulusRow: the row\'s own entry or a later one is Lulus', () => {
+  expect(lulusRow({ status: 'lulus', laterStatus: null })).toBe(true)
+  expect(lulusRow({ status: 'naik_program', laterStatus: 'lulus' })).toBe(true)
+  expect(lulusRow({ status: 'naik_program', laterStatus: 'in_house' })).toBe(false)
+  expect(lulusRow({ status: 'in_house', laterStatus: null })).toBe(false)
 })

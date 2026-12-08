@@ -28,9 +28,11 @@ export function AddStudentDialog({ offeringId, onClose }: { offeringId: string; 
     onSuccess: (detail, id) => {
       const s = detail.students.find((x) => x.studentProfileId === id)
       toast.success(`${s ? `${s.name} (${s.nim})` : 'Mahasiswa'} ditambahkan`)
-      qc.invalidateQueries({ queryKey: ['class-offerings'] })
-      // The one added leaves this list
-      qc.invalidateQueries({ queryKey: ['students', 'in_house', 'not-in', offeringId] })
+      // Returned, so the buttons stay off until the one added has left this list: a quick second click can't add them again
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ['class-offerings'] }),
+        qc.invalidateQueries({ queryKey: ['students', 'in_house', 'not-in', offeringId] }),
+      ])
     },
     onError: (e) => toast.error(e.message),
   })

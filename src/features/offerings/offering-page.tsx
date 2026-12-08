@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useCanChange } from '@/hooks/use-can-change'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, ApiError, unwrap } from '@/lib/api/client'
-import { rowMark } from '@/lib/nilai'
+import { lulusRow, rowMark } from '@/lib/nilai'
 import { formatSlot } from '@/lib/schedule'
 import { AddStudentDialog } from './add-student-dialog'
 import { LecturersEditor } from './lecturers-editor'
@@ -79,6 +79,8 @@ export function OfferingPage({ id }: { id: string }) {
   // Pimpinan reads the page as a closed semester's: dosen and jadwal as text, no add, remove or edit
   const locked = data.cancelled || data.termClosed || !canChange
   const leftCount = data.students.filter((s) => rowMark(s, '')?.left).length
+  // A Lulus counted one of the rows: Batalkan would change a graduate's transkrip, and the API refuses it (NILAI_TERKUNCI)
+  const lulusHere = data.students.filter(lulusRow).map((s) => s.name)
   // The API's studentCount already counts a continuedAs row as the student's seat
   const studentCount = data.studentCount
 
@@ -116,9 +118,16 @@ export function OfferingPage({ id }: { id: string }) {
                   Pulihkan kelas kuliah
                 </Button>
               ) : (
-                <Button variant="destructive" onClick={() => setDialog({ kind: 'cancel' })}>
-                  Batalkan kelas kuliah ini
-                </Button>
+                <div className="flex flex-col items-end gap-1">
+                  <Button variant="destructive" disabled={lulusHere.length > 0} aria-describedby={lulusHere.length ? 'batalkan-lulus' : undefined} onClick={() => setDialog({ kind: 'cancel' })}>
+                    Batalkan kelas kuliah ini
+                  </Button>
+                  {lulusHere.length > 0 && (
+                    <p id="batalkan-lulus" className="max-w-xs text-right text-xs text-muted-foreground">
+                      Tidak bisa dibatalkan: {lulusHere.join(', ')} sudah Lulus dengan nilai kelas kuliah ini.
+                    </p>
+                  )}
+                </div>
               ))}
           </div>
         )}

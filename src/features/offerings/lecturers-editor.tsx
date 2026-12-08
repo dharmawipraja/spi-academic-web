@@ -30,10 +30,12 @@ export function LecturersEditor({ offeringId, courseId, initial }: { offeringId:
       unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds: next.map((l) => l.id), before: initial.map((l) => l.id) } })),
     // Returned, so the save stays pending until the class is read again
     onSuccess: () => qc.invalidateQueries({ queryKey: ['class-offerings'] }),
-    // On STALE_CLASS (someone changed the dosen since) the chips show the server's list again
+    // On STALE_CLASS (someone changed the dosen since) the chips show the server's list again; a dosen switched off
+    // meanwhile (NOT_A_LECTURER) drops out of the picker
     onError: (e) => {
       toast.error(e.message)
       void qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      void qc.invalidateQueries({ queryKey: ['lecturers'] })
     },
   })
   // The class's dosen as the server has them, or the list being saved while that is out

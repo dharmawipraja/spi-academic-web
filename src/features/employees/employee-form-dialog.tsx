@@ -19,6 +19,7 @@ import { RoleChecklist } from '@/features/users/user-form-dialog'
 import { type CourseRef, CourseMultiPicker } from './course-multi-picker'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { refreshMe } from '@/lib/auth'
+import { phoneOk } from '@/lib/student-form'
 import type { components } from '@/lib/api/schema'
 import { EMPLOYEE_ROLES, ROLE_LABELS } from '@/lib/roles'
 
@@ -26,11 +27,12 @@ export type Employee = components['schemas']['EmployeeSummary']
 export type Created = { email: string; temporaryPassword: string; emailStatus: components['schemas']['EmployeeCreated']['emailStatus'] }
 
 const schema = z.object({
-  name: z.string().trim().min(1, 'Nama wajib diisi'),
-  email: z.email('Email tidak valid'),
-  phone: z.string().trim(),
-  employeeNumber: z.string().trim(),
-  position: z.string().trim(),
+  // The API's limits (fields.ts, employees/routes.ts), so a refusal marks the field instead of a bare toast
+  name: z.string().trim().min(1, 'Nama wajib diisi').max(200, 'Nama maksimal 200 karakter'),
+  email: z.string().trim().max(200, 'Email maksimal 200 karakter').pipe(z.email('Email tidak valid')),
+  phone: z.string().trim().refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
+  employeeNumber: z.string().trim().max(50, 'NIP maksimal 50 karakter'),
+  position: z.string().trim().max(200, 'Jabatan maksimal 200 karakter'),
   roles: z.array(z.string()),
   courses: z.array(z.custom<CourseRef>()),
   sendEmail: z.boolean(),

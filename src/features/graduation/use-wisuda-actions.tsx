@@ -42,10 +42,8 @@ export function useWisudaActions(pick?: (ids: string[]) => void) {
       })
       return refreshed
     },
-    onError: (e) => {
-      setAsking(null)
-      toast.error(e.message)
-    },
+    // The dialog stays open, so a typed reason isn't lost: Batal closes it
+    onError: (e) => toast.error(e.message),
   })
   const ask = (action: WisudaAction, rows: Row[], o: { dropped?: number; fromTicks?: boolean } = {}) => {
     // Nobody it fits, or a second click while the first is on its way (a row button or the panel has no disabled state)

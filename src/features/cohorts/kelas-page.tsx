@@ -68,7 +68,8 @@ export function KelasPage({ id }: { id: string }) {
   // The kurikulum of the kelas's jurusan, to say which programs each kelas kuliah is for when the kelas mixes programs
   const packages = useQuery({
     queryKey: ['curriculum-packages', 'jurusan', cohorts.data?.items.find((c) => c.id === id)?.jurusan.id],
-    enabled: !!cohorts.data,
+    // Not for a kelas that's gone: the page says so, without a stray error toast
+    enabled: !!cohorts.data?.items.some((c) => c.id === id),
     queryFn: async () => unwrap(await api.GET('/api/curriculum-packages', { params: { query: { jurusanId: cohorts.data!.items.find((c) => c.id === id)!.jurusan.id, pageSize: 100 } } })).items,
   })
   const students = useQuery({

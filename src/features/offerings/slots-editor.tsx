@@ -45,10 +45,12 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
       toast.success('Jadwal disimpan')
       return qc.invalidateQueries({ queryKey: ['class-offerings'] })
     },
-    // A refusal reloads the class: on STALE_CLASS the editor opens again with the jadwal saved meanwhile
+    // A refusal reloads the class: on STALE_CLASS the editor opens again with the jadwal saved meanwhile; a room switched
+    // off meanwhile (ROOM_INACTIVE) drops out of the picker
     onError: (e) => {
       toast.error(e.message)
       void qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      void qc.invalidateQueries({ queryKey: ['rooms'] })
     },
   })
   const busy = save.isPending

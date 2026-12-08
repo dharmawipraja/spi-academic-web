@@ -48,7 +48,12 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   const save = useMutation({
     mutationFn: async () => unwrap(await api.PATCH('/api/class-meetings/{id}', { ...path, body: { date, startsAt, endsAt, roomId: roomId || null, lecturerIds: lecturers.map((l) => l.id) } })),
     onSuccess: () => done('Pertemuan diubah'),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      toast.error(e.message)
+      // A room or dosen switched off meanwhile (ROOM_INACTIVE, NOT_A_LECTURER) drops out of the pickers
+      void qc.invalidateQueries({ queryKey: ['rooms'] })
+      void qc.invalidateQueries({ queryKey: ['lecturers'] })
+    },
   })
   const cancel = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-meetings/{id}/cancel', { ...path, body: { reason: reason.trim() } })),
@@ -95,7 +100,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   const labels = meetingLabels(meeting, usualRoom)
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
+    <Sheet open onOpenChange={(open) => !open && !pending && onClose()}>
       <SheetContent className="gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader className="border-b pr-12">
           <SheetTitle>
@@ -233,7 +238,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               Hapus pertemuan
             </Button>
           )}
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={pending} onClick={onClose}>
             Tutup
           </Button>
         </SheetFooter>

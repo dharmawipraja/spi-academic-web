@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { api, unwrap } from '@/lib/api/client'
+import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useExcelDownload } from '@/hooks/use-excel-download'
@@ -29,7 +29,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   const [importing, setImporting] = useState(false)
 
   const save = useMutation({
-    mutationFn: async (rows: { enrollmentId: string; scores: Partial<Record<Component, number | null>> }[]) =>
+    mutationFn: async (rows: ReturnType<typeof changedRows>['rows']) =>
       unwrap(await api.PUT('/api/class-offerings/{id}/nilai', { params: { path: { id: offeringId } }, body: { rows } })),
     onSuccess: (sheet) => {
       qc.setQueryData(key, sheet)
@@ -39,7 +39,11 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
       setDrafts({})
       toast.success('Nilai disimpan')
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      toast.error(e.message)
+      // Someone else saved one of these cells meanwhile: reload the sheet, keeping what was typed, so the next save starts from theirs
+      if (e instanceof ApiError && e.code === 'NILAI_BERUBAH') qc.invalidateQueries({ queryKey: key })
+    },
   })
   // The API's own message on a refusal, like every other download
   const template = useExcelDownload('nilai.xlsx', () => api.GET('/api/class-offerings/{id}/nilai/template', { params: { path: { id: offeringId } }, parseAs: 'blob' }))

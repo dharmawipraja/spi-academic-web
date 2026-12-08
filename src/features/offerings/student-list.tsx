@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { components } from '@/lib/api/schema'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { rowMark, rowStatus } from '@/lib/nilai'
+import { lulusRow, rowMark, rowStatus } from '@/lib/nilai'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 
 // Read-only when `onRemove` is omitted. `kelas`: the class's kelas name.
@@ -18,7 +18,7 @@ export function StudentList({
 }) {
   // A row an earlier program holds for the later one (continuedAs) carries the earlier entry's status and no kelas; the
   // student sits here as the later program, In house in this class's kelas. A left earlier row shows why (rowStatus).
-  const students = rows.map((s) => ({ ...s, status: rowStatus(s), cohortName: s.continuedAs ? kelas : s.cohortName }))
+  const students = rows.map((s) => ({ ...s, status: rowStatus(s), cohortName: s.continuedAs ? kelas : s.cohortName, lulus: lulusRow(s) }))
   const sorted = useRowSort(students, { nim: (s) => s.nim, name: (s) => s.name, kelas: (s) => s.cohortName, status: (s) => STUDENT_STATUS_LABELS[s.status] })
   const head = (key: 'nim' | 'name' | 'kelas' | 'status', label: string) => (
     <TableHead aria-sort={sortAria(sorted.sort === key, sorted.dir)}>
@@ -52,9 +52,14 @@ export function StudentList({
               </TableCell>
               {onRemove && (
                 <TableCell className="text-right">
-                  <Button variant="outline" size="sm" aria-label={`Keluarkan ${s.name} (${s.nim})`} onClick={() => onRemove(s.enrollmentId)}>
-                    Keluarkan
-                  </Button>
+                  {/* A Lulus counted this row: the API refuses taking it off (NILAI_TERKUNCI) */}
+                  {s.lulus ? (
+                    <span className="text-xs text-muted-foreground">Sudah Lulus</span>
+                  ) : (
+                    <Button variant="outline" size="sm" aria-label={`Keluarkan ${s.name} (${s.nim})`} onClick={() => onRemove(s.enrollmentId)}>
+                      Keluarkan
+                    </Button>
+                  )}
                 </TableCell>
               )}
             </TableRow>

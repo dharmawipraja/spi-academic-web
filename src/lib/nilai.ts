@@ -44,26 +44,38 @@ export function rowStatus<S extends string>(r: { status: S; left: boolean; conti
   return r.left && r.laterStatus && r.laterStatus !== 'in_house' ? r.laterStatus : r.status
 }
 
+/** Luluskan counted this row (its own entry or a later one is Lulus): the API refuses Keluarkan and Batalkan on it (NILAI_TERKUNCI). */
+export const lulusRow = (r: { status: string; laterStatus: string | null }) => r.status === 'lulus' || r.laterStatus === 'lulus'
+
 /** A saved score as it is shown in a box. */
 export const scoreText = (n: number | null) => (n === null ? '' : String(n).replace('.', ','))
 
 type SheetRow = { enrollmentId: string; scores: Record<Component, number | null> }
 export type TypedScores = Record<string, Partial<Record<Component, string>>>
 
-/** The PUT rows from the saved rows and the typed text: unchanged cells drop out, weight-0 components are never sent, a bad entry counts as invalid. */
+/**
+ * The PUT rows from the saved rows and the typed text: unchanged cells drop out, weight-0 components are never sent, a bad
+ * entry counts as invalid. `before` is each changed cell's value as the sheet loaded it, so a value someone else saved
+ * meanwhile is refused (NILAI_BERUBAH) instead of overwritten.
+ */
 export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weights) {
-  const out: { enrollmentId: string; scores: Partial<Record<Component, number | null>> }[] = []
+  type Cells = Partial<Record<Component, number | null>>
+  const out: { enrollmentId: string; scores: Cells; before: Cells }[] = []
   let invalid = 0
   for (const r of rows) {
-    const scores: Partial<Record<Component, number | null>> = {}
+    const scores: Cells = {}
+    const before: Cells = {}
     for (const c of visibleComponents(weights)) {
       const text = typed[r.enrollmentId]?.[c]
       if (text === undefined) continue
       const parsed = parseScoreInput(text)
       if (parsed === 'invalid') invalid++
-      else if (parsed !== r.scores[c]) scores[c] = parsed
+      else if (parsed !== r.scores[c]) {
+        scores[c] = parsed
+        before[c] = r.scores[c]
+      }
     }
-    if (Object.keys(scores).length) out.push({ enrollmentId: r.enrollmentId, scores })
+    if (Object.keys(scores).length) out.push({ enrollmentId: r.enrollmentId, scores, before })
   }
   return { rows: out, invalid }
 }
