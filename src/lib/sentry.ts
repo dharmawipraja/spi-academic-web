@@ -24,9 +24,13 @@ export function beforeBreadcrumb<T extends Pick<Breadcrumb, 'category'>>(breadcr
 }
 
 const stripQuery = (url: string) => url.split(/[?#]/)[0]
-// The query and fragment of every URL inside a string ("GET /api/x?q=Budi failed"), not only a string that is one
-const URL_QUERY = /((?:https?:\/\/|\/)[^\s?#"'()]*)[?#][^\s"'()]*/g
-const stripUrlQueries = (text: string) => text.replace(URL_QUERY, '$1')
+// A string that is a URL loses everything from its first ? or #. In other text ("GET /api/x?q=Budi failed") each URL
+// loses its query up to the next space, since encodeURIComponent leaves ' ( ) unescaped (?q=O'Brien), and a bare or
+// relative query (api/x?q=Budi, ?page=2&q=Budi) goes too.
+const URL_IN_TEXT = /((?:https?:\/\/|\/)[^\s?#]*)[?#]\S*/g
+const QUERY_IN_TEXT = /\?[^\s?#]*=\S*/g
+const stripUrlQueries = (text: string) =>
+  /^(https?:\/\/|\/)/.test(text) ? stripQuery(text) : text.replace(URL_IN_TEXT, '$1').replace(QUERY_IN_TEXT, '')
 
 // dataCollection already drops query strings from url.full; this is the backstop, as the API's scrubSpan, and drops the
 // fragment and any header or address a span may carry. A Web Vital names its element as a selector with the aria-label,
