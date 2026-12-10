@@ -1,8 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import { Fragment, useState } from 'react'
-import { toast } from 'sonner'
 import { BackArrow } from '@/components/back-arrow'
 import { DataTable } from '@/components/data-table'
 import { SelectionBar } from '@/components/row-selection'
@@ -11,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Input } from '@/components/ui/input'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
-import { fileNameOf, downloadBlob } from '@/lib/download'
+import { useExcelDownload } from '@/hooks/use-excel-download'
 import { type Candidate, CLOSED_CHIPS, type Round, actionFits, phaseLine, visibleCandidates } from '@/lib/graduation'
 import { type ListSearch, useListSearch } from '@/lib/list-search'
 import { WISUDA_WORDS, WISUDA_WORD_HELP, WISUDA_WORD_LABELS } from '@/lib/labels'
@@ -83,19 +82,11 @@ export function WisudaPage() {
   }
 
   const exportWord = chipped && search.word && (kind === 'open' ? (OPEN_CHIPS as readonly string[]).includes(search.word) : CLOSED_CHIPS.some((c) => c.word === search.word)) ? search.word : undefined
-  const download = useMutation({
-    mutationFn: async () => {
-      const { data, error, response } =
-        kind === 'menunggu'
-          ? await api.GET('/api/graduation-candidates/waiting/export', { parseAs: 'blob' })
-          : await api.GET('/api/graduation-rounds/{id}/export', { params: { path: { id: view }, query: { word: exportWord, search: search.q } }, parseAs: 'blob' })
-      // The export documents no error body type, so the error is narrowed to the standard shape unwrap reads.
-      const blob = unwrap<Blob>({ data, error: error as Parameters<typeof unwrap>[0]['error'], response })
-      return { blob, name: fileNameOf(response, 'wisuda.xlsx') }
-    },
-    onSuccess: ({ blob, name }) => downloadBlob(blob, name),
-    onError: (e) => toast.error(e.message),
-  })
+  const download = useExcelDownload('wisuda.xlsx', () =>
+    kind === 'menunggu'
+      ? api.GET('/api/graduation-candidates/waiting/export', { parseAs: 'blob' })
+      : api.GET('/api/graduation-rounds/{id}/export', { params: { path: { id: view }, query: { word: exportWord, search: search.q } }, parseAs: 'blob' }),
+  )
 
   const go = (round: string | undefined) => {
     setOpenId(undefined)

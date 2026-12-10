@@ -1,14 +1,13 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
 import { Pager } from '@/components/pager'
 import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { downloadBlob } from '@/lib/download'
+import { useExcelDownload } from '@/hooks/use-excel-download'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ImportDialog } from '@/components/import-dialog'
 import { UploadLaporanDialog } from '@/features/graduation/upload-laporan-dialog'
@@ -79,15 +78,7 @@ export function MagangPage() {
   const filtering = list.text !== '' || !!search.lama6 || facets.some((f) => search[f.key]?.length)
   // Menunggu laporan has none (Unggah laporan akhir is one student at a time), so no ticks
   const bulkActions = bulkMagangActions(current)
-  const download = useMutation({
-    mutationFn: async () => {
-      const { data, error, response } = await api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' })
-      // The export documents no error body type, so the error is narrowed to the standard shape unwrap reads.
-      return unwrap<Blob>({ data, error: error as Parameters<typeof unwrap>[0]['error'], response })
-    },
-    onSuccess: (blob) => downloadBlob(blob, `magang-${current}.xlsx`),
-    onError: (e) => toast.error(e.message),
-  })
+  const download = useExcelDownload(`magang-${current}.xlsx`, () => api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
 
   const dialog = () => {
     if (!open) return null

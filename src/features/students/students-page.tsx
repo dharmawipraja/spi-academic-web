@@ -1,7 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
 import { ImportDialog } from '@/components/import-dialog'
@@ -13,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useActionOutcome } from '@/hooks/use-action-outcome'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
-import { downloadBlob } from '@/lib/download'
+import { useExcelDownload } from '@/hooks/use-excel-download'
 import type { StudentStatus } from '@/lib/labels'
 import { apiFilter, useListSearch } from '@/lib/list-search'
 import { FACETS, MORE_FACETS, notLulus } from '@/lib/student-filter'
@@ -44,15 +43,7 @@ export function StudentsPage() {
     placeholderData: keepPreviousData,
   })
 
-  const download = useMutation({
-    mutationFn: async () => {
-      const { data, error, response } = await api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' })
-      // The export documents no error body type, so the error is narrowed to the standard shape unwrap reads.
-      return unwrap<Blob>({ data, error: error as Parameters<typeof unwrap>[0]['error'], response })
-    },
-    onSuccess: (blob) => downloadBlob(blob, 'database-mahasiswa.xlsx'),
-    onError: (e) => toast.error(e.message),
-  })
+  const download = useExcelDownload('database-mahasiswa.xlsx', () => api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
 
   const items = data?.items ?? []
   // Ticked rows can sit on other pages, so remember every status seen
