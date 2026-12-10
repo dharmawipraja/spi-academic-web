@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, canFixAttendance, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
 
 test('a wisuda action asks for a reason on Tidak ikut and Batal wisuda, with who it is for and who was left out', () => {
   expect(wisudaAsk('tidak_ikut', ['Kadek Sari'])).toEqual({
@@ -151,10 +151,6 @@ test('closeSentence names the no-shows and counts the two Alumni groups apart', 
     '148 diwisuda. Tidak hadir: Eka Putri, Gede (2). 32 menunggu gelombang wisuda berikutnya. 182 menjadi Alumni: 180 yang lulus di gelombang ini, hadir atau tidak, dan 2 yang Batal wisuda.',
   )
   expect(closeSentence({ diwisuda: 10, tidakHadir: [], menunggu: 0, alumni: 10, alumniBatal: 0 })).toBe('10 diwisuda. 0 menunggu gelombang wisuda berikutnya. 10 menjadi Alumni: 10 yang lulus di gelombang ini, hadir atau tidak.')
-})
-
-test('Koreksi kehadiran is offered to Hadir, Tidak hadir and the automatic belum lunas and belum bayar Tidak ikut', () => {
-  expect([{ outcome: 'hadir' }, { outcome: 'tidak_hadir' }, { outcome: 'tidak_ikut', tidakIkutReason: 'biaya kuliah belum lunas' }, { outcome: 'tidak_ikut', tidakIkutReason: 'sudah bekerja' }, { outcome: 'tidak_ikut', tidakIkutReason: 'belum bayar biaya wisuda' }, { outcome: null }].map((c) => canFixAttendance(c as Candidate))).toEqual([true, true, true, false, true, false])
 })
 
 test('withoutRefused takes the refused ids out of the ticks and keeps the rest', () => {

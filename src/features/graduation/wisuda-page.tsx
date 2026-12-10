@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { fileNameOf, downloadBlob } from '@/lib/download'
-import { type Candidate, CLOSED_CHIPS, type Round, actionFits, canFixAttendance, phaseLine, visibleCandidates } from '@/lib/graduation'
+import { type Candidate, CLOSED_CHIPS, type Round, actionFits, phaseLine, visibleCandidates } from '@/lib/graduation'
 import { type ListSearch, useListSearch } from '@/lib/list-search'
 import { WISUDA_WORDS, WISUDA_WORD_HELP, WISUDA_WORD_LABELS } from '@/lib/labels'
 import { kasirText } from '@/lib/magang'
@@ -249,7 +249,7 @@ export function WisudaPage() {
             <DataTable
               rows={rows}
               rowKey={(c) => c.id}
-              columns={candidateColumns(kind, (c) => request('ikutkan_wisuda', [c]), setFixing, (c) => latestClosed && canFixAttendance(c))}
+              columns={candidateColumns(kind, (c) => request('ikutkan_wisuda', [c]), setFixing, (c) => latestClosed && c.correctable)}
               sort={list.sort}
               dir={list.dir}
               onSort={list.sortBy}
