@@ -27,7 +27,11 @@ test('click and input breadcrumbs are dropped: their element text carries aria-l
 
 test('beforeSendSpan drops query strings, fragments, headers, addresses, user attributes and element text', () => {
   const span = beforeSendSpan({
+    name: 'GET /api/students?q=Budi',
     attributes: {
+      'http.query': 'q=Budi',
+      url: '/api/students?q=Budi',
+      'sentry.description': 'fetch https://spi.test/api/students?q=Budi&page=2 failed',
       'url.full': 'https://spi.test/api/students?q=Budi#x',
       'url.query': 'q=Budi',
       'url.fragment': 'x',
@@ -40,7 +44,10 @@ test('beforeSendSpan drops query strings, fragments, headers, addresses, user at
       'browser.web_vital.lcp.element': 'td.cell[title="Budi Santoso"]',
     },
   })
+  expect(span.name).toBe('GET /api/students')
   expect(span.attributes).toEqual({
+    url: '/api/students',
+    'sentry.description': 'fetch https://spi.test/api/students failed',
     'url.full': 'https://spi.test/api/students',
     'url.template': '/_auth/manajemen/mahasiswa/$id',
     'http.response.status_code': 200,
@@ -56,6 +63,7 @@ test("scrubRecording strips the query string from every URL in replay's own even
       tag: 'performanceSpan',
       payload: { op: 'resource.fetch', description: 'https://spi.test/api/students?q=3171012345678901', data: { url: '/manajemen/mahasiswa?q=Budi#top' } },
       masked: '*** **** ?',
+      message: 'Navigated to /manajemen/wisuda?q=Ayu from https://spi.test/login?redirect=%2Fx',
     },
   })
   expect(recording).toEqual({
@@ -64,6 +72,7 @@ test("scrubRecording strips the query string from every URL in replay's own even
       tag: 'performanceSpan',
       payload: { op: 'resource.fetch', description: 'https://spi.test/api/students', data: { url: '/manajemen/mahasiswa' } },
       masked: '*** **** ?',
+      message: 'Navigated to /manajemen/wisuda from https://spi.test/login',
     },
   })
 })
