@@ -76,7 +76,7 @@ UI text is in Bahasa Indonesia. API error messages arrive in Bahasa Indonesia al
 
 ## Sentry
 
-Set `VITE_SENTRY_DSN` at build time to turn on error reporting in the browser. Leave it unset in dev.
+Set `VITE_SENTRY_DSN` at build time to turn on error reporting in the browser. Leave it unset in dev. With `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` also set, `pnpm build` uploads source maps to Sentry and leaves none in `dist`, and `SOURCE_COMMIT` names the release (`vite.config.ts`).
 
 ## Deploying
 

@@ -8,6 +8,12 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 # Read by Vite at build time; unset leaves Sentry off in the browser
 ARG VITE_SENTRY_DSN
+# For the source map upload (vite.config.ts); unset skips it. SOURCE_COMMIT is Coolify's, when the commit is made available
+# during the build.
+ARG SENTRY_AUTH_TOKEN
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+ARG SOURCE_COMMIT
 RUN pnpm build
 
 FROM caddy:2-alpine
