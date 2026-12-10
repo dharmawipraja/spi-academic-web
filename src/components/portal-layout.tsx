@@ -63,9 +63,9 @@ const readOpen = (name: string): boolean => {
 }
 
 function NavSection({ name, active, children }: { name: string; active: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(() => readOpen(name))
+  const [open, setOpen] = useState(() => active || readOpen(name))
   const id = useId()
-  // Arriving on one of its pages unfolds the group, so the menu never hides where you are
+  // Loading or arriving on one of its pages unfolds the group, so the menu never hides where you are
   const [wasActive, setWasActive] = useState(active)
   if (active !== wasActive) {
     setWasActive(active)
