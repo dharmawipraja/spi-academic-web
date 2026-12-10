@@ -17,10 +17,13 @@ ARG SOURCE_COMMIT
 RUN pnpm build
 
 FROM caddy:2-alpine
+# The same DSN again, for start.sh: Caddy passes the browser's Sentry events on to its project
+ARG VITE_SENTRY_DSN
+ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 COPY Caddyfile /etc/caddy/Caddyfile
+COPY --chmod=755 start.sh /start.sh
 COPY --from=build /app/dist /srv/web
 # Coolify swaps in a new web container only once this passes, and keeps the old one when it doesn't. It asks for the
 # app's page only: the API being down mid-deploy must not mark the web unhealthy.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO /dev/null http://127.0.0.1/ || exit 1
-# Won't start without both: with no PROXY_SECRET the API would count every visitor as one address
-CMD ["sh", "-c", "[ -n \"$API_UPSTREAM\" ] && [ -n \"$PROXY_SECRET\" ] || { echo 'Set API_UPSTREAM and PROXY_SECRET (academic-api/deploy/README.md)' >&2; exit 1; }; exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"]
+CMD ["/start.sh"]

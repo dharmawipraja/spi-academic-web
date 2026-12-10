@@ -16,9 +16,9 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
-		# Only our own scripts run. Sentry is the one outside address the browser talks to.
+		# Only our own scripts run, and the browser talks to no one else: its Sentry events go through /lapor below.
 		# Styles allow inline: sonner and Radix's scroll lock add <style> tags at runtime, and a static site can't hand out nonces.
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.sentry.io; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 	}
 
@@ -33,6 +33,27 @@
 			# Proves to the API that the header above came from here, not from another container on Coolify's network.
 			# header_up replaces whatever the client sent under this name.
 			header_up X-Proxy-Secret {$PROXY_SECRET}
+		}
+	}
+
+	# The browser's Sentry events (the tunnel in src/main.tsx), passed on to Sentry, which ad blockers can't single out here.
+	# They go only to the project in the image's own DSN (start.sh): an envelope for any other project, sent with its
+	# key, gets refused there, so this can't relay for anyone else. The visitor's cookies and address stay here.
+	@sentry {
+		method POST
+		path /lapor
+	}
+	handle @sentry {
+		request_body {
+			max_size 10MB
+		}
+		rewrite * /api/{$SENTRY_PROJECT_ID}/envelope/
+		reverse_proxy {$SENTRY_INGEST} {
+			header_up Host {upstream_hostport}
+			header_up -Cookie
+			header_up -Authorization
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Host
 		}
 	}
 

@@ -15,6 +15,9 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     dsn: import.meta.env.VITE_SENTRY_DSN,
     // development under pnpm dev, production in a build, unless VITE_SENTRY_ENVIRONMENT names another
     environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,
+    // Sent to our own origin, which passes it on to Sentry (Caddyfile, vite.config.ts): ad blockers drop requests to
+    // *.sentry.io, and the staff who use one would otherwise send nothing
+    tunnel: '/lapor',
     // Sentry 11 replaced sendDefaultPii with dataCollection; switch off everything that can carry personal data
     dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false },
     // Page loads, navigations and Web Vitals, each joined to the API's trace of the requests it made (trace headers go

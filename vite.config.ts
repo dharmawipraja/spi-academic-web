@@ -4,14 +4,30 @@ import { sentryVitePlugin } from '@sentry/bundler-plugins/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 
 // Only the production image has a token (academic-api/deploy/README.md): it uploads source maps, so a browser error's stack
 // shows our files and lines, and tags the build with the deployed commit. SENTRY_ORG and SENTRY_PROJECT come from the
 // environment too.
 const uploadToSentry = Boolean(process.env.SENTRY_AUTH_TOKEN)
 
-export default defineConfig({
+// The dev server's /lapor, as Caddy's in production: the browser's Sentry events go to the DSN's project, without the
+// visitor's cookies or address. Only with a DSN set, which dev normally leaves out.
+function sentryTunnel(dsn: string | undefined): Record<string, ProxyOptions> {
+  if (!dsn) return {}
+  const url = new URL(dsn)
+  return {
+    '/lapor': {
+      target: url.origin,
+      changeOrigin: true,
+      rewrite: () => `/api${url.pathname}/envelope/`,
+      configure: (proxy) =>
+        proxy.on('proxyReq', (req) => ['cookie', 'authorization', 'x-forwarded-for'].forEach((h) => req.removeHeader(h))),
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
@@ -28,7 +44,12 @@ export default defineConfig({
   ],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   // API_PROXY points the dev server at another API, such as the practice copy (pnpm dev:latihan)
-  server: { proxy: { '/api': process.env.API_PROXY ?? 'http://localhost:3000' } },
+  server: {
+    proxy: {
+      '/api': process.env.API_PROXY ?? 'http://localhost:3000',
+      ...sentryTunnel(loadEnv(mode, process.cwd(), 'VITE_').VITE_SENTRY_DSN),
+    },
+  },
   // As the API's tests (ARCHITECTURE.md §6): a hidden dependency on the machine's timezone fails here, not only in Bali
   test: { env: { TZ: 'UTC' } },
-})
+}))
