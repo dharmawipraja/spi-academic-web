@@ -88,3 +88,24 @@ test('scrubReplayEvent strips visited URLs and request headers of replay events 
   const error = { type: undefined, request: { url: 'https://spi.test/x?y=1' } }
   expect(scrubReplayEvent(error)).toEqual({ type: undefined, request: { url: 'https://spi.test/x?y=1' } })
 })
+
+test("URL queries go whole: ' ( ) and spaces in the query, URLs inside text and relative ones", () => {
+  const span = beforeSendSpan({
+    attributes: {
+      'url.full': "https://spi.test/api/students?q=O'Brien (Budi) x",
+      a: "GET /api/students?q=O'Brien(x) failed",
+      b: 'load api/students?page=2&q=Budi then ?q=Ayu',
+      c: 'Lanjut? Ya',
+    },
+  })
+  expect(span.attributes).toEqual({
+    'url.full': 'https://spi.test/api/students',
+    a: 'GET /api/students failed',
+    b: 'load api/students then ',
+    c: 'Lanjut? Ya',
+  })
+  expect(scrubRecording({ href: "/manajemen/mahasiswa?q=O'Brien", text: "to https://spi.test/x?q=(Budi) ok" })).toEqual({
+    href: '/manajemen/mahasiswa',
+    text: 'to https://spi.test/x ok',
+  })
+})
