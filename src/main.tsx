@@ -13,6 +13,8 @@ const router = createRouter({ routeTree, context: { queryClient } })
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({
     dsn: import.meta.env.VITE_SENTRY_DSN,
+    // development under pnpm dev, production in a build, unless VITE_SENTRY_ENVIRONMENT names another
+    environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,
     // Sentry 11 replaced sendDefaultPii with dataCollection; switch off everything that can carry personal data
     dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false },
     // Page loads, navigations and Web Vitals, each joined to the API's trace of the requests it made (trace headers go
