@@ -60,8 +60,12 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
       // One at a time: each save locks the student and both kelas, as Ubah kelas does
       for (const id of ids) {
         const s = picked.get(id)
-        const { error } = await api.PATCH('/api/students/{id}', { params: { path: { id } }, body: { cohortId: kelas.id } })
-        if (error) failed.push(`${s?.name ?? id}: ${error.error.message}`)
+        // Through unwrap, so a proxy 502 with no body or a dropped connection counts as failed, in Bahasa Indonesia
+        try {
+          unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id } }, body: { cohortId: kelas.id } }))
+        } catch (e) {
+          failed.push(`${s?.name ?? id}: ${e instanceof Error ? e.message : String(e)}`)
+        }
       }
       return { done: ids.length - failed.length, failed }
     },
