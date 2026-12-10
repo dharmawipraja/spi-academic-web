@@ -144,9 +144,13 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
       toast.success(`Nilai ${s.name} disimpan · hasil Anda ${resultText(data.result)}`)
       onClose()
     },
-    // Staf Akademik saved one of these meanwhile: the message says so, and the list reloads, so opening it again shows theirs
+    // Staf Akademik saved one of these meanwhile: this dialog holds the row as it opened, so it closes with the message and
+    // the list reloads; opening it again shows theirs
     onError: (e) => {
-      if (e instanceof ApiError && e.code === 'NILAI_BERUBAH') qc.invalidateQueries({ queryKey: ['nilai-students'] })
+      if (!(e instanceof ApiError && e.code === 'NILAI_BERUBAH')) return
+      toast.error(e.message)
+      qc.invalidateQueries({ queryKey: ['nilai-students'] })
+      onClose()
     },
   })
   const submit = () => {
