@@ -51,12 +51,15 @@ export const lulusRow = (r: { status: string; laterStatus: string | null }) => r
 export const scoreText = (n: number | null) => (n === null ? '' : String(n).replace('.', ','))
 
 type SheetRow = { enrollmentId: string; scores: Record<Component, number | null> }
-export type TypedScores = Record<string, Partial<Record<Component, string>>>
+/** A typed cell: its text, and the saved value it had when typing began (a refetch may change the saved one since) */
+export type TypedCell = { text: string; base: number | null }
+export type TypedScores = Record<string, Partial<Record<Component, TypedCell>>>
 
 /**
- * The PUT rows from the saved rows and the typed text: unchanged cells drop out, weight-0 components are never sent, a bad
- * entry counts as invalid. `before` is each changed cell's value as the sheet loaded it, so a value someone else saved
- * meanwhile is refused (NILAI_BERUBAH) instead of overwritten.
+ * The PUT rows from the saved rows and the typed cells: a cell left at the value it started from, or typed to the value saved
+ * now, drops out; weight-0 components are never sent; a bad entry counts as invalid. `before` is each changed cell's value
+ * when typing began, so a value someone else saved meanwhile is refused (NILAI_BERUBAH) instead of overwritten, even after a
+ * refetch brought it into the sheet.
  */
 export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weights) {
   type Cells = Partial<Record<Component, number | null>>
@@ -66,13 +69,13 @@ export function changedRows(rows: SheetRow[], typed: TypedScores, weights: Weigh
     const scores: Cells = {}
     const before: Cells = {}
     for (const c of visibleComponents(weights)) {
-      const text = typed[r.enrollmentId]?.[c]
-      if (text === undefined) continue
-      const parsed = parseScoreInput(text)
+      const cell = typed[r.enrollmentId]?.[c]
+      if (cell === undefined) continue
+      const parsed = parseScoreInput(cell.text)
       if (parsed === 'invalid') invalid++
-      else if (parsed !== r.scores[c]) {
+      else if (parsed !== cell.base && parsed !== r.scores[c]) {
         scores[c] = parsed
-        before[c] = r.scores[c]
+        before[c] = cell.base
       }
     }
     if (Object.keys(scores).length) out.push({ enrollmentId: r.enrollmentId, scores, before })

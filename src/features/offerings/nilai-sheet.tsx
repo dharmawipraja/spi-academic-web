@@ -8,13 +8,13 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useExcelDownload } from '@/hooks/use-excel-download'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, rowMark, scoreText, visibleComponents, type Component } from '@/lib/nilai'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, rowMark, scoreText, visibleComponents, type Component, type TypedScores } from '@/lib/nilai'
 import { NilaiImportDialog } from './nilai-import-dialog'
 
 type Sheet = components['schemas']['NilaiSheet']
 type Row = Sheet['rows'][number]
-// Only the cells that were typed in: enrollmentId -> component -> text
-type Drafts = Record<string, Partial<Record<Component, string>>>
+// Only the cells that were typed in: enrollmentId -> component -> text, with the saved value when typing began
+type Drafts = TypedScores
 
 /** Nilai per kelas kuliah: one number box per weighted component, saved only by "Simpan nilai" (grades are an audited record). */
 // reader: Pimpinan, who reads the sheet and gets no template (the API allows it only to those who fill it)
@@ -41,8 +41,16 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
     },
     onError: (e) => {
       toast.error(e.message)
-      // Someone else saved one of these cells meanwhile: reload the sheet, keeping what was typed, so the next save starts from theirs
-      if (e instanceof ApiError && e.code === 'NILAI_BERUBAH') qc.invalidateQueries({ queryKey: key })
+      // Someone else saved a cell of this row meanwhile: its draft goes so their value shows, the other rows' stay; then reload
+      if (e instanceof ApiError && e.code === 'NILAI_BERUBAH') {
+        const refused = (e.details as { enrollmentId?: string } | undefined)?.enrollmentId
+        if (refused) setDrafts((d) => {
+          const next = { ...d }
+          delete next[refused]
+          return next
+        })
+        qc.invalidateQueries({ queryKey: key })
+      }
     },
   })
   // The API's own message on a refusal, like every other download
@@ -55,15 +63,21 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
 
   // The state of one box, for its dot and red border; the rows to send come from changedRows
   const state = (r: Row, c: Component) => {
-    const text = drafts[r.enrollmentId]?.[c]
-    if (text === undefined) return { value: scoreText(r.scores[c]), changed: false, bad: false }
-    const parsed = parseScoreInput(text)
-    return { value: text, changed: parsed !== 'invalid' && parsed !== r.scores[c], bad: parsed === 'invalid' }
+    const cell = drafts[r.enrollmentId]?.[c]
+    if (cell === undefined) return { value: scoreText(r.scores[c]), changed: false, bad: false }
+    const parsed = parseScoreInput(cell.text)
+    return { value: cell.text, changed: parsed !== 'invalid' && parsed !== cell.base && parsed !== r.scores[c], bad: parsed === 'invalid' }
   }
   const { rows: changes, invalid } = changedRows(data.rows, drafts, data.weights)
   const cells = changes.reduce((n, r) => n + Object.keys(r.scores).length, 0)
 
-  const setCell = (r: Row, c: Component, text: string) => setDrafts((d) => ({ ...d, [r.enrollmentId]: { ...d[r.enrollmentId], [c]: text } }))
+  // The first keystroke keeps the saved value as the cell's base, which the save sends as `before`
+  const setCell = (r: Row, c: Component, text: string) =>
+    setDrafts((d) => {
+      // Not ??: a base of null (empty when typing began) is a real base
+      const prev = d[r.enrollmentId]?.[c]
+      return { ...d, [r.enrollmentId]: { ...d[r.enrollmentId], [c]: { text, base: prev ? prev.base : r.scores[c] } } }
+    })
   const box = (r: Row, c: Component) => {
     const s = state(r, c)
     return (

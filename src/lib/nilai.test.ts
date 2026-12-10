@@ -30,15 +30,26 @@ test('progressText and finalText', () => {
 const w = { kehadiran: 0, tugas: 50, sikap: 0, praktik: 0, ujian: 50 }
 const saved = [{ enrollmentId: 'a', scores: { kehadiran: null, tugas: 60, sikap: null, praktik: null, ujian: null } }]
 
+// A typed cell keeps the value it had when typing began (base)
+const typed = (text: string, base: number | null) => ({ text, base })
+
 test('changedRows: clearing gives null, 0 is a real score, the saved value typed back drops out', () => {
-  expect(changedRows(saved, { a: { tugas: '' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { tugas: null }, before: { tugas: 60 } }])
-  expect(changedRows(saved, { a: { ujian: '0' } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 0 }, before: { ujian: null } }])
-  expect(changedRows(saved, { a: { tugas: '60' } }, w)).toEqual({ rows: [], invalid: 0 })
+  expect(changedRows(saved, { a: { tugas: typed('', 60) } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { tugas: null }, before: { tugas: 60 } }])
+  expect(changedRows(saved, { a: { ujian: typed('0', null) } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 0 }, before: { ujian: null } }])
+  expect(changedRows(saved, { a: { tugas: typed('60', 60) } }, w)).toEqual({ rows: [], invalid: 0 })
 })
 
 test('changedRows: a weight-0 component is never sent and a bad entry counts invalid', () => {
-  expect(changedRows(saved, { a: { sikap: '50' } }, w).rows).toEqual([])
-  expect(changedRows(saved, { a: { ujian: '54,555' } }, w)).toEqual({ rows: [], invalid: 1 })
+  expect(changedRows(saved, { a: { sikap: typed('50', null) } }, w).rows).toEqual([])
+  expect(changedRows(saved, { a: { ujian: typed('54,555', null) } }, w)).toEqual({ rows: [], invalid: 1 })
+})
+
+test('changedRows: `before` is the value when typing began, so a colleague\'s save the sheet reloaded since is refused, not overwritten', () => {
+  // Typed 85 over an empty Ujian; a refetch then brought the colleague's 70
+  const reloaded = [{ enrollmentId: 'a', scores: { ...saved[0].scores, ujian: 70 } }]
+  expect(changedRows(reloaded, { a: { ujian: typed('85', null) } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 85 }, before: { ujian: null } }])
+  // The colleague's value typed in: nothing to send
+  expect(changedRows(reloaded, { a: { ujian: typed('70', null) } }, w).rows).toEqual([])
 })
 
 test('repeatedIds: only a not-counted row with a later attempt of the same code is diulang', () => {
