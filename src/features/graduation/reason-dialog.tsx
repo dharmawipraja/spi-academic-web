@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Textarea } from '@/components/ui/textarea'
 
 /** Asks for the reason before Tidak ikut or Batal wisuda; the reason is required. The confirm button names the action (`confirmLabel`). */
 export function ReasonDialog({ title, description, confirmLabel, placeholder = 'Contoh: sudah bekerja di luar daerah', pending, onSubmit, onClose }: { title: string; description: string; confirmLabel: string; placeholder?: string; pending: boolean; onSubmit: (reason: string) => void; onClose: () => void }) {
@@ -27,7 +28,7 @@ export function ReasonDialog({ title, description, confirmLabel, placeholder = '
         <form onSubmit={submit} noValidate>
           <Field data-invalid={!!error}>
             <FieldLabel htmlFor="reason">Alasan</FieldLabel>
-            <textarea
+            <Textarea
               id="reason"
               ref={field}
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus moves into the just-opened dialog anyway; this picks the one field to type in
@@ -40,7 +41,7 @@ export function ReasonDialog({ title, description, confirmLabel, placeholder = '
               }}
               aria-invalid={!!error}
               placeholder={placeholder}
-              className="min-h-20 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
+              className="min-h-20"
             />
             <FieldError errors={error ? [{ message: error }] : []} />
           </Field>

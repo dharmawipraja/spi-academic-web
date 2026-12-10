@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { type Round, fromWitaInput, isPastDeadline, toWitaInput } from '@/lib/graduation'
@@ -24,8 +25,6 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 type RoundUpdated = components['schemas']['RoundUpdated']
-
-const textareaClass = 'min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
  * "Buka gelombang wisuda baru" without `round`; Ubah gelombang with one. The date and location can stay empty (TBA). A closed round keeps its
@@ -120,7 +119,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="paymentInstructions">Cara bayar</FieldLabel>
-                  <textarea {...field} id="paymentInstructions" className={textareaClass} disabled={closed} aria-invalid={fieldState.invalid} />
+                  <Textarea {...field} id="paymentInstructions" className="min-h-24" disabled={closed} aria-invalid={fieldState.invalid} />
                   <FieldDescription>Tampil di portal mahasiswa: jumlah, rekening, dan ke mana bukti bayar dikirim</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
