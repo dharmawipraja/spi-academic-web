@@ -6688,7 +6688,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Sudah Lulus atau Naik program, atau magangnya milik program yang sudah Lulus (NILAI_TERKUNCI); magang terakhirnya belum Kembali (MAGANG_BELUM_KEMBALI); programnya tidak punya tugas akhir (TUGAS_AKHIR_TIDAK_ADA); nilai tanpa laporan (LAPORAN_BELUM_ADA), tanpa tugas akhir (TUGAS_AKHIR_BELUM_ADA) atau tanpa dosennya (PENGUJI_BELUM_ADA); dosen yang sudah menjadi penilai lain ujian itu (DOSEN_SAMA); atau menghapus dosen yang sudah mengisi nilai (NILAI_ADA) */
+                /** @description Sudah Lulus atau Naik program, atau magangnya milik program yang sudah Lulus (NILAI_TERKUNCI); magang terakhirnya belum Kembali (MAGANG_BELUM_KEMBALI); programnya tidak punya tugas akhir (TUGAS_AKHIR_TIDAK_ADA); nilai tanpa laporan (LAPORAN_BELUM_ADA), tanpa tugas akhir (TUGAS_AKHIR_BELUM_ADA) atau tanpa dosennya (PENGUJI_BELUM_ADA); dosen yang sudah menjadi penilai lain ujian itu (DOSEN_SAMA); menghapus dosen yang sudah mengisi nilai (NILAI_ADA), atau nilai yang diubah baru disimpan orang lain sejak `before` dimuat (NILAI_BERUBAH) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -7733,7 +7733,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mahasiswa sudah Lulus atau Naik program (MAGANG_LOCKED), atau dosen pembimbing baru sudah menjadi penguji ujian laporan magangnya (DOSEN_SAMA) */
+                /** @description Mahasiswa sudah Lulus atau Naik program (MAGANG_LOCKED), atau dosen pembimbing baru sudah menjadi penguji ujian laporan magangnya (DOSEN_SAMA), atau Pembimbing sudah mengisi nilai ujian laporan magang (NILAI_ADA) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -8410,7 +8410,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Sudah Lulus atau Naik program (NILAI_TERKUNCI), magang terakhirnya belum Kembali (MAGANG_BELUM_KEMBALI), atau nilai tanpa laporan (LAPORAN_BELUM_ADA) atau tanpa tugas akhir (TUGAS_AKHIR_BELUM_ADA) */
+                /** @description Sudah Lulus atau Naik program (NILAI_TERKUNCI), magang terakhirnya belum Kembali (MAGANG_BELUM_KEMBALI), nilai tanpa laporan (LAPORAN_BELUM_ADA) atau tanpa tugas akhir (TUGAS_AKHIR_BELUM_ADA), atau nilai yang diubah baru disimpan orang lain sejak `before` dimuat (NILAI_BERUBAH) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -12710,6 +12710,7 @@ export interface components {
                 name: string;
             } | null;
             outcome: components["schemas"]["WisudaOutcome"];
+            correctable: boolean;
         };
         /** @enum {string} */
         WisudaWord: "belum_bayar" | "belum_lunas" | "terdaftar" | "tidak_ikut" | "menunggu" | "sudah_diwisuda" | "batal";
@@ -12987,6 +12988,16 @@ export interface components {
                 presentasi?: number | null;
                 materi?: number | null;
             };
+            before?: {
+                format?: number | null;
+                bimbingan?: number | null;
+                ketepatan?: number | null;
+                pendahuluan?: number | null;
+                teori?: number | null;
+                pembahasan?: number | null;
+                presentasi?: number | null;
+                materi?: number | null;
+            };
         };
         TugasAkhirUndoBody: {
             /** Format: uuid */
@@ -13249,6 +13260,16 @@ export interface components {
             /** @enum {string} */
             exam: "ujian_laporan" | "tugas_akhir";
             scores: {
+                format?: number | null;
+                bimbingan?: number | null;
+                ketepatan?: number | null;
+                pendahuluan?: number | null;
+                teori?: number | null;
+                pembahasan?: number | null;
+                presentasi?: number | null;
+                materi?: number | null;
+            };
+            before?: {
                 format?: number | null;
                 bimbingan?: number | null;
                 ketepatan?: number | null;
