@@ -5,21 +5,33 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { queryClient } from './lib/auth'
-import { beforeBreadcrumb, beforeSend } from './lib/sentry'
+import { beforeBreadcrumb, beforeSend, beforeSendSpan, scrubReplayEvent } from './lib/sentry'
 import { routeTree } from './routeTree.gen'
+
+const router = createRouter({ routeTree, context: { queryClient } })
 
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({
     dsn: import.meta.env.VITE_SENTRY_DSN,
     // Sentry 11 replaced sendDefaultPii with dataCollection; switch off everything that can carry personal data
     dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false },
-    tracesSampleRate: 0,
+    // Page loads, navigations and Web Vitals, each joined to the API's trace of the requests it made (trace headers go
+    // only to our own origin). shortcut: a fifth of page loads and navigations, to stay in the free tier; raise it if
+    // the span quota allows.
+    tracesSampleRate: 0.2,
+    // Only a session that hits an error sends a replay: the last minute before it, masked (lib/sentry-replay.ts)
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 1,
+    // Tracing is set up here, not later, so the first page load and its /api requests are traced too
+    integrations: [Sentry.tanstackRouterBrowserTracingIntegration(router)],
     beforeSend,
+    beforeSendSpan,
     beforeBreadcrumb,
   })
+  Sentry.addEventProcessor(scrubReplayEvent)
+  // A chunk that fails to load (offline, or a deploy replaced it) only means no replay for this tab
+  import('./lib/sentry-replay').then(({ replay }) => Sentry.addIntegration(replay()), () => {})
 }
-
-const router = createRouter({ routeTree, context: { queryClient } })
 
 declare module '@tanstack/react-router' {
   interface Register {

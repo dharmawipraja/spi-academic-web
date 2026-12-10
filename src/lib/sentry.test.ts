@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { beforeBreadcrumb, beforeSend } from './sentry'
+import { beforeBreadcrumb, beforeSend, beforeSendSpan, scrubRecording, scrubReplayEvent } from './sentry'
 
 test('beforeSend strips request data, cookies, query strings and extra headers', () => {
   const event = beforeSend({
@@ -23,4 +23,59 @@ test('click and input breadcrumbs are dropped: their element text carries aria-l
   expect(beforeBreadcrumb({ category: 'ui.input', message: 'input[name="nik"]' })).toBeNull()
   const nav = { category: 'navigation', data: { from: '/a', to: '/b' } }
   expect(beforeBreadcrumb(nav)).toBe(nav)
+})
+
+test('beforeSendSpan drops query strings, fragments, headers, addresses, user attributes and element text', () => {
+  const span = beforeSendSpan({
+    attributes: {
+      'url.full': 'https://spi.test/api/students?q=Budi#x',
+      'url.query': 'q=Budi',
+      'url.fragment': 'x',
+      'http.request.header.cookie': 'c',
+      'client.address': '1.2.3.4',
+      'user.id': 'u1',
+      'url.template': '/_auth/manajemen/mahasiswa/$id',
+      'http.response.status_code': 200,
+      'browser.web_vital.inp.target': 'body > div > button.btn[aria-label="Kirim WhatsApp ke 0812"][type="button"]',
+      'browser.web_vital.lcp.element': 'td.cell[title="Budi Santoso"]',
+    },
+  })
+  expect(span.attributes).toEqual({
+    'url.full': 'https://spi.test/api/students',
+    'url.template': '/_auth/manajemen/mahasiswa/$id',
+    'http.response.status_code': 200,
+    'browser.web_vital.inp.target': 'body > div > button.btn[type="button"]',
+    'browser.web_vital.lcp.element': 'td.cell',
+  })
+})
+
+test("scrubRecording strips the query string from every URL in replay's own events, at any depth", () => {
+  const recording = scrubRecording({
+    type: 5,
+    data: {
+      tag: 'performanceSpan',
+      payload: { op: 'resource.fetch', description: 'https://spi.test/api/students?q=3171012345678901', data: { url: '/manajemen/mahasiswa?q=Budi#top' } },
+      masked: '*** **** ?',
+    },
+  })
+  expect(recording).toEqual({
+    type: 5,
+    data: {
+      tag: 'performanceSpan',
+      payload: { op: 'resource.fetch', description: 'https://spi.test/api/students', data: { url: '/manajemen/mahasiswa' } },
+      masked: '*** **** ?',
+    },
+  })
+})
+
+test('scrubReplayEvent strips visited URLs and request headers of replay events only', () => {
+  const replay = scrubReplayEvent({
+    type: 'replay_event',
+    urls: ['https://spi.test/manajemen/mahasiswa?q=Budi'],
+    request: { url: 'https://spi.test/x?y=1', headers: { 'user-agent': 'ua', Referer: 'https://spi.test/?q=Budi' } },
+  })
+  expect(replay.urls).toEqual(['https://spi.test/manajemen/mahasiswa'])
+  expect(replay.request).toEqual({ url: 'https://spi.test/x', headers: { 'user-agent': 'ua' } })
+  const error = { type: undefined, request: { url: 'https://spi.test/x?y=1' } }
+  expect(scrubReplayEvent(error)).toEqual({ type: undefined, request: { url: 'https://spi.test/x?y=1' } })
 })

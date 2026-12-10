@@ -17,7 +17,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
     // Last, as Sentry asks. The plugin turns on the maps itself and never writes them to dist, even when the upload fails.
-    uploadToSentry && sentryVitePlugin({ release: { name: process.env.SOURCE_COMMIT }, sourcemaps: { delete: true }, telemetry: false }),
+    uploadToSentry &&
+      sentryVitePlugin({
+        release: { name: process.env.SOURCE_COMMIT },
+        sourcemaps: { delete: true },
+        telemetry: false,
+        // The app has no iframes or shadow DOM for replay to record, and the SDK's debug logging is never on
+        bundleSizeOptimizations: { excludeDebugStatements: true, excludeReplayIframe: true, excludeReplayShadowDom: true },
+      }),
   ],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   // API_PROXY points the dev server at another API, such as the practice copy (pnpm dev:latihan)

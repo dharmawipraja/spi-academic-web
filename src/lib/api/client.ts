@@ -1,7 +1,9 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from './schema'
 
-export const api = createClient<paths>({ baseUrl: '' })
+// fetch looked up per request: createClient would keep the one there at import, before Sentry.init wraps it to trace
+// each request and send the trace headers on to the API
+export const api = createClient<paths>({ baseUrl: '', fetch: (request) => fetch(request) })
 
 export class ApiError extends Error {
   status: number
