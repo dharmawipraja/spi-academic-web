@@ -27,7 +27,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal } from 'lucide-react'
 
 type Term = components['schemas']['Term']
-type Dialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'delete' | 'close' | 'reopen'; term: Term }
+type OpenDialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'delete' | 'close' | 'reopen'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -170,7 +170,7 @@ export function TermsPage() {
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const page = list.page
   const sorting = { sort: search.sort, dir: search.dir }
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const query = useQuery({
     queryKey: ['terms', page, sorting],
     queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { page, pageSize: PAGE_SIZE, ...sorting } } })),

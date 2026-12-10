@@ -12,7 +12,13 @@ export function TeachingPage() {
   const { data, isLoading } = useMyTeaching()
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat kelas.</p>
-  if (!data.term && data.items.length === 0) return <p className="text-muted-foreground">Belum ada semester aktif</p>
+  if (!data.term && data.items.length === 0)
+    return (
+      <div className="flex flex-col gap-3">
+        <h1 className="text-xl font-semibold">Kelas kuliah saya</h1>
+        <p className="text-muted-foreground">Belum ada semester aktif</p>
+      </div>
+    )
   const groups = new Map<string, Item[]>()
   for (const o of data.items) groups.set(o.term.id, [...(groups.get(o.term.id) ?? []), o])
   return (

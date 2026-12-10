@@ -130,7 +130,7 @@ export function AddCoursePopover({ semester, disabled, whereIs, inColumn, onAdd 
           </form>
         ) : (
           <Command shouldFilter={false}>
-            <CommandInput placeholder="Cari nama atau kode" value={query} onValueChange={setQuery} />
+            <CommandInput aria-label="Cari mata kuliah" placeholder="Cari nama atau kode" value={query} onValueChange={setQuery} />
             <CommandList>
               {data && matches.length === 0 && <CommandEmpty>Mata kuliah tidak ditemukan.</CommandEmpty>}
               <CommandGroup>

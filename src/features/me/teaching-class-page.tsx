@@ -11,6 +11,8 @@ export function TeachingClassPage({ id }: { id: string }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['class-offerings', id],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}', { params: { path: { id } } })),
+    // A missing class gets its own message below; other errors still toast
+    meta: { errorToast: (e: unknown) => !(e instanceof ApiError && e.status === 404) },
   })
   if (error instanceof ApiError && error.status === 404) {
     return (

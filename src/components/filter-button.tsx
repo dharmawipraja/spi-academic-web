@@ -41,7 +41,12 @@ function FacetItems({ facet, counts, selected, onToggle }: { facet: Omit<Facet, 
   )
 }
 
-const Badge = ({ n }: { n: number }) => <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{n}</span>
+const Badge = ({ n }: { n: number }) => (
+  <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+    {n}
+    <span className="sr-only"> dipilih</span>
+  </span>
+)
 
 // A filter menu's button, marked while any of its values is ticked
 function FilterTrigger({ label, ticked }: { label: string; ticked: number }) {

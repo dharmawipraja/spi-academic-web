@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { canChangeData, homePathForRoles, navGroups, navItems, portalsForRoles } from './portals'
+import { canChangeData, homePathForRoles, isNavActive, navGroups, navItems, portalsForRoles } from './portals'
 
 test('portalsForRoles keeps portal order and merges roles', () => {
   expect(portalsForRoles(['dosen', 'staf_akademik'])).toEqual(['manajemen', 'dosen'])
@@ -53,4 +53,12 @@ test('Pimpinan reads its pages without the staff group headings; only Staf Akade
   expect(canChangeData(['staf_akademik'])).toBe(true)
   expect(canChangeData(['pimpinan'])).toBe(false)
   expect(canChangeData(['pimpinan', 'staf_akademik'])).toBe(true)
+})
+
+test('isNavActive marks the Dashboard only on itself and other items on their pages below', () => {
+  expect(isNavActive('/manajemen', '/manajemen', '/manajemen')).toBe(true)
+  expect(isNavActive('/manajemen', '/manajemen/mahasiswa', '/manajemen')).toBe(false)
+  expect(isNavActive('/manajemen/mahasiswa', '/manajemen/mahasiswa/abc', '/manajemen')).toBe(true)
+  expect(isNavActive('/manajemen/mahasiswa', '/manajemen/mahasiswa', '/manajemen')).toBe(true)
+  expect(isNavActive('/manajemen/kelas', '/manajemen/kelas-kuliah', '/manajemen')).toBe(false)
 })

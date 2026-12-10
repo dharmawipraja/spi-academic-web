@@ -41,6 +41,10 @@ export function navGroups(items: NavItem[]): { group: string | null; items: NavI
 }
 
 // Pimpinan reads Mahasiswa, Kelas kuliah, Magang and Mitra; only Staf Akademik changes them (the API refuses everyone else too)
+// A portal's root (its Dashboard) is active only on itself; any other item also on the pages under it
+export const isNavActive = (to: string, pathname: string, portalPath: string): boolean =>
+  to === portalPath ? pathname === to : pathname === to || pathname.startsWith(to + '/')
+
 export const canChangeData = (roles: Role[]): boolean => roles.includes('staf_akademik')
 
 export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {

@@ -18,9 +18,9 @@ import { LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
 import { useJurusan } from '../master/lookups'
 
 type Jurusan = components['schemas']['Jurusan']
-type Dialog = { kind: 'form'; jurusan?: Jurusan } | { kind: 'delete'; jurusan: Jurusan }
+type OpenDialog = { kind: 'form'; jurusan?: Jurusan } | { kind: 'delete'; jurusan: Jurusan }
 
-const schema = z.object({ code: z.string().trim().min(1, 'Kode wajib diisi'), name: z.string().trim().min(1, 'Nama wajib diisi'), nameIndonesian: z.string().trim().max(120, 'Maksimal 120 karakter') })
+const schema = z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z]{2,5}$/, 'Kode jurusan 2-5 huruf'), name: z.string().trim().min(1, 'Nama wajib diisi'), nameIndonesian: z.string().trim().max(120, 'Maksimal 120 karakter') })
 
 const LABELS = { code: 'Kode', name: 'Nama', nameIndonesian: 'Nama Indonesia (Bidang Studi)' }
 
@@ -84,7 +84,7 @@ export function JurusanPage() {
   const qc = useQueryClient()
   const query = useJurusan()
   const { data } = query
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [dialog, setDialog] = useState<OpenDialog | null>(null)
   // The whole list comes at once, so it sorts here
   const sorted = useRowSort(data?.items ?? [], { code: (j) => j.code, name: (j) => j.name, nameIndonesian: (j) => j.nameIndonesian ?? '' })
   const remove = useMutation({

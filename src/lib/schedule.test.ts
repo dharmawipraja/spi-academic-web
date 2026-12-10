@@ -12,6 +12,11 @@ test('groupByDay keeps only days with classes, in order, sorted by start time', 
   expect(g.map((d) => [d.label, d.items.map((i) => i.id)])).toEqual([['Senin', ['c', 'b']], ['Rabu', ['a']]])
 })
 
+test('groupByDay drops a day outside Senin to Minggu and keeps classes with the same start in their order', () => {
+  const g = groupByDay([{ day: 8, startsAt: '08:00', id: 'x' }, { day: 0, startsAt: '08:00', id: 'y' }, { day: 2, startsAt: '08:00', id: 'a' }, { day: 2, startsAt: '08:00', id: 'b' }])
+  expect(g.map((d) => [d.label, d.items.map((i) => i.id)])).toEqual([['Selasa', ['a', 'b']]])
+})
+
 test('slotTimeError flags an end time that is not after the start', () => {
   expect(slotTimeError({ startsAt: '09:00', endsAt: '07:30' })).toBe('Jam selesai harus setelah jam mulai')
   expect(slotTimeError({ startsAt: '09:00', endsAt: '09:00' })).not.toBeNull()

@@ -24,7 +24,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import {
   DropdownMenu,
@@ -52,7 +52,7 @@ import {
 } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { logout } from '@/lib/auth'
-import { navGroups, navItems, PORTALS, portalsForRoles, type PortalKey } from '@/lib/portals'
+import { isNavActive, navGroups, navItems, PORTALS, portalsForRoles, type PortalKey } from '@/lib/portals'
 
 const readOpen = (name: string): boolean => {
   try {
@@ -62,8 +62,15 @@ const readOpen = (name: string): boolean => {
   }
 }
 
-function NavSection({ name, children }: { name: string; children: React.ReactNode }) {
+function NavSection({ name, active, children }: { name: string; active: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(() => readOpen(name))
+  const id = useId()
+  // Arriving on one of its pages unfolds the group, so the menu never hides where you are
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (active) setOpen(true)
+  }
   // Collapsed to icons, the group label is hidden, so a folded group's pages would be out of reach
   const { state, isMobile } = useSidebar()
   const iconsOnly = state === 'collapsed' && !isMobile
@@ -78,12 +85,14 @@ function NavSection({ name, children }: { name: string; children: React.ReactNod
   return (
     <SidebarGroup>
       <SidebarGroupLabel asChild>
-        <button type="button" aria-expanded={open} onClick={toggle} className="justify-between">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={toggle} className="justify-between">
           {name}
           <ChevronDown className={`transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
         </button>
       </SidebarGroupLabel>
-      {(open || iconsOnly) && <SidebarGroupContent>{children}</SidebarGroupContent>}
+      <SidebarGroupContent id={id} hidden={!open && !iconsOnly}>
+        {children}
+      </SidebarGroupContent>
     </SidebarGroup>
   )
 }
@@ -175,7 +184,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
                   <SidebarMenuButton
                     asChild
                     tooltip={item.label}
-                    isActive={item.to === PORTALS[portal].path ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/')}
+                    isActive={isNavActive(item.to, pathname, PORTALS[portal].path)}
                   >
                     <Link to={item.to} onClick={() => setOpenMobile(false)}>
                       <NavIcon to={item.to} />
@@ -187,7 +196,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
             </SidebarMenu>
           )
           return group ? (
-            <NavSection key={group} name={group}>
+            <NavSection key={group} name={group} active={items.some((i) => isNavActive(i.to, pathname, PORTALS[portal].path))}>
               {menu}
             </NavSection>
           ) : (

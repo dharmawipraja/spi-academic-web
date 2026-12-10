@@ -36,6 +36,11 @@ test('unwrap: the API error shape keeps its code and message; an ok answer retur
     code: 'EMAIL_TAKEN',
     message: 'Email sudah dipakai',
   })
+  // details pass through as sent, so a screen can name the rows or students behind the refusal
+  await expect(json(400, { error: { code: 'NILAI_TERKUNCI', message: 'Terkunci', details: { nims: ['A1', 'B2'] } } }).GET('/api/terms', { params: { query: {} } }).then(unwrap)).rejects.toMatchObject({
+    code: 'NILAI_TERKUNCI',
+    details: { nims: ['A1', 'B2'] },
+  })
   await expect(json(200, { items: [] }).GET('/api/terms', { params: { query: {} } }).then(unwrap)).resolves.toEqual({ items: [] })
   await expect(answering(() => new Response(null, { status: 204 })).GET('/api/terms', { params: { query: {} } }).then(unwrap)).resolves.toBeUndefined()
 })
