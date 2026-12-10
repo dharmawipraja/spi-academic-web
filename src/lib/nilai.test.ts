@@ -96,26 +96,31 @@ test('EXAM_WEIGHTS mirrors the API: pembimbing 40/30/30, penguji 5 x 20, each su
 
 test('graderChange: a dosen pick goes alone; Kosongkan is null alone, and no change on a row with no dosen is null', () => {
   const g = { role: 'penguji_2' as const, dosen: { id: 'd1' }, scores: { teori: 80 } }
-  expect(graderChange(g, 'd1', { teori: '80' })).toBeNull()
-  expect(graderChange(g, 'd2', { teori: '70' })).toEqual({ dosenId: 'd2' })
-  expect(graderChange({ ...g, scores: {} }, null, { teori: '70' })).toEqual({ dosenId: null })
+  expect(graderChange(g, 'd1', { teori: typed('80', 80) })).toBeNull()
+  expect(graderChange(g, 'd2', { teori: typed('70', 80) })).toEqual({ dosenId: 'd2' })
+  expect(graderChange({ ...g, scores: {} }, null, { teori: typed('70', null) })).toEqual({ dosenId: null })
   expect(graderChange({ ...g, dosen: null, scores: {} }, null, {})).toBeNull()
 })
 
 const penguji = { role: 'penguji_1' as const, dosen: { id: 'd' }, scores: { pendahuluan: 70 } }
 
 test('graderChange: a penguji\'s typed aspect is sent as a number, a saved value typed back drops out', () => {
-  expect(graderChange(penguji, undefined, { teori: '85' })).toEqual({ scores: { teori: 85 } })
-  expect(graderChange(penguji, undefined, { pendahuluan: '70', teori: '' })).toBeNull()
-  expect(graderChange(penguji, undefined, { pendahuluan: '' })).toEqual({ scores: { pendahuluan: null } })
-  expect(graderChange(penguji, undefined, { teori: '101' })).toBe('invalid')
+  expect(graderChange(penguji, undefined, { teori: typed('85', null) })).toEqual({ scores: { teori: 85 }, before: { teori: null } })
+  expect(graderChange(penguji, undefined, { pendahuluan: typed('70', 70), teori: typed('', null) })).toBeNull()
+  expect(graderChange(penguji, undefined, { pendahuluan: typed('', 70) })).toEqual({ scores: { pendahuluan: null }, before: { pendahuluan: 70 } })
+  expect(graderChange(penguji, undefined, { teori: typed('101', null) })).toBe('invalid')
+})
+
+test('graderChange: `before` is the aspect when typing began, so a save reloaded since is refused, not overwritten', () => {
+  // Typed 85 over an empty Teori; a refetch then brought Staf Akademik's 70
+  expect(graderChange({ ...penguji, scores: { teori: 70 } }, undefined, { teori: typed('85', null) })).toEqual({ scores: { teori: 85 }, before: { teori: null } })
 })
 
 test('graderChange: a pembimbing ignores no-change boxes and another role\'s aspects, a new dosen goes alone', () => {
   const pembimbing = { role: 'pembimbing' as const, dosen: { id: 'd' }, scores: { format: 90 } }
-  expect(graderChange(pembimbing, undefined, { format: '90', materi: '50' })).toBeNull()
-  expect(graderChange(pembimbing, undefined, { ketepatan: '80,5' })).toEqual({ scores: { ketepatan: 80.5 } })
-  expect(graderChange(pembimbing, 'e', { format: '10' })).toEqual({ dosenId: 'e' })
+  expect(graderChange(pembimbing, undefined, { format: typed('90', 90), materi: typed('50', null) })).toBeNull()
+  expect(graderChange(pembimbing, undefined, { ketepatan: typed('80,5', null) })).toEqual({ scores: { ketepatan: 80.5 }, before: { ketepatan: null } })
+  expect(graderChange(pembimbing, 'e', { format: typed('10', 90) })).toEqual({ dosenId: 'e' })
   expect(ASPECT_LABELS.teori).toBe('Konsep dan landasan teori')
 })
 

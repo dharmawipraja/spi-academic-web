@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useLecturers } from '@/features/master/lookups'
-import { api, unwrap } from '@/lib/api/client'
+import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { EXAM_LABELS, type Exam, GRADER_ROLE_LABELS, type GraderRole, hasTugasAkhir } from '@/lib/labels'
 import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
-import { ASPECT_LABELS, type Aspect, aspectsOf, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText } from '@/lib/nilai'
+import { ASPECT_LABELS, type Aspect, aspectsOf, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText, type TypedCell } from '@/lib/nilai'
 import { refreshStudentViews } from '@/lib/student-views'
 
 type Student = components['schemas']['StudentSummary']
@@ -179,7 +179,8 @@ function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; 
   const lecturers = useLecturers()
   // Only what was changed here: the picked dosen (null: Kosongkan), and the boxes typed in
   const [dosen, setDosen] = useState<string | null>()
-  const [typed, setTyped] = useState<Partial<Record<Aspect, string>>>({})
+  // Each typed box keeps the aspect as it was when typing began, sent as `before`: a save made since is refused, not overwritten
+  const [typed, setTyped] = useState<Partial<Record<Aspect, TypedCell>>>({})
   const change = graderChange(g, dosen, typed)
   const newDosen = !!change && change !== 'invalid' && 'dosenId' in change
   const removing = newDosen && dosen === null
@@ -196,7 +197,14 @@ function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; 
       toast.success(`${EXAM_LABELS[exam]}: ${role} disimpan`)
     },
     // Also a toast: on a phone the line under the row may be scrolled out of view beside the Simpan button
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      toast.error(e.message)
+      // Someone saved this grader meanwhile: drop what was typed so their nilai shows once reloaded
+      if (e instanceof ApiError && e.code === 'NILAI_BERUBAH') {
+        setTyped({})
+        qc.invalidateQueries({ queryKey: nilaiKey(s.id) })
+      }
+    },
   })
   const submit = () => change && change !== 'invalid' && !save.isPending && save.mutate(change)
   // Parts belong to a picked dosen; a new pick is saved first, and the new dosen fills their own
@@ -217,7 +225,7 @@ function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; 
         : null
 
   const box = (c: Aspect) => {
-    const text = typed[c]
+    const text = typed[c]?.text
     const changed = !newDosen && change !== null && change !== 'invalid' && 'scores' in change && c in change.scores
     return (
       <span className="relative inline-block">
@@ -231,7 +239,7 @@ function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; 
           disabled={partsOff}
           onChange={(e) => {
             save.reset()
-            setTyped((t) => ({ ...t, [c]: e.target.value }))
+            setTyped((t) => ({ ...t, [c]: { text: e.target.value, base: t[c] ? t[c].base : (g.scores[c] ?? null) } }))
           }}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return

@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { api, unwrap } from '@/lib/api/client'
+import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
 import { EXAM_LABELS, GRADER_ROLE_LABELS, LEVEL_LABELS } from '@/lib/labels'
 import { PASS_RULE_TEXT, examNilaiText, nilaiPassed, nilaiText } from '@/lib/magang'
-import { ASPECT_LABELS, type Aspect, PEMBIMBING_INDICATORS, aspectsOf, graderChange, parseScoreInput, scoreText } from '@/lib/nilai'
+import { ASPECT_LABELS, type Aspect, PEMBIMBING_INDICATORS, aspectsOf, graderChange, parseScoreInput, scoreText, type TypedCell } from '@/lib/nilai'
 
 type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
@@ -132,15 +132,21 @@ function DocDownload({ id, doc, label }: { id: string; doc: 'laporan' | 'tugas-a
 /** The dosen's own aspects of one exam, with the weights; only the parts changed are sent. */
 function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }) {
   const qc = useQueryClient()
-  const [typed, setTyped] = useState<Partial<Record<Aspect, string>>>({})
+  // What was typed, with each aspect as the dialog opened (sent as `before`, so a save made since is refused)
+  const [typed, setTyped] = useState<Partial<Record<Aspect, TypedCell>>>({})
   const [tried, setTried] = useState(false)
   const change = graderChange({ role: s.role, dosen: null, scores: s.scores }, undefined, typed)
   const save = useMutation({
-    mutationFn: async (scores: Partial<Record<Aspect, number | null>>) => unwrap(await api.PATCH('/api/me/nilai', { body: { studentProfileId: s.id, exam: s.exam, scores } })),
+    mutationFn: async (body: { scores: Partial<Record<Aspect, number | null>>; before: Partial<Record<Aspect, number | null>> }) =>
+      unwrap(await api.PATCH('/api/me/nilai', { body: { studentProfileId: s.id, exam: s.exam, ...body } })),
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['nilai-students'] })
       toast.success(`Nilai ${s.name} disimpan · hasil Anda ${resultText(data.result)}`)
       onClose()
+    },
+    // Staf Akademik saved one of these meanwhile: the message says so, and the list reloads, so opening it again shows theirs
+    onError: (e) => {
+      if (e instanceof ApiError && e.code === 'NILAI_BERUBAH') qc.invalidateQueries({ queryKey: ['nilai-students'] })
     },
   })
   const submit = () => {
@@ -148,7 +154,7 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
     if (change === 'invalid' || save.isPending) return
     // Nothing changed: nothing to save
     if (!change?.scores) return onClose()
-    save.mutate(change.scores)
+    save.mutate({ scores: change.scores, before: change.before })
   }
   return (
     <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>
@@ -169,7 +175,7 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
         >
           <FieldGroup>
             {aspectsOf(s.role).map((c) => {
-              const text = typed[c]
+              const text = typed[c]?.text
               const invalid = tried && text !== undefined && parseScoreInput(text) === 'invalid'
               const id = `nilai-${c}`
               const hint = PEMBIMBING_INDICATORS[c]
@@ -188,7 +194,7 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
                       aria-describedby={hint ? `${id}-hint` : undefined}
                       value={text ?? scoreText(s.scores[c] ?? null)}
                       disabled={save.isPending}
-                      onChange={(e) => setTyped((t) => ({ ...t, [c]: e.target.value }))}
+                      onChange={(e) => setTyped((t) => ({ ...t, [c]: { text: e.target.value, base: t[c] ? t[c].base : (s.scores[c] ?? null) } }))}
                     />
                     <span className="text-sm text-muted-foreground">/ 100</span>
                   </div>

@@ -109,19 +109,24 @@ export const EXAM_WEIGHTS = {
 /**
  * The PATCH /api/magang/nilai part of one grader row's Simpan: a new dosen alone (the API clears the last dosen's parts, the
  * new one fills them), or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when
- * nothing changed, 'invalid' for a bad box. `dosen` undefined: not changed here.
+ * nothing changed, 'invalid' for a bad box. `dosen` undefined: not changed here. `before` is each changed aspect when typing
+ * began (as changedRows), so a save someone made since is refused (NILAI_BERUBAH).
  */
-export function graderChange(g: { role: GraderRole; dosen: { id: string } | null; scores: Partial<Record<Aspect, number | null>> }, dosen: string | null | undefined, typed: Partial<Record<Aspect, string>>) {
+export function graderChange(g: { role: GraderRole; dosen: { id: string } | null; scores: Partial<Record<Aspect, number | null>> }, dosen: string | null | undefined, typed: Partial<Record<Aspect, TypedCell>>) {
   if (dosen !== undefined && dosen !== (g.dosen?.id ?? null)) return { dosenId: dosen }
   const scores: Partial<Record<Aspect, number | null>> = {}
+  const before: Partial<Record<Aspect, number | null>> = {}
   for (const a of aspectsOf(g.role)) {
-    const text = typed[a]
-    if (text === undefined) continue
-    const parsed = parseScoreInput(text)
+    const cell = typed[a]
+    if (cell === undefined) continue
+    const parsed = parseScoreInput(cell.text)
     if (parsed === 'invalid') return 'invalid' as const
-    if (parsed !== (g.scores[a] ?? null)) scores[a] = parsed
+    if (parsed !== cell.base && parsed !== (g.scores[a] ?? null)) {
+      scores[a] = parsed
+      before[a] = cell.base
+    }
   }
-  return Object.keys(scores).length ? { scores } : null
+  return Object.keys(scores).length ? { scores, before } : null
 }
 
 /**

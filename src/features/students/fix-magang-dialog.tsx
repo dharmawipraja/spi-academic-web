@@ -89,7 +89,7 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
             <PartnerField value={partner} current={place.partner} addLink onChange={setPartner} />
             {ended && (
               <>
-                <SupervisorField all value={supervisor} current={magang.supervisor} clears={!!supervisor && supervisor !== magang.supervisor.id} onChange={setSupervisor} />
+                <SupervisorField all value={supervisor} current={magang.supervisor} onChange={setSupervisor} />
                 <p className="-mt-2 text-sm text-muted-foreground">Berlaku untuk seluruh magang ini.</p>
               </>
             )}
