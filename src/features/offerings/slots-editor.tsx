@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { api, unwrap } from '@/lib/api/client'
+import { api, ApiError, unwrap } from '@/lib/api/client'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, clashLine, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
@@ -17,6 +17,8 @@ type Row = { day: number; startsAt: string; endsAt: string; roomId: string }
 const NO_ROOM = 'none'
 
 const MAX_SLOTS = 14
+type Slots = components['schemas']['ClassOfferingDetail']['slots']
+const toRows = (slots: Slots): Row[] => slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' }))
 
 export function SlotsEditor({ offering }: { offering: components['schemas']['ClassOfferingDetail'] }) {
   const qc = useQueryClient()
@@ -25,9 +27,21 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
   const roomList = pickerRooms(rooms.data?.items, offering.slots)
   const term = useTermOfferings(offering.term.id)
   const toClash = useClashClass(offering.term.id)
-  const [saved, setSaved] = useState<Row[]>(() => offering.slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' })))
+  // base: the server's jadwal this draft started from, sent as `before` (STALE_CLASS when it changed since)
+  const [base, setBase] = useState<Slots>(offering.slots)
+  const [saved, setSaved] = useState<Row[]>(() => toRows(offering.slots))
   const [rows, setRows] = useState<Row[]>(saved)
+  // After STALE_CLASS the draft gives way to the jadwal saved meanwhile
+  const [stale, setStale] = useState(false)
   const dirty = JSON.stringify(rows) !== JSON.stringify(saved)
+  // A refetch brings a jadwal saved elsewhere (or this editor's own save): it replaces the editor only while nothing is
+  // typed or after a refusal, so a background refetch never wipes a draft
+  if (JSON.stringify(offering.slots) !== JSON.stringify(base) && (!dirty || stale)) {
+    setBase(offering.slots)
+    setSaved(toRows(offering.slots))
+    setRows(toRows(offering.slots))
+    setStale(false)
+  }
   const patch = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
 
   const save = useMutation({
@@ -36,10 +50,10 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
         await api.PUT('/api/class-offerings/{id}/slots', {
           params: { path: { id: offeringId } },
           // before: the jadwal this editor opened with, so a change someone saved since is refused (STALE_CLASS)
-          body: { slots: sent.map((r) => ({ ...r, roomId: r.roomId || null })), before: offering.slots },
+          body: { slots: sent.map((r) => ({ ...r, roomId: r.roomId || null })), before: base },
         }),
       ),
-    // Only what was sent counts as saved; the boxes stay locked until the refetch lands (the page keys this editor on it)
+    // Only what was sent counts as saved; the boxes stay locked until the refetch lands and becomes the new base
     onSuccess: (_, sent) => {
       setSaved(sent)
       toast.success('Jadwal disimpan')
@@ -49,6 +63,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
     // off meanwhile (ROOM_INACTIVE) drops out of the picker
     onError: (e) => {
       toast.error(e.message)
+      if (e instanceof ApiError && e.code === 'STALE_CLASS') setStale(true)
       void qc.invalidateQueries({ queryKey: ['class-offerings'] })
       void qc.invalidateQueries({ queryKey: ['rooms'] })
     },

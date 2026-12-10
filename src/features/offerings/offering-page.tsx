@@ -172,8 +172,8 @@ export function OfferingPage({ id }: { id: string }) {
             <LecturersEditor offeringId={id} courseId={data.course.id} initial={data.lecturers} />
           </div>
           <div id="jadwal">
-            {/* Keyed on the server's jadwal, so a change saved elsewhere (or the refetch after Simpan) starts it afresh */}
-            <SlotsEditor key={JSON.stringify(data.slots)} offering={data} />
+            {/* Keyed on the class, not its jadwal: a refetch would wipe a draft. The editor takes a new jadwal itself when it has none */}
+            <SlotsEditor key={data.id} offering={data} />
           </div>
         </>
       )}

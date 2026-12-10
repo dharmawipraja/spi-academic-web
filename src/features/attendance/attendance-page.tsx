@@ -58,7 +58,9 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
       unwrap(await api.PUT('/api/class-meetings/{id}/attendance', { params: { path: { id: m.id } }, body: { ...(materiChanged ? { materi: materi.trim() || null } : {}), statuses: changes } })),
     onSuccess: (next) => {
       qc.setQueryData(['class-offerings', 'attendance', m.id], next)
-      qc.invalidateQueries({ queryKey: ['class-offerings'] })
+      // Everything else under class-offerings, not this meeting: the answer is fresh, and a refetch landing later would
+      // start the form afresh over statuses typed since
+      qc.invalidateQueries({ queryKey: ['class-offerings'], predicate: (q) => !(q.queryKey[1] === 'attendance' && q.queryKey[2] === m.id) })
       toast.success('Absensi disimpan')
     },
     onError: (e) => toast.error(e.message),
