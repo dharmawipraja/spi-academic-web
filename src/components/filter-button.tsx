@@ -43,6 +43,7 @@ function FacetItems({ facet, counts, selected, onToggle }: { facet: Omit<Facet, 
 
 const Badge = ({ n }: { n: number }) => (
   <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+    <span className="sr-only">, </span>
     {n}
     <span className="sr-only"> dipilih</span>
   </span>
