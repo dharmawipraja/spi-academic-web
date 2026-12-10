@@ -13,6 +13,7 @@ const uploadToSentry = Boolean(process.env.SENTRY_AUTH_TOKEN)
 
 // The dev server's /lapor, as Caddy's in production: the browser's Sentry events go to the DSN's project, without the
 // visitor's cookies or address. Only with a DSN set, which dev normally leaves out.
+const SENTRY_HEADERS = new Set(['host', 'content-type', 'content-encoding', 'content-length', 'user-agent'])
 function sentryTunnel(dsn: string | undefined): Record<string, ProxyOptions> {
   if (!dsn) return {}
   const url = new URL(dsn)
@@ -21,8 +22,11 @@ function sentryTunnel(dsn: string | undefined): Record<string, ProxyOptions> {
       target: url.origin,
       changeOrigin: true,
       rewrite: () => `/api${url.pathname}/envelope/`,
+      // Only the headers Sentry needs: no cookies, address or Referer (the page URL with its ?q=)
       configure: (proxy) =>
-        proxy.on('proxyReq', (req) => ['cookie', 'authorization', 'x-forwarded-for'].forEach((h) => req.removeHeader(h))),
+        proxy.on('proxyReq', (req) => {
+          for (const h of req.getHeaderNames()) if (!SENTRY_HEADERS.has(h)) req.removeHeader(h)
+        }),
     },
   }
 }

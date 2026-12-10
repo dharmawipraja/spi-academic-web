@@ -38,7 +38,9 @@
 
 	# The browser's Sentry events (the tunnel in src/main.tsx), passed on to Sentry, which ad blockers can't single out here.
 	# They go only to the project in the image's own DSN (start.sh): an envelope for any other project, sent with its
-	# key, gets refused there, so this can't relay for anyone else. The visitor's cookies and address stay here.
+	# key, gets refused there, so this can't relay for anyone else. Nothing about the visitor goes with them: not the
+	# cookies, not the address Coolify's proxy adds (X-Real-Ip, X-Forwarded-*), and not the Referer, which holds the page
+	# URL with its list search (?q=).
 	@sentry {
 		method POST
 		path /lapor
@@ -52,8 +54,15 @@
 			header_up Host {upstream_hostport}
 			header_up -Cookie
 			header_up -Authorization
-			header_up -X-Forwarded-For
-			header_up -X-Forwarded-Host
+			header_up -Referer
+			header_up -Origin
+			header_up -Forwarded
+			header_up -X-Forwarded-*
+			header_up -X-Real-Ip
+			header_up -X-Client-Ip
+			header_up -True-Client-Ip
+			header_up -Cf-*
+			header_up -X-Proxy-Secret
 		}
 	}
 
