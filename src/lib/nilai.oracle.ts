@@ -27,10 +27,12 @@ the API stores a score as numeric(5,2), "0 to 100, at most two decimals" (academ
 for every saved score, its box shows it with a comma and no trailing zeros, and reading the box back gives the same
 score, so a box nobody touched is never a change. Simpan sends exactly the edits: for every sheet and every set of typed
 boxes, Simpan sends, row by row, only the boxes of components weighted above 0 whose reading differs both from the base
-and from the value saved now, each with the base as `before`, and counts every refused box of those components; a weight
-0 component, a row not on the sheet, and a row with nothing changed send nothing. Authority: `changedRows`, and the API's
+and from the value saved now, each with the base as `before`, and counts every refused box of those components on rows
+on the sheet; a weight 0 component, a row not on the sheet (its boxes, refused or not, are out of sight and can't be fixed),
+and a row with nothing changed send nothing. Authority: `changedRows`, and the API's
 NilaiSheetInput ("only the components sent change; null empties one", NILAI_BERUBAH on a stale `before`). No throw: none
-of the three throws for any text or any sheet. Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11: these four.
+of the three throws for any text or any sheet. Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11: these four, and a refused box on a row not on the sheet
+doesn't count.
 
 When reading breaks, a dosen's 54,5 is saved as 545 or refused; when the round trip breaks, an untouched box shows a
 dot and Simpan sends it; when Simpan sends too much, a colleague's save is overwritten or refused for a box nobody
@@ -103,10 +105,11 @@ function readingState(text: string): string {
   if (read !== 'invalid') return read === 100 ? 'exactly 100' : t.includes(',') ? 'comma score' : t.includes('.') ? 'point score' : 'whole score'
   if (/^\d+[,.]?\d*$/.test(t) && !/[,.]\d{3}/.test(t) && !/[,.]$/.test(t)) return 'over 100'
   if (/^\d+[,.]\d{3,}$/.test(t)) return 'three decimals'
-  if (/^[,.]\d+$|^\d+[,.]$/.test(t)) return 'bare separator'
+  if (/^[,.]\d+$/.test(t)) return 'leading separator'
+  if (/^\d+[,.]$/.test(t)) return 'trailing separator'
   return 'other text'
 }
-const READING_STATES = ['blank', 'comma score', 'point score', 'whole score', 'exactly 100', 'over 100', 'three decimals', 'bare separator', 'other text'] as const
+const READING_STATES = ['blank', 'comma score', 'point score', 'whole score', 'exactly 100', 'over 100', 'three decimals', 'leading separator', 'trailing separator', 'other text'] as const
 const parts = (lead: string, whole: string, separator: string, frac: string, tail = ''): BoxText => ({ kind: 0, lead, sign: '', whole, separator, frac, tail, odd: '0x10', any: '' })
 const readingConstructed = [
   { name: 'blank', enters: ['blank'], build: (): BoxText => parts(' ', '', '', '', ' ') },
@@ -116,7 +119,9 @@ const readingConstructed = [
   { name: 'hundred', enters: ['exactly 100'], build: (): BoxText => parts('', '100', ',', '00') },
   { name: 'over', enters: ['over 100'], build: (): BoxText => parts('', '100', '.', '01') },
   { name: 'three decimals', enters: ['three decimals'], build: (): BoxText => parts('', '52', ',', '555') },
-  { name: 'bare separator', enters: ['bare separator'], build: (): BoxText => parts('', '5', ',', '') },
+  { name: 'trailing separator', enters: ['trailing separator'], build: (): BoxText => parts('', '5', ',', '') },
+  { name: 'leading comma', enters: ['leading separator'], build: (): BoxText => parts('', '', ',', '5') },
+  { name: 'leading point', enters: ['leading separator'], build: (): BoxText => parts(' ', '', '.', '50') },
   { name: 'hex', enters: ['other text'], build: (): BoxText => ({ ...parts('', '', '', ''), kind: 1, odd: '0x10' }) },
 ]
 
@@ -153,11 +158,13 @@ oracleProperty<SavedScore, { shows: string; readsBack: number | null }, number |
   owns: ['src/lib/nilai.ts#scoreText', 'src/lib/nilai.ts#parseScoreInput'],
   histories: {
     arbitrary: savedScore,
-    states: ['empty', 'whole', 'one decimal', 'two decimals'],
+    states: ['empty', 'zero', 'whole', 'one decimal', 'two decimals'],
     runs: 200,
     fixedSeeds: [1],
     constructed: [
       { name: 'empty', enters: ['empty'], build: (): SavedScore => ({ empty: true, hundredths: 0 }) },
+      // A 0 is a nilai (not passed), so its box shows 0, not blank
+      { name: 'zero', enters: ['zero'], build: (): SavedScore => ({ empty: false, hundredths: 0 }) },
       { name: 'hundred', enters: ['whole'], build: (): SavedScore => ({ empty: false, hundredths: 10_000 }) },
       { name: 'half', enters: ['one decimal'], build: (): SavedScore => ({ empty: false, hundredths: 8750 }) },
       { name: 'small', enters: ['two decimals'], build: (): SavedScore => ({ empty: false, hundredths: 7 }) },
@@ -165,7 +172,7 @@ oracleProperty<SavedScore, { shows: string; readsBack: number | null }, number |
   },
   resolve: (s) => (s.empty ? null : s.hundredths),
   model: (h) => ({ shows: shown(h), readsBack: h === null ? null : h / 100 }),
-  reached: (h) => [h === null ? 'empty' : h % 100 === 0 ? 'whole' : h % 10 === 0 ? 'one decimal' : 'two decimals'],
+  reached: (h) => [h === null ? 'empty' : h === 0 ? 'zero' : h % 100 === 0 ? 'whole' : h % 10 === 0 ? 'one decimal' : 'two decimals'],
   driver: (h, observe) =>
     run(observe, 'box', () => {
       const shows = scoreText(h === null ? null : h / 100)
@@ -246,19 +253,20 @@ function simpanStates(sheet: Sheet): string[] {
   for (const [id, cells] of Object.entries(sheet.typed)) {
     const row = sheet.rows.find((r) => r.enrollmentId === id)
     if (!row) states.add('not on sheet')
+    if (!row && Object.values(cells).some((cell) => cell && readBox(cell.text) === 'invalid')) states.add('refused box off the sheet')
     for (const [c, cell] of Object.entries(cells) as [Component, { text: string; base: number | null }][]) {
       if (!row) continue
       const read = readBox(cell.text)
       if (sheet.weights[c] <= 0) states.add('hidden column')
       else if (read === 'invalid') states.add('refused box')
-      else if (read === cell.base) states.add('back to base')
+      else if (read === cell.base) states.add(cell.base === row.scores[c] ? 'back to base' : 'back to base, saved since')
       else if (read === row.scores[c]) states.add('colleague value')
       else states.add(read === null ? 'cleared' : 'sent')
     }
   }
   return [...states]
 }
-const SIMPAN_STATES = ['sent', 'cleared', 'back to base', 'colleague value', 'hidden column', 'refused box', 'not on sheet'] as const
+const SIMPAN_STATES = ['sent', 'cleared', 'back to base', 'back to base, saved since', 'colleague value', 'hidden column', 'refused box', 'not on sheet', 'refused box off the sheet'] as const
 const at = (row: number, comp: number, v: number, style: number, base: number) => ({ row, comp, v, style, base })
 const ALL_WEIGHTED = [20, 20, 20, 20, 20]
 const simpanConstructed = [
@@ -267,11 +275,15 @@ const simpanConstructed = [
   { name: 'clear', enters: ['cleared'], build: (): SheetHistory => ({ weights: ALL_WEIGHTED, rows: [[2, 2, 2, 2, 2]], typed: [at(0, 1, -1, 1, -2)] }) },
   // 87,5 typed over 50, then 50 typed again: nothing to send
   { name: 'typed back', enters: ['back to base'], build: (): SheetHistory => ({ weights: ALL_WEIGHTED, rows: [[2, 2, 2, 2, 2]], typed: [at(0, 0, 4, 0, -2), at(0, 0, 2, 2, -2)] }) },
+  // Began from 0; a colleague saved 50 since and the dosen typed 0 again: nothing to send, the colleague's 50 stays
+  { name: 'typed back after a save', enters: ['back to base, saved since'], build: (): SheetHistory => ({ weights: ALL_WEIGHTED, rows: [[2, 2, 2, 2, 2]], typed: [at(0, 2, 0, 1, 0)] }) },
   // Began from 0; a colleague saved 50 since and the dosen typed 50: nothing to send
   { name: 'colleague', enters: ['colleague value'], build: (): SheetHistory => ({ weights: ALL_WEIGHTED, rows: [[2, 2, 2, 2, 2]], typed: [at(0, 2, 2, 1, 0)] }) },
   // Began from 0; a colleague saved 50 since and the dosen typed 100: sent with before 0, which the API refuses
   { name: 'stale base', enters: ['sent'], build: (): SheetHistory => ({ weights: ALL_WEIGHTED, rows: [[2, 2, 2, 2, 2]], typed: [at(0, 3, 5, 2, 0)] }) },
   { name: 'hidden', enters: ['hidden column', 'sent'], build: (): SheetHistory => ({ weights: [0, 50, 0, 0, 50], rows: [[-1, 2, -1, -1, 2]], typed: [at(0, 0, 3, 0, -1), at(0, 4, 5, 0, -2)] }) },
+  // A row gone from the sheet (moved since) with a refused box: nothing is counted, the edit on row 0 is sent
+  { name: 'refused off the sheet', enters: ['refused box off the sheet', 'sent'], build: (): SheetHistory => ({ weights: ALL_WEIGHTED, rows: [[2, 2, 2, 2, 2]], typed: [at(2, 3, -2, 1, -1), at(0, 0, 4, 0, -2)] }) },
   { name: 'refused', enters: ['refused box', 'not on sheet', 'sent'], build: (): SheetHistory => ({ weights: ALL_WEIGHTED, rows: [[2, 2, 2, 2, 2], [-1, -1, -1, -1, -1]], typed: [at(0, 1, -2, 0, -2), at(3, 1, 4, 0, -1), at(1, 4, 1, 0, -2)] }) },
 ]
 
@@ -280,7 +292,7 @@ oracleProperty<SheetHistory, Sent, Sheet>({
   id: 'nilai.simpan',
   law: {
     statement:
-      'For every sheet and every set of typed boxes, Simpan sends, row by row, only the boxes of components weighted above 0 whose reading differs both from the base and from the value saved now, each with the base as before, and counts every refused box of those components; a weight-0 component, a row not on the sheet and a row with nothing changed send nothing.',
+      'For every sheet and every set of typed boxes, Simpan sends, row by row, only the boxes of components weighted above 0 whose reading differs both from the base and from the value saved now, each with the base as before, and counts every refused box of those components on rows on the sheet; a weight-0 component, a row not on the sheet (refused boxes included) and a row with nothing changed send nothing.',
     authority: `changedRows; the API's NilaiSheetInput ("only the components sent change; null empties one", NILAI_BERUBAH on a stale before). ${DECISION}`,
     limits: 'Weights 0, 20 or 50; up to 4 rows and 8 typed boxes; scores from a pool of six (0, 0.01, 50, 50.5, 87.5, 100).',
   },
