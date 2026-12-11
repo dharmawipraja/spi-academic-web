@@ -131,15 +131,19 @@ export function graderChange(g: { role: GraderRole; dosen: { id: string } | null
 
 /**
  * The mark of each row not counted while another row of the same course counts, by position in the API's list (term, course,
- * then when the row was made): "diulang" when the counted row comes after it, "sudah lulus sebelumnya" when it comes before
- * (a newer row with no nilai doesn't replace a pass, API latestCourseNilai).
+ * then when the row was made): "diulang" when the counted row comes after it; when it comes before (a newer row with no
+ * nilai doesn't replace a pass, API latestCourseNilai), "sudah lulus sebelumnya" only if that counted row passed, else
+ * "nilai sebelumnya dihitung" (a pass, then a retake given a 0 or not finished, then an empty row: the retake counts).
  */
-export function repeatedIds(terms: { courses: { enrollmentId: string; code: string; counts: boolean }[] }[]): Map<string, string> {
+export function repeatedIds(terms: { courses: { enrollmentId: string; code: string; counts: boolean; final: number | null }[] }[]): Map<string, string> {
   const rows = terms.flatMap((t) => t.courses)
+  // The API counts one row per course; `listed` holds the courses whose counted row came already
+  const counted = new Map(rows.filter((r) => r.counts).map((r) => [r.code, r.final]))
+  const listed = new Set<string>()
   const marks = new Map<string, string>()
-  rows.forEach((r, i) => {
-    const counted = r.counts ? -1 : rows.findIndex((l) => l.counts && l.code === r.code)
-    if (counted >= 0) marks.set(r.enrollmentId, counted > i ? 'diulang' : 'sudah lulus sebelumnya')
-  })
+  for (const r of rows) {
+    if (r.counts) listed.add(r.code)
+    else marks.set(r.enrollmentId, !listed.has(r.code) ? 'diulang' : (counted.get(r.code) ?? 0) > 0 ? 'sudah lulus sebelumnya' : 'nilai sebelumnya dihitung')
+  }
   return marks
 }

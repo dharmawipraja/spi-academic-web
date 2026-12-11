@@ -52,26 +52,32 @@ test('changedRows: `before` is the value when typing began, so a colleague\'s sa
   expect(changedRows(reloaded, { a: { ujian: typed('70', null) } }, w).rows).toEqual([])
 })
 
+// The API counts one row of each course it lists (StudentCourseNilai.counts), so every course here has one
 test('repeatedIds: only a not-counted row with a later attempt of the same code is diulang', () => {
   const terms = [
-    { courses: [{ enrollmentId: 'a', code: 'X1', counts: false }, { enrollmentId: 'b', code: 'Y1', counts: true }] },
-    { courses: [{ enrollmentId: 'c', code: 'X1', counts: true }, { enrollmentId: 'd', code: 'Z1', counts: false }] },
+    { courses: [{ enrollmentId: 'a', code: 'X1', counts: false, final: null }, { enrollmentId: 'b', code: 'Y1', counts: true, final: 80 }] },
+    { courses: [{ enrollmentId: 'c', code: 'X1', counts: true, final: 80 }, { enrollmentId: 'd', code: 'Z1', counts: true, final: null }] },
   ]
   expect([...repeatedIds(terms)]).toEqual([['a', 'diulang']])
 })
 
 // The API lists one term's rows of a course oldest first (term, course, then when the row was made)
 test('repeatedIds: two programs\' rows of one course in one term: the older row is diulang when the newer one counts', () => {
-  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd1', code: 'X1', counts: false }, { enrollmentId: 'd2', code: 'X1', counts: true }] }])]).toEqual([['d1', 'diulang']])
+  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd1', code: 'X1', counts: false, final: null }, { enrollmentId: 'd2', code: 'X1', counts: true, final: 80 }] }])]).toEqual([['d1', 'diulang']])
 })
 
 test('repeatedIds: a newer row of the same term with no nilai after the older row passed is marked as passed before', () => {
-  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd1', code: 'X1', counts: true }, { enrollmentId: 'd2', code: 'X1', counts: false }] }])]).toEqual([['d2', 'sudah lulus sebelumnya']])
+  expect([...repeatedIds([{ courses: [{ enrollmentId: 'd1', code: 'X1', counts: true, final: 80 }, { enrollmentId: 'd2', code: 'X1', counts: false, final: null }] }])]).toEqual([['d2', 'sudah lulus sebelumnya']])
 })
 
 test('repeatedIds: a newer row with no nilai after a pass is not diulang but marked as passed before', () => {
-  const terms = [{ courses: [{ enrollmentId: 'old', code: 'X1', counts: true }] }, { courses: [{ enrollmentId: 'new', code: 'X1', counts: false }] }]
+  const terms = [{ courses: [{ enrollmentId: 'old', code: 'X1', counts: true, final: 80 }] }, { courses: [{ enrollmentId: 'new', code: 'X1', counts: false, final: null }] }]
   expect([...repeatedIds(terms)]).toEqual([['new', 'sudah lulus sebelumnya']])
+})
+
+test('repeatedIds: a newer row after a counted row that did not pass says the earlier nilai counts, not that it passed', () => {
+  const terms = [{ courses: [{ enrollmentId: 'pass', code: 'X1', counts: false, final: 80 }] }, { courses: [{ enrollmentId: 'retake', code: 'X1', counts: true, final: 0 }] }, { courses: [{ enrollmentId: 'empty', code: 'X1', counts: false, final: null }] }]
+  expect([...repeatedIds(terms)]).toEqual([['pass', 'diulang'], ['empty', 'nilai sebelumnya dihitung']])
 })
 
 test('rowMark: a row an earlier program holds for the later one is active and says so; a row left In house is marked left', () => {
