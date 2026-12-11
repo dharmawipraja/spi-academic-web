@@ -5,10 +5,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { queryClient } from './lib/auth'
+import { parseSearch, stringifySearch } from './lib/router-search'
 import { beforeBreadcrumb, beforeSend, beforeSendSpan, scrubReplayEvent } from './lib/sentry'
 import { routeTree } from './routeTree.gen'
 
-const router = createRouter({ routeTree, context: { queryClient } })
+const router = createRouter({ routeTree, context: { queryClient }, parseSearch, stringifySearch })
 
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({
