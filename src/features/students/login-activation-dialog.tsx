@@ -9,7 +9,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import type { summarizeBulk } from '@/lib/bulk-result'
-import { activationSummary } from '@/lib/login-activation'
+import { activationErrorMessage, activationSummary } from '@/lib/login-activation'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useDebounced } from '@/lib/use-debounced'
 
@@ -43,7 +43,11 @@ export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }
       toast.success(`${r.sent} email terkirim`)
       onDone()
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      // Some may have been sent before the answer was lost: the list shows who
+      refreshStudentViews(qc)
+      toast.error(activationErrorMessage(e), { duration: 15_000 })
+    },
   })
 
   const data = preview.data
