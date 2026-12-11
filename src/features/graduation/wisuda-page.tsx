@@ -12,7 +12,7 @@ import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { type Candidate, CLOSED_CHIPS, type Round, actionFits, phaseLine, visibleCandidates } from '@/lib/graduation'
-import { type ListSearch, useListSearch } from '@/lib/list-search'
+import { useListSearch } from '@/lib/list-search'
 import { WISUDA_WORDS, WISUDA_WORD_HELP, WISUDA_WORD_LABELS } from '@/lib/labels'
 import { kasirText } from '@/lib/magang'
 import { WISUDA_ACTION_LABELS, type WisudaAction } from '@/lib/entry-actions'
@@ -31,15 +31,13 @@ const PHASE_LABELS: Record<Round['phase'], string> = { pendaftaran_dibuka: 'Pend
 const OPEN_CHIPS = ['belum_bayar', 'belum_lunas', 'terdaftar', 'tidak_ikut'] as const
 const BULK_ORDER: WisudaAction[] = ['tandai_bayar', 'ikutkan_gelombang', 'ikutkan_wisuda', 'hapus_tanda_bayar', 'tidak_ikut', 'batal']
 
-type Search = ListSearch & { round?: string; word?: string }
-
 // Staf Akademik's Wisuda page: each student's word and what is missing, acted on one at a time (the panel) or ticked in bulk.
 // The panel and the bulk bar never show together.
 export function WisudaPage() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const qc = useQueryClient()
-  const list = useListSearch<Search>(search, (fn) => navigate({ search: fn as never, replace: true }), 'nim')
+  const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), 'nim')
   const [form, setForm] = useState<{ round?: Round } | null>(null)
   const [uploading, setUploading] = useState(false)
   const [openId, setOpenId] = useState<string>()
@@ -85,7 +83,7 @@ export function WisudaPage() {
   const download = useExcelDownload('wisuda.xlsx', () =>
     kind === 'menunggu'
       ? api.GET('/api/graduation-candidates/waiting/export', { parseAs: 'blob' })
-      : api.GET('/api/graduation-rounds/{id}/export', { params: { path: { id: view }, query: { word: exportWord, search: search.q } }, parseAs: 'blob' }),
+      : api.GET('/api/graduation-rounds/{id}/export', { params: { path: { id: view }, query: { word: exportWord, search: list.flush() } }, parseAs: 'blob' }),
   )
 
   const go = (round: string | undefined) => {
@@ -100,7 +98,7 @@ export function WisudaPage() {
   const filtering = list.text !== '' || !!search.word
 
   const chips = (r: Round) => {
-    const items = kind === 'closed' ? CLOSED_CHIPS.map((c) => ({ word: c.word as string, label: c.label, n: r.counts[c.word] })) : OPEN_CHIPS.map((w) => ({ word: w as string, label: WISUDA_WORD_LABELS[w], n: r.counts[w] }))
+    const items = kind === 'closed' ? CLOSED_CHIPS.map((c) => ({ word: c.word, label: c.label, n: r.counts[c.word] })) : OPEN_CHIPS.map((w) => ({ word: w, label: WISUDA_WORD_LABELS[w], n: r.counts[w] }))
     const total = items.reduce((n, c) => n + c.n, 0)
     return (
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status">

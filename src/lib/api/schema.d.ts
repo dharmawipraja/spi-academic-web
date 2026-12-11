@@ -131,6 +131,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Data tidak valid */
                 422: {
                     headers: {
@@ -191,6 +200,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -226,6 +244,15 @@ export interface paths {
                 };
                 /** @description Belum masuk */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -286,6 +313,15 @@ export interface paths {
                 };
                 /** @description Belum masuk */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -370,7 +406,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -439,7 +475,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -520,7 +556,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -607,7 +643,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -681,7 +717,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -754,7 +790,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -843,7 +879,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -937,7 +973,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1022,7 +1058,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1089,7 +1125,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1162,7 +1198,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1235,7 +1271,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1325,7 +1361,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1422,7 +1458,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1519,7 +1555,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1618,7 +1654,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1700,7 +1736,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1781,7 +1817,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1856,7 +1892,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1931,7 +1967,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2013,7 +2049,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2093,7 +2129,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2164,7 +2200,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2245,7 +2281,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2338,7 +2374,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2440,7 +2476,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2507,7 +2543,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2579,7 +2615,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2667,7 +2703,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2741,7 +2777,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2814,7 +2850,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2906,7 +2942,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2971,7 +3007,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3053,7 +3089,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3123,7 +3159,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3196,7 +3232,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3291,7 +3327,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3362,7 +3398,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3437,7 +3473,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3517,7 +3553,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3610,7 +3646,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3711,7 +3747,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3785,7 +3821,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3859,7 +3895,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3948,6 +3984,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description File tidak ditemukan */
                 404: {
                     headers: {
@@ -4010,7 +4055,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4063,7 +4108,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4116,7 +4161,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4184,7 +4229,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4259,7 +4304,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4328,7 +4373,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4380,7 +4425,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4454,7 +4499,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4544,7 +4589,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4620,7 +4665,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4693,7 +4738,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4790,7 +4835,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4883,7 +4928,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4966,7 +5011,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5040,7 +5085,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5105,7 +5150,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5177,7 +5222,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5263,7 +5308,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5341,7 +5386,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5404,7 +5449,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5476,7 +5521,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5561,7 +5606,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5637,7 +5682,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5705,7 +5750,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5769,7 +5814,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5848,7 +5893,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5933,7 +5978,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5998,7 +6043,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6080,7 +6125,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6173,7 +6218,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6264,7 +6309,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6355,7 +6400,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6435,7 +6480,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6537,7 +6582,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6670,7 +6715,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6764,7 +6809,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6891,7 +6936,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6984,7 +7029,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7057,7 +7102,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7150,7 +7195,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7225,7 +7270,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7309,7 +7354,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7384,7 +7429,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7468,7 +7513,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7543,7 +7588,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7622,7 +7667,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7715,7 +7760,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7789,7 +7834,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7862,7 +7907,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7951,7 +7996,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8004,7 +8049,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8057,7 +8102,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8110,7 +8155,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8163,7 +8208,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8219,7 +8264,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8284,7 +8329,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8392,7 +8437,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8466,7 +8511,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8525,7 +8570,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8594,7 +8639,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8667,7 +8712,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8731,7 +8776,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8824,7 +8869,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8958,7 +9003,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9032,7 +9077,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9083,7 +9128,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9168,7 +9213,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9261,7 +9306,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9350,7 +9395,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9450,7 +9495,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9518,7 +9563,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9613,7 +9658,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9688,7 +9733,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9763,7 +9808,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9834,7 +9879,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9907,7 +9952,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -9980,7 +10025,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10053,7 +10098,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10158,7 +10203,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10254,7 +10299,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10336,7 +10381,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10418,7 +10463,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10496,7 +10541,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10569,7 +10614,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10656,7 +10701,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10729,7 +10774,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10818,7 +10863,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10895,7 +10940,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10974,7 +11019,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11050,7 +11095,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11123,7 +11168,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11214,7 +11259,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11308,7 +11353,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11377,7 +11422,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11450,7 +11495,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11532,7 +11577,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11614,7 +11659,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11694,7 +11739,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11777,7 +11822,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11864,7 +11909,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11946,7 +11991,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12014,7 +12059,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12108,7 +12153,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12200,7 +12245,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12285,7 +12330,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Tidak memiliki akses */
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12342,6 +12387,10 @@ export interface components {
             before?: unknown;
             after?: unknown;
             ip: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             createdAt: string;
         };
         Error: {
@@ -12399,7 +12448,15 @@ export interface components {
             kind: "ganjil" | "genap";
             name: string;
             isActive: boolean;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             startsOn: string | null;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             endsOn: string | null;
             closed: boolean;
         };
@@ -12514,8 +12571,16 @@ export interface components {
             id: string;
             offeringId: string;
             number: number | null;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             originalDate: string;
             originalStartsAt: string;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             date: string;
             startsAt: string;
             endsAt: string;
@@ -12693,6 +12758,10 @@ export interface components {
             phone: string | null;
             word: components["schemas"]["WisudaWord"];
             missing: string[];
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             feePaidAt: string | null;
             tidakIkutReason: string | null;
             batalReason: string | null;
@@ -12701,6 +12770,10 @@ export interface components {
             laporan: {
                 name: string;
                 url: string;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 receivedOn: string;
             } | null;
             lunas: boolean;
@@ -12749,9 +12822,17 @@ export interface components {
             waiting: number;
         };
         RoundSummary: components["schemas"]["RoundInput"] & {
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             ceremonyAt: string | null;
             location: string | null;
             id: string;
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             closedAt: string | null;
             phase: components["schemas"]["RoundPhase"];
             counts: {
@@ -12764,6 +12845,10 @@ export interface components {
                 batal: number;
                 tidak_hadir: number;
             };
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             kasirSyncedAt: string | null;
         };
         /** @enum {string} */
@@ -13143,7 +13228,15 @@ export interface components {
         MyGraduation: {
             /** @enum {string} */
             status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             lulusOn: string | null;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             laporanReceivedOn: string | null;
             sisa: number | null;
             word: components["schemas"]["WisudaWord"] & (string | null);
@@ -13152,11 +13245,23 @@ export interface components {
             lastRoundName: string | null;
             round: {
                 name: string;
+                /**
+                 * Format: date-time
+                 * @example 2026-08-01T01:30:00.000Z
+                 */
                 ceremonyAt: string | null;
                 location: string | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 registrationClosesOn: string;
                 paymentInstructions: string;
             } | null;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             feePaidOn: string | null;
         } | null;
         SupervisedStudents: {
@@ -13172,7 +13277,15 @@ export interface components {
                     id: string;
                     name: string;
                 };
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 startedOn: string | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 placeSince: string | null;
                 phone: string;
             }[];
@@ -13193,6 +13306,10 @@ export interface components {
             };
             level: string;
             ojtPartner: string;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             returnedOn: string | null;
             /** @enum {string} */
             exam: "ujian_laporan" | "tugas_akhir";
@@ -13201,6 +13318,10 @@ export interface components {
             document: {
                 name: string;
                 url: string;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 receivedOn: string;
             } | null;
             weights: {
@@ -13345,6 +13466,10 @@ export interface components {
             };
             wisuda: {
                 name: string;
+                /**
+                 * Format: date-time
+                 * @example 2026-08-01T01:30:00.000Z
+                 */
                 ceremonyAt: string | null;
                 joined: number;
                 terdaftar: number;
@@ -13370,11 +13495,23 @@ export interface components {
             name: string;
             /** @enum {string} */
             type: "restaurant" | "hotel";
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             startDate: string;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             endDate: string;
             mou: {
                 name: string;
                 url: string;
+                /**
+                 * Format: date-time
+                 * @example 2026-08-01T01:30:00.000Z
+                 */
                 uploadedAt: string;
             } | null;
         };
@@ -13389,9 +13526,17 @@ export interface components {
             name: string;
             /** @enum {string} */
             type: "restaurant" | "hotel";
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             mouEndedOn: string | null;
         };
         Settings: components["schemas"]["SettingsInput"] & {
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             confirmedAt: string | null;
             lastCertificate: components["schemas"]["LastCertificate"];
         };
@@ -13459,6 +13604,10 @@ export interface components {
             /** @enum {string} */
             gender: "l" | "p";
             birthPlace: string | null;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             birthDate: string | null;
             intakeYear: number;
             /** @enum {string} */
@@ -13473,11 +13622,19 @@ export interface components {
             };
             /** @enum {string} */
             status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
             statusSince: string | null;
             statusReason: string | null;
             totalFee: number | null;
             paidAmount: number | null;
             outstandingBalance: number | null;
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             balanceUpdatedAt: string | null;
             version?: string;
             missingClasses?: number;
@@ -13493,6 +13650,10 @@ export interface components {
             } | null;
             tugasAkhir?: components["schemas"]["TugasAkhir"] | null;
             cancelContinueBlocked?: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             kasirSyncedAt: string | null;
             email: string | null;
             phone: string | null;
@@ -13510,14 +13671,30 @@ export interface components {
             } | null;
             magang: {
                 state: components["schemas"]["MagangState"] & (string | null);
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 startedOn: string | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 endedOn: string | null;
                 /** @enum {string|null} */
                 endedAs: "kembali" | "berhenti" | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 placeSince: string | null;
                 laporan: {
                     name: string;
                     url: string;
+                    /**
+                     * Format: date
+                     * @example 2026-08-01
+                     */
                     receivedOn: string;
                 } | null;
                 ujianLaporan: {
@@ -13539,6 +13716,10 @@ export interface components {
             alumni: {
                 /** @enum {string} */
                 status: "alumni" | "landbase" | "on_board";
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 since: string | null;
                 workplace: string | null;
             } | null;
@@ -13559,6 +13740,10 @@ export interface components {
             document: {
                 name: string;
                 url: string;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 receivedOn: string;
             } | null;
             nilai: components["schemas"]["ExamNilai"] | null;
@@ -13695,6 +13880,10 @@ export interface components {
                 intakeWave: "reguler" | "non_reguler";
                 /** @enum {string} */
                 status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 statusSince: string | null;
                 /** @enum {string|null} */
                 cameFromLevel: "d1" | "d2" | "d3" | null;
@@ -13729,7 +13918,15 @@ export interface components {
                     id: string;
                     name: string;
                 };
+                /**
+                 * Format: date-time
+                 * @example 2026-08-01T01:30:00.000Z
+                 */
                 startedAt: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-08-01T01:30:00.000Z
+                 */
                 endedAt: string | null;
                 /** @enum {string|null} */
                 endedBy: "moved" | "lulus" | "naik_program" | "removed" | null;
@@ -13738,7 +13935,15 @@ export interface components {
                 id: string;
                 /** @enum {string|null} */
                 endedAs: "kembali" | "berhenti" | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 startedOn: string | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 endedOn: string | null;
                 supervisor: {
                     id: string;
@@ -13762,6 +13967,10 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
                 startedOn: string | null;
                 reason: string | null;
                 by: string | null;
@@ -13818,6 +14027,10 @@ export interface components {
             roles: ("admin_sistem" | "staf_akademik" | "pimpinan" | "dosen" | "mahasiswa" | "calon_mahasiswa")[];
             isActive: boolean;
             mustChangePassword: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
             createdAt: string;
         };
     };

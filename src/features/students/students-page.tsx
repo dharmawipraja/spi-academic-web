@@ -43,7 +43,7 @@ export function StudentsPage() {
     placeholderData: keepPreviousData,
   })
 
-  const download = useExcelDownload('database-mahasiswa.xlsx', () => api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
+  const download = useExcelDownload('database-mahasiswa.xlsx', () => api.GET('/api/students/export', { params: { query: { ...filterQuery, search: list.flush(), sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
 
   const items = data?.items ?? []
   // Ticked rows can sit on other pages, so remember every status seen

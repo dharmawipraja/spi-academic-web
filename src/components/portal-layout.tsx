@@ -161,7 +161,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   {portals.map((k) => (
-                    <DropdownMenuItem key={k} onSelect={() => { setOpenMobile(false); router.history.push(PORTALS[k].path) }}>
+                    <DropdownMenuItem key={k} onSelect={() => { setOpenMobile(false); void router.navigate({ href: PORTALS[k].path }) }}>
                       {PORTALS[k].label}
                     </DropdownMenuItem>
                   ))}
@@ -225,7 +225,7 @@ function PortalSidebar({ portal }: { portal: PortalKey }) {
               onSelect={async () => {
                 try {
                   await logout()
-                  router.history.push('/login')
+                  await router.navigate({ href: '/login' })
                 } catch {
                   toast.error('Gagal keluar. Coba lagi.')
                 }

@@ -34,7 +34,7 @@ function LoginPage() {
       const me = await login(identifier, password)
       const next = resolveAccess(me, '/login')?.redirect
       // A pending password change or a missing role overrides the page the user wanted.
-      router.history.push(me.mustChangePassword ? next! : (back ?? next!))
+      await router.navigate({ href: me.mustChangePassword ? next! : (back ?? next!) })
     } catch (e) {
       form.setError('root', { message: e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.' })
     }

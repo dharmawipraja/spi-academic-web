@@ -27,9 +27,10 @@ type Props = {
 }
 
 // The path is one of several, so the typed client is called through a loose signature; the paths and the answer are typed above.
+type Answer<T> = Parameters<typeof unwrap<T>>[0]
 type LooseClient = {
-  GET: (path: string, init: object) => Promise<{ data?: unknown; error?: never; response: Response }>
-  POST: (path: string, init: object) => Promise<{ data?: unknown; error?: never; response: Response }>
+  GET: <T>(path: string, init: object) => Promise<Answer<T>>
+  POST: <T>(path: string, init: object) => Promise<Answer<T>>
 }
 const client = api as unknown as LooseClient
 
@@ -42,13 +43,13 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   const [accounts, setAccounts] = useState<Blob | null>(null)
 
   const template = useMutation({
-    mutationFn: async () => unwrap<Blob>((await client.GET(templatePath, { parseAs: 'blob' })) as never),
+    mutationFn: async () => unwrap(await client.GET<Blob>(templatePath, { parseAs: 'blob' })),
     onSuccess: (blob) => downloadBlob(blob, templateFilename),
     onError: (e) => toast.error(e.message),
   })
 
-  const send = (f: File, init: object) =>
-    client.POST(importPath, {
+  const send = <T,>(f: File, init: object) =>
+    client.POST<T>(importPath, {
       body: { file: f },
       bodySerializer: () => {
         const fd = new FormData()
@@ -69,7 +70,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   const check = useMutation({
     mutationFn: async (f: File) => {
       const copy = new File([await f.arrayBuffer()], f.name, { type: f.type })
-      const { imported, preview, warnings } = unwrap<ImportSummary>((await send(copy, { params: { query: { dryRun: '1' } } })) as never)
+      const { imported, preview, warnings } = unwrap(await send<ImportSummary>(copy, { params: { query: { dryRun: '1' } } }))
       return { file: copy, count: imported, preview, warnings }
     },
     onSuccess: setChecked,
@@ -77,7 +78,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   })
 
   const upload = useMutation({
-    mutationFn: async (f: File) => unwrap<unknown>((await send(f, accountsFilename ? { parseAs: 'blob' } : {})) as never),
+    mutationFn: async (f: File) => unwrap(await send<unknown>(f, accountsFilename ? { parseAs: 'blob' } : {})),
     onSuccess: (data) => {
       if (accountsFilename) {
         downloadBlob(data as Blob, accountsFilename)

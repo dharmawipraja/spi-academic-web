@@ -26,7 +26,7 @@ function NoAccessPage() {
           onClick={async () => {
             try {
               await logout()
-              router.history.push('/login')
+              await router.navigate({ href: '/login' })
             } catch {
               toast.error('Gagal keluar. Coba lagi.')
             }

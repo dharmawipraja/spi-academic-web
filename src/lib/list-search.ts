@@ -67,6 +67,14 @@ export function useListSearch<S extends ListSearch, D extends NonNullable<S['sor
       clearTimeout(timer.current)
       timer.current = setTimeout(() => set({ q: v.trim() } as Partial<S>), 300)
     },
+    // A search still waiting out its 300 ms is applied now, and returned, so a download pressed right after typing gets
+    // what the box shows and the table catches up to the same rows
+    flush: (): string | undefined => {
+      clearTimeout(timer.current)
+      const q = text.trim()
+      if (q !== (search.q ?? '')) set({ q } as Partial<S>)
+      return q || undefined
+    },
     toggle: (key: FacetKeys<S>, value: string) => {
       const cur = (search[key] ?? []) as readonly string[]
       set({ [key]: cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value] } as Partial<S>)

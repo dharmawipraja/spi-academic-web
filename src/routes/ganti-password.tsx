@@ -40,7 +40,7 @@ function ChangePasswordPage() {
     try {
       await changePassword(currentPassword, newPassword)
       const me = await router.options.context.queryClient.ensureQueryData(meQueryOptions)
-      router.history.push(homePathForRoles(me!.roles))
+      await router.navigate({ href: homePathForRoles(me!.roles) })
     } catch (e) {
       form.setError('root', { message: e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.' })
     }

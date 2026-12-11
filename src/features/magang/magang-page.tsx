@@ -78,7 +78,7 @@ export function MagangPage() {
   const filtering = list.text !== '' || !!search.lama6 || facets.some((f) => search[f.key]?.length)
   // Menunggu laporan has none (Unggah laporan akhir is one student at a time), so no ticks
   const bulkActions = bulkMagangActions(current)
-  const download = useExcelDownload(`magang-${current}.xlsx`, () => api.GET('/api/students/export', { params: { query: { ...filterQuery, sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
+  const download = useExcelDownload(`magang-${current}.xlsx`, () => api.GET('/api/students/export', { params: { query: { ...filterQuery, search: list.flush(), sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
 
   const dialog = () => {
     if (!open) return null
