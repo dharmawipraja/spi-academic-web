@@ -60,7 +60,7 @@ export function DosenHome() {
                 <p className="text-muted-foreground">
                   Kelas {m.offering.cohort.name}
                   {m.room && ` · ${m.room.name}`}
-                  {!teaching.data?.items.some((o) => o.id === m.offeringId) && ' · sebagai dosen pengganti'}
+                  {teaching.data && !teaching.data.items.some((o) => o.id === m.offeringId) && ' · sebagai dosen pengganti'}
                 </p>
                 {m.cancelledReason && <p className="text-muted-foreground">Batal · {m.cancelledReason}</p>}
               </li>
