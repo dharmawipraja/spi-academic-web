@@ -13,7 +13,7 @@ import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
 import { EXAM_LABELS, GRADER_ROLE_LABELS, LEVEL_LABELS } from '@/lib/labels'
 import { PASS_RULE_TEXT, examNilaiText, nilaiPassed, nilaiText } from '@/lib/magang'
-import { ASPECT_LABELS, type Aspect, PEMBIMBING_INDICATORS, aspectsOf, graderChange, parseScoreInput, scoreText, type TypedCell } from '@/lib/nilai'
+import { ASPECT_LABELS, type Aspect, PEMBIMBING_INDICATORS, aspectsOf, graderChange, parseScoreInput, scoreText, typeInto, type TypedCell } from '@/lib/nilai'
 
 type Row = components['schemas']['NilaiStudent']
 const PAGE_SIZE = 50
@@ -198,7 +198,7 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
                       aria-describedby={hint ? `${id}-hint` : undefined}
                       value={text ?? scoreText(s.scores[c] ?? null)}
                       disabled={save.isPending}
-                      onChange={(e) => setTyped((t) => ({ ...t, [c]: { text: e.target.value, base: t[c] ? t[c].base : (s.scores[c] ?? null) } }))}
+                      onChange={(e) => setTyped((t) => typeInto(t, c, e.target.value, s.scores[c] ?? null))}
                     />
                     <span className="text-sm text-muted-foreground">/ 100</span>
                   </div>

@@ -55,6 +55,13 @@ type SheetRow = { enrollmentId: string; scores: Record<Component, number | null>
 export type TypedCell = { text: string; base: number | null }
 export type TypedScores = Record<string, Partial<Record<Component, TypedCell>>>
 
+/** A keystroke in a score box: the text, and the base the box's first keystroke kept (the value saved then), sent as `before` */
+export function typeInto<K extends string>(typed: Partial<Record<K, TypedCell>>, c: K, text: string, saved: number | null): Partial<Record<K, TypedCell>> {
+  // Not ??: a base of null (empty when typing began) is a real base
+  const prev: TypedCell | undefined = typed[c]
+  return { ...typed, [c]: { text, base: prev ? prev.base : saved } }
+}
+
 /**
  * The PUT rows from the saved rows and the typed cells: a cell left at the value it started from, or typed to the value saved
  * now, drops out; weight-0 components are never sent; a bad entry counts as invalid. `before` is each changed cell's value

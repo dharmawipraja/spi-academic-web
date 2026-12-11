@@ -8,7 +8,7 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useExcelDownload } from '@/hooks/use-excel-download'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, rowMark, scoreText, visibleComponents, type Component, type TypedScores } from '@/lib/nilai'
+import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, rowMark, scoreText, typeInto, visibleComponents, type Component, type TypedScores } from '@/lib/nilai'
 import { NilaiImportDialog } from './nilai-import-dialog'
 
 type Sheet = components['schemas']['NilaiSheet']
@@ -71,13 +71,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   const { rows: changes, invalid } = changedRows(data.rows, drafts, data.weights)
   const cells = changes.reduce((n, r) => n + Object.keys(r.scores).length, 0)
 
-  // The first keystroke keeps the saved value as the cell's base, which the save sends as `before`
-  const setCell = (r: Row, c: Component, text: string) =>
-    setDrafts((d) => {
-      // Not ??: a base of null (empty when typing began) is a real base
-      const prev = d[r.enrollmentId]?.[c]
-      return { ...d, [r.enrollmentId]: { ...d[r.enrollmentId], [c]: { text, base: prev ? prev.base : r.scores[c] } } }
-    })
+  const setCell = (r: Row, c: Component, text: string) => setDrafts((d) => ({ ...d, [r.enrollmentId]: typeInto(d[r.enrollmentId] ?? {}, c, text, r.scores[c]) }))
   const box = (r: Row, c: Component) => {
     const s = state(r, c)
     return (

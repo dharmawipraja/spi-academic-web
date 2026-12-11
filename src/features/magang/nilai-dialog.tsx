@@ -11,7 +11,7 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { EXAM_LABELS, type Exam, GRADER_ROLE_LABELS, type GraderRole, hasTugasAkhir } from '@/lib/labels'
 import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
-import { ASPECT_LABELS, type Aspect, aspectsOf, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText, type TypedCell } from '@/lib/nilai'
+import { ASPECT_LABELS, type Aspect, aspectsOf, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText, typeInto, type TypedCell } from '@/lib/nilai'
 import { refreshStudentViews } from '@/lib/student-views'
 
 type Student = components['schemas']['StudentSummary']
@@ -239,7 +239,7 @@ function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; 
           disabled={partsOff}
           onChange={(e) => {
             save.reset()
-            setTyped((t) => ({ ...t, [c]: { text: e.target.value, base: t[c] ? t[c].base : (g.scores[c] ?? null) } }))
+            setTyped((t) => typeInto(t, c, e.target.value, g.scores[c] ?? null))
           }}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
