@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { paths } from '@/lib/api/schema'
-import { MAGANG_STATES, NILAI_STATES, NILAI_STATE_LABELS, ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_WORD_LABELS, WISUDA_WORDS } from '@/lib/labels'
+import { MAGANG_STATES, NILAI_STATES, NILAI_STATE_LABELS, ALUMNI_STATUS_LABELS, ALUMNI_STATUSES, GENDER_LABELS, INTAKE_WAVE_LABELS, LOGIN_STATE_LABELS, LOGIN_STATES, INTAKE_WAVES, LEVEL_LABELS, LEVELS, PAYMENT_LABELS, STUDENT_STATUS_LABELS, STUDENT_STATUSES, WISUDA_WORD_LABELS, WISUDA_WORDS } from '@/lib/labels'
 import { type Facet, type FacetKeys, facetParam, listSearchShape, sortParam } from '@/lib/list-search'
 
 type SortKey = NonNullable<NonNullable<paths['/api/students']['get']['parameters']['query']>['sort']>
@@ -20,6 +20,7 @@ export const studentSearch = z.object({
   payment: facetParam(z.enum(['lunas', 'belum', 'belum_diisi'])),
   gender: facetParam(z.enum(['l', 'p'])),
   origin: facetParam(z.enum(['baru', 'lanjut'])),
+  login: facetParam(z.enum(LOGIN_STATES)),
   // A dosen id, or 'none' for students without a pembimbing
   supervisor: facetParam(z.union([z.uuid(), z.literal('none')])),
   // The open kelas's id; the Kelas page links here with one
@@ -39,6 +40,7 @@ export const FACETS: Facet<StudentFacetKey>[] = [
   { key: 'intakeYear', label: 'Tahun masuk', name: (v) => v },
   { key: 'intakeWave', label: 'Gelombang masuk', name: lookup(INTAKE_WAVE_LABELS) },
   { key: 'origin', label: 'Asal', name: lookup({ baru: 'Baru', lanjut: 'Lanjut program' }) },
+  { key: 'login', label: 'Akun login', name: lookup(LOGIN_STATE_LABELS) },
   { key: 'wisuda', label: 'Status wisuda', name: lookup(WISUDA_WORD_LABELS) },
   { key: 'alumni', label: 'Status alumni', name: lookup(ALUMNI_STATUS_LABELS) },
   { key: 'payment', label: 'Pembayaran', name: lookup(PAYMENT_LABELS) },
@@ -50,7 +52,7 @@ export const FACETS: Facet<StudentFacetKey>[] = [
 ]
 
 // The first four sit in view; the rest open under "Filter lain"
-export const MORE_FACETS: readonly StudentFacetKey[] = ['intakeWave', 'origin', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas']
+export const MORE_FACETS: readonly StudentFacetKey[] = ['intakeWave', 'origin', 'login', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas']
 
 type NotLulusInput =
   | { statuses: readonly string[] }

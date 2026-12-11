@@ -6,6 +6,7 @@ import { FilterBar } from '@/components/filter-button'
 import { ImportDialog } from '@/components/import-dialog'
 import { Pager } from '@/components/pager'
 import { SelectionBar } from '@/components/row-selection'
+import { LoginActivationDialog } from './login-activation-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,7 +26,7 @@ import { useCanChange } from '@/hooks/use-can-change'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/mahasiswa/')
-type Dialog = { kind: 'import' } | { kind: 'prior' } | { kind: 'bulk' } | { kind: 'alumni' }
+type Dialog = { kind: 'import' } | { kind: 'prior' } | { kind: 'bulk' } | { kind: 'alumni' } | { kind: 'login' }
 
 export function StudentsPage() {
   const qc = useQueryClient()
@@ -126,6 +127,9 @@ export function StudentsPage() {
           <Button size="sm" onClick={() => setDialog({ kind: 'alumni' })}>
             Ubah status alumni
           </Button>
+          <Button size="sm" onClick={() => setDialog({ kind: 'login' })}>
+            Aktifkan akun login
+          </Button>
         </SelectionBar>
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} unit="data program" />}
@@ -169,6 +173,17 @@ export function StudentsPage() {
         />
       )}
       {outcome.dialog}
+      {dialog?.kind === 'login' && (
+        <LoginActivationDialog
+          target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
+          onPickSkipped={selection.pick}
+          onDone={() => {
+            selection.clear()
+            setDialog(null)
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'bulk' && (
         <BulkStatusDialog
           target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}

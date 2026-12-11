@@ -123,6 +123,17 @@ export const ALUMNI_TONES: Record<AlumniStatus, string> = {
 }
 export const GENDER_LABELS = { l: 'Laki-laki', p: 'Perempuan' } as const
 export const PARTNER_TYPE_LABELS = { restaurant: 'Restoran', hotel: 'Hotel' } as const
+// Akun login, from the account's password (Aktifkan akun login on the Mahasiswa list)
+export const LOGIN_STATES = ['belum_aktif', 'menunggu', 'kedaluwarsa', 'aktif'] as const
+export type LoginState = (typeof LOGIN_STATES)[number]
+export const LOGIN_STATE_LABELS: Record<LoginState, string> = { belum_aktif: 'Belum aktif', menunggu: 'Menunggu login', kedaluwarsa: 'Kedaluwarsa', aktif: 'Aktif' }
+// Text colours (a line under the NIM): Kedaluwarsa needs Kirim ulang, so it stands out; Belum aktif is the usual start, so it stays quiet
+export const LOGIN_STATE_TONES: Record<LoginState, string> = {
+  belum_aktif: 'text-muted-foreground',
+  menunggu: 'text-sky-700 dark:text-sky-300',
+  kedaluwarsa: 'font-medium text-amber-700 dark:text-amber-300',
+  aktif: 'text-emerald-700 dark:text-emerald-300',
+}
 export const PAYMENT_LABELS = { lunas: 'Lunas', belum: 'Belum lunas', belum_diisi: 'Belum diisi' } as const
 export const TERM_KIND_LABELS = { ganjil: 'Ganjil', genap: 'Genap' } as const
 

@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { Column } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import type { components } from '@/lib/api/schema'
-import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, INTAKE_WAVE_LABELS, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES } from '@/lib/labels'
+import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, INTAKE_WAVE_LABELS, LEVEL_LABELS, LOGIN_STATE_LABELS, LOGIN_STATE_TONES, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES } from '@/lib/labels'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
 import { magangColumn } from '@/lib/magang'
 import { originLabel } from '@/lib/origin'
@@ -26,7 +26,19 @@ const muted = 'text-xs text-muted-foreground'
 // The Mahasiswa list, 10 columns so it fits 1280px with the sidebar open. Left to right: who, which program and since
 // when, the three statuses, the magang, then the amount at the edge.
 export const LIST_COLUMNS: Column<Student, SortKey>[] = [
-  { key: 'nim', label: 'NIM', cell: (s) => <span className="font-mono">{s.nim}</span> },
+  {
+    key: 'nim',
+    label: 'NIM',
+    // Akun login sits under the NIM, not in a column of its own: an 11th column pushes the list past 1280px
+    cell: (s) => (
+      <>
+        <span className="font-mono">{s.nim}</span>
+        <div className={`text-xs whitespace-nowrap ${LOGIN_STATE_TONES[s.loginState]}`} title="Akun login">
+          {LOGIN_STATE_LABELS[s.loginState]}
+        </div>
+      </>
+    ),
+  },
   {
     key: 'name',
     label: 'Nama',

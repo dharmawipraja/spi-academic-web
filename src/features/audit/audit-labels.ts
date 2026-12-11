@@ -46,6 +46,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'term.closed': 'Semester ditutup',
   'term.reopened': 'Semester dibuka lagi',
   'student.created': 'Mahasiswa dibuat',
+  'student.login_activated': 'Akun login diaktifkan',
+  'student.login_resent': 'Kata sandi sementara dikirim ulang',
   'student.updated': 'Mahasiswa diubah',
   'student.imported': 'Mahasiswa diimpor',
   'student.continued': 'Lanjut program',

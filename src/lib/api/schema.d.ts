@@ -9325,6 +9325,7 @@ export interface paths {
                     wisuda?: ("belum_bayar" | "belum_lunas" | "terdaftar" | "tidak_ikut" | "menunggu" | "sudah_diwisuda" | "batal")[];
                     alumni?: ("alumni" | "landbase" | "on_board")[];
                     origin?: ("baru" | "lanjut")[];
+                    login?: ("belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif")[];
                     magang?: components["schemas"]["MagangState"][];
                     nilai?: components["schemas"]["NilaiState"][];
                     partner?: string[];
@@ -9516,6 +9517,7 @@ export interface paths {
                     wisuda?: ("belum_bayar" | "belum_lunas" | "terdaftar" | "tidak_ikut" | "menunggu" | "sudah_diwisuda" | "batal")[];
                     alumni?: ("alumni" | "landbase" | "on_board")[];
                     origin?: ("baru" | "lanjut")[];
+                    login?: ("belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif")[];
                     magang?: components["schemas"]["MagangState"][];
                     nilai?: components["schemas"]["NilaiState"][];
                     partner?: string[];
@@ -9798,6 +9800,165 @@ export interface paths {
                     };
                 };
                 /** @description Data tidak valid, atau alasan kosong untuk Cuti dan Keluar */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/login-activation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoginActivationBody"];
+                };
+            };
+            responses: {
+                /** @description Apa yang dilakukan Aktifkan akun login dengan isian yang sama: berapa akun yang dikirimi kata sandi sementara (sending, satu per mahasiswa walau programnya lebih dari satu), siapa yang dilewati beserta alasannya, apakah melewati batas (tooMany), dan apakah email SPI sudah diatur (mailConfigured) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoginActivationPreview"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/login-activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoginActivationBody"];
+                };
+            };
+            responses: {
+                /** @description Setiap akun yang dipilih mendapat kata sandi sementara baru (berlaku 7 hari) yang dikirim ke emailnya sendiri. Yang emailnya gagal terkirim disebut di failed (SEND_FAILED) dan tetap Menunggu login; yang dilewati disebut di skipped. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoginActivationResult"];
+                    };
+                };
+                /** @description Lebih dari 100 akun sekali kirim (TOO_MANY_ACCOUNTS); tidak ada yang diubah */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Email SPI belum diatur (MAIL_NOT_CONFIGURED); tidak ada yang diubah */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -13171,6 +13332,7 @@ export interface components {
             wisuda?: ("belum_bayar" | "belum_lunas" | "terdaftar" | "tidak_ikut" | "menunggu" | "sudah_diwisuda" | "batal")[];
             alumni?: ("alumni" | "landbase" | "on_board")[];
             origin?: ("baru" | "lanjut")[];
+            login?: ("belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif")[];
             magang?: components["schemas"]["MagangState"][];
             nilai?: components["schemas"]["NilaiState"][];
             partner?: string[];
@@ -13644,6 +13806,7 @@ export interface components {
                 wisuda: components["schemas"]["FacetCount"][];
                 alumni: components["schemas"]["FacetCount"][];
                 origin: components["schemas"]["FacetCount"][];
+                login: components["schemas"]["FacetCount"][];
                 magang: components["schemas"]["FacetCount"][];
                 nilai: components["schemas"]["FacetCount"][];
                 partner: components["schemas"]["FacetCount"][];
@@ -13769,6 +13932,8 @@ export interface components {
                 fromProfileId: string | null;
             };
             hasLaterProgram: boolean;
+            /** @enum {string} */
+            loginState: "belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif";
             alumni: {
                 /** @enum {string} */
                 status: "alumni" | "landbase" | "on_board";
@@ -13842,6 +14007,28 @@ export interface components {
             reason?: string;
             /** Format: date */
             since?: string;
+        };
+        LoginActivationPreview: {
+            sending: number;
+            skipped: components["schemas"]["Skip"][];
+            limit: number;
+            tooMany: boolean;
+            mailConfigured: boolean;
+        };
+        LoginActivationBody: {
+            target: {
+                ids: string[];
+            } | {
+                filter: components["schemas"]["StudentFilter"];
+            };
+            /** @default false */
+            resend: boolean;
+        };
+        LoginActivationResult: {
+            sent: number;
+            sentIds: string[];
+            failed: components["schemas"]["Skip"][];
+            skipped: components["schemas"]["Skip"][];
         };
         AlumniStatusResult: {
             changed: number;
