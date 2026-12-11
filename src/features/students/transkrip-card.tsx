@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, unwrap } from '@/lib/api/client'
-import { ipkText, missingText, numberText } from '@/lib/transkrip'
+import { failedText, ipkText, missingText, numberText } from '@/lib/transkrip'
 
 /** The transkrip as the API computes it: SPI's columns, then TOTAL and IPK. Before Lulus the IPK is only so far. */
 export function TranskripCard({ profileId, lulus }: { profileId: string; lulus: boolean }) {
@@ -10,6 +10,7 @@ export function TranskripCard({ profileId, lulus }: { profileId: string; lulus: 
     queryFn: async () => unwrap(await api.GET('/api/students/{id}/transkrip', { params: { path: { id: profileId } } })),
   })
   const missing = data && missingText(data.missing)
+  const failed = data && failedText(data.failed)
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-labelledby="transkrip">
       <h2 id="transkrip" className="font-medium">Transkrip</h2>
@@ -57,6 +58,7 @@ export function TranskripCard({ profileId, lulus }: { profileId: string; lulus: 
           </Table>
           {!lulus && <p className="text-sm text-muted-foreground">IPK sementara, dari nilai yang sudah ada</p>}
           {missing && <p className="text-sm text-muted-foreground">{missing}</p>}
+          {failed && <p className="text-sm text-muted-foreground">{failed}</p>}
         </>
       )}
     </section>

@@ -14078,6 +14078,7 @@ export interface components {
             totalKn: number;
             ipk: number | null;
             missing: number;
+            failed: number;
         };
         TranskripRow: {
             no: number;

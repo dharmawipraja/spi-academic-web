@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ipkText, missingText, numberText } from './transkrip'
+import { failedText, ipkText, missingText, numberText } from './transkrip'
 
 describe('transkrip text', () => {
   it('writes numbers with a decimal comma', () => {
@@ -14,5 +14,9 @@ describe('transkrip text', () => {
   it('says how many nilai are missing, or nothing', () => {
     expect(missingText(0)).toBeNull()
     expect(missingText(2)).toBe('2 nilai belum ada, belum dihitung.')
+  })
+  it('says how many nilai are 0, not passed, or nothing', () => {
+    expect(failedText(0)).toBeNull()
+    expect(failedText(1)).toBe('1 nilai tidak lulus (0), belum dihitung.')
   })
 })
