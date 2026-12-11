@@ -76,7 +76,7 @@ optimization project.
 - Typecheck with `pnpm exec tsc -b`. `pnpm test:oracles` runs the oracle files
   in `pnpm check`; it is not the gap check.
 - Oracle files: `src/**/*.oracle.ts`. Gap check: `pnpm exec oracle-gaps
-  --package . --source src/lib/schedule.ts,src/lib/router-search.ts --config
+  --package . --source src/lib/schedule.ts,src/lib/router-search.ts,src/lib/nilai.ts --config
   vitest.oracle.config.ts --seed 1` (add each new oracle's owned file to
   `--source`).
 
