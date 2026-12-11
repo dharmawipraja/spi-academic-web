@@ -43,12 +43,11 @@ export function hourRange(items: { startsAt: string; endsAt: string }[]): [numbe
 // Lanes are counted per group of entries that overlap, so a clash at 08:00 doesn't narrow the 13:00 class.
 export function placeInLanes<T extends { startsAt: string; endsAt: string }>(items: T[]): { item: T; lane: number; lanes: number }[] {
   const out: { item: T; lane: number; lanes: number }[] = []
-  let group: { item: T; lane: number; lanes: number }[] = []
+  let group: { item: T; lane: number }[] = []
   let laneEnds: number[] = []
   let groupEnd = -1
   const flush = () => {
-    for (const g of group) g.lanes = laneEnds.length
-    out.push(...group)
+    out.push(...group.map((g) => ({ ...g, lanes: laneEnds.length })))
     group = []
     laneEnds = []
   }
@@ -59,7 +58,7 @@ export function placeInLanes<T extends { startsAt: string; endsAt: string }>(ite
     let lane = laneEnds.findIndex((e) => e <= start)
     if (lane === -1) lane = laneEnds.push(end) - 1
     else laneEnds[lane] = end
-    group.push({ item, lane, lanes: 0 })
+    group.push({ item, lane })
     groupEnd = Math.max(groupEnd, end)
   }
   flush()
