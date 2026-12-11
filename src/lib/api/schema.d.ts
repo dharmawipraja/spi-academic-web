@@ -9913,7 +9913,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Setiap akun yang dipilih mendapat kata sandi sementara baru (berlaku 7 hari) yang dikirim ke emailnya sendiri. Yang emailnya gagal terkirim disebut di failed (SEND_FAILED) dan tetap Menunggu login; yang dilewati disebut di skipped. */
+                /** @description Setiap akun yang dipilih mendapat kata sandi sementara baru (berlaku 7 hari) yang dikirim ke emailnya sendiri. Yang emailnya gagal terkirim disebut di failed (SEND_FAILED; setelah tiga gagal berturut-turut sisanya tidak dicoba) dan tetap Menunggu login, begitu pula yang kata sandinya diubah lagi sebelum emailnya terkirim (PASSWORD_CHANGED); yang dilewati disebut di skipped. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -9960,6 +9960,15 @@ export interface paths {
                 };
                 /** @description Data tidak valid */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Gmail tidak bisa dihubungi saat diperiksa sebelum mulai (MAIL_UNREACHABLE); tidak ada yang diubah */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
