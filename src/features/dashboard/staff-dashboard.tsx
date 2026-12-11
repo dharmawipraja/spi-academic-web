@@ -90,8 +90,9 @@ export function StaffDashboard() {
   const live = (termClasses.data ?? []).filter((o) => !o.cancelled)
   const noDosen = live.filter((o) => !o.lecturers.length).length
   const noJadwal = live.filter((o) => !o.slots.length).length
-  const clashes = findClashes(live.map(toClash)).length
-  const todo = [noDosen && `${noDosen} kelas kuliah belum ada dosen`, noJadwal && `${noJadwal} kelas kuliah belum ada jadwal`, clashes && `${clashes} jadwal bentrok`].filter(Boolean).join(', ')
+  // Counts the kelas kuliah in a clash, like the lines beside it: one pair sharing kelas, dosen and room is 2, not 3 warnings
+  const clashes = new Set(findClashes(live.map(toClash)).flatMap((c) => [c.a.id, c.b.id])).size
+  const todo = [noDosen && `${noDosen} kelas kuliah belum ada dosen`, noJadwal && `${noJadwal} kelas kuliah belum ada jadwal`, clashes && `${clashes} kelas kuliah jadwalnya bentrok`].filter(Boolean).join(', ')
   const items = [
     { label: 'Jurusan', to: '/manajemen/jurusan', done: total(jurusan) > 0 },
     { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0 },
