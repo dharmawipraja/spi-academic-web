@@ -15,6 +15,10 @@ export const currentYearWita = (now = new Date()): number =>
 /** Today as a WITA calendar date (YYYY-MM-DD); the en-CA format is ISO-shaped */
 export const todayWita = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(now)
 
+/** The WITA clock now, as HH:MM. */
+export const nowWitaTime = (now = new Date()): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)
+
 export const formatRupiah = (n: number): string => 'Rp ' + new Intl.NumberFormat('id-ID').format(n)
 // A share as a whole percent; with nothing to divide there is no answer, shown as a dash
 export const formatPercent = (part: number, whole: number): string => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
