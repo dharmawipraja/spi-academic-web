@@ -27,7 +27,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal } from 'lucide-react'
 
 type Term = components['schemas']['Term']
-type OpenDialog = { kind: 'create'; next?: { academicYear: number; kind: 'ganjil' | 'genap' } } | { kind: 'delete' | 'close' | 'reopen'; term: Term }
+type Kind = Term['kind']
+type OpenDialog = { kind: 'create'; next?: { academicYear: number; kind: Kind } } | { kind: 'delete' | 'close' | 'reopen'; term: Term }
 
 const PAGE_SIZE = 20
 const schema = z.object({
@@ -38,19 +39,19 @@ const schema = z.object({
 }).refine((v) => !v.startsOn || !v.endsOn || v.endsOn > v.startsOn, { message: 'Tanggal selesai harus setelah tanggal mulai', path: ['endsOn'] })
 
 // SPI's usual days, which the form fills in: Ganjil August to January, Genap February to July (as the API's usualTermDates)
-const usualDates = (year: number, kind: 'ganjil' | 'genap') => kind === 'ganjil'
+const usualDates = (year: number, kind: Kind) => kind === 'ganjil'
   ? { startsOn: `${year}-08-01`, endsOn: `${year + 1}-01-31` }
   : { startsOn: `${year + 1}-02-01`, endsOn: `${year + 1}-07-31` }
 
 // The term after the latest one: ganjil -> genap of the same year, genap -> ganjil of the next
 // shortcut: the list is newest first and read up to 100 terms, fine for decades of semesters
-const nextTerm = (terms?: Term[]): { academicYear: number; kind: 'ganjil' | 'genap' } | undefined => {
+const nextTerm = (terms?: Term[]): { academicYear: number; kind: Kind } | undefined => {
   const last = terms?.[0]
   if (!last) return { academicYear: currentYearWita(), kind: 'ganjil' }
   return last.kind === 'ganjil' ? { academicYear: last.academicYear, kind: 'genap' } : { academicYear: last.academicYear + 1, kind: 'ganjil' }
 }
 
-function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; initial?: { academicYear: number; kind: 'ganjil' | 'genap' }; onSaved?: (t: Term) => void }) {
+function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; initial?: { academicYear: number; kind: Kind }; onSaved?: (t: Term) => void }) {
   const qc = useQueryClient()
   const create = useMutation({
     mutationFn: async (body: z.infer<typeof schema>) => unwrap(await api.POST('/api/terms', { body })),
@@ -67,7 +68,7 @@ function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; in
   })
   const year = useWatch({ control: form.control, name: 'academicYear' })
   // A new year or Jenis fills in that semester's usual days again; staff change them after if SPI's calendar differs
-  const refill = (y: number, k: 'ganjil' | 'genap') => {
+  const refill = (y: number, k: Kind) => {
     if (!Number.isInteger(y)) return
     const d = usualDates(y, k)
     form.setValue('startsOn', d.startsOn)
@@ -110,7 +111,7 @@ function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; in
               render={({ field }) => (
                 <Field>
                   <FieldLabel htmlFor="kind">Jenis</FieldLabel>
-                  <Select value={field.value} onValueChange={(v) => { field.onChange(v); refill(form.getValues('academicYear'), v as 'ganjil' | 'genap') }}>
+                  <Select value={field.value} onValueChange={(v) => { field.onChange(v); refill(form.getValues('academicYear'), v as Kind) }}>
                     <SelectTrigger id="kind">
                       <SelectValue />
                     </SelectTrigger>

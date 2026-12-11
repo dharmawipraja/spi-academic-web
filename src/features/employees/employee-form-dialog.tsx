@@ -38,6 +38,8 @@ const schema = z.object({
   sendEmail: z.boolean(),
 })
 type Values = z.infer<typeof schema>
+// An account stored without an email may be saved without one; a stored email can be changed but not blanked
+const noEmailSchema = schema.extend({ email: z.string().trim().max(200, 'Email maksimal 200 karakter').refine((v) => v === '' || z.email().safeParse(v).success, 'Email tidak valid') })
 
 const valuesOf = (e?: Employee): Values => ({
   name: e?.name ?? '',
@@ -84,7 +86,7 @@ export function EmployeeFormDialog({
   // The record as last saved here, so the detail view doesn't wait for the list to refetch
   const [current, setCurrent] = useState(employee)
   const [editing, setEditing] = useState(!employee)
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: valuesOf(employee) })
+  const form = useForm<Values>({ resolver: zodResolver(current && current.email === null ? noEmailSchema : schema), defaultValues: valuesOf(employee) })
   // Staf Akademik sets a dosen's mata kuliah and status; Admin Sistem too, besides everything else
   const isAdmin = me.roles.includes('admin_sistem')
   const mayDosen = isAdmin || me.roles.includes('staf_akademik')
@@ -108,7 +110,7 @@ export function EmployeeFormDialog({
         return unwrap(
           await api.PATCH('/api/employees/{userId}', {
             params: { path: { userId: current.userId } },
-            body: { name: v.name, email: v.email, phone: v.phone || null, employeeNumber: v.employeeNumber || null, position: v.position || null },
+            body: { name: v.name, email: v.email || undefined, phone: v.phone || null, employeeNumber: v.employeeNumber || null, position: v.position || null },
           }),
         )
       }

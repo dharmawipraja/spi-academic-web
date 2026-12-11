@@ -11,7 +11,7 @@ import { useCanChange } from '@/hooks/use-can-change'
 type Classes = components['schemas']['StudentHistory']['classes']
 
 // Same wording as the API's term name, "Ganjil 2026/2027"
-const termName = (t: { academicYear: number; kind: 'ganjil' | 'genap' }) => `${TERM_KIND_LABELS[t.kind]} ${t.academicYear}/${t.academicYear + 1}`
+const termName = (t: Pick<components['schemas']['Term'], 'academicYear' | 'kind'>) => `${TERM_KIND_LABELS[t.kind]} ${t.academicYear}/${t.academicYear + 1}`
 const lecturerNames = (c: Classes[number]) => c.lecturers.map((l) => l.name).join(', ')
 
 // Mata kuliah of the open entry and the earlier ones, by term; a row from another entry is tagged with its program.
