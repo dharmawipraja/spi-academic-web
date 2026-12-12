@@ -27,6 +27,7 @@ import { loadAllPackages } from './all-packages'
 const route = getRouteApi('/_auth/manajemen/kurikulum')
 type Pkg = components['schemas']['CurriculumPackage']
 type PackageCourse = Pkg['courses'][number]
+const cardId = (semester: number, courseId: string) => `semester-${semester}-${courseId}`
 
 
 export function CurriculumBoard() {
@@ -78,6 +79,26 @@ export function CurriculumBoard() {
   // edit never sends a list that misses the first one
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const [saving, setSaving] = useState(0)
+
+  // Where a moved course sits now, so staff see where it went (ARCHITECTURE.md, Motion): the board scrolls its card into
+  // view and focuses it, and with `fade` the card fades in. A move that fails points back at the column it stayed in.
+  // The scroll jumps: a smooth scroll's length is the browser's, and motion here stays under 300 ms
+  const [landing, setLanding] = useState<{ semester: number; id: string; fade: boolean } | null>(null)
+  // A card's menu hides the rest of the page from screen readers until it has finished closing, so focus waits for that
+  // (a quick save lands the card sooner); the scroll doesn't, so the fade is in view
+  const [menuOpen, setMenuOpen] = useState(false)
+  const landed = useRef<object | null>(null)
+  useEffect(() => {
+    const card = landing && landed.current !== landing && document.getElementById(cardId(landing.semester, landing.id))
+    if (!card) return
+    // The column first, so its header shows and the card's focus ring isn't cut by the board's edge; then the card, for
+    // a column taller than the screen
+    card.closest('section')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    card.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (menuOpen) return
+    landed.current = landing
+    card.focus({ preventScroll: true })
+  }, [landing, packages, menuOpen])
   const current = (semester: number) =>
     qc.getQueryData<Pkg[]>(['curriculum-packages', 'all'])?.find((p) => inBoard(p) && p.semester === semester)?.courses ?? []
   // `before`: the column as this board has it, so a save over someone else's newer one is refused (KURIKULUM_BERUBAH,
@@ -116,14 +137,16 @@ export function CurriculumBoard() {
   // Target first (add), then source (remove), so a failure between the two never loses the course. A source that refuses
   // (its class still runs, KURIKULUM_DIPAKAI) takes the course back out of the target, so it isn't left in both (SAK-39);
   // put has already written the target as saved into the cache, so the undo starts from it
-  const move = (from: number, to: number, course: PackageCourse) =>
+  const move = (from: number, to: number, course: PackageCourse) => {
+    setLanding({ semester: to, id: course.id, fade: true })
     save([
       () => put(to, (cur) => [...cur, course]),
       () => put(from, (cur) => cur.filter((c) => c.id !== course.id)).catch(async (e: unknown) => {
         await put(to, (cur) => cur.filter((c) => c.id !== course.id)).catch(() => {})
         throw e
       }),
-    ]).catch(() => {})
+    ]).catch(() => setLanding({ semester: from, id: course.id, fade: false }))
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -193,20 +216,28 @@ export function CurriculumBoard() {
                   </p>
                 </header>
                 {courses.map((c) => (
-                  <div key={c.id} className="flex items-start justify-between gap-1 rounded-md border bg-background p-2 text-sm">
+                  <div
+                    key={c.id}
+                    id={cardId(s, c.id)}
+                    tabIndex={-1}
+                    // Only the card's own fade ends the landing, not a menu's animation bubbling up from its portal
+                    onAnimationEnd={(e) => e.target === e.currentTarget && setLanding(null)}
+                    className={`flex items-start justify-between gap-1 rounded-md border bg-background p-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${landing?.fade && landing.semester === s && landing.id === c.id ? 'animate-in duration-200 ease-out fade-in' : ''}`}
+                  >
                     <div className="min-w-0">
                       <p>{c.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {c.code} · {c.sks} SKS{elsewhere(c.id).length > 0 && ' · juga di jurusan lain'}
                       </p>
                     </div>
-                    <DropdownMenu>
+                    <DropdownMenu onOpenChange={(open) => open && setMenuOpen(true)}>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={`Menu ${c.name}`} disabled={saving > 0}>
                           <MoreVertical />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                      {/* Fires once the menu has finished closing, which is when the page is no longer hidden */}
+                      <DropdownMenuContent align="end" onCloseAutoFocus={() => setMenuOpen(false)}>
                         <DropdownMenuSub>
                           <DropdownMenuSubTrigger>Pindah ke semester lain</DropdownMenuSubTrigger>
                           <DropdownMenuSubContent>
