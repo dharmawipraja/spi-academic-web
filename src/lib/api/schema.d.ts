@@ -8124,6 +8124,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/absensi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Semesternya; tanpa ini semester aktif, atau semester terbaru mahasiswa */
+                    termId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Absensi mahasiswa ini per mata kuliah di satu semester, seperti Rekap absensi dosennya */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyAbsensi"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/meetings": {
         parameters: {
             query?: never;
@@ -13645,6 +13710,46 @@ export interface components {
             endedOn?: string;
             /** Format: uuid */
             supervisorId?: string;
+        };
+        MyAbsensi: {
+            term: {
+                id: string;
+                name: string;
+            } | null;
+            terms: {
+                id: string;
+                name: string;
+            }[];
+            items: {
+                offeringId: string;
+                course: {
+                    code: string;
+                    name: string;
+                };
+                lecturers: string[];
+                counts: {
+                    hadir: number;
+                    izin: number;
+                    sakit: number;
+                    alpa: number;
+                    empty: number;
+                };
+                meetings: {
+                    id: string;
+                    number: number | null;
+                    /**
+                     * Format: date
+                     * @example 2026-08-01
+                     */
+                    date: string;
+                    startsAt: string;
+                    endsAt: string;
+                    /** @enum {string|null} */
+                    status: "hadir" | "izin" | "sakit" | "alpa" | null;
+                    cancelled: boolean;
+                    materi: string | null;
+                }[];
+            }[];
         };
         MyKrs: {
             term: {

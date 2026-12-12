@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Handshake,
   Layers,
+  ListChecks,
   LayoutDashboard,
   type LucideIcon,
   MapPinned,
@@ -120,6 +121,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/dosen/nilai': ClipboardCheck,
   '/mahasiswa/krs': ClipboardList,
   '/mahasiswa/jadwal': CalendarDays,
+  '/mahasiswa/absensi': ListChecks,
 }
 
 function NavIcon({ to }: { to: string }) {

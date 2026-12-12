@@ -23,3 +23,17 @@ export function fillAllHadir(draft: Draft, students: { studentProfileId: string 
 export function changedStatuses(saved: Draft, draft: Draft): { studentProfileId: string; status: Status | null }[] {
   return Object.keys(draft).filter((id) => (draft[id] ?? null) !== (saved[id] ?? null)).map((id) => ({ studentProfileId: id, status: draft[id] ?? null }))
 }
+
+/** A student's own meeting (Absensi saya, SAK-7): its status, or belum diisi, or dibatalkan; never Alpa for a blank one. */
+export function myMeetingState(m: { status: Status | null; cancelled: boolean }): { label: string; tone: 'normal' | 'pending' | 'muted' } {
+  if (m.cancelled) return { label: 'Dibatalkan', tone: 'muted' }
+  if (!m.status) return { label: 'Belum diisi', tone: 'pending' }
+  return { label: ATTENDANCE_LABELS[m.status], tone: 'normal' }
+}
+
+/** A mata kuliah's absensi in two lines: the counts, then the meetings held and how many are still blank. A record only. */
+export function absensiLines(c: Record<Status | 'empty', number>): [string, string] {
+  const held = c.hadir + c.izin + c.sakit + c.alpa + c.empty
+  const counts = STATUSES.map((s) => `${ATTENDANCE_LABELS[s]} ${c[s]}`).join(' · ')
+  return [counts, held === 0 ? 'Belum ada pertemuan' : `${held} pertemuan${c.empty ? ` · ${c.empty} belum diisi` : ''}`]
+}

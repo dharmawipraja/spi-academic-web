@@ -17,7 +17,7 @@ test('navItems shows master data to Staf Akademik, Dosen to Staf Akademik and Pe
   expect(navItems('manajemen', ['admin_sistem']).map((i) => i.label)).toEqual(['Beranda', 'Semester', 'Pegawai', 'Pengaturan dokumen', 'Pengguna', 'Log Audit'])
   expect(navItems('manajemen', ['pimpinan', 'dosen']).map((i) => i.label)).toEqual(['Beranda', 'Mahasiswa', 'Kelas kuliah & jadwal', 'Magang', 'Mitra'])
   expect(navItems('dosen', ['dosen']).map((i) => i.to)).toEqual(['/dosen', '/dosen/jadwal', '/dosen/kelas', '/dosen/magang', '/dosen/nilai'])
-  expect(navItems('mahasiswa', ['mahasiswa']).map((i) => i.to)).toEqual(['/mahasiswa', '/mahasiswa/krs', '/mahasiswa/jadwal'])
+  expect(navItems('mahasiswa', ['mahasiswa']).map((i) => i.to)).toEqual(['/mahasiswa', '/mahasiswa/krs', '/mahasiswa/jadwal', '/mahasiswa/absensi'])
 })
 
 test('menu groups for staf_akademik and admin_sistem', () => {

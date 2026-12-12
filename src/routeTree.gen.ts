@@ -23,6 +23,7 @@ import { Route as AuthDosenJadwalRouteImport } from './routes/_auth/dosen/jadwal
 import { Route as AuthDosenMagangRouteImport } from './routes/_auth/dosen/magang'
 import { Route as AuthDosenNilaiRouteImport } from './routes/_auth/dosen/nilai'
 import { Route as AuthMahasiswaIndexRouteImport } from './routes/_auth/mahasiswa/index'
+import { Route as AuthMahasiswaAbsensiRouteImport } from './routes/_auth/mahasiswa/absensi'
 import { Route as AuthMahasiswaJadwalRouteImport } from './routes/_auth/mahasiswa/jadwal'
 import { Route as AuthMahasiswaKrsRouteImport } from './routes/_auth/mahasiswa/krs'
 import { Route as AuthManajemenIndexRouteImport } from './routes/_auth/manajemen/index'
@@ -123,6 +124,11 @@ const AuthDosenNilaiRoute = AuthDosenNilaiRouteImport.update({
 const AuthMahasiswaIndexRoute = AuthMahasiswaIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthMahasiswaRoute,
+} as any)
+const AuthMahasiswaAbsensiRoute = AuthMahasiswaAbsensiRouteImport.update({
+  id: '/absensi',
+  path: '/absensi',
   getParentRoute: () => AuthMahasiswaRoute,
 } as any)
 const AuthMahasiswaJadwalRoute = AuthMahasiswaJadwalRouteImport.update({
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/dosen/jadwal': typeof AuthDosenJadwalRoute
   '/dosen/magang': typeof AuthDosenMagangRoute
   '/dosen/nilai': typeof AuthDosenNilaiRoute
+  '/mahasiswa/absensi': typeof AuthMahasiswaAbsensiRoute
   '/mahasiswa/jadwal': typeof AuthMahasiswaJadwalRoute
   '/mahasiswa/krs': typeof AuthMahasiswaKrsRoute
   '/manajemen/audit': typeof AuthManajemenAuditRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/dosen/jadwal': typeof AuthDosenJadwalRoute
   '/dosen/magang': typeof AuthDosenMagangRoute
   '/dosen/nilai': typeof AuthDosenNilaiRoute
+  '/mahasiswa/absensi': typeof AuthMahasiswaAbsensiRoute
   '/mahasiswa/jadwal': typeof AuthMahasiswaJadwalRoute
   '/mahasiswa/krs': typeof AuthMahasiswaKrsRoute
   '/manajemen/audit': typeof AuthManajemenAuditRoute
@@ -402,6 +410,7 @@ export interface FileRoutesById {
   '/_auth/dosen/jadwal': typeof AuthDosenJadwalRoute
   '/_auth/dosen/magang': typeof AuthDosenMagangRoute
   '/_auth/dosen/nilai': typeof AuthDosenNilaiRoute
+  '/_auth/mahasiswa/absensi': typeof AuthMahasiswaAbsensiRoute
   '/_auth/mahasiswa/jadwal': typeof AuthMahasiswaJadwalRoute
   '/_auth/mahasiswa/krs': typeof AuthMahasiswaKrsRoute
   '/_auth/manajemen/audit': typeof AuthManajemenAuditRoute
@@ -451,6 +460,7 @@ export interface FileRouteTypes {
     | '/dosen/jadwal'
     | '/dosen/magang'
     | '/dosen/nilai'
+    | '/mahasiswa/absensi'
     | '/mahasiswa/jadwal'
     | '/mahasiswa/krs'
     | '/manajemen/audit'
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/dosen/jadwal'
     | '/dosen/magang'
     | '/dosen/nilai'
+    | '/mahasiswa/absensi'
     | '/mahasiswa/jadwal'
     | '/mahasiswa/krs'
     | '/manajemen/audit'
@@ -542,6 +553,7 @@ export interface FileRouteTypes {
     | '/_auth/dosen/jadwal'
     | '/_auth/dosen/magang'
     | '/_auth/dosen/nilai'
+    | '/_auth/mahasiswa/absensi'
     | '/_auth/mahasiswa/jadwal'
     | '/_auth/mahasiswa/krs'
     | '/_auth/manajemen/audit'
@@ -684,6 +696,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/mahasiswa/'
       preLoaderRoute: typeof AuthMahasiswaIndexRouteImport
+      parentRoute: typeof AuthMahasiswaRoute
+    }
+    '/_auth/mahasiswa/absensi': {
+      id: '/_auth/mahasiswa/absensi'
+      path: '/absensi'
+      fullPath: '/mahasiswa/absensi'
+      preLoaderRoute: typeof AuthMahasiswaAbsensiRouteImport
       parentRoute: typeof AuthMahasiswaRoute
     }
     '/_auth/mahasiswa/jadwal': {
@@ -938,12 +957,14 @@ const AuthDosenRouteWithChildren = AuthDosenRoute._addFileChildren(
 )
 
 interface AuthMahasiswaRouteChildren {
+  AuthMahasiswaAbsensiRoute: typeof AuthMahasiswaAbsensiRoute
   AuthMahasiswaJadwalRoute: typeof AuthMahasiswaJadwalRoute
   AuthMahasiswaKrsRoute: typeof AuthMahasiswaKrsRoute
   AuthMahasiswaIndexRoute: typeof AuthMahasiswaIndexRoute
 }
 
 const AuthMahasiswaRouteChildren: AuthMahasiswaRouteChildren = {
+  AuthMahasiswaAbsensiRoute: AuthMahasiswaAbsensiRoute,
   AuthMahasiswaJadwalRoute: AuthMahasiswaJadwalRoute,
   AuthMahasiswaKrsRoute: AuthMahasiswaKrsRoute,
   AuthMahasiswaIndexRoute: AuthMahasiswaIndexRoute,
