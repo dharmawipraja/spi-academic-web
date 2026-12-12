@@ -6,6 +6,7 @@ import { FileDownload } from '@/components/file-download'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DiscardDialog } from '@/components/unsaved-changes'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api, ApiError, unwrap } from '@/lib/api/client'
@@ -136,6 +137,10 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
   const [typed, setTyped] = useState<Partial<Record<Aspect, TypedCell>>>({})
   const [tried, setTried] = useState(false)
   const change = graderChange({ role: s.role, dosen: null, scores: s.scores }, undefined, typed)
+  // Typed scores aren't dropped by a stray tap, Escape, the X or Batal: those ask first (SAK-28)
+  const [asking, setAsking] = useState(false)
+  const dirty = change !== null
+  const close = () => (dirty ? setAsking(true) : onClose())
   const save = useMutation({
     mutationFn: async (body: { scores: Partial<Record<Aspect, number | null>>; before: Partial<Record<Aspect, number | null>> }) =>
       unwrap(await api.PATCH('/api/me/nilai', { body: { studentProfileId: s.id, exam: s.exam, ...body } })),
@@ -161,73 +166,76 @@ function DosenNilaiDialog({ row: s, onClose }: { row: Row; onClose: () => void }
     save.mutate({ scores: change.scores, before: change.before })
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Nilai {s.name}</DialogTitle>
-          <DialogDescription>
-            {EXAM_LABELS[s.exam]} · {GRADER_ROLE_LABELS[s.role]}. Isi nilai tiap aspek Anda, 0 sampai 100. Hasil Anda dihitung dari bobotnya; nilai akhirnya rata-rata
-            hasil ketiga dosen, lulus bila {PASS_RULE_TEXT}. Staf Akademik masih bisa memperbaikinya.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            submit()
-          }}
-          noValidate
-        >
-          <FieldGroup>
-            {aspectsOf(s.role).map((c) => {
-              const text = typed[c]?.text
-              const invalid = tried && text !== undefined && parseScoreInput(text) === 'invalid'
-              const id = `nilai-${c}`
-              const hint = PEMBIMBING_INDICATORS[c]
-              return (
-                <Field key={c} data-invalid={invalid}>
-                  <FieldLabel htmlFor={id}>
-                    {ASPECT_LABELS[c]} <span className="font-normal text-muted-foreground">· bobot {s.weights[c]}%</span>
-                  </FieldLabel>
-                  {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id={id}
-                      inputMode="decimal"
-                      className="w-24"
-                      aria-invalid={invalid || undefined}
-                      aria-describedby={hint ? `${id}-hint` : undefined}
-                      value={text ?? scoreText(s.scores[c] ?? null)}
-                      disabled={save.isPending}
-                      onChange={(e) => setTyped((t) => typeInto(t, c, e.target.value, s.scores[c] ?? null))}
-                    />
-                    <span className="text-sm text-muted-foreground">/ 100</span>
-                  </div>
-                  {invalid && <FieldError>Isi 0 sampai 100, paling banyak 2 angka di belakang koma.</FieldError>}
-                </Field>
-              )
-            })}
-          </FieldGroup>
-          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-            <dt className="text-muted-foreground">Hasil Anda</dt>
-            <dd>{resultText(s.result)}</dd>
-            <dt className="text-muted-foreground">Nilai akhir</dt>
-            <dd>{s.done === 3 ? examNilaiText(s) : `setelah ketiga dosen mengisi (${examNilaiText(s)})`}</dd>
-          </dl>
-          {save.error && (
-            <p role="alert" className="mt-3 text-sm wrap-break-word text-destructive">
-              {save.error.message}
-            </p>
-          )}
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={save.isPending} onClick={onClose}>
-              Batal
-            </Button>
-            <Button type="submit" className="min-h-11 md:min-h-8" disabled={save.isPending}>
-              {save.isPending ? 'Menyimpan…' : 'Simpan nilai'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open onOpenChange={(o) => !o && !save.isPending && close()}>
+        <DialogContent onInteractOutside={(e) => (dirty || save.isPending) && e.preventDefault()} onEscapeKeyDown={(e) => (dirty || save.isPending) && e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Nilai {s.name}</DialogTitle>
+            <DialogDescription>
+              {EXAM_LABELS[s.exam]} · {GRADER_ROLE_LABELS[s.role]}. Isi nilai tiap aspek Anda, 0 sampai 100. Hasil Anda dihitung dari bobotnya; nilai akhirnya rata-rata
+              hasil ketiga dosen, lulus bila {PASS_RULE_TEXT}. Staf Akademik masih bisa memperbaikinya.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
+            noValidate
+          >
+            <FieldGroup>
+              {aspectsOf(s.role).map((c) => {
+                const text = typed[c]?.text
+                const invalid = tried && text !== undefined && parseScoreInput(text) === 'invalid'
+                const id = `nilai-${c}`
+                const hint = PEMBIMBING_INDICATORS[c]
+                return (
+                  <Field key={c} data-invalid={invalid}>
+                    <FieldLabel htmlFor={id}>
+                      {ASPECT_LABELS[c]} <span className="font-normal text-muted-foreground">· bobot {s.weights[c]}%</span>
+                    </FieldLabel>
+                    {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id={id}
+                        inputMode="decimal"
+                        className="w-24"
+                        aria-invalid={invalid || undefined}
+                        aria-describedby={hint ? `${id}-hint` : undefined}
+                        value={text ?? scoreText(s.scores[c] ?? null)}
+                        disabled={save.isPending}
+                        onChange={(e) => setTyped((t) => typeInto(t, c, e.target.value, s.scores[c] ?? null))}
+                      />
+                      <span className="text-sm text-muted-foreground">/ 100</span>
+                    </div>
+                    {invalid && <FieldError>Isi 0 sampai 100, paling banyak 2 angka di belakang koma.</FieldError>}
+                  </Field>
+                )
+              })}
+            </FieldGroup>
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+              <dt className="text-muted-foreground">Hasil Anda</dt>
+              <dd>{resultText(s.result)}</dd>
+              <dt className="text-muted-foreground">Nilai akhir</dt>
+              <dd>{s.done === 3 ? examNilaiText(s) : `setelah ketiga dosen mengisi (${examNilaiText(s)})`}</dd>
+            </dl>
+            {save.error && (
+              <p role="alert" className="mt-3 text-sm wrap-break-word text-destructive">
+                {save.error.message}
+              </p>
+            )}
+            <DialogFooter className="mt-4">
+              <Button type="button" variant="outline" className="min-h-11 md:min-h-8" disabled={save.isPending} onClick={close}>
+                Batal
+              </Button>
+              <Button type="submit" className="min-h-11 md:min-h-8" disabled={save.isPending}>
+                {save.isPending ? 'Menyimpan…' : 'Simpan nilai'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {asking && <DiscardDialog what="nilai" onConfirm={onClose} onClose={() => setAsking(false)} />}
+    </>
   )
 }

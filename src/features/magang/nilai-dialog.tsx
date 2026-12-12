@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { XIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { SearchPicker } from '@/components/search-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { DiscardDialog } from '@/components/unsaved-changes'
 import { useLecturers } from '@/features/master/lookups'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
@@ -36,44 +37,60 @@ export function NilaiDialog({ student: s, readOnly = false, onClose }: { student
     gcTime: 0,
     queryFn: async () => unwrap(await api.GET('/api/students/{id}/nilai', { params: { path: { id: s.id } } })),
   })
+  // Each grader row saves on its own, so each says whether it holds something unsaved; while one does, a stray tap or Escape
+  // doesn't close, and the X or Tutup asks first (SAK-28)
+  const [dirtyRows, setDirtyRows] = useState<ReadonlySet<string>>(new Set())
+  const onDirty = useCallback((key: string, dirty: boolean) => setDirtyRows((d) => {
+    if (d.has(key) === dirty) return d
+    const next = new Set(d)
+    if (dirty) next.add(key)
+    else next.delete(key)
+    return next
+  }), [])
+  const dirty = dirtyRows.size > 0
+  const [asking, setAsking] = useState(false)
+  const close = () => (dirty ? setAsking(true) : onClose())
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-4xl lg:max-w-6xl">
-        <DialogHeader>
-          <DialogTitle>{readOnly ? 'Nilai' : 'Isi nilai'}</DialogTitle>
-          <DialogDescription>
-            {readOnly ? `${s.name}: hasil tiap dosen dan nilainya, rata-rata hasil ketiga dosen.` : <>{s.name}: tiap dosen mengisi aspek nilainya, lalu Simpan di barisnya. Hasil tiap dosen dihitung dari bobot; nilainya rata-rata hasil ketiga
-            dosen, lulus bila {PASS_RULE_TEXT}.</>}
-          </DialogDescription>
-        </DialogHeader>
-        {!nilai.data ? (
-          <p className={nilai.isError ? 'text-destructive' : 'text-muted-foreground'}>{nilai.isError ? nilai.error.message : 'Memuat...'}</p>
-        ) : readOnly ? (
-          <>
-            {nilai.data.ujianLaporan && <ExamView exam="ujian_laporan" nilai={nilai.data.ujianLaporan} />}
-            {nilai.data.tugasAkhir && <ExamView exam="tugas_akhir" nilai={nilai.data.tugasAkhir} />}
-          </>
-        ) : (
-          <>
-            {nilai.data.ujianLaporan ? (
-              <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={s.magang.laporan ? null : 'Bagian nilainya diisi setelah laporan akhirnya diterima.'} />
-            ) : (
-              <section>
-                <h3 className="font-medium">{EXAM_LABELS.ujian_laporan}</h3>
-                <p className="text-muted-foreground">Belum ada magang yang selesai (Kembali dari tempat magang).</p>
-              </section>
-            )}
-            {/* The API says why when a part is saved before the tugas akhir is uploaded (TUGAS_AKHIR_BELUM_ADA) */}
-            {hasTugasAkhir(s.level) && <ExamTable student={s} exam="tugas_akhir" nilai={nilai.data.tugasAkhir ?? NOTHING_YET} blocked={null} />}
-          </>
-        )}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Tutup
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open onOpenChange={(open) => !open && close()}>
+        <DialogContent className="sm:max-w-4xl lg:max-w-6xl" onInteractOutside={(e) => dirty && e.preventDefault()} onEscapeKeyDown={(e) => dirty && e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>{readOnly ? 'Nilai' : 'Isi nilai'}</DialogTitle>
+            <DialogDescription>
+              {readOnly ? `${s.name}: hasil tiap dosen dan nilainya, rata-rata hasil ketiga dosen.` : <>{s.name}: tiap dosen mengisi aspek nilainya, lalu Simpan di barisnya. Hasil tiap dosen dihitung dari bobot; nilainya rata-rata hasil ketiga
+              dosen, lulus bila {PASS_RULE_TEXT}.</>}
+            </DialogDescription>
+          </DialogHeader>
+          {!nilai.data ? (
+            <p className={nilai.isError ? 'text-destructive' : 'text-muted-foreground'}>{nilai.isError ? nilai.error.message : 'Memuat...'}</p>
+          ) : readOnly ? (
+            <>
+              {nilai.data.ujianLaporan && <ExamView exam="ujian_laporan" nilai={nilai.data.ujianLaporan} />}
+              {nilai.data.tugasAkhir && <ExamView exam="tugas_akhir" nilai={nilai.data.tugasAkhir} />}
+            </>
+          ) : (
+            <>
+              {nilai.data.ujianLaporan ? (
+                <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={s.magang.laporan ? null : 'Bagian nilainya diisi setelah laporan akhirnya diterima.'} onDirty={onDirty} />
+              ) : (
+                <section>
+                  <h3 className="font-medium">{EXAM_LABELS.ujian_laporan}</h3>
+                  <p className="text-muted-foreground">Belum ada magang yang selesai (Kembali dari tempat magang).</p>
+                </section>
+              )}
+              {/* The API says why when a part is saved before the tugas akhir is uploaded (TUGAS_AKHIR_BELUM_ADA) */}
+              {hasTugasAkhir(s.level) && <ExamTable student={s} exam="tugas_akhir" nilai={nilai.data.tugasAkhir ?? NOTHING_YET} blocked={null} onDirty={onDirty} />}
+            </>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close}>
+              Tutup
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {asking && <DiscardDialog what="nilai" onConfirm={onClose} onClose={() => setAsking(false)} />}
+    </>
   )
 }
 
@@ -100,7 +117,9 @@ function ExamView({ exam, nilai }: { exam: Exam; nilai: ExamNilai }) {
   )
 }
 
-function ExamTable({ student, exam, nilai, blocked }: { student: Student; exam: Exam; nilai: ExamNilai; blocked: string | null }) {
+type OnDirty = (key: string, dirty: boolean) => void
+
+function ExamTable({ student, exam, nilai, blocked, onDirty }: { student: Student; exam: Exam; nilai: ExamNilai; blocked: string | null; onDirty: OnDirty }) {
   const group = (title: string, roles: GraderRole[], weights: Partial<Record<Aspect, number>>) => (
     <GraderTable
       key={title}
@@ -111,6 +130,7 @@ function ExamTable({ student, exam, nilai, blocked }: { student: Student; exam: 
       student={student}
       exam={exam}
       blocked={!!blocked}
+      onDirty={onDirty}
     />
   )
   return (
@@ -126,7 +146,7 @@ function ExamTable({ student, exam, nilai, blocked }: { student: Student; exam: 
   )
 }
 
-function GraderTable({ title, weights, graders, all, student, exam, blocked }: { title: string; weights: Partial<Record<Aspect, number>>; graders: Grader[]; all: Grader[]; student: Student; exam: Exam; blocked: boolean }) {
+function GraderTable({ title, weights, graders, all, student, exam, blocked, onDirty }: { title: string; weights: Partial<Record<Aspect, number>>; graders: Grader[]; all: Grader[]; student: Student; exam: Exam; blocked: boolean; onDirty: OnDirty }) {
   const aspects = aspectsOf(graders[0].role)
   return (
     <div className="flex flex-col gap-1">
@@ -162,6 +182,7 @@ function GraderTable({ title, weights, graders, all, student, exam, blocked }: {
                 exam={exam}
                 g={g}
                 blocked={blocked}
+                onDirty={onDirty}
                 // The three dosen of an exam are different people (the API's DOSEN_SAMA); the ujian laporan's pembimbing row holds the magang's own
                 taken={all.flatMap((o) => (o.role !== g.role && o.dosen ? [o.dosen.id] : []))}
               />
@@ -173,7 +194,7 @@ function GraderTable({ title, weights, graders, all, student, exam, blocked }: {
   )
 }
 
-function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; exam: Exam; g: Grader; blocked: boolean; taken: string[] }) {
+function GraderRow({ student: s, exam, g, blocked, taken, onDirty }: { student: Student; exam: Exam; g: Grader; blocked: boolean; taken: string[]; onDirty: OnDirty }) {
   const cols = aspectsOf(g.role)
   const qc = useQueryClient()
   const lecturers = useLecturers()
@@ -182,6 +203,9 @@ function GraderRow({ student: s, exam, g, blocked, taken }: { student: Student; 
   // Each typed box keeps the aspect as it was when typing began, sent as `before`: a save made since is refused, not overwritten
   const [typed, setTyped] = useState<Partial<Record<Aspect, TypedCell>>>({})
   const change = graderChange(g, dosen, typed)
+  const unsaved = change !== null
+  useEffect(() => onDirty(`${exam}:${g.role}`, unsaved), [onDirty, exam, g.role, unsaved])
+  useEffect(() => () => onDirty(`${exam}:${g.role}`, false), [onDirty, exam, g.role])
   const newDosen = !!change && change !== 'invalid' && 'dosenId' in change
   const removing = newDosen && dosen === null
   const role = GRADER_ROLE_LABELS[g.role]
