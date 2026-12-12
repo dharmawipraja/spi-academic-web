@@ -4,7 +4,9 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCohorts } from '@/features/master/lookups'
 import { useCanChange } from '@/hooks/use-can-change'
@@ -32,7 +34,7 @@ export function OfferingsPage() {
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
-  const { termId: pickedTerm, cohortId } = search
+  const { termId: pickedTerm, cohortId, incomplete } = search
   // Kalender is the default view; ?view=daftar opens the list
   const calendar = search.view !== 'daftar'
   const page = list.page
@@ -49,15 +51,15 @@ export function OfferingsPage() {
     : null
 
   const query = useQuery({
-    queryKey: ['class-offerings', termId, cohortId, page, search.sort, search.dir],
+    queryKey: ['class-offerings', termId, cohortId, incomplete, page, search.sort, search.dir],
     enabled: !!termId && !calendar,
-    queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, page, pageSize: PAGE_SIZE, sort: search.sort, dir: search.dir } } })),
+    queryFn: async () => unwrap(await api.GET('/api/class-offerings', { params: { query: { termId: termId as string, cohortId, incomplete, page, pageSize: PAGE_SIZE, sort: search.sort, dir: search.dir } } })),
     placeholderData: keepPreviousData,
   })
   const { data } = query
   // Every class of the semester and kelas picked, in the list's order (Staf Akademik only)
   const download = useExcelDownload('kelas-kuliah.xlsx', () =>
-    api.GET('/api/class-offerings/export', { params: { query: { termId: termId as string, cohortId, sort: search.sort, dir: search.dir } }, parseAs: 'blob' }))
+    api.GET('/api/class-offerings/export', { params: { query: { termId: termId as string, cohortId, incomplete, sort: search.sort, dir: search.dir } }, parseAs: 'blob' }))
   // The calendar shows the whole term at once, so it needs every class, not one page
   // The calendar and its clash warnings need the whole term, whichever kelas is shown
   const all = useTermOfferings(termId, calendar)
@@ -119,6 +121,13 @@ export function OfferingsPage() {
             ))}
           </SelectContent>
         </Select>
+        {/* Only the classes Tutup semester would warn about, to remind their dosen (SAK-14) */}
+        {!calendar && (
+          <div className="flex items-center gap-2">
+            <Switch id="nilai-belum-lengkap" checked={incomplete === '1'} onCheckedChange={(on) => list.set({ incomplete: on ? '1' : undefined })} />
+            <Label htmlFor="nilai-belum-lengkap">Hanya yang nilainya belum lengkap</Label>
+          </div>
+        )}
         <Tabs value={calendar ? 'kalender' : 'daftar'} onValueChange={(v) => list.set({ view: v === 'daftar' ? 'daftar' : undefined })} className="ml-auto">
           <TabsList aria-label="Tampilan kelas kuliah">
             <TabsTrigger value="kalender">Kalender</TabsTrigger>
@@ -186,7 +195,7 @@ export function OfferingsPage() {
           dir={list.dir}
           onSort={list.sortBy}
           query={query}
-          empty={termId ? 'Belum ada kelas kuliah di semester ini.' : terms.data ? 'Belum ada semester.' : 'Memuat…'}
+          empty={termId ? (incomplete ? 'Nilai semua kelas kuliah di semester ini sudah lengkap.' : 'Belum ada kelas kuliah di semester ini.') : terms.data ? 'Belum ada semester.' : 'Memuat…'}
           onOpen={(o) => navigate({ to: '/manajemen/jadwal/$id', params: { id: o.id } })}
           columns={[
             {
@@ -199,10 +208,11 @@ export function OfferingsPage() {
                     {o.course.code} {o.course.name}
                   </Link>
                   {o.cancelled && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs text-muted-foreground">Dibatalkan</span>}
-                  <NilaiProgress complete={o.nilaiComplete} total={o.nilaiTotal} />
                 </>
               ),
             },
+            // Sorted, the least complete come first: the dosen to remind before Tutup semester (SAK-14)
+            { key: 'nilai', label: 'Nilai', cell: (o) => <NilaiProgress complete={o.nilaiComplete} total={o.nilaiTotal} /> },
             {
               key: 'kelas',
               label: 'Kelas',

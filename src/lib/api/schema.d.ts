@@ -1031,7 +1031,9 @@ export interface paths {
                     pageSize?: number;
                     termId: string;
                     cohortId?: string;
-                    sort?: "course" | "kelas" | "studentCount";
+                    /** @description 1: hanya kelas kuliah yang nilainya belum lengkap (yang diperingatkan Tutup semester) */
+                    incomplete?: "1";
+                    sort?: "course" | "kelas" | "studentCount" | "nilai";
                     dir?: "asc" | "desc";
                 };
                 header?: never;
@@ -1098,7 +1100,9 @@ export interface paths {
                 query: {
                     termId: string;
                     cohortId?: string;
-                    sort?: "course" | "kelas" | "studentCount";
+                    /** @description 1: hanya kelas kuliah yang nilainya belum lengkap (yang diperingatkan Tutup semester) */
+                    incomplete?: "1";
+                    sort?: "course" | "kelas" | "studentCount" | "nilai";
                     dir?: "asc" | "desc";
                 };
                 header?: never;
