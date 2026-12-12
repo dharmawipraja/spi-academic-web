@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, closeSentence, closeBody, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, closeSentence, closeBody, joiningWarning, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
 
 test('a wisuda action asks for a reason on Tidak ikut and Batal wisuda, with who it is for and who was left out', () => {
   expect(wisudaAsk('tidak_ikut', ['Kadek Sari'])).toEqual({
@@ -262,4 +262,19 @@ test('closeBody sends the ticked students who can be Hadir, and every student th
   const row = (id: string, canAttend: boolean) => ({ id, canAttend })
   // c was refused as Hadir after it was ticked: the page no longer offers it, so it is neither Hadir nor shown as Terdaftar
   expect(closeBody([row('a', true), row('b', true), row('c', false), row('d', false)], new Set(['a', 'c']))).toEqual({ hadir: ['a'], terdaftar: ['a', 'b'] })
+})
+
+test('joiningWarning says who a later Pendaftaran tutup takes in before saving, also for a day that has passed (SAK-45)', () => {
+  const now = new Date('2026-12-10T10:00:00+08:00')
+  const round = { closedAt: null, registrationClosesOn: '2026-12-01' }
+  // Moved later to a day already past: only those whose laporan came in by it join, so no count
+  expect(joiningWarning(round, '2026-12-06', 3, now)).toBe('Mahasiswa yang menunggu gelombang wisuda berikutnya dan laporannya masuk sampai tanggal ini akan masuk gelombang ini saat disimpan.')
+  // Moved to today or later: every waiting student's laporan is in by then
+  expect(joiningWarning(round, '2026-12-10', 3, now)).toBe('3 mahasiswa yang menunggu gelombang wisuda berikutnya akan masuk gelombang ini saat disimpan.')
+  // Nobody joins: moved earlier, unchanged, nobody waiting, no date, or a closed gelombang
+  expect(joiningWarning(round, '2026-11-20', 3, now)).toBeNull()
+  expect(joiningWarning(round, '2026-12-01', 3, now)).toBeNull()
+  expect(joiningWarning(round, '2026-12-06', 0, now)).toBeNull()
+  expect(joiningWarning(round, '', 3, now)).toBeNull()
+  expect(joiningWarning({ ...round, closedAt: '2026-12-05T00:00:00Z' }, '2026-12-06', 3, now)).toBeNull()
 })

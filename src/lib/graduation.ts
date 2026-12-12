@@ -17,6 +17,18 @@ const witaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' })
 /** Past Pendaftaran tutup, a WITA calendar date: the same rule as the API's */
 export const isPastDeadline = (registrationClosesOn: string, now = new Date()): boolean => witaDay.format(now) > registrationClosesOn
 
+
+/**
+ * What the gelombang form warns before saving a new Pendaftaran tutup, or null: the API takes into an open gelombang the
+ * waiting students whose laporan came in by the new day, also a day that has passed (spec §6.3). Every one of them has a
+ * laporan after the old day, so a day moved earlier takes nobody. A day not yet passed takes them all (SAK-45).
+ */
+export function joiningWarning(round: { closedAt: string | null; registrationClosesOn: string }, deadline: string, waiting: number, now = new Date()): string | null {
+  if (round.closedAt || waiting === 0 || !deadline || deadline <= round.registrationClosesOn) return null
+  return isPastDeadline(deadline, now)
+    ? 'Mahasiswa yang menunggu gelombang wisuda berikutnya dan laporannya masuk sampai tanggal ini akan masuk gelombang ini saat disimpan.'
+    : `${waiting} mahasiswa yang menunggu gelombang wisuda berikutnya akan masuk gelombang ini saat disimpan.`
+}
 // A datetime-local input holds WITA wall time (YYYY-MM-DDTHH:mm); the API stores an instant
 const witaParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 export const toWitaInput = (iso: string | null): string => {

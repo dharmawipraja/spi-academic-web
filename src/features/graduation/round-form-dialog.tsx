@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { type Round, fromWitaInput, isPastDeadline, toWitaInput } from '@/lib/graduation'
+import { type Round, fromWitaInput, joiningWarning, toWitaInput } from '@/lib/graduation'
 import { changedFields } from '@/lib/student-form'
 import { refreshStudentViews } from '@/lib/student-views'
 
@@ -28,7 +28,7 @@ type RoundUpdated = components['schemas']['RoundUpdated']
 
 /**
  * "Buka gelombang wisuda baru" without `round`; Ubah gelombang with one. The date and location can stay empty (TBA). A closed round keeps its
- * Pendaftaran tutup and cara bayar. `waiting`: how many students wait for the next round, who all join when the Pendaftaran tutup moves.
+ * Pendaftaran tutup and cara bayar. `waiting`: how many students wait for the next round, who join when the Pendaftaran tutup moves later (joiningWarning).
  */
 export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDeleted }: { round?: Round; waiting?: number; onClose: () => void; onSaved: (round: Round) => void; onDeleted: () => void }) {
   const qc = useQueryClient()
@@ -81,8 +81,8 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
   const canDelete = !!round && (round.phase === 'pendaftaran_dibuka' || round.phase === 'pendaftaran_ditutup')
   const inRound = round ? round.counts.belum_bayar + round.counts.belum_lunas + round.counts.terdaftar + round.counts.tidak_ikut : 0
   const deadline = useWatch({ control: form.control, name: 'registrationClosesOn' })
-  // The API takes everyone waiting into the open round when its Pendaftaran tutup changes to a day that hasn't passed
-  const joining = !!round && !closed && waiting > 0 && !!deadline && deadline !== round.registrationClosesOn && !isPastDeadline(deadline)
+  // Who a later Pendaftaran tutup takes in, said before saving
+  const joining = round ? joiningWarning(round, deadline, waiting) : null
   const text = (name: 'name' | 'registrationClosesOn' | 'ceremonyAt' | 'location', label: string, type = 'text', hint?: string, disabled = false) => (
     <Controller
       name={name}
@@ -110,7 +110,7 @@ export function RoundFormDialog({ round, waiting = 0, onClose, onSaved, onDelete
             {text('registrationClosesOn', 'Pendaftaran tutup', 'date', closed ? 'Gelombang sudah ditutup: Pendaftaran tutup dan cara bayar tidak bisa diubah lagi' : 'Laporan yang masuk sampai tanggal ini ikut gelombang ini. Yang masuk setelahnya menunggu gelombang wisuda berikutnya.', closed)}
             {joining && (
               <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
-                {waiting} mahasiswa yang menunggu gelombang wisuda berikutnya akan masuk gelombang ini saat disimpan.
+                {joining}
               </p>
             )}
             <Controller
