@@ -21,7 +21,7 @@
     <main>
       <img src="/spi-logo.webp" alt="SPI Bali" />
       <h1>Kebijakan Privasi SPI Portal</h1>
-      <p class="muted">Berlaku sejak 17 November 2026</p>
+      <p class="muted">Berlaku sejak 17 November 2026, diperbarui 12 Desember 2026</p>
 
       <p>SPI Portal (<a href="https://akademik.spibali.id">akademik.spibali.id</a>) adalah sistem akademik SPI Bali. Halaman ini menjelaskan data apa yang disimpan, untuk apa, dan siapa yang bisa melihatnya.</p>
 
@@ -30,13 +30,13 @@
         <li>Identitas dan kontak: nama, email, No HP, NIK, NIM, dan jenis kelamin.</li>
         <li>Data studi: program, jurusan, angkatan, kelas, status studi, tempat OJT, dan tempat kerja.</li>
         <li>Pembayaran: total dan jumlah yang sudah dibayar, disalin dari sistem Kasir SPI.</li>
-        <li>Dokumen: laporan akhir mahasiswa dan dokumen MoU mitra.</li>
+        <li>Dokumen: laporan akhir dan tugas akhir mahasiswa, serta dokumen MoU mitra.</li>
         <li>Akun: kata sandi disimpan dalam bentuk hash, tidak pernah dalam bentuk aslinya.</li>
         <li>Catatan akses: alamat IP dan jenis browser saat login, serta riwayat siapa mengubah data apa.</li>
       </ul>
 
       <h2>Untuk apa data dipakai</h2>
-      <p>Hanya untuk administrasi akademik SPI Bali: data mahasiswa dan pegawai, kelas, wisuda, dan penempatan kerja. Data tidak dijual, tidak dibagikan untuk iklan, dan tidak dipakai di luar SPI.</p>
+      <p>Hanya untuk administrasi akademik SPI Bali: data mahasiswa dan pegawai, kelas, wisuda, dan penempatan kerja. Data tidak dijual, tidak dibagikan untuk iklan, dan tidak dipakai di luar SPI. Data teknis untuk memperbaiki kesalahan aplikasi dikirim ke Sentry, seperti dijelaskan di bawah.</p>
 
       <h2>Siapa yang bisa melihat</h2>
       <p>Staf SPI sesuai tugasnya di sistem. Mahasiswa hanya melihat datanya sendiri.</p>
@@ -44,13 +44,22 @@
       <h2>Layanan Google</h2>
       <p>SPI Portal memakai akun Google milik SPI untuk dua hal:</p>
       <ul>
-        <li>Google Drive: menyimpan laporan akhir dan dokumen MoU. Aplikasi hanya bisa membuka file yang dibuatnya sendiri dan tidak bisa melihat file lain di Drive tersebut.</li>
+        <li>Google Drive: menyimpan laporan akhir, tugas akhir, dan dokumen MoU. Aplikasi hanya bisa membuka file yang dibuatnya sendiri dan tidak bisa melihat file lain di Drive tersebut.</li>
         <li>Gmail: mengirim email tentang akun, seperti info login, dari akun SPI. Aplikasi tidak bisa membaca email.</li>
       </ul>
       <p>Penggunaan data yang diterima dari Google API mengikuti <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, termasuk ketentuan Limited Use.</p>
 
+      <h2>Laporan kesalahan (Sentry)</h2>
+      <p>Untuk menemukan dan memperbaiki kesalahan, SPI Portal mengirim data teknis ke Sentry, layanan pemantauan kesalahan di luar SPI:</p>
+      <ul>
+        <li>Laporan kesalahan, saat aplikasi mengalami error.</li>
+        <li>Data kecepatan dari sebagian pemuatan halaman.</li>
+        <li>Rekaman ulang tampilan sekitar satu menit sebelum sebuah error, hanya bila error terjadi. Semua teks, isian, dan gambar di rekaman ini disamarkan.</li>
+      </ul>
+      <p>Cookie, isi data yang dikirim ke server, dan identitas akun tidak ikut dikirim. Alamat halaman ikut terekam, dan bisa memuat kata yang diketik di kotak pencarian daftar, misalnya nama atau NIM.</p>
+
       <h2>Penyimpanan dan cadangan</h2>
-      <p>Data disimpan di server SPI. Salinan cadangan dibuat setiap hari, disimpan di penyimpanan terpisah, dan dihapus setelah 14 hari.</p>
+      <p>Data disimpan di server SPI, kecuali dokumen di Google Drive dan laporan kesalahan di Sentry. Salinan cadangan dibuat setiap hari, disimpan di penyimpanan terpisah, dan dihapus setelah 14 hari.</p>
 
       <h2>Cookie</h2>
       <p>Hanya satu cookie, untuk menjaga Anda tetap login. Tidak ada cookie iklan atau pelacak.</p>
