@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { z } from 'zod'
-import { facetParam, listSearchShape, nextSearch, showing, sortChange, sortParam } from './list-search'
+import { facetParam, listSearchShape, nextSearch, outsideSearch, showing, sortChange, sortParam } from './list-search'
 
 const prev = { q: 'ayu', page: 3, status: ['training'], sort: 'name', dir: 'desc' as const }
 
@@ -32,4 +32,16 @@ test('the pager says which rows are shown, and of what', () => {
   expect(showing(1, 50, 141, 'data program')).toBe('Menampilkan 1–50 dari 141 data program')
   expect(showing(3, 50, 141, 'data program')).toBe('Menampilkan 101–141 dari 141 data program')
   expect(showing(1, 50, 0, 'data program')).toBe('0 data program')
+})
+
+// SAK-29: the sidebar link (or Back) changes the URL's search without the box; the box follows it, so it and Unduh Excel
+// always match the table. The hook's own writes are not from outside, so typing during the 300 ms wait is never undone.
+test('outsideSearch: a URL search the box did not send replaces the box text; its own is left alone', () => {
+  // Searched "ayu", then the sidebar link reset the list
+  expect(outsideSearch(undefined, 'ayu')).toBe('')
+  // Back to a link with another search
+  expect(outsideSearch('budi', 'ayu')).toBe('budi')
+  // The box's own search arriving in the URL, while more is typed: nothing changes
+  expect(outsideSearch('ayu', 'ayu')).toBeNull()
+  expect(outsideSearch(undefined, '')).toBeNull()
 })

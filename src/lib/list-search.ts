@@ -46,14 +46,35 @@ export const sortChange = <K extends string>(cur: { sort?: K; dir?: Dir }, key: 
 })
 
 /**
+ * The box text after the URL's search `q` changed, or null when the change is the box's own (`sent`, the search it last
+ * wrote). Any other change came from outside, the sidebar link or Back, and the box takes it, so it and a download
+ * match the table (SAK-29).
+ */
+export const outsideSearch = (q: string | undefined, sent: string): string | null => ((q ?? '') === sent ? null : (q ?? ''))
+
+/**
  * Reads and changes a list page's URL state. `update` writes the route's search, e.g. with its navigate. `defaultSort` ''
  * means no column is sorted until one is clicked: the API's own order stays.
  */
 export function useListSearch<S extends ListSearch, D extends NonNullable<S['sort']> | '' = NonNullable<S['sort']>>(search: S, update: (fn: (prev: S) => S) => void, defaultSort: D) {
   const [text, setText] = useState(search.q ?? '')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // The search this box last wrote to the URL
+  const sent = useRef(search.q ?? '')
   useEffect(() => () => clearTimeout(timer.current), [])
+  // A search the box didn't write replaces its text, and a search still waiting out its 300 ms is dropped
+  useEffect(() => {
+    const next = outsideSearch(search.q, sent.current)
+    if (next === null) return
+    clearTimeout(timer.current)
+    sent.current = next
+    setText(next)
+  }, [search.q])
   const set = (patch: Partial<S>) => update((prev) => nextSearch(prev, patch, defaultSort))
+  const sendQ = (q: string) => {
+    sent.current = q
+    set({ q } as Partial<S>)
+  }
 
   return {
     text,
@@ -65,14 +86,14 @@ export function useListSearch<S extends ListSearch, D extends NonNullable<S['sor
     setText: (v: string) => {
       setText(v)
       clearTimeout(timer.current)
-      timer.current = setTimeout(() => set({ q: v.trim() } as Partial<S>), 300)
+      timer.current = setTimeout(() => sendQ(v.trim()), 300)
     },
     // A search still waiting out its 300 ms is applied now, and returned, so a download pressed right after typing gets
     // what the box shows and the table catches up to the same rows
     flush: (): string | undefined => {
       clearTimeout(timer.current)
       const q = text.trim()
-      if (q !== (search.q ?? '')) set({ q } as Partial<S>)
+      if (q !== (search.q ?? '')) sendQ(q)
       return q || undefined
     },
     toggle: (key: FacetKeys<S>, value: string) => {
@@ -86,6 +107,7 @@ export function useListSearch<S extends ListSearch, D extends NonNullable<S['sor
     clearAll: () => {
       clearTimeout(timer.current)
       setText('')
+      sent.current = ''
       update((prev) => nextSearch({ sort: prev.sort, dir: prev.dir } as S, {}, defaultSort))
     },
   }
