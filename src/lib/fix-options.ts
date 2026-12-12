@@ -66,6 +66,8 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
       : s.alumni ? 'status alumninya sudah diisi: hapus dulu status alumninya'
       : s.hasLaterProgram ? 'ia sudah Lanjut program: urungkan dulu lanjut programnya dari data program yang baru'
       : !['belum_bayar', 'belum_lunas', 'menunggu'].includes(g.word) ? `ia sudah tercatat ${WISUDA_WORD_LABELS[g.word]} di gelombang wisuda`
+      // The API's UNDO_NOMOR_SERTIFIKAT (SAK-54)
+      : s.certificateGiven ? 'No Sertifikatnya sudah diberikan saat transkripnya diunduh. Minta Admin Sistem menarik nomor itu lewat Tarik kembali nomor di Pengaturan dokumen dulu'
       : null
     out.push(why ? { key: 'lulus', problem: 'Lulus keliru', ok: false, how: `${via} tidak bisa: ${why}.` } : { key: 'lulus', problem: 'Lulus keliru', ok: true, how: g.lulusVia === 'luluskan' ? `${via}: Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada.` : `${via}: laporan, Lulus dan data wisudanya dibatalkan.`, target: 'undo_lulus' })
   }

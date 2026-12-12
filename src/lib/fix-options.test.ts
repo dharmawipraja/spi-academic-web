@@ -29,6 +29,8 @@ test('Lulus keliru: offered while nothing came after; otherwise names what is in
   expect(lulus({ lulusVia: 'luluskan' })).toMatchObject({ ok: true, target: 'undo_lulus', how: 'Urungkan lulus: Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada.' })
   expect(lulus({ feePaid: true })).toMatchObject({ ok: false, how: 'Urungkan unggah laporan tidak bisa: biaya wisudanya sudah ditandai bayar: hapus tanda bayarnya dulu di halaman Wisuda.' })
   expect(lulus({ word: 'sudah_diwisuda', lulusVia: 'luluskan' })).toMatchObject({ ok: false, how: 'Urungkan lulus tidak bisa: ia sudah tercatat Sudah diwisuda di gelombang wisuda.' })
+  // SAK-54: the API's UNDO_NOMOR_SERTIFIKAT, said before the button is pressed
+  expect(lulus({ lulusVia: 'luluskan' }, { certificateGiven: true })).toMatchObject({ ok: false, how: 'Urungkan lulus tidak bisa: No Sertifikatnya sudah diberikan saat transkripnya diunduh. Minta Admin Sistem menarik nomor itu lewat Tarik kembali nomor di Pengaturan dokumen dulu.' })
   expect(by(student({ status: 'lulus' })).status).toMatchObject({ ok: false })
 })
 

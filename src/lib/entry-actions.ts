@@ -113,8 +113,9 @@ const laporanIn = (s: Student) => s.status === 'in_house' && (s.magang.state ===
 /** The student page's steps: each step's buttons and quiet undo links, and the action each unmet Syarat lulus line links to. */
 export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; alumni: Step; syarat: Partial<Record<'magang' | 'laporan' | 'nilai' | 'tugasAkhir', Act<MagangAct>>> } {
   const g = s.graduation
-  // Urungkan only while nothing downstream has happened: not in a gelombang's result, fee unpaid, no Status alumni, no later program
-  const undoable = s.status === 'lulus' && ['belum_bayar', 'belum_lunas', 'menunggu'].includes(g?.word ?? '') && !g?.feePaid && !s.alumni && !s.hasLaterProgram
+  // Urungkan only while nothing downstream has happened: not in a gelombang's result, fee unpaid, no Status alumni, no later
+  // program, no No Sertifikat given (SAK-54)
+  const undoable = s.status === 'lulus' && ['belum_bayar', 'belum_lunas', 'menunggu'].includes(g?.word ?? '') && !g?.feePaid && !s.alumni && !s.hasLaterProgram && !s.certificateGiven
   const magang = magangActions(s)
   const start = magang.find((a) => a.action === 'start')
   const upload = magang.find((a) => a.action === 'upload')

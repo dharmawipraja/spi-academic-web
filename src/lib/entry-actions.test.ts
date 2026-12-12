@@ -131,6 +131,8 @@ test('Urungkan lulus only while nothing downstream has happened; its words follo
   expect(recordActions(lulus({ feePaid: true })).perkuliahan.undo).toEqual([])
   expect(recordActions(lulus({}, { alumni: { status: 'landbase' } })).perkuliahan.undo).toEqual([])
   expect(recordActions(lulus({}, { hasLaterProgram: true })).perkuliahan.undo).toEqual([])
+  // SAK-54: a transkrip download gave the No Sertifikat, which the API refuses to undo until Admin Sistem takes it back
+  expect(recordActions(lulus({}, { certificateGiven: true })).perkuliahan.undo).toEqual([])
 })
 
 test('Urungkan lanjut program on a continued entry nobody has worked on yet', () => {

@@ -13963,6 +13963,7 @@ export interface components {
                 fromProfileId: string | null;
             };
             hasLaterProgram: boolean;
+            certificateGiven: boolean;
             /** @enum {string} */
             loginState: "belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif";
             alumni: {
