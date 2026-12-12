@@ -85,7 +85,8 @@ export function FilterButton({
 
 /**
  * A list's filter buttons, then a removable chip per ticked value and "Hapus semua filter". Facet order is the chip order.
- * The facets in `more` sit under one "Filter lain" button, a submenu each.
+ * The facets in `more` sit under one "Filter lain" button, a submenu each. A facet in `chipless` gets no chip: the page
+ * shows its pick another way (the Mahasiswa payment tabs).
  */
 export function FilterBar<K extends string>({
   facets,
@@ -94,6 +95,7 @@ export function FilterBar<K extends string>({
   onToggle,
   onClear,
   more = [],
+  chipless = [],
 }: {
   facets: Facet<K>[]
   counts?: Record<K, FacetCount[]>
@@ -101,10 +103,11 @@ export function FilterBar<K extends string>({
   onToggle: (key: K, value: string) => void
   onClear: () => void
   more?: readonly K[]
+  chipless?: readonly K[]
 }) {
   // An id-valued filter (a dosen) is named by the label the API sends with its counts
   const name = (f: Facet<K>, value: string) => counts?.[f.key].find((c) => c.value === value)?.label ?? f.name(value)
-  const chips = facets.flatMap((f) => (selected[f.key] ?? []).map((value) => ({ f, value })))
+  const chips = facets.filter((f) => !chipless.includes(f.key)).flatMap((f) => (selected[f.key] ?? []).map((value) => ({ f, value })))
   const extra = facets.filter((f) => more.includes(f.key))
   return (
     <>

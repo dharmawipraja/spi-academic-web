@@ -58,7 +58,9 @@ export function StudentsPage() {
 
   return (
     // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.
-    <div className="flex flex-col gap-4 md:h-[calc(100svh-5rem)]">
+    // SAK-62: search and filters share a row, payment is a tab row over the table and each student is one line, so about
+    // twice as many rows fit at 1280x720
+    <div className="flex flex-col gap-3 md:h-[calc(100svh-5rem)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Mahasiswa</h1>
         {/* Pimpinan reads the list: no download, import, adding or ticking rows (the API refuses them too) */}
@@ -79,8 +81,13 @@ export function StudentsPage() {
           </Button>
         </div>}
       </div>
-      <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
-      <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} />
+      <div className="flex flex-wrap items-start gap-2">
+        <Input className="w-full sm:w-64" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
+        <div className="flex flex-col gap-2">
+          {/* The payment tabs show the Pembayaran pick, so it gets no chip of its own */}
+          <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} chipless={['payment']} />
+        </div>
+      </div>
       {data && <TotalsBar totals={data.totals} payment={search.payment ?? []} onPayment={(payment) => list.set({ payment })} />}
       {/* While another filter or page loads, the rows shown are the old one's: a tick there would be filed under the new
           filter and could change a student who isn't in the list being looked at (as the Magang page) */}
@@ -113,6 +120,7 @@ export function StudentsPage() {
             rows={items}
             rowKey={(s) => s.id}
             columns={LIST_COLUMNS}
+            dense
             sort={list.sort}
             dir={list.dir}
             onSort={list.sortBy}
