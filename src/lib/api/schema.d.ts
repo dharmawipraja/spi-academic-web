@@ -13260,6 +13260,7 @@ export interface components {
         };
         StudentNilai: {
             ujianLaporan: components["schemas"]["ExamNilai"] | null;
+            ujianLaporanLocked: string | null;
             tugasAkhir: components["schemas"]["ExamNilai"] | null;
         };
         ExamNilai: {

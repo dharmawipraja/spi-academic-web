@@ -70,7 +70,13 @@ export function NilaiDialog({ student: s, readOnly = false, onClose }: { student
             </>
           ) : (
             <>
-              {nilai.data.ujianLaporan ? (
+              {/* Locked (a magang carried from a Lulus D2, SAK-36): shown as it stands, with why, instead of boxes every save refuses */}
+              {nilai.data.ujianLaporan && nilai.data.ujianLaporanLocked ? (
+                <div className="flex flex-col gap-2">
+                  <ExamView exam="ujian_laporan" nilai={nilai.data.ujianLaporan} />
+                  <p className="text-sm text-muted-foreground">{nilai.data.ujianLaporanLocked}</p>
+                </div>
+              ) : nilai.data.ujianLaporan ? (
                 <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={s.magang.laporan ? null : 'Bagian nilainya diisi setelah laporan akhirnya diterima.'} onDirty={onDirty} />
               ) : (
                 <section>
