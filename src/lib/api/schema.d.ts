@@ -13924,6 +13924,8 @@ export interface components {
              * @example 2026-08-01T01:30:00.000Z
              */
             kasirSyncedAt: string | null;
+            /** @enum {string|null} */
+            kasirSkipped?: "ambiguous" | "negative" | "kept" | null;
             email: string | null;
             phone: string | null;
             cohort: {
@@ -14163,6 +14165,8 @@ export interface components {
                 semester: number;
                 sks: number;
                 score: number;
+                used: boolean;
+                locked: boolean;
             }[];
         };
         StudentHistory: {

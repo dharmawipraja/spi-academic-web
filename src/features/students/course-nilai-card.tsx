@@ -27,7 +27,7 @@ import { refreshStudentViews } from '@/lib/student-views'
  */
 export function CourseNilaiCard({ profileId, level, canEdit }: { profileId: string; level: Level; canEdit: boolean }) {
   const qc = useQueryClient()
-  const [deleting, setDeleting] = useState<{ id: string; label: string } | null>(null)
+  const [deleting, setDeleting] = useState<{ id: string; label: string; used: boolean } | null>(null)
   const prior = useQuery({
     queryKey: ['students', profileId, 'prior-grades'],
     queryFn: async () => unwrap(await api.GET('/api/students/{id}/prior-grades', { params: { path: { id: profileId } } })),
@@ -82,15 +82,18 @@ export function CourseNilaiCard({ profileId, level, canEdit }: { profileId: stri
           <h3 className="text-sm text-muted-foreground">Sebelum sistem</h3>
           <ul className="divide-y rounded-md border text-sm">
             {priorItems.map((p) => (
-              <li key={p.id} className="flex items-baseline justify-between gap-3 px-3 py-2">
+              <li key={p.id} className={`flex items-baseline justify-between gap-3 px-3 py-2 ${p.used ? '' : 'text-muted-foreground'}`}>
                 <span className="min-w-0 wrap-break-word">
                   <span className="font-mono text-xs">{p.code}</span> {p.nameIndonesian ?? p.name}
                   <span className="text-muted-foreground"> · {p.sks} SKS · semester ke-{p.semester}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                  <span className="font-medium">{scoreText(p.score)}</span>
-                  {canEdit && (
-                    <Button variant="ghost" size="sm" onClick={() => setDeleting({ id: p.id, label: `${p.code} ${p.nameIndonesian ?? p.name}` })}>
+                  {/* A graded class row of the course, or a nearer entry's own row, is what the transkrip prints (SAK-51) */}
+                  {!p.used && <span className="rounded-full border px-1.5 py-0.5 text-xs" title="Transkrip memakai nilai lain untuk mata kuliah ini">tidak di transkrip</span>}
+                  <span className={p.used ? 'font-medium' : 'line-through'}>{scoreText(p.score)}</span>
+                  {/* A Lulus entry locks it: Hapus would be refused (NILAI_TERKUNCI) */}
+                  {canEdit && !p.locked && (
+                    <Button variant="ghost" size="sm" onClick={() => setDeleting({ id: p.id, label: `${p.code} ${p.nameIndonesian ?? p.name}`, used: p.used })}>
                       Hapus
                     </Button>
                   )}
@@ -105,7 +108,11 @@ export function CourseNilaiCard({ profileId, level, canEdit }: { profileId: stri
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Hapus nilai sebelum sistem?</AlertDialogTitle>
-              <AlertDialogDescription>Nilai {deleting.label} dihapus dari transkrip. Nilainya bisa dimasukkan lagi lewat impor.</AlertDialogDescription>
+              <AlertDialogDescription>
+                {deleting.used
+                  ? `Nilai ${deleting.label} dihapus dari transkrip. Nilainya bisa dimasukkan lagi lewat impor.`
+                  : `Nilai ${deleting.label} tidak dipakai di transkrip, jadi transkrip tidak berubah. Nilainya bisa dimasukkan lagi lewat impor.`}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Batal</AlertDialogCancel>
