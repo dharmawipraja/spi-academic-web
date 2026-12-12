@@ -59,6 +59,10 @@ export function OfferingsPage() {
     placeholderData: keepPreviousData,
   })
   const { data } = query
+  // With a kelas picked, the empty list speaks of that kelas, not the whole semester
+  const kelasName = cohortId ? cohorts.data?.items.find((c) => c.id === cohortId)?.name : undefined
+  const which = kelasName ? `kelas kuliah ${kelasName}` : 'kelas kuliah'
+  const emptyText = incomplete ? `Nilai semua ${which} di semester ini sudah lengkap.` : `Belum ada ${which} di semester ini.`
   // Every class of the semester and kelas picked, in the list's order (Staf Akademik only)
   const download = useExcelDownload('kelas-kuliah.xlsx', () =>
     api.GET('/api/class-offerings/export', { params: { query: { termId: termId as string, cohortId, incomplete, sort: search.sort, dir: search.dir } }, parseAs: 'blob' }))
@@ -197,7 +201,7 @@ export function OfferingsPage() {
           dir={list.dir}
           onSort={list.sortBy}
           query={query}
-          empty={termId ? (incomplete ? 'Nilai semua kelas kuliah di semester ini sudah lengkap.' : 'Belum ada kelas kuliah di semester ini.') : terms.data ? 'Belum ada semester.' : 'Memuat…'}
+          empty={termId ? emptyText : terms.data ? 'Belum ada semester.' : 'Memuat…'}
           onOpen={(o) => navigate({ to: '/manajemen/jadwal/$id', params: { id: o.id } })}
           columns={[
             {
