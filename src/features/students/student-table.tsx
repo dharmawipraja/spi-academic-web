@@ -42,12 +42,13 @@ export const LIST_COLUMNS: Column<Student, SortKey>[] = [
   {
     key: 'name',
     label: 'Nama',
-    // Nama and Program may wrap, so a long name or Asal never pushes the table past 1280px
-    className: 'whitespace-normal',
+    // Nama and Program may wrap, so a long name or Asal never pushes the table past 1280px. Nama keeps 6.5rem, enough
+    // for most words, and a longer word breaks rather than widen the list (SAK-20)
+    className: 'min-w-26 whitespace-normal',
     cell: (s) => (
       <>
         {/* A real link, so Ctrl/Cmd-click opens a new tab; it stops the row's click so this tab stays on the list. */}
-        <Link to="/manajemen/mahasiswa/$id" params={{ id: s.id }} search={true} onClick={(e) => e.stopPropagation()} className="text-left hover:underline">
+        <Link to="/manajemen/mahasiswa/$id" params={{ id: s.id }} search={true} onClick={(e) => e.stopPropagation()} className="text-left wrap-anywhere hover:underline">
           {s.name}
         </Link>
         {/* The same NIM on two rows reads as a duplicate without it */}
@@ -88,7 +89,10 @@ export const LIST_COLUMNS: Column<Student, SortKey>[] = [
   {
     label: 'Wisuda',
     title: 'Status wisuda',
-    cell: (s) => (s.graduation ? <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${WISUDA_WORD_TONES[s.graduation.word]}`}><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />{WISUDA_WORD_LABELS[s.graduation.word]}</span> : <Empty />),
+    // The longest word (Menunggu gelombang wisuda berikutnya) wraps; on one line it alone pushed the list ~170px past
+    // 1280px (SAK-20)
+    className: 'whitespace-normal',
+    cell: (s) => (s.graduation ? <span className={`inline-flex items-center gap-1.5 rounded-xl px-2 py-0.5 text-xs font-medium ${WISUDA_WORD_TONES[s.graduation.word]}`}><span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />{WISUDA_WORD_LABELS[s.graduation.word]}</span> : <Empty />),
   },
   {
     label: 'Alumni',
@@ -98,13 +102,14 @@ export const LIST_COLUMNS: Column<Student, SortKey>[] = [
   {
     key: 'ojtPartner',
     label: 'Magang',
+    className: 'min-w-26',
     cell: (s) => {
       const text = magangColumn(s.status, s.magang, s.ojtPartner?.name)
       if (!text) return <Empty />
       return (
         <>
-          {/* The place gets the free width: hotel names wrap rather than cut (W-23) */}
-          <div className="min-w-40 wrap-break-word whitespace-normal">{text}</div>
+          {/* Hotel names wrap rather than cut (W-23); 6.5rem at least, as 10rem pushed the list past 1280px (SAK-20) */}
+          <div className="wrap-anywhere whitespace-normal">{text}</div>
           {s.status === 'training' && s.supervisor && <div className={muted}>{clipped(s.supervisor.name)}</div>}
         </>
       )
