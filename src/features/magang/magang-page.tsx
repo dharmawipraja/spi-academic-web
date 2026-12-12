@@ -160,12 +160,14 @@ export function MagangPage() {
           list.set({ list: next === 'sedang' ? undefined : next, sort: undefined, dir: undefined, supervisor: kept.supervisor, lama6: kept.lama6, nilai: kept.nilai })
         }}
       >
-        <TabsList>
+        {/* Wraps onto more rows on a narrow screen instead of widening the page, as the Kurikulum board's jurusan do, so
+            every count stays in view */}
+        <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto">
           {MAGANG_LISTS.map((l) => {
             // The magang counts ignore the list filter, so every tab gets its count from whichever list is shown
             const n = data && (data.facets.magang.find((f) => f.value === l.key)?.count ?? 0)
             return (
-              <TabsTrigger key={l.key} value={l.key}>
+              <TabsTrigger key={l.key} value={l.key} className="h-auto">
                 {l.label}
                 {n !== undefined && <span className="tabular-nums opacity-70">{n}</span>}
               </TabsTrigger>

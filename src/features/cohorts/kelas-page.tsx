@@ -157,11 +157,12 @@ export function KelasPage({ id }: { id: string }) {
       {term && !canEdit && <p className="rounded-md border bg-muted/50 p-3 text-sm">{lockedNote(term, termList ?? [])}</p>}
 
       <Tabs value={tab} onValueChange={(v) => navigate({ search: (p) => ({ ...p, tab: v as typeof tab }), replace: true })}>
-        <TabsList>
-          <TabsTrigger value="mata-kuliah">Kelas kuliah ({live.length})</TabsTrigger>
-          <TabsTrigger value="mahasiswa">Mahasiswa{students.data ? ` (${students.data.total})` : ''}</TabsTrigger>
+        {/* Wraps onto a second row on a narrow screen instead of widening the page, as the Kurikulum board's jurusan do */}
+        <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto">
+          <TabsTrigger value="mata-kuliah" className="h-auto">Kelas kuliah ({live.length})</TabsTrigger>
+          <TabsTrigger value="mahasiswa" className="h-auto">Mahasiswa{students.data ? ` (${students.data.total})` : ''}</TabsTrigger>
           {/* The usual week (weekly jadwal); the dated week, with one-off changes, is the Kalender on the Jadwal page */}
-          <TabsTrigger value="jadwal">Jadwal mingguan</TabsTrigger>
+          <TabsTrigger value="jadwal" className="h-auto">Jadwal mingguan</TabsTrigger>
         </TabsList>
 
         <TabsContent value="mata-kuliah" className="flex flex-col gap-3">
