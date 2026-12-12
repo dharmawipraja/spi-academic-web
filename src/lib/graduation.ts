@@ -331,7 +331,8 @@ export function roundFollowUps(rounds: Round[], today: string, soonDays = 14): R
 export function luluskanFollowUp(passed: number, lunas: number): string | null {
   if (!lunas) return null
   const what = 'nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus'
-  return passed === lunas
+  // passed below lunas: its count failed or is behind, so only the lunas count is trusted
+  return passed <= lunas
     ? `${lunas} mahasiswa siap diluluskan: laporan diterima, ${what}, dan lunas di kasir. Luluskan mereka.`
     : `${passed} mahasiswa laporan diterima dengan ${what}; ${lunas} di antaranya sudah lunas di kasir dan siap diluluskan. Luluskan melewati yang belum lunas.`
 }

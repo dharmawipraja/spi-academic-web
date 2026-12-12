@@ -284,6 +284,8 @@ test('joiningWarning says who a later Pendaftaran tutup takes in before saving, 
 test('luluskanFollowUp: the count the Magang list shows, and how many are lunas', () => {
   expect(luluskanFollowUp(0, 0)).toBeNull()
   expect(luluskanFollowUp(4, 0)).toBeNull()
+  // The count without the payment filter failed or is behind: never "0 mahasiswa ...; 3 di antaranya"
+  expect(luluskanFollowUp(0, 3)).toBe(luluskanFollowUp(3, 3))
   expect(luluskanFollowUp(3, 3)).toBe('3 mahasiswa siap diluluskan: laporan diterima, nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus, dan lunas di kasir. Luluskan mereka.')
   expect(luluskanFollowUp(8, 3)).toBe('8 mahasiswa laporan diterima dengan nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus; 3 di antaranya sudah lunas di kasir dan siap diluluskan. Luluskan melewati yang belum lunas.')
 })
