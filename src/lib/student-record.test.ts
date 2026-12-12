@@ -141,6 +141,8 @@ test('the Magang card line when no magang is under way: back and waiting, lapora
   const cuti = [{ status: 'cuti', startedOn: '2026-09-01' }, { status: 'training', startedOn: '2026-08-01' }] as unknown as P
 
   expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'menunggu_laporan' } }), back, [])).toBe(`Kembali ${day} · menunggu laporan akhir`)
+  // A magang carried from a Lulus D2 is not in this entry's own history: its day comes with the summary (SAK-55)
+  expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'menunggu_laporan', endedOn: '2026-09-01' } }), [], [])).toBe(`Kembali ${day} · menunggu laporan akhir`)
   expect(magangStatusLine(entry({ status: 'in_house', outstandingBalance: 500_000, magang: { state: 'menunggu_lunas', laporan: { receivedOn: '2026-09-05' } } }), back, [])).toBe(
     `Laporan diterima ${formatTanggal('2026-09-05')} · nilai ujian laporan magang 0 dari 3 dosen · biaya kuliah belum lunas · sisa ${formatRupiah(500_000)}`,
   )

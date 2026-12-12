@@ -173,7 +173,8 @@ export const periodLine = (p: Pick<Period, 'status' | 'startedOn' | 'reason' | '
 export function magangStatusLine(s: Student, history: History['magang'], periods: History['periods']): string {
   const latest = history.at(0)
   const laporan = s.magang.laporan
-  if (s.magang.state === 'menunggu_laporan') return `Kembali ${dayText(latest?.endedOn)} · menunggu laporan akhir`
+  // A magang carried from a Lulus D2 isn't in this entry's own history; the summary's latest magang has its day (SAK-55)
+  if (s.magang.state === 'menunggu_laporan') return `Kembali ${dayText(latest?.endedOn ?? s.magang.endedOn)} · menunggu laporan akhir`
   // D3 waiting for its tugas akhir reads the same: the laporan is in, and what Luluskan still needs
   if (s.magang.state === 'menunggu_lunas' || s.magang.state === 'tugas_akhir') return [`Laporan diterima ${dayText(laporan?.receivedOn)}`, ...luluskanMissing(s), luluskanMissing(s).length === 0 && 'siap diluluskan'].filter(Boolean).join(' · ')
   // Never "Belum magang" above a history that shows one (M-4). The Cuti or Keluar that stopped it began on its last day.
