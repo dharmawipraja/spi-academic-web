@@ -14,12 +14,11 @@ import { api, unwrap } from '@/lib/api/client'
 import { refreshMe } from '@/lib/auth'
 import type { components } from '@/lib/api/schema'
 import { ROLE_LABELS, type Role } from '@/lib/roles'
+import { type UserEditValues, userEditBody, userEditSchema, userEmail, userName } from '@/lib/user-form'
 
 export type UserSummary = components['schemas']['UserSummary']
 
-const base = { name: z.string().trim().min(1, 'Nama wajib diisi'), email: z.email('Email tidak valid') }
-const createSchema = z.object({ ...base, roles: z.array(z.string()).min(1, 'Pilih minimal satu peran') })
-const editSchema = z.object({ ...base, isActive: z.boolean() })
+const createSchema = z.object({ name: userName, email: userEmail, roles: z.array(z.string()).min(1, 'Pilih minimal satu peran') })
 
 const useInvalidateUsers = () => {
   const qc = useQueryClient()
@@ -49,8 +48,8 @@ export function UserFormDialog({
     onError,
   })
   const edit = useMutation({
-    mutationFn: async (body: { name: string; email: string; isActive: boolean }) =>
-      unwrap(await api.PATCH('/api/users/{id}', { params: { path: { id: user!.id } }, body })),
+    mutationFn: async (v: UserEditValues) =>
+      unwrap(await api.PATCH('/api/users/{id}', { params: { path: { id: user!.id } }, body: userEditBody(v) })),
     onSuccess: () => {
       invalidate()
       if (user?.id === me.id) void refreshMe(router)
@@ -60,14 +59,14 @@ export function UserFormDialog({
   })
 
   const form = useForm({
-    resolver: zodResolver(user ? editSchema : createSchema),
+    resolver: zodResolver(user ? userEditSchema(!!user.email) : createSchema),
     defaultValues: user
       ? { name: user.name, email: user.email ?? '', isActive: user.isActive }
       : { name: '', email: '', roles: [] as string[] },
   })
   const pending = create.isPending || edit.isPending
   const onSubmit = form.handleSubmit((v) => {
-    if (user) edit.mutate(v as { name: string; email: string; isActive: boolean })
+    if (user) edit.mutate(v as UserEditValues)
     else create.mutate(v as { name: string; email: string; roles: Role[] })
   })
 
@@ -96,7 +95,7 @@ export function UserFormDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="email">Email</FieldLabel>
-                  <Input {...field} id="email" type="email" aria-invalid={fieldState.invalid} />
+                  <Input {...field} id="email" type="email" aria-invalid={fieldState.invalid} placeholder={user && !user.email ? 'Tanpa email: masuk dengan NIM' : undefined} />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
