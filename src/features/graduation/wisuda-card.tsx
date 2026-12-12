@@ -4,7 +4,9 @@ import { ceremonyLine, portalLines } from '@/lib/graduation'
 
 /** The student portal's Wisuda card: view only, one column, phone first. The words come from `portalLines`, the same ones staff screens use. */
 export function WisudaCard() {
-  const { data: g } = useMyGraduation()
+  const { data: g, isError } = useMyGraduation()
+  // A failed load says so instead of hiding the card (SAK-32)
+  if (!g && isError) return <p className="rounded-lg border p-4 text-sm text-destructive">Gagal memuat data wisuda.</p>
   if (!g) return null
   const { headline, steps, sentence } = portalLines(g)
   return (

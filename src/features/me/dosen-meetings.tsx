@@ -7,10 +7,19 @@ import { jam } from '@/lib/schedule'
 /** A mata kuliah's meetings in the dosen portal: one the dosen teaches opens its absensi; one a pengganti teaches says who. */
 export function DosenMeetings({ offeringId }: { offeringId: string }) {
   const { me } = useRouteContext({ from: '/_auth' })
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ['class-offerings', offeringId, 'meetings'],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}/meetings', { params: { path: { id: offeringId } } })),
   })
+  // The dosen's way in to absensi: a failed load says so instead of leaving the section out (SAK-32)
+  if (!data && isError) {
+    return (
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">Pertemuan dan absensi</h2>
+        <p className="text-sm text-destructive">Gagal memuat pertemuan.</p>
+      </section>
+    )
+  }
   if (!data?.items.length) return null
   return (
     <section className="flex flex-col gap-2">
@@ -45,7 +54,15 @@ export function DosenMeetings({ offeringId }: { offeringId: string }) {
 
 /** Meetings this dosen teaches as dosen pengganti, on mata kuliah that aren't theirs: each opens its absensi once held. */
 export function PenggantiMeetings() {
-  const { data } = useQuery({ queryKey: ['my-meetings'], queryFn: async () => unwrap(await api.GET('/api/me/meetings')) })
+  const { data, isError } = useQuery({ queryKey: ['my-meetings'], queryFn: async () => unwrap(await api.GET('/api/me/meetings')) })
+  if (!data && isError) {
+    return (
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">Sebagai dosen pengganti</h2>
+        <p className="text-sm text-destructive">Gagal memuat pertemuan sebagai dosen pengganti.</p>
+      </section>
+    )
+  }
   if (!data?.items.length) return null
   return (
     <section className="flex flex-col gap-2">

@@ -106,7 +106,8 @@ export function KelasPage({ id }: { id: string }) {
   if (!cohort) {
     return (
       <div className="flex flex-col gap-2">
-        <p>Kelas tidak ditemukan</p>
+        {/* A failed load isn't a missing kelas (SAK-32) */}
+        {cohorts.data ? <p>Kelas tidak ditemukan</p> : <p className="text-sm text-destructive">Gagal memuat kelas.</p>}
         <Link to="/manajemen/kelas" className="inline-flex items-center gap-1 underline">
           <BackArrow />
           Kembali ke Kelas
@@ -222,6 +223,10 @@ export function KelasPage({ id }: { id: string }) {
           )}
           {offerings.isLoading ? (
             <p className="text-sm text-muted-foreground">Memuat...</p>
+          ) : !term ? (
+            terms.isError ? <p className="text-sm text-destructive">Gagal memuat semester.</p> : <p className="text-sm text-muted-foreground">Belum ada semester.</p>
+          ) : !offerings.data && offerings.isError ? (
+            <p className="text-sm text-destructive">Gagal memuat kelas kuliah.</p>
           ) : items.length === 0 ? (
             <p className="text-sm text-muted-foreground">Belum ada kelas kuliah di {term?.name}.</p>
           ) : (
@@ -261,6 +266,8 @@ export function KelasPage({ id }: { id: string }) {
           </div>
           {students.isLoading ? (
             <p className="text-sm text-muted-foreground">Memuat...</p>
+          ) : !students.data && students.isError ? (
+            <p className="text-sm text-destructive">Gagal memuat mahasiswa.</p>
           ) : !students.data?.items.length ? (
             <p className="text-sm text-muted-foreground">Belum ada mahasiswa.</p>
           ) : (

@@ -10,12 +10,20 @@ const COLUMNS: { key: Key; label: string }[] = [
 
 /** Rekap absensi: each student's statuses over the meetings held so far, and how many of those are still empty. */
 export function AttendanceSummary({ offeringId }: { offeringId: string }) {
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ['class-offerings', offeringId, 'attendance-summary'],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}/attendance-summary', { params: { path: { id: offeringId } } })),
   })
   const items = data?.items ?? []
   const sorted = useRowSort(items, { name: (r) => r.name, hadir: (r) => r.hadir, izin: (r) => r.izin, sakit: (r) => r.sakit, alpa: (r) => r.alpa, empty: (r) => r.empty })
+  if (!data && isError) {
+    return (
+      <section id="rekap-absensi" className="flex flex-col gap-2">
+        <h2 className="font-medium">Rekap absensi</h2>
+        <p className="text-sm text-destructive">Gagal memuat rekap absensi.</p>
+      </section>
+    )
+  }
   if (!items.length) return null
   return (
     <section id="rekap-absensi" className="flex flex-col gap-2">

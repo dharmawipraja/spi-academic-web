@@ -15,7 +15,7 @@ type Offering = components['schemas']['ClassOfferingDetail']
 /** Pertemuan: every meeting of the mata kuliah, built from its weekly jadwal; Ubah changes one date only. */
 export function MeetingsList({ offering, locked }: { offering: Offering; locked: boolean }) {
   // Under ['class-offerings'], so saving the weekly jadwal or the dosen refreshes it too
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['class-offerings', offering.id, 'meetings'],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}/meetings', { params: { path: { id: offering.id } } })),
   })
@@ -28,6 +28,8 @@ export function MeetingsList({ offering, locked }: { offering: Offering; locked:
       <h2 className="font-medium">Pertemuan{items.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{items.filter((m) => m.number).length} pertemuan</span>}</h2>
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Memuat...</p>
+      ) : !data && isError ? (
+        <p className="text-sm text-destructive">Gagal memuat pertemuan.</p>
       ) : items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Pertemuan muncul setelah jadwal mingguan dan tanggal semester diisi.</p>
       ) : (
