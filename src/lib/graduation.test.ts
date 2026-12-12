@@ -161,7 +161,7 @@ test('withoutRefused takes the refused ids out of the ticks and keeps the rest',
 })
 
 const mine = (o: Partial<MyGraduation>): MyGraduation => ({
-  status: 'lulus', lulusOn: '2026-10-12', laporanReceivedOn: '2026-03-03', sisa: 0, word: 'belum_bayar', reason: null, waitingBecause: null, lastRoundName: null, feePaidOn: null,
+  status: 'lulus', lulusOn: '2026-10-12', laporanReceivedOn: '2026-03-03', sisa: null, lunas: true, word: 'belum_bayar', reason: null, waitingBecause: null, lastRoundName: null, feePaidOn: null,
   round: { name: 'Gelombang 1 · 2027', ceremonyAt: '2027-04-24T01:00:00.000Z', location: 'Nusa Dua', registrationClosesOn: '2027-03-31', paymentInstructions: 'Rp 1.500.000 ke BCA 123' },
   ...o,
 })
@@ -193,6 +193,18 @@ test('portalLines: belum_bayar gives the three steps with the payment instructio
     ],
     sentence: null,
   })
+})
+
+// SAK-42: the card matches the staff screens. Biaya kuliah is done only when lunas; sisa null alone can mean kasir has no
+// Total bayar yet
+test('portalLines: belum_bayar while biaya kuliah is not lunas keeps it a step to do', () => {
+  expect(portalLines(mine({ lunas: false, sisa: 750000 })).steps.map((s) => [s.mark, s.text])).toEqual([
+    ['done', LAPORAN.text],
+    ['todo', 'Biaya kuliah belum lunas · sisa Rp 750.000'],
+    ['todo', 'Bayar biaya wisuda sebelum 31 Mar'],
+    ['todo', 'Terdaftar setelah pembayaranmu dicatat Staf Akademik dan biaya kuliah lunas'],
+  ])
+  expect(portalLines(mine({ lunas: false, sisa: null })).steps[1]).toEqual({ mark: 'todo', text: 'Biaya kuliah belum lunas' })
 })
 
 test('portalLines: belum_lunas asks for the kuliah fee, terdaftar is all done', () => {

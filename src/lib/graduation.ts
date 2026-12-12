@@ -246,22 +246,24 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
   const headline = `Selamat, kamu sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`
   const laporan = { mark: 'done' as const, text: `Laporan akhir diterima${g.laporanReceivedOn ? ` · ${shortDay(g.laporanReceivedOn)}` : ''}` }
   const feeDone = { mark: 'done' as const, text: `Biaya wisuda dibayar${g.feePaidOn ? ` · ${shortDay(g.feePaidOn)}` : ''}` }
+  const kuliahTodo = { mark: 'todo' as const, text: `Biaya kuliah belum lunas${g.sisa ? ` · sisa ${formatRupiah(g.sisa)}` : ''}` }
   switch (g.word) {
     case 'belum_bayar':
       return {
         headline,
         steps: [
           laporan,
-          { mark: 'done', text: 'Biaya kuliah lunas' },
+          // Done only when lunas, as on the staff screens (SAK-42)
+          g.lunas ? { mark: 'done', text: 'Biaya kuliah lunas' } : kuliahTodo,
           { mark: 'todo', text: `Bayar biaya wisuda${g.round ? ` sebelum ${shortDay(g.round.registrationClosesOn)}` : ''}`, ...(g.round?.paymentInstructions && { detail: g.round.paymentInstructions }) },
-          { mark: 'todo', text: 'Terdaftar setelah pembayaranmu dicatat Staf Akademik' },
+          { mark: 'todo', text: `Terdaftar setelah pembayaranmu dicatat Staf Akademik${g.lunas ? '' : ' dan biaya kuliah lunas'}` },
         ],
         sentence: null,
       }
     case 'belum_lunas':
       return {
         headline,
-        steps: [laporan, { mark: 'todo', text: `Biaya kuliah belum lunas${g.sisa ? ` · sisa ${formatRupiah(g.sisa)}` : ''}` }, feeDone, { mark: 'todo', text: 'Terdaftar setelah biaya kuliah lunas' }],
+        steps: [laporan, kuliahTodo, feeDone, { mark: 'todo', text: 'Terdaftar setelah biaya kuliah lunas' }],
         sentence: null,
       }
     case 'terdaftar':

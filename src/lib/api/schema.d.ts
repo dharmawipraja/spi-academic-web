@@ -13485,6 +13485,7 @@ export interface components {
              */
             laporanReceivedOn: string | null;
             sisa: number | null;
+            lunas: boolean;
             word: components["schemas"]["WisudaWord"] & (string | null);
             reason: string | null;
             waitingBecause: components["schemas"]["WaitingBecause"];
