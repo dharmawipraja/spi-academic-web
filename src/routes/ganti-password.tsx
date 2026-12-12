@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { LogoutButton } from '@/components/logout-button'
 import { PasswordInput } from '@/components/password-input'
 import { changePassword, meQueryOptions } from '@/lib/auth'
 import { resolveAccess } from '@/lib/guards'
@@ -73,6 +74,9 @@ function ChangePasswordPage() {
               <Button type="submit" disabled={form.formState.isSubmitting}>
                 Simpan
               </Button>
+              {/* Every page sends a user with a temporary password here, so without Keluar a shared computer stays signed in to
+                  their account (SAK-57) */}
+              <LogoutButton type="button" variant="outline" />
             </FieldGroup>
           </form>
         </CardContent>

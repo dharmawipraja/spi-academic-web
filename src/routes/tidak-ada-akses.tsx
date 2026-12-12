@@ -1,9 +1,8 @@
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
-import { toast } from 'sonner'
 import { StatusPage } from '@/components/status-page'
-import { Button } from '@/components/ui/button'
-import { logout, meQueryOptions } from '@/lib/auth'
+import { LogoutButton } from '@/components/logout-button'
+import { meQueryOptions } from '@/lib/auth'
 import { resolveAccess } from '@/lib/guards'
 
 export const Route = createFileRoute('/tidak-ada-akses')({
@@ -15,25 +14,12 @@ export const Route = createFileRoute('/tidak-ada-akses')({
 })
 
 function NoAccessPage() {
-  const router = useRouter()
   return (
     <StatusPage
       plate={<KeyRoundIcon className="size-12" />}
       title="Akun Anda belum punya akses"
       actions={
-        <Button
-          className="min-h-11 md:min-h-9"
-          onClick={async () => {
-            try {
-              await logout()
-              await router.navigate({ href: '/login' })
-            } catch {
-              toast.error('Gagal keluar. Coba lagi.')
-            }
-          }}
-        >
-          Keluar
-        </Button>
+        <LogoutButton className="min-h-11 md:min-h-9" />
       }
     >
       Anda sudah masuk, tapi akun ini belum diberi peran. Minta Admin Sistem menambahkan peran Anda, lalu keluar dan masuk lagi.
