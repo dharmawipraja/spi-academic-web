@@ -23,7 +23,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/lib/list-search'
-import { ROLE_LABELS, type Role } from '@/lib/roles'
+import { ROLE_LABELS, isStudentOnly, type Role } from '@/lib/roles'
 import { RolesDialog } from './roles-dialog'
 import { UserFormDialog, type UserSummary } from './user-form-dialog'
 
@@ -121,10 +121,18 @@ export function UsersPage() {
                     <MoreHorizontal />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="w-60">
                   <DropdownMenuItem onSelect={() => setDialog({ kind: 'edit', user: u })}>Ubah</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setDialog({ kind: 'roles', user: u })}>Atur Peran</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setDialog({ kind: 'reset', user: u })}>Reset Kata Sandi</DropdownMenuItem>
+                  {/* A student's password goes only to their own email; the API refuses this reset too (SAK-22) */}
+                  {isStudentOnly(u.roles) ? (
+                    <DropdownMenuItem disabled className="flex-col items-start gap-0">
+                      Reset Kata Sandi
+                      <span className="text-xs">Mahasiswa: kirim lewat Mahasiswa, Aktifkan akun login</span>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem onSelect={() => setDialog({ kind: 'reset', user: u })}>Reset Kata Sandi</DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             ),

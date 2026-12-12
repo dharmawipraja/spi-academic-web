@@ -16,3 +16,7 @@ export const EMPLOYEE_ROLES = ['admin_sistem', 'staf_akademik', 'pimpinan', 'dos
 
 // Staf Akademik without Admin Sistem sees only dosen on the employee page (the API narrows the list the same way)
 export const employeesLabel = (roles: readonly Role[]): 'Pegawai' | 'Dosen' => (roles.includes('staf_akademik') && !roles.includes('admin_sistem') ? 'Dosen' : 'Pegawai')
+
+// A student with no pegawai role: their password only goes to their own email (Aktifkan akun login), so Pengguna can't reset it (SAK-22)
+export const isStudentOnly = (roles: readonly Role[]): boolean =>
+  roles.includes('mahasiswa') && !roles.some((r) => (EMPLOYEE_ROLES as readonly Role[]).includes(r))
