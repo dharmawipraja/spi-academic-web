@@ -2,7 +2,7 @@
 
 The web app for the SPI Bali campus system: React 19, Vite, TanStack Router and Query, and shadcn/ui on Tailwind v4. It talks to `../academic-api`.
 
-The rulebook for this repo is [`../academic-api/ARCHITECTURE.md`](../academic-api/ARCHITECTURE.md). Read it before changing anything.
+The rulebook for this repo is [`ARCHITECTURE.md`](ARCHITECTURE.md). Read it before changing anything. The API's rules, including the business rules the web relies on, are in [`../academic-api/ARCHITECTURE.md`](../academic-api/ARCHITECTURE.md).
 
 ## Portals
 
@@ -76,7 +76,7 @@ UI text is in Bahasa Indonesia. API error messages arrive in Bahasa Indonesia al
 
 ## Sentry
 
-Set `VITE_SENTRY_DSN` at build time to turn on error reporting, tracing and error-only session replay in the browser (`../academic-api/ARCHITECTURE.md` §8.4). Leave it unset in dev, or set `VITE_SENTRY_ENVIRONMENT=development` with it so the events stay apart from production (unset, it follows the Vite mode). The browser sends its events to `/lapor` on our own origin, which Caddy (or the dev server) passes on to Sentry, so ad blockers can't drop them. `.env.example` lists every variable the web reads. With `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` also set, `pnpm build` uploads source maps to Sentry and leaves none in `dist`, and `SOURCE_COMMIT` names the release (`vite.config.ts`).
+Set `VITE_SENTRY_DSN` at build time to turn on error reporting, tracing and error-only session replay in the browser (`ARCHITECTURE.md` §8.4). Leave it unset in dev, or set `VITE_SENTRY_ENVIRONMENT=development` with it so the events stay apart from production (unset, it follows the Vite mode). The browser sends its events to `/lapor` on our own origin, which Caddy (or the dev server) passes on to Sentry, so ad blockers can't drop them. `.env.example` lists every variable the web reads. With `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` also set, `pnpm build` uploads source maps to Sentry and leaves none in `dist`, and `SOURCE_COMMIT` names the release (`vite.config.ts`).
 
 ## Deploying
 
