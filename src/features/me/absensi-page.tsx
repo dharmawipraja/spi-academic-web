@@ -49,7 +49,7 @@ export function AbsensiPage() {
           ) : (
             <ul className="flex flex-col gap-2">
               {data.items.map((i) => (
-                <ClassAbsensi key={i.offeringId} item={i} />
+                <ClassAbsensi key={i.offeringId} item={i} twice={data.items.filter((x) => x.course.code === i.course.code).length > 1} />
               ))}
             </ul>
           )}
@@ -59,7 +59,8 @@ export function AbsensiPage() {
   )
 }
 
-function ClassAbsensi({ item }: { item: Item }) {
+// twice: the mata kuliah is in two kelas this semester (moved mid-semester), so each card names its kelas
+function ClassAbsensi({ item, twice }: { item: Item; twice: boolean }) {
   const [counts, held] = absensiLines(item.counts)
   return (
     <li className="rounded-md border">
@@ -68,6 +69,7 @@ function ClassAbsensi({ item }: { item: Item }) {
           <p className="font-medium wrap-break-word">
             {item.course.code} {item.course.name}
           </p>
+          {twice && <p className="text-sm text-muted-foreground">Kelas {item.kelas}</p>}
           <p className="text-sm">{counts}</p>
           <p className="text-sm text-muted-foreground">
             {held}

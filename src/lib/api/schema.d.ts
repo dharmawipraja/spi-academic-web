@@ -13726,6 +13726,7 @@ export interface components {
                     code: string;
                     name: string;
                 };
+                kelas: string;
                 lecturers: string[];
                 counts: {
                     hadir: number;
