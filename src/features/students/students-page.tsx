@@ -16,7 +16,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import type { StudentStatus } from '@/lib/labels'
 import { apiFilter, useListSearch } from '@/lib/list-search'
-import { FACETS, MORE_FACETS, notLulus } from '@/lib/student-filter'
+import { FACETS, MORE_FACETS, notLulus, paymentTab } from '@/lib/student-filter'
 import { refreshStudentViews } from '@/lib/student-views'
 import { AlumniDialog } from './alumni-dialog'
 import { BulkStatusDialog } from './bulk-status-dialog'
@@ -84,8 +84,8 @@ export function StudentsPage() {
       <div className="flex flex-wrap items-start gap-2">
         <Input className="w-full sm:w-64" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
         <div className="flex flex-col gap-2">
-          {/* The payment tabs show the Pembayaran pick, so it gets no chip of its own */}
-          <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} chipless={['payment']} />
+          {/* A single Pembayaran pick shows as the active tab, so it gets no chip; two or more (from Filter lain) match no tab and keep theirs */}
+          <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} chipless={paymentTab(search.payment) ? ['payment'] : []} />
         </div>
       </div>
       {data && <TotalsBar totals={data.totals} payment={search.payment ?? []} onPayment={(payment) => list.set({ payment })} />}
