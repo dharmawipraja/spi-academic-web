@@ -83,22 +83,28 @@ export function CurriculumBoard() {
   // Where a moved course sits now, so staff see where it went (ARCHITECTURE.md, Motion): the board scrolls its card into
   // view and focuses it, and with `fade` the card fades in. A move that fails points back at the column it stayed in.
   // The scroll jumps: a smooth scroll's length is the browser's, and motion here stays under 300 ms
-  const [landing, setLanding] = useState<{ semester: number; id: string; fade: boolean } | null>(null)
+  // After a removal it is the card that took the removed one's place, or with `id` null the column's Tambah mata kuliah
+  // once it is empty, so focus stays where staff were working instead of falling back to the page
+  const [landing, setLanding] = useState<{ semester: number; id: string | null; fade: boolean } | null>(null)
   // A card's menu hides the rest of the page from screen readers until it has finished closing, so focus waits for that
   // (a quick save lands the card sooner); the scroll doesn't, so the fade is in view
   const [menuOpen, setMenuOpen] = useState(false)
   const landed = useRef<object | null>(null)
   useEffect(() => {
-    const card = landing && landed.current !== landing && document.getElementById(cardId(landing.semester, landing.id))
-    if (!card) return
+    if (!landing || landed.current === landing) return
+    const target = landing.id
+      ? document.getElementById(cardId(landing.semester, landing.id))
+      : document.getElementById(`semester-${landing.semester}`)?.querySelector<HTMLElement>('[data-slot="popover-trigger"]')
+    if (!target) return
     // The column first, so its header shows and the card's focus ring isn't cut by the board's edge; then the card, for
     // a column taller than the screen
-    card.closest('section')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    card.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    target.closest('section')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     if (menuOpen) return
-    landed.current = landing
-    card.focus({ preventScroll: true })
-  }, [landing, packages, menuOpen])
+    target.focus({ preventScroll: true })
+    // Tambah mata kuliah is disabled while another save runs, so it takes focus once `saving` is back to 0
+    if (document.activeElement === target) landed.current = landing
+  }, [landing, packages, menuOpen, saving])
   const current = (semester: number) =>
     qc.getQueryData<Pkg[]>(['curriculum-packages', 'all'])?.find((p) => inBoard(p) && p.semester === semester)?.courses ?? []
   // `before`: the column as this board has it, so a save over someone else's newer one is refused (KURIKULUM_BERUBAH,
@@ -132,8 +138,15 @@ export function CurriculumBoard() {
     return run
   }
   const add = (semester: number, course: PackageCourse) => save([() => put(semester, (cur) => [...cur, course])])
-  const remove = (semester: number, course: PackageCourse) =>
-    save([() => put(semester, (cur) => cur.filter((c) => c.id !== course.id))]).catch(() => {})
+  const remove = (semester: number, course: PackageCourse) => {
+    const column = columnCourses(semester)
+    const i = column.findIndex((c) => c.id === course.id)
+    const next = column[i + 1] ?? column[i - 1]
+    save([() => put(semester, (cur) => cur.filter((c) => c.id !== course.id))]).then(
+      () => setLanding({ semester, id: next?.id ?? null, fade: false }),
+      () => setLanding({ semester, id: course.id, fade: false }),
+    )
+  }
   // Target first (add), then source (remove), so a failure between the two never loses the course. A source that refuses
   // (its class still runs, KURIKULUM_DIPAKAI) takes the course back out of the target, so it isn't left in both (SAK-39);
   // put has already written the target as saved into the cache, so the undo starts from it
