@@ -31,7 +31,6 @@ export function KelasPage({ id }: { id: string }) {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const tab = search.tab ?? 'mata-kuliah'
-  const [cancelling, setCancelling] = useState<Offering | null>(null)
   const [adding, setAdding] = useState(false)
   // A kelas whose classes this term were all cancelled is made again for another semester (as on Buat kelas kuliah)
   const [pick, setPick] = useState<string | null>(null)
@@ -81,17 +80,14 @@ export function KelasPage({ id }: { id: string }) {
     qc.invalidateQueries({ queryKey: ['class-offerings'] })
     qc.invalidateQueries({ queryKey: ['cohorts'] })
   }
-  const setCancelled = useMutation({
-    mutationFn: async ({ offeringId, cancel }: { offeringId: string; cancel: boolean }) => {
-      const params = { params: { path: { id: offeringId } } }
-      return unwrap(cancel ? await api.POST('/api/class-offerings/{id}/cancel', params) : await api.POST('/api/class-offerings/{id}/restore', params))
-    },
-    onSuccess: (r, v) => {
-      toast.success(v.cancel ? 'Kelas kuliah dibatalkan' : restoredMessage(r))
+  // Pulihkan only: Batalkan opens the class page, which says when a Lulus student's nilai keeps it (SAK-33)
+  const restore = useMutation({
+    mutationFn: async (offeringId: string) => unwrap(await api.POST('/api/class-offerings/{id}/restore', { params: { path: { id: offeringId } } })),
+    onSuccess: (r) => {
+      toast.success(restoredMessage(r))
       refresh()
     },
     onError: (e) => toast.error(e.message),
-    onSettled: () => setCancelling(null),
   })
   const generate = useMutation({
     mutationFn: async (semester: number) =>
@@ -246,7 +242,7 @@ export function KelasPage({ id }: { id: string }) {
                     <span>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : <span className="text-destructive">Belum ada dosen</span>}</span>
                     <span>{o.slots.length ? o.slots.map(formatSlot).join('; ') : <span className="text-destructive">Belum ada jadwal</span>}</span>
                   </div>
-                  <OfferingMenu o={o} pending={setCancelled.isPending} onCancel={() => setCancelling(o)} onRestore={() => setCancelled.mutate({ offeringId: o.id, cancel: false })} />
+                  <OfferingMenu o={o} pending={restore.isPending} onRestore={() => restore.mutate(o.id)} />
                 </li>
               ))}
             </ul>
@@ -288,21 +284,11 @@ export function KelasPage({ id }: { id: string }) {
           onClose={() => setAskOff(false)}
         />
       )}
-      {cancelling && (
-        <ConfirmDialog
-          title={`Batalkan ${cancelling.course.code} ${cancelling.course.name} untuk kelas ${cohort.name}?`}
-          description="Kelas kuliah ini hilang dari daftar dan jadwal, dan Buat kelas kuliah tidak membuatnya lagi. Anda bisa memulihkannya selama semesternya belum lewat."
-          confirmLabel="Batalkan kelas kuliah ini"
-          pending={setCancelled.isPending}
-          onConfirm={() => setCancelled.mutate({ offeringId: cancelling.id, cancel: true })}
-          onClose={() => setCancelling(null)}
-        />
-      )}
     </div>
   )
 }
 
-function OfferingMenu({ o, pending, onCancel, onRestore }: { o: Offering; pending: boolean; onCancel: () => void; onRestore: () => void }) {
+function OfferingMenu({ o, pending, onRestore }: { o: Offering; pending: boolean; onRestore: () => void }) {
   const link = (hash: string, label: string) => (
     <DropdownMenuItem asChild>
       <Link to="/manajemen/jadwal/$id" params={{ id: o.id }} hash={hash}>
@@ -334,8 +320,11 @@ function OfferingMenu({ o, pending, onCancel, onRestore }: { o: Offering; pendin
                 Pulihkan
               </DropdownMenuItem>
             ) : (
-              <DropdownMenuItem variant="destructive" onSelect={onCancel}>
-                Batalkan kelas kuliah ini
+              // On the class page, whose Batalkan says when it can't be done (a Lulus counted its nilai)
+              <DropdownMenuItem asChild variant="destructive">
+                <Link to="/manajemen/jadwal/$id" params={{ id: o.id }}>
+                  Batalkan kelas kuliah ini…
+                </Link>
               </DropdownMenuItem>
             )}
           </>
