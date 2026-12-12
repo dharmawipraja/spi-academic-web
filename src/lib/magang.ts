@@ -51,6 +51,12 @@ export type ExamProgress = { average: number | null; done: number }
 /** An exam's nilai as staff read it: the average, else how many of the three dosen are in; a tugas akhir with no row yet has none */
 export const examNilaiText = (n: ExamProgress | null): string => (n && n.average !== null ? nilaiText(n.average) : `${n?.done ?? 0} dari 3 dosen`)
 
+/** Where a D3 goes after Urungkan unggah tugas akhir: the API's magangStateSql lists it under Tugas akhir only once its ujian laporan magang passed (SAK-37). */
+export const afterUndoTugasAkhir = (name: string, ujianLaporanAverage: number | null): string =>
+  nilaiPassed(ujianLaporanAverage)
+    ? `${name} kembali ke daftar Tugas akhir.`
+    : `${name} tetap di daftar Laporan diterima sampai nilai ujian laporan magangnya lulus, lalu masuk daftar Tugas akhir.`
+
 /** The Mahasiswa list's Magang cell: the place under way, "Laporan diterima" once the laporan is in ("Tugas akhir" while D3 waits for it), "Kembali · place" for a magang that ended Kembali, else null. */
 export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'berhenti' | null; state?: string | null }, partnerName?: string | null): string | null {
   if (status === 'training') return partnerName ?? null

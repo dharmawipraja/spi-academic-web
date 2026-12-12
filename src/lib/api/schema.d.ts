@@ -13952,6 +13952,10 @@ export interface components {
                     average: number | null;
                     done: number;
                 };
+                tugasAkhir: {
+                    average: number | null;
+                    done: number;
+                } | null;
             };
             isActive: boolean;
             origin: {

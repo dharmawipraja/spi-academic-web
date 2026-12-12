@@ -8,7 +8,7 @@ import { SisaBayar } from '@/features/students/sisa-bayar'
 import { clipped, type Student } from '@/features/students/student-table'
 import { type MagangAct, magangActions } from '@/lib/entry-actions'
 import { formatTanggal, todayWita } from '@/lib/format'
-import { LEVEL_LABELS } from '@/lib/labels'
+import { LEVEL_LABELS, hasTugasAkhir } from '@/lib/labels'
 import { type ExamProgress, examNilaiText, lamaText, type MagangList, nilaiPassed } from '@/lib/magang'
 import { paymentState } from '@/lib/payment'
 import type { STUDENT_SORTS } from '@/lib/student-filter'
@@ -47,16 +47,20 @@ const BIAYA: Col = { key: 'balance', label: 'Biaya kuliah', cell: (s) => (paymen
 const KEMBALI: Col = { key: 'magangEndedOn', label: 'Kembali sejak', cell: (s) => date(s.magang.endedOn) }
 // An exam's nilai out of 100 (the average of its three dosen), else how many are in; one below the pass mark is marked, as
 // Luluskan will skip it
-const nilai = (label: string, pick: (s: Student) => ExamProgress): Col => ({
+// pick gives null where the exam isn't one of the row's (a tugas akhir on D1 or D2): empty
+const nilai = (label: string, pick: (s: Student) => ExamProgress | null): Col => ({
   label,
   cell: (s) => {
     const n = pick(s)
+    if (!n) return <Empty />
     return <span className={n.average !== null && !nilaiPassed(n.average) ? 'text-destructive' : undefined}>{examNilaiText(n)}</span>
   },
 })
 
 const LAPORAN: Col = { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) }
 const UJIAN_LAPORAN = nilai('Nilai ujian laporan magang', (s) => s.magang.ujianLaporan)
+// A D3's tugas akhir, as the list's Excel file has it: none given before the document is in (SAK-37)
+const TUGAS_AKHIR = nilai('Nilai tugas akhir', (s) => (hasTugasAkhir(s.level) ? (s.magang.tugasAkhir ?? { average: null, done: 0 }) : null))
 
 // Who, which kelas, then for those under way or back: where, with whom, since when and how long. No nilai while waiting
 // for the laporan: the ujian laporan magang's parts need it
@@ -73,7 +77,7 @@ const LIST_COLUMNS: Record<MagangList, Col[]> = {
   ],
   menunggu_laporan: [NIM, NAMA, PROGRAM, TEMPAT, KEMBALI, { label: 'Menunggu', title: 'Lama menunggu sejak kembali dari tempat magang', cell: (s) => lamaText(s.magang.endedOn, todayWita()) }, BIAYA],
   tugas_akhir: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, UJIAN_LAPORAN, BIAYA],
-  menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, UJIAN_LAPORAN, BIAYA],
+  menunggu_lunas: [NIM, NAMA, PROGRAM, TEMPAT, LAPORAN, UJIAN_LAPORAN, TUGAS_AKHIR, BIAYA],
 }
 
 /** The list's columns, and at the end the row menu: the row's own magang actions, as on its Magang card. No onAction

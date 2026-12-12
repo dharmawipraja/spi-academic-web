@@ -30,7 +30,9 @@ test('back from magang: Unggah laporan akhir and Isi nilai, and no Mulai magang 
 })
 
 test('D3 tugas akhir: Unggah tugas akhir and Isi nilai on its list, Urungkan unggah tugas akhir once it is in; each one at a time', () => {
-  const d3 = (state: string, average: number | null = 80, o: object = {}) => entry({ level: 'd3', ...o, magang: { state, endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, ujianLaporan: { average, done: average === null ? 2 : 3 } } })
+  // ta: the row's tugas akhir (magang.tugasAkhir), in by default in Laporan diterima
+  const TA = { average: null, done: 0 }
+  const d3 = (state: string, average: number | null = 80, ta: object | null = state === 'menunggu_lunas' ? TA : null) => entry({ level: 'd3', magang: { state, endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, ujianLaporan: { average, done: average === null ? 2 : 3 }, tugasAkhir: ta } })
   expect(magangActions(d3('tugas_akhir'))).toEqual([{ action: 'upload_tugas_akhir', label: 'Unggah tugas akhir' }, { action: 'nilai', label: 'Isi nilai' }])
   expect(ids(magangActions(d3('menunggu_lunas')))).toEqual(['nilai', 'luluskan', 'upload_tugas_akhir', 'undo_tugas_akhir'])
   expect(labels(magangActions(d3('menunggu_lunas'))).at(-1)).toBe('Urungkan unggah tugas akhir')
@@ -40,14 +42,16 @@ test('D3 tugas akhir: Unggah tugas akhir and Isi nilai on its list, Urungkan ung
   // A D3 waits in Laporan diterima until the ujian laporan magang passes (the API's magangStateSql), with no tugas akhir yet:
   // nothing to take back, and its laporan can still be taken back
   for (const average of [null, 0]) {
-    expect(ids(magangActions(d3('menunggu_lunas', average))), String(average)).toEqual(['nilai', 'luluskan'])
-    expect(ids(recordActions(d3('menunggu_lunas', average)).perkuliahan.undo), String(average)).toEqual(['undo_lulus'])
+    expect(ids(magangActions(d3('menunggu_lunas', average, null))), String(average)).toEqual(['nilai', 'luluskan'])
+    expect(ids(recordActions(d3('menunggu_lunas', average, null)).perkuliahan.undo), String(average)).toEqual(['undo_lulus'])
   }
-  // One student's own answers say it outright: a tugas akhir in whose ujian laporan was later changed to 0 keeps its Urungkan
-  const doc = { name: 't.pdf', url: 'u', receivedOn: '2027-06-01' }
-  expect(ids(magangActions(d3('menunggu_lunas', 0, { tugasAkhir: { document: doc, nilai: null } })))).toEqual(['nilai', 'luluskan', 'undo_tugas_akhir'])
-  expect(recordActions(d3('menunggu_lunas', 0, { tugasAkhir: { document: doc, nilai: null } })).perkuliahan.undo).toEqual([])
-  expect(ids(magangActions(d3('menunggu_lunas', 80, { tugasAkhir: { document: null, nilai: null } })))).toEqual(['nilai', 'luluskan'])
+  // The row says whether the tugas akhir is in (SAK-37): one whose ujian laporan was later changed to 0, or had an aspect
+  // emptied to re-grade it, keeps its Urungkan, and its laporan can't be taken back first
+  for (const average of [0, null]) {
+    expect(ids(magangActions(d3('menunggu_lunas', average))), String(average)).toEqual(['nilai', 'luluskan', 'undo_tugas_akhir'])
+    expect(recordActions(d3('menunggu_lunas', average)).perkuliahan.undo, String(average)).toEqual([])
+  }
+  expect(ids(magangActions(d3('menunggu_lunas', 80, null)))).toEqual(['nilai', 'luluskan'])
   // D1 and D2 have no tugas akhir to replace or take back
   expect(ids(magangActions(entry({ level: 'd2', magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })))).toEqual(['nilai', 'luluskan'])
   expect(bulkMagangActions('tugas_akhir')).toEqual([])

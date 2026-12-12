@@ -47,16 +47,11 @@ const startsAgain = (s: Pick<Student, 'magang'>) => s.magang.endedAs === 'berhen
 // One student at a time: their own dialog, never the bulk bar
 const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai', 'upload_tugas_akhir', 'undo_tugas_akhir']
 
-/**
- * Whether a D3's tugas akhir is in. One student's own answers carry it; a list row doesn't, but a D3 in Laporan diterima with
- * a passed ujian laporan magang has it (without it the API's magangStateSql puts it in Tugas akhir). One whose ujian laporan
- * hasn't passed waits in Laporan diterima with no tugas akhir yet.
- */
-const tugasAkhirIn = (s: Pick<Student, 'magang' | 'level' | 'tugasAkhir'>) =>
-  hasTugasAkhir(s.level) && (s.tugasAkhir !== undefined ? !!s.tugasAkhir?.document : s.magang.state === 'menunggu_lunas' && nilaiPassed(s.magang.ujianLaporan.average))
+/** Whether a D3's tugas akhir document is in: every row says so (magang.tugasAkhir, SAK-37), the list's included. */
+const tugasAkhirIn = (s: Pick<Student, 'magang' | 'level'>) => hasTugasAkhir(s.level) && !!s.magang.tugasAkhir
 
 /** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the five lists (Cuti, Keluar, Lulus, Naik program). A D3 whose tugas akhir is in (Laporan diterima) can have it replaced or taken back there. */
-export function magangActions(s: Pick<Student, 'magang' | 'level' | 'tugasAkhir'>): Act<MagangAct>[] {
+export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangAct>[] {
   const { state } = s.magang
   if (!state) return []
   // The tugas akhir upload (and its replace, as a failed tugas akhir is redone) needs the ujian laporan magang average

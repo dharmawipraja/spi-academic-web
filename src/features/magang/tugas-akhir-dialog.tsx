@@ -8,6 +8,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { laporanErrorField } from '@/lib/graduation'
+import { afterUndoTugasAkhir } from '@/lib/magang'
 import { LEVEL_LABELS } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
 
@@ -117,7 +118,7 @@ export function UndoTugasAkhirDialog({ student: s, onClose }: { student: Student
         <DialogHeader>
           <DialogTitle>Urungkan unggah tugas akhir?</DialogTitle>
           <DialogDescription>
-            Tugas akhir {s.name} dipindah ke sampah Google Drive; dosen penilai yang sudah dipilih tetap. {s.name} kembali ke daftar Tugas akhir.
+            Tugas akhir {s.name} dipindah ke sampah Google Drive; dosen penilai yang sudah dipilih tetap. {afterUndoTugasAkhir(s.name, s.magang.ujianLaporan.average)}
           </DialogDescription>
         </DialogHeader>
         {undo.error && (

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, examNilaiText, nilaiPassed, kasirText, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
+import { dateError, examNilaiText, afterUndoTugasAkhir, nilaiPassed, kasirText, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
   expect(lamaText(null, '2026-11-17')).toBe('–')
@@ -99,4 +99,9 @@ test('examNilaiText: the average of the three dosen, else how many are in; no tu
   expect(examNilaiText({ average: 0, done: 3 })).toBe('0')
   expect(examNilaiText({ average: null, done: 2 })).toBe('2 dari 3 dosen')
   expect(examNilaiText(null)).toBe('0 dari 3 dosen')
+})
+
+test('afterUndoTugasAkhir says where the student goes: Tugas akhir once the ujian laporan magang passed, else Laporan diterima (SAK-37)', () => {
+  expect(afterUndoTugasAkhir('Ayu', 78)).toBe('Ayu kembali ke daftar Tugas akhir.')
+  for (const average of [null, 0]) expect(afterUndoTugasAkhir('Ayu', average)).toBe('Ayu tetap di daftar Laporan diterima sampai nilai ujian laporan magangnya lulus, lalu masuk daftar Tugas akhir.')
 })
