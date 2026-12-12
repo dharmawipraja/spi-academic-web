@@ -80,13 +80,19 @@ export function CurriculumBoard() {
   const [saving, setSaving] = useState(0)
   const current = (semester: number) =>
     qc.getQueryData<Pkg[]>(['curriculum-packages', 'all'])?.find((p) => inBoard(p) && p.semester === semester)?.courses ?? []
-  const put = async (semester: number, edit: (cur: PackageCourse[]) => PackageCourse[]) =>
-    unwrap(
+  // `before`: the column as this board has it, so a save over someone else's newer one is refused (KURIKULUM_BERUBAH,
+  // SAK-40). The saved column goes into the cache at once, so a move's next step (or its undo) starts from it
+  const put = async (semester: number, edit: (cur: PackageCourse[]) => PackageCourse[]) => {
+    const cur = current(semester)
+    const saved = unwrap(
       await api.PUT('/api/curriculum-packages/{jurusanId}/{level}/{semester}', {
         params: { path: { jurusanId: selected!, level, semester } },
-        body: { courseIds: edit(current(semester)).map((c) => c.id) },
+        body: { courseIds: edit(cur).map((c) => c.id), before: cur.map((c) => c.id) },
       }),
     )
+    qc.setQueryData<Pkg[]>(['curriculum-packages', 'all'], (all) => all && [...all.filter((p) => !(inBoard(p) && p.semester === semester)), saved])
+    return saved
+  }
   // Runs the saves in order; any failure is shown as it came and the board reloads to what the server has
   function save(steps: Array<() => Promise<unknown>>) {
     setSaving((n) => n + 1)

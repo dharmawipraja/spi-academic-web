@@ -3058,6 +3058,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         courseIds: string[];
+                        before?: string[];
                     };
                 };
             };
@@ -3107,7 +3108,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Mata kuliah yang dikeluarkan masih punya kelas kuliah di semester yang belum ditutup (KURIKULUM_DIPAKAI) */
+                /** @description Mata kuliah yang dikeluarkan masih punya kelas kuliah di semester yang belum ditutup (KURIKULUM_DIPAKAI), atau kurikulum semester ini baru diubah orang lain sejak daftar `before` dimuat (KURIKULUM_BERUBAH) */
                 409: {
                     headers: {
                         [name: string]: unknown;
