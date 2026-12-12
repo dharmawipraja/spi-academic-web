@@ -97,7 +97,7 @@ export function DosenHome() {
             )}
             {nilai.length > 0 && (
               <div className="flex flex-col gap-1">
-                <h3 className="text-sm text-muted-foreground">Nilai belum lengkap, semester sudah ditutup (nilai hanya bisa diisi 14 hari setelah ditutup)</h3>
+                <h3 className="text-sm text-muted-foreground">Nilai belum lengkap, semester sudah ditutup (nilai hanya bisa diisi dalam 14 hari setelah ditutup)</h3>
                 <ul className="divide-y rounded-md border">
                   {nilai.map((o) => (
                     <li key={o.id} className="p-3 text-sm">
