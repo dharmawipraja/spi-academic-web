@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ASPECT_LABELS, boxState, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, lulusRow, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
+import { ASPECT_LABELS, boxState, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, lulusRow, repeatedIds, rowMark, studentFinal, rowStatus, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -150,4 +150,10 @@ test('boxState: a typed value equal to its start shows a newer saved value; othe
   expect(boxState(80, { text: '85', base: 80 })).toEqual({ value: '85', changed: true, bad: false })
   expect(boxState(90, { text: '85', base: 80 })).toEqual({ value: '85', changed: true, bad: false })
   expect(boxState(null, { text: 'abc', base: null })).toEqual({ value: 'abc', changed: false, bad: true })
+})
+
+test('a student\'s own final reads as the number, belum lengkap until complete, and tidak lulus in words at 0 (SAK-6)', () => {
+  expect(studentFinal(85.5)).toEqual({ text: '85,5', failed: false })
+  expect(studentFinal(null)).toEqual({ text: 'belum lengkap', failed: false })
+  expect(studentFinal(0)).toEqual({ text: '0 · tidak lulus', failed: true })
 })

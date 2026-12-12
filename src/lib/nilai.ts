@@ -168,3 +168,9 @@ export function repeatedIds(terms: { courses: { enrollmentId: string; code: stri
   }
   return marks
 }
+
+/** A student's own final (Nilai saya, SAK-6): belum lengkap until complete; a 0 is not passed, said in words (Lulus = above 0) */
+export function studentFinal(final: number | null): { text: string; failed: boolean } {
+  if (final === 0) return { text: '0 · tidak lulus', failed: true }
+  return { text: finalText(final), failed: false }
+}

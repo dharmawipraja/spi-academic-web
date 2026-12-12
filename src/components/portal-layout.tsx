@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation, useRouteContext, useRouter } from '@tanstack/react-router'
 import {
   BookOpen,
+  BookOpenCheck,
   BriefcaseBusiness,
   Building2,
   CalendarDays,
@@ -122,6 +123,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/mahasiswa/krs': ClipboardList,
   '/mahasiswa/jadwal': CalendarDays,
   '/mahasiswa/absensi': ListChecks,
+  '/mahasiswa/nilai': BookOpenCheck,
 }
 
 function NavIcon({ to }: { to: string }) {

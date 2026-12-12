@@ -8,3 +8,4 @@ export const useMyKrs = () => useQuery({ queryKey: ['my-krs'], queryFn: async ()
 export const useMyGraduation = () => useQuery({ queryKey: ['my-graduation'], queryFn: async () => unwrap(await api.GET('/api/me/graduation')) })
 export const useMyAbsensi = (termId?: string) =>
   useQuery({ queryKey: ['my-absensi', termId ?? null], queryFn: async () => unwrap(await api.GET('/api/me/absensi', { params: { query: termId ? { termId } : {} } })) })
+export const useMyNilai = () => useQuery({ queryKey: ['my-nilai'], queryFn: async () => unwrap(await api.GET('/api/me/nilai-saya')) })

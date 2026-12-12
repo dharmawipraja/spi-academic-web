@@ -8458,6 +8458,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/nilai-saya": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Nilai mahasiswa ini, seperti bagian Nilai di halaman mahasiswanya: nilai akhir tiap mata kuliah per semester (null sampai lengkap), nilai sebelum sistem, dan rata-rata ujian laporan magang serta tugas akhir setelah ketiga dosen lengkap; tanpa nilai komponen atau aspek */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyNilai"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/supervised-students": {
         parameters: {
             query?: never;
@@ -13817,6 +13870,41 @@ export interface components {
              */
             feePaidOn: string | null;
         } | null;
+        MyNilai: {
+            terms: {
+                termId: string;
+                name: string;
+                semester: number;
+                courses: {
+                    enrollmentId: string;
+                    code: string;
+                    name: string;
+                    sks: number;
+                    /** @enum {string} */
+                    level: "d1" | "d2" | "d3";
+                    final: number | null;
+                    counts: boolean;
+                }[];
+            }[];
+            prior: {
+                code: string;
+                name: string;
+                semester: number;
+                sks: number;
+                score: number;
+                used: boolean;
+            }[];
+            exams: {
+                /** @enum {string} */
+                level: "d1" | "d2" | "d3";
+                ujianLaporan: {
+                    final: number | null;
+                } | null;
+                tugasAkhir: {
+                    final: number | null;
+                } | null;
+            }[];
+        };
         SupervisedStudents: {
             items: {
                 id: string;
