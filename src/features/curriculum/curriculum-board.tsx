@@ -172,9 +172,11 @@ export function CurriculumBoard() {
       </div>
       <div className="flex flex-wrap gap-2">
         <Tabs value={selected ?? ''} onValueChange={setJurusanId}>
-          <TabsList className="h-auto flex-wrap">
+          {/* The jurusan wrap onto more rows on a narrow screen, so the list grows with them: its h-8 sits under the group
+              variant, so only that variant overrides it, and each tab takes its own height instead of a share of the list's */}
+          <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto">
             {jurusan?.items.map((j) => (
-              <TabsTrigger key={j.id} value={j.id}>
+              <TabsTrigger key={j.id} value={j.id} className="h-auto">
                 {j.name}
               </TabsTrigger>
             ))}
