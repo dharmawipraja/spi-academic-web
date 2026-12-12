@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { KelasTimetable } from '@/features/offerings/kelas-timetable'
+import { KelasAbsensi } from './kelas-absensi'
 import { slotEntries } from '@/features/offerings/use-term-offerings'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
@@ -24,13 +25,17 @@ import { allCancelled, canGetClasses, coursePrograms, editable, generateSummary,
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
+const authRoute = getRouteApi('/_auth')
 const AUTO_JOIN = 'Mahasiswa otomatis ikut kelas kuliah di kelasnya, tidak perlu dimasukkan satu per satu.'
 
 export function KelasPage({ id }: { id: string }) {
   const qc = useQueryClient()
   const search = route.useSearch()
   const navigate = route.useNavigate()
-  const tab = search.tab ?? 'mata-kuliah'
+  // Rekap absensi is read by whoever reads each class's rekap: Staf Akademik and Pimpinan, not Admin Sistem (SAK-13)
+  const roles = authRoute.useRouteContext().me.roles
+  const readsRekap = roles.includes('staf_akademik') || roles.includes('pimpinan')
+  const tab = search.tab === 'rekap-absensi' && !readsRekap ? 'mata-kuliah' : (search.tab ?? 'mata-kuliah')
   const [adding, setAdding] = useState(false)
   // A kelas whose classes this term were all cancelled is made again for another semester (as on Buat kelas kuliah)
   const [pick, setPick] = useState<string | null>(null)
@@ -163,6 +168,7 @@ export function KelasPage({ id }: { id: string }) {
           <TabsTrigger value="mahasiswa" className="h-auto">Mahasiswa{students.data ? ` (${students.data.total})` : ''}</TabsTrigger>
           {/* The usual week (weekly jadwal); the dated week, with one-off changes, is the Kalender on the Jadwal page */}
           <TabsTrigger value="jadwal" className="h-auto">Jadwal mingguan</TabsTrigger>
+          {readsRekap && <TabsTrigger value="rekap-absensi" className="h-auto">Rekap absensi</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="mata-kuliah" className="flex flex-col gap-3">
@@ -279,6 +285,12 @@ export function KelasPage({ id }: { id: string }) {
         <TabsContent value="jadwal">
           {live.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada kelas kuliah untuk dijadwalkan.</p> : <KelasTimetable offerings={live} entries={slotEntries(live)} onPickKelas={() => {}} />}
         </TabsContent>
+
+        {readsRekap && termId && (
+          <TabsContent value="rekap-absensi">
+            <KelasAbsensi cohortId={id} termId={termId} />
+          </TabsContent>
+        )}
       </Tabs>
 
       {adding && <AddToKelasDialog kelas={cohort} onClose={() => setAdding(false)} />}
