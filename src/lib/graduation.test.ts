@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, closeSentence, closeBody, joiningWarning, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
+import { CLOSED_CHIPS, luluskanFollowUp, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, closeSentence, closeBody, joiningWarning, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
 
 test('a wisuda action asks for a reason on Tidak ikut and Batal wisuda, with who it is for and who was left out', () => {
   expect(wisudaAsk('tidak_ikut', ['Kadek Sari'])).toEqual({
@@ -277,4 +277,13 @@ test('joiningWarning says who a later Pendaftaran tutup takes in before saving, 
   expect(joiningWarning(round, '2026-12-06', 0, now)).toBeNull()
   expect(joiningWarning(round, '', 3, now)).toBeNull()
   expect(joiningWarning({ ...round, closedAt: '2026-12-05T00:00:00Z' }, '2026-12-06', 3, now)).toBeNull()
+})
+
+// SAK-61: the dashboard's Luluskan line links to Laporan diterima with every nilai passed, which has no payment filter,
+// so it counts what that list shows and says how many of them are lunas
+test('luluskanFollowUp: the count the Magang list shows, and how many are lunas', () => {
+  expect(luluskanFollowUp(0, 0)).toBeNull()
+  expect(luluskanFollowUp(4, 0)).toBeNull()
+  expect(luluskanFollowUp(3, 3)).toBe('3 mahasiswa siap diluluskan: laporan diterima, nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus, dan lunas di kasir. Luluskan mereka.')
+  expect(luluskanFollowUp(8, 3)).toBe('8 mahasiswa laporan diterima dengan nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus; 3 di antaranya sudah lunas di kasir dan siap diluluskan. Luluskan melewati yang belum lunas.')
 })

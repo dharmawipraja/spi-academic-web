@@ -322,3 +322,16 @@ export function roundFollowUps(rounds: Round[], today: string, soonDays = 14): R
     return []
   })
 }
+
+/**
+ * The dashboard's Luluskan line (SAK-61): `passed` students have the laporan in and every nilai passed, the rows its link
+ * opens (Laporan diterima, nilai Lulus; the Magang page has no payment filter); `lunas` of them are also lunas, the ones
+ * Luluskan takes. Null while none can be made Lulus yet.
+ */
+export function luluskanFollowUp(passed: number, lunas: number): string | null {
+  if (!lunas) return null
+  const what = 'nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus'
+  return passed === lunas
+    ? `${lunas} mahasiswa siap diluluskan: laporan diterima, ${what}, dan lunas di kasir. Luluskan mereka.`
+    : `${passed} mahasiswa laporan diterima dengan ${what}; ${lunas} di antaranya sudah lunas di kasir dan siap diluluskan. Luluskan melewati yang belum lunas.`
+}

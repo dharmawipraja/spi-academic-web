@@ -9,7 +9,7 @@ import { CheckCircle2Icon, ChevronRightIcon } from 'lucide-react'
 import { useClashClass, useTermOfferings } from '@/features/offerings/use-term-offerings'
 import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { findClashes } from '@/lib/schedule'
-import { roundFollowUps } from '@/lib/graduation'
+import { luluskanFollowUp, roundFollowUps } from '@/lib/graduation'
 import { nextTermCard, setupSteps } from '@/lib/semester-setup'
 import { PimpinanOverview } from './pimpinan-overview'
 
@@ -57,6 +57,9 @@ export function StaffDashboard() {
   // Perlu ditindaklanjuti: how many students each follow-up concerns
   // Ready for Luluskan: the laporan in, biaya kuliah lunas and both nilai passed
   const lunasWaiting = useStudentTotal('lunas-waiting', { magang: ['menunggu_lunas'], payment: ['lunas'], nilai: ['lulus'] }, staf)
+  // What the line's link opens: the same without lunas (the Magang page has no payment filter), so the line says both (SAK-61)
+  const passedWaiting = useStudentTotal('passed-waiting', { magang: ['menunggu_lunas'], nilai: ['lulus'] }, staf)
+  const luluskanLine = luluskanFollowUp(passedWaiting.data ?? 0, lunasWaiting.data ?? 0)
   const longMagang = useStudentTotal('long-magang', { magang: ['sedang'], lama6: 'true' }, staf)
   const noKelas = useStudentTotal('no-kelas', { status: ['in_house'], kelas: ['none'] }, staf)
   const rounds = useQuery({ queryKey: ['graduation', 'rounds'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/graduation-rounds')) })
@@ -112,7 +115,7 @@ export function StaffDashboard() {
     </>
   )
   const followUps: { key: string; row: ReactNode }[] = [
-    ...(lunasWaiting.data ? [{ key: 'lunas', row: <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas', nilai: ['lulus'] }} className={followClass}>{inner(`${lunasWaiting.data} mahasiswa siap diluluskan: laporan diterima, nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus, dan lunas di kasir. Luluskan mereka.`)}</Link> }] : []),
+    ...(luluskanLine ? [{ key: 'lunas', row: <Link to="/manajemen/magang" search={{ list: 'menunggu_lunas', nilai: ['lulus'] }} className={followClass}>{inner(luluskanLine)}</Link> }] : []),
     ...(noKelas.data ? [{ key: 'kelas', row: <Link to="/manajemen/mahasiswa" search={{ status: ['in_house'], kelas: ['none'] }} className={followClass}>{inner(`${noKelas.data} mahasiswa In house belum punya kelas, jadi tidak ikut kelas kuliah. Masukkan ke kelasnya.`)}</Link> }] : []),
     ...(longMagang.data ? [{ key: 'magang', row: <Link to="/manajemen/magang" search={{ lama6: true }} className={followClass}>{inner(`${longMagang.data} mahasiswa magang lebih dari 6 bulan, atau tanggal mulainya belum diketahui. Cek apakah sudah kembali.`)}</Link> }] : []),
     ...roundFollowUps(rounds.data?.rounds ?? [], todayWita()).map((f) => ({
@@ -122,7 +125,7 @@ export function StaffDashboard() {
         : <Link to="/manajemen/wisuda" search={{ round: f.round.id }} className={followClass}>{inner(f.text)}</Link>,
     })),
   ]
-  const followLoading = [lunasWaiting, longMagang, noKelas, rounds].some((q) => q.isLoading)
+  const followLoading = [lunasWaiting, passedWaiting, longMagang, noKelas, rounds].some((q) => q.isLoading)
 
   return (
     <div className="flex flex-col gap-6">
