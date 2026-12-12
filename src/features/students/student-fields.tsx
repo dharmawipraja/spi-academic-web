@@ -2,14 +2,15 @@ import type { ReactNode } from 'react'
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { useCohorts, useJurusan } from '@/features/master/lookups'
 import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVELS, LEVEL_LABELS, type IntakeWave, type Level } from '@/lib/labels'
 import { INTAKE_YEARS, NO_COHORT, NO_ORIGIN, type ProgramInput, kelasMove, levelsBelow } from '@/lib/student-form'
 import { SelectField } from './select-field'
 import type { Student } from './student-table'
 
-// One labelled text input of the surrounding form; its id is its name
-export function TextField({ name, label, required, hint, mono, numeric, type, min, max, after }: { name: string; label: string; required?: boolean; hint?: string; mono?: boolean; numeric?: boolean; type?: 'date'; min?: string; max?: string; after?: ReactNode }) {
+// One labelled text input of the surrounding form; its id is its name. multiline makes it a textarea (Alamat)
+export function TextField({ name, label, required, hint, mono, numeric, type, min, max, after, multiline }: { name: string; label: string; required?: boolean; hint?: string; mono?: boolean; numeric?: boolean; type?: 'date'; min?: string; max?: string; after?: ReactNode; multiline?: boolean }) {
   const { control } = useFormContext()
   return (
     <Controller
@@ -21,7 +22,11 @@ export function TextField({ name, label, required, hint, mono, numeric, type, mi
             {label}
             {required && <span aria-hidden className="text-destructive"> *</span>}
           </FieldLabel>
-          <Input {...field} id={name} type={type} min={min} max={max} className={mono ? 'font-mono' : undefined} inputMode={numeric ? 'numeric' : undefined} aria-required={required} aria-invalid={fieldState.invalid} />
+          {multiline ? (
+            <Textarea {...field} id={name} rows={3} aria-required={required} aria-invalid={fieldState.invalid} />
+          ) : (
+            <Input {...field} id={name} type={type} min={min} max={max} className={mono ? 'font-mono' : undefined} inputMode={numeric ? 'numeric' : undefined} aria-required={required} aria-invalid={fieldState.invalid} />
+          )}
           {hint && <FieldDescription>{hint}</FieldDescription>}
           {after}
           <FieldError errors={[fieldState.error]} />

@@ -17,6 +17,7 @@ const FIELD_LABELS: Record<string, string> = {
   gender: 'Gender',
   phone: 'No HP',
   email: 'Email',
+  address: 'Alamat',
   jurusanId: 'Jurusan',
   level: 'Program',
   intakeYear: 'Tahun masuk',

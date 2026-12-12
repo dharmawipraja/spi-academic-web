@@ -2,7 +2,7 @@ import { describe, expect, it, test } from 'vitest'
 import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
-  expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['birthDate', 'birthPlace', 'email', 'gender', 'name', 'nik', 'nim', 'phone'])
+  expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['address', 'birthDate', 'birthPlace', 'email', 'gender', 'name', 'nik', 'nim', 'phone'])
   expect(Object.keys(programSchema.shape).sort()).toEqual(['angkatan', 'cameFromLevel', 'cohortId', 'intakeWave', 'intakeYear', 'jurusanId', 'level'])
   for (const k of ['totalFee', 'paidAmount']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
   for (const k of ['status', 'statusSince', 'statusReason', 'ojtPartnerId', 'supervisorId']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
@@ -70,6 +70,12 @@ describe('newStudentSchema', () => {
     expect(issues({ birthDate: '1949-12-31' })).toEqual([['birthDate', 'Tanggal lahir paling awal 1 Januari 1950']])
     expect(issues({ birthDate: '2999-01-01' })).toEqual([['birthDate', 'Tanggal lahir tidak boleh melewati hari ini']])
     expect(newStudentSchema.parse({ ...ok, birthPlace: ' Denpasar ' }).birthPlace).toBe('Denpasar')
+  })
+  it('takes an Alamat or none, up to 500 characters (SAK-63)', () => {
+    expect(newStudentSchema.parse(ok).address).toBe('')
+    expect(newStudentSchema.parse({ ...ok, address: '  Jl. Kenanga 3\nDenpasar  ' }).address).toBe('Jl. Kenanga 3\nDenpasar')
+    expect(newStudentSchema.safeParse({ ...ok, address: 'x'.repeat(500) }).success).toBe(true)
+    expect(newStudentSchema.safeParse({ ...ok, address: 'x'.repeat(501) }).error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([['address', 'Alamat paling panjang 500 karakter']])
   })
   it('takes a 16-digit NIK or none, and an angkatan number', () => {
     expect(newStudentSchema.parse({ ...ok, nik: ' 5171014501070001 ', angkatan: '25' })).toMatchObject({ nik: '5171014501070001', angkatan: '25' })

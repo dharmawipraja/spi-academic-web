@@ -35,6 +35,7 @@ const defaults: NewStudentInput = {
   jurusanId: '',
   email: '',
   phone: '',
+  address: '',
   cohortId: NO_COHORT,
 }
 
@@ -48,6 +49,7 @@ const SUMMARY: [Path<NewStudentInput>, string][] = [
   ['phone', 'No HP'],
   ['nik', 'NIK'],
   ['email', 'Email'],
+  ['address', 'Alamat'],
   ['jurusanId', 'Jurusan'],
   ['level', 'Program'],
   ['intakeYear', 'Tahun masuk'],
@@ -84,6 +86,7 @@ export function NewStudentPage() {
             jurusanId: v.jurusanId,
             email: v.email || null,
             phone: v.phone,
+            address: v.address || null,
             cohortId: v.cohortId === NO_COHORT ? null : v.cohortId,
           },
         }),
@@ -157,6 +160,7 @@ export function NewStudentPage() {
                 <TextField name="phone" label="No HP" required />
                 <TextField name="nik" label="NIK" mono numeric hint="16 angka sesuai KTP" />
                 <TextField name="email" label="Email" />
+                <TextField name="address" label="Alamat" multiline hint="Boleh kosong" />
               </FieldGroup>
             </FieldSet>
             <FieldSet>

@@ -59,6 +59,8 @@ const studentFields = z.object({
   cameFromLevel: z.string().default('baru'),
   jurusanId: z.string().min(1, 'Wajib dipilih'),
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
+  // Alamat is optional for now (SAK-63); the API stores a blank one as none
+  address: z.string().trim().max(500, 'Alamat paling panjang 500 karakter').default(''),
   phone: z.string().trim().min(1, 'No HP wajib diisi').refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
   cohortId: z.string(),
 })
@@ -72,7 +74,7 @@ const sinceRule = (v: { status: string; statusSince: string }, ctx: z.Refinement
 }
 
 // One small form per card on the student record, and one for Tambah
-export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, birthPlace: true, birthDate: true, phone: true, email: true })
+export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, birthPlace: true, birthDate: true, phone: true, email: true, address: true })
 export const programSchema = studentFields.pick({ intakeYear: true, intakeWave: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
 export const statusSchema = studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule)
 export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true })

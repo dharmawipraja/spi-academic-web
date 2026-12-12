@@ -16,8 +16,8 @@ import { placeError, useStudentPatch } from './use-student-patch'
 type Props = CardProps & { scope?: string; otherLevels?: string }
 const FIELDS = Object.keys(dataDiriSchema.shape)
 
-const valuesOf = (s: Student): DataDiriInput => ({ name: s.name, nim: s.nim, nik: s.nik ?? '', gender: s.gender, birthPlace: s.birthPlace ?? '', birthDate: s.birthDate ?? '', phone: s.phone ?? '', email: s.email ?? '' })
-const toApi = (v: DataDiriInput) => ({ name: v.name, nim: v.nim, nik: v.nik || null, gender: v.gender as Student['gender'], birthPlace: v.birthPlace, birthDate: v.birthDate, phone: v.phone, email: v.email || null })
+const valuesOf = (s: Student): DataDiriInput => ({ name: s.name, nim: s.nim, nik: s.nik ?? '', gender: s.gender, birthPlace: s.birthPlace ?? '', birthDate: s.birthDate ?? '', phone: s.phone ?? '', email: s.email ?? '', address: s.address ?? '' })
+const toApi = (v: DataDiriInput) => ({ name: v.name, nim: v.nim, nik: v.nik || null, gender: v.gender as Student['gender'], birthPlace: v.birthPlace, birthDate: v.birthDate, phone: v.phone, email: v.email || null, address: v.address || null })
 
 // The same order read-only and in the form, so Ubah puts the cursor in Nama
 export function DataDiriCard(p: Props) {
@@ -35,6 +35,7 @@ export function DataDiriCard(p: Props) {
           { label: 'Tanggal lahir', value: s.birthDate ? formatTanggal(s.birthDate) : <Empty /> },
           { label: 'No HP', value: s.phone ?? <Empty /> },
           { label: 'Email', value: s.email ?? <Empty /> },
+          { label: 'Alamat', value: s.address ? <span className="whitespace-pre-line">{s.address}</span> : <Empty /> },
         ]}
       />
     </SectionCard>
@@ -87,6 +88,7 @@ function DataDiriForm(p: Props) {
       <TextField name="birthDate" label="Tanggal lahir" required type="date" min="1950-01-01" max={todayWita()} />
       <TextField name="phone" label="No HP" required />
       <TextField name="email" label="Email" />
+      <TextField name="address" label="Alamat" multiline hint="Boleh kosong" />
     </CardForm>
   )
 }

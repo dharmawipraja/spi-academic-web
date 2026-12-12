@@ -9401,6 +9401,7 @@ export interface paths {
                         birthPlace: string;
                         /** Format: date */
                         birthDate: string;
+                        address?: string | null;
                         intakeYear: number;
                         /** @enum {string} */
                         intakeWave?: "reguler" | "non_reguler";
@@ -10377,6 +10378,7 @@ export interface paths {
                         birthPlace?: string;
                         /** Format: date */
                         birthDate?: string;
+                        address?: string | null;
                         intakeYear?: number;
                         /** @enum {string} */
                         intakeWave?: "reguler" | "non_reguler";
@@ -13837,6 +13839,7 @@ export interface components {
              * @example 2026-08-01
              */
             birthDate: string | null;
+            address: string | null;
             intakeYear: number;
             /** @enum {string} */
             intakeWave: "reguler" | "non_reguler";
