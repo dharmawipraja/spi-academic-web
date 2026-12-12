@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { allCancelled, canGetClasses, editable, generateSummary, kuliahSemesters, needsActiveTerm, needsClasses, noKuliahKinds, offProposalWarning } from '@/lib/semester-setup'
+import { allCancelled, atSemester, canGetClasses, editable, generateSummary, kuliahSemesters, needsActiveTerm, needsClasses, noKuliahKinds, offProposalWarning } from '@/lib/semester-setup'
 import { useSetupData } from './use-setup-data'
 
 type PlanRow = components['schemas']['ClassPlanRow']
@@ -57,7 +57,9 @@ export function KelasStep({ id }: { id: string }) {
   // A kelas whose classes were all cancelled is made again only for another semester: the same one makes nothing
   const reopened = (r: PlanRow) => allCancelled(r, offerings)
   const fresh = (r: PlanRow) => !r.generated || reopened(r)
-  const todo = plan.filter((r) => needsClasses(r, offerings) && !(reopened(r) && semesterOf(r) === r.proposedSemester))
+  // The row as the semester staff picked reads it (SAK-41); the picker itself still shows for a row the proposal allows
+  const picked = (r: PlanRow) => (fresh(r) ? atSemester(r, semesterOf(r)) : r)
+  const todo = plan.filter((r) => needsClasses(picked(r), offerings) && !(reopened(r) && semesterOf(r) === r.proposedSemester))
   const q1 = needsActiveTerm({ term, plan, offerings, anyActiveTerm })
   const jurusanName = (r: PlanRow) => jurusan.data?.items.find((j) => j.id === r.jurusanId)?.name ?? 'jurusan'
   // Tambahkan: the semester the classes were made with, not a pick left on this screen
@@ -70,19 +72,20 @@ export function KelasStep({ id }: { id: string }) {
   }
   // One row per kelas: its semester, programs, kelas kuliah made, and what (if anything) is in the way, with its fix
   const state = (r: PlanRow) => {
-    const n = fresh(r) ? semesterOf(r) : r.proposedSemester
-    const reason = whyNot(r)
+    const p = picked(r)
+    const n = p.proposedSemester
+    const reason = whyNot(p)
     if (fresh(r) && reason) return <span className="text-muted-foreground">{reason}</span>
     if (canEdit && reopened(r) && canGetClasses(r) && semesterOf(r) === r.proposedSemester) {
       return <span className={WARN}>Semua kelas kuliahnya dibatalkan. Pilih semester lain untuk membuat yang baru, atau Pulihkan kelas kuliahnya.</span>
     }
-    const empty = r.emptyPrograms.length > 0 && (
+    const empty = p.emptyPrograms.length > 0 && (
       <span className={`flex flex-wrap items-center gap-2 ${WARN}`}>
-        Kurikulum {jurusanName(r)} {r.emptyPrograms.map((l) => LEVEL_NAME[l]).join(', ')} semester {n} kosong
-        <Link to="/manajemen/kurikulum" search={{ jurusanId: r.jurusanId, level: r.emptyPrograms[0] }} hash={`semester-${n}`} className="underline underline-offset-4">Isi</Link>
+        Kurikulum {jurusanName(r)} {p.emptyPrograms.map((l) => LEVEL_NAME[l]).join(', ')} semester {n} kosong
+        <Link to="/manajemen/kurikulum" search={{ jurusanId: r.jurusanId, level: p.emptyPrograms[0] }} hash={`semester-${n}`} className="underline underline-offset-4">Isi</Link>
       </span>
     )
-    if (fresh(r)) return empty || (canGetClasses(r) ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Siap dibuat</span> : null)
+    if (fresh(r)) return empty || (canGetClasses(p) ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Siap dibuat</span> : null)
     if (empty) return empty
     if (r.packageCourses > 0 && r.missingCourses > 0) {
       return (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, atSemester, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -260,5 +260,24 @@ describe('startWarnings', () => {
     expect(startWarnings(genap, [genap], '2026-12-03')).toEqual([]) // 60 days
     expect(startWarnings(genap, [genap], '2026-12-02')).toEqual([`Tanggal mulainya ${formatTanggal('2027-02-01')}, lebih dari 60 hari lagi. Pastikan semesternya benar, karena Mulai semester tidak bisa diurungkan.`])
     expect(startWarnings({ ...genap, startsOn: null }, [], '2020-01-01')).toEqual([])
+  })
+})
+
+describe('atSemester (Buat kelas kuliah, a semester other than the proposed one)', () => {
+  const bySemester = [
+    { semester: 1, emptyPrograms: [], packageCourses: 4 },
+    { semester: 2, emptyPrograms: ['d3' as const], packageCourses: 3 },
+    { semester: 5, emptyPrograms: ['d1' as const, 'd3' as const], packageCourses: 0 },
+  ]
+  const mixed = row({ programs: ['d1', 'd3'], generated: false, proposedSemester: 2, emptyPrograms: ['d3'], packageCourses: 3, bySemester })
+  it('reads the picked semester\'s kurikulum, not the proposed one\'s (SAK-41)', () => {
+    expect(atSemester(mixed, 1)).toMatchObject({ proposedSemester: 1, emptyPrograms: [], packageCourses: 4 })
+    expect(canGetClasses(atSemester(mixed, 1))).toBe(true)
+    // Empty for every program: not Siap dibuat
+    expect(canGetClasses(atSemester(mixed, 5))).toBe(false)
+  })
+  it('the proposed semester, or one the plan has no line for, stays as it is', () => {
+    expect(atSemester(mixed, 2)).toBe(mixed)
+    expect(atSemester(mixed, 9)).toBe(mixed)
   })
 })

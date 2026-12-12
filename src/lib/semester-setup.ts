@@ -16,6 +16,16 @@ type Input = { term: Term; plan: ClassPlanRow[]; offerings: ClassOffering[]; any
 export const canGetClasses = (r: ClassPlanRow): boolean =>
   r.activeStudents > 0 && r.proposedSemester <= r.maxSemester && r.packageCourses > 0
 
+/**
+ * The plan row as if proposed for semester n, from the plan's per-semester kurikulum state, so Buat kelas kuliah's status,
+ * "kosong" line and Siap dibuat follow the semester staff pick (SAK-41). The row itself for the proposed semester.
+ */
+export function atSemester(r: ClassPlanRow, n: number): ClassPlanRow {
+  const s = r.bySemester.find((x) => x.semester === n)
+  if (n === r.proposedSemester || !s) return r
+  return { ...r, proposedSemester: n, emptyPrograms: s.emptyPrograms, packageCourses: s.packageCourses }
+}
+
 // Every class this term made for the kelas is cancelled: Buat kelas kuliah takes another semester for it (the same one
 // makes nothing, as cancelled classes stay)
 export const allCancelled = (r: ClassPlanRow, offerings: ClassOffering[]): boolean =>

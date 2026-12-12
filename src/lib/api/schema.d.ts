@@ -12723,6 +12723,11 @@ export interface components {
             missingCourses: number;
             packageCourses: number;
             existingClasses: number;
+            bySemester: {
+                semester: number;
+                emptyPrograms: ("d1" | "d2" | "d3")[];
+                packageCourses: number;
+            }[];
         };
         GenerateClassesResult: {
             items: {
