@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
   expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['address', 'birthDate', 'birthPlace', 'email', 'gender', 'name', 'nik', 'nim', 'phone'])
@@ -241,4 +241,30 @@ test('gelombang masuk is Reguler or Non-reguler, Reguler unless picked', () => {
   expect(programSchema.parse(base).intakeWave).toBe('reguler')
   expect(programSchema.parse({ ...base, intakeWave: 'non_reguler' }).intakeWave).toBe('non_reguler')
   expect(programSchema.safeParse({ ...base, intakeWave: 'malam' }).success).toBe(false)
+})
+
+describe('kelasMoves (Tambah mahasiswa ke kelas)', () => {
+  const ayu = { name: 'Ayu', status: 'in_house', cohort: { name: 'FBS-26A' } }
+  const budi = { name: 'Budi', status: 'training', cohort: { name: 'FBS-26C' } }
+  const citra = { name: 'Citra', status: 'cuti', cohort: { name: 'FBS-26A' } }
+  const dewi = { name: 'Dewi', status: 'in_house', cohort: null }
+  test('nothing to confirm when no one leaves another kelas', () => {
+    expect(kelasMoves([dewi], 'FBS-26B')).toBeNull()
+  })
+  test('In house students take their kelas kuliah along now', () => {
+    expect(kelasMoves([ayu, dewi], 'FBS-26B')).toEqual({
+      count: 1,
+      footer: '1 mahasiswa pindah dari kelas lain; kelas kuliahnya ikut pindah ke FBS-26B.',
+      confirm: 'Ayu (dari FBS-26A) keluar dari kelas lamanya dan dari kelas kuliahnya mulai semester yang berjalan; kelas kuliah FBS-26B untuk programnya menggantikannya. 1 mahasiswa lain yang belum punya kelas ikut ditambahkan.',
+    })
+  })
+  test('Magang and Cuti students move kelas now and switch kelas kuliah when back In house (SAK-53)', () => {
+    expect(kelasMoves([ayu, budi, citra], 'FBS-26B')).toEqual({
+      count: 3,
+      footer: '1 mahasiswa pindah dari kelas lain; kelas kuliahnya ikut pindah ke FBS-26B. 2 mahasiswa Magang atau Cuti pindah kelas sekarang; kelas kuliahnya menyusul saat kembali In house.',
+      confirm: 'Ayu (dari FBS-26A) keluar dari kelas lamanya dan dari kelas kuliahnya mulai semester yang berjalan; kelas kuliah FBS-26B untuk programnya menggantikannya. '
+        + 'Budi (Magang, dari FBS-26C), Citra (Cuti, dari FBS-26A) pindah kelas sekarang, tetapi kelas kuliahnya belum: bila mereka ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, dan mereka masuk kelas kuliah FBS-26B saat kembali In house.',
+    })
+    expect(kelasMoves([budi], 'FBS-26B')!.confirm).toBe('Budi (Magang, dari FBS-26C) pindah kelas sekarang, tetapi kelas kuliahnya belum: bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, dan ia masuk kelas kuliah FBS-26B saat kembali In house.')
+  })
 })

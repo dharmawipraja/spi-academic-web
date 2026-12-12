@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { currentYearWita, todayWita } from './format'
-import { INTAKE_WAVES, LEVELS, MANUAL_STATUSES, type Level } from './labels'
+import { INTAKE_WAVES, LEVELS, MANUAL_STATUSES, STUDENT_STATUS_LABELS, type Level } from './labels'
 
 // Next year down to 2000, for the Tahun masuk select
 export const INTAKE_YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
@@ -160,6 +160,34 @@ export function kelasMove(m: { from: string | null; to: string | null; toName?: 
   const only = `Kelas kuliah di kelas ${m.toName} hanya diikuti mahasiswa In house.`
   // Not In house, their rows there are already marked (left_reason status): they stay on those lists until the student is back
   return { note: m.from ? `Bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, sampai ia kembali In house. ${only}` : only, toast: '' }
+}
+
+type Mover = { name: string; status: string; cohort: { name: string } | null }
+/**
+ * Tambah mahasiswa ke kelas, for the ticked students who leave another kelas: an In house one takes its kelas kuliah along
+ * now; a Magang or Cuti one moves kelas now, keeps the old kelas's rows marked berhenti ikut, and joins toName's kelas
+ * kuliah when back In house (students/classes.ts), as kelasMove says for one student (SAK-53). Null when no one moves.
+ */
+export function kelasMoves(picked: Mover[], toName: string): { count: number; footer: string; confirm: string } | null {
+  const moving = picked.filter((s) => s.cohort)
+  if (!moving.length) return null
+  const now = moving.filter((s) => s.status === 'in_house')
+  const later = moving.filter((s) => s.status !== 'in_house')
+  const status = (s: Mover) => STUDENT_STATUS_LABELS[s.status as keyof typeof STUDENT_STATUS_LABELS] ?? s.status
+  const they = later.length > 1 ? 'mereka' : 'ia'
+  const fresh = picked.length - moving.length
+  return {
+    count: moving.length,
+    footer: [
+      now.length ? `${now.length} mahasiswa pindah dari kelas lain; kelas kuliahnya ikut pindah ke ${toName}.` : '',
+      later.length ? `${later.length} mahasiswa Magang atau Cuti pindah kelas sekarang; kelas kuliahnya menyusul saat kembali In house.` : '',
+    ].filter(Boolean).join(' '),
+    confirm: [
+      now.length ? `${now.map((s) => `${s.name} (dari ${s.cohort!.name})`).join(', ')} keluar dari kelas lamanya dan dari kelas kuliahnya mulai semester yang berjalan; kelas kuliah ${toName} untuk programnya menggantikannya.` : '',
+      later.length ? `${later.map((s) => `${s.name} (${status(s)}, dari ${s.cohort!.name})`).join(', ')} pindah kelas sekarang, tetapi kelas kuliahnya belum: bila ${they} ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, dan ${they} masuk kelas kuliah ${toName} saat kembali In house.` : '',
+      fresh ? `${fresh} mahasiswa lain yang belum punya kelas ikut ditambahkan.` : '',
+    ].filter(Boolean).join(' '),
+  }
 }
 
 // Asal options: the programs below the chosen one
