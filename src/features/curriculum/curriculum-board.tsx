@@ -107,11 +107,16 @@ export function CurriculumBoard() {
   const add = (semester: number, course: PackageCourse) => save([() => put(semester, (cur) => [...cur, course])])
   const remove = (semester: number, course: PackageCourse) =>
     save([() => put(semester, (cur) => cur.filter((c) => c.id !== course.id))]).catch(() => {})
-  // Target first (add), then source (remove), so a failure between the two never loses the course
+  // Target first (add), then source (remove), so a failure between the two never loses the course. A source that refuses
+  // (its class still runs, KURIKULUM_DIPAKAI) takes the course back out of the target, so it isn't left in both (SAK-39);
+  // the cache still holds the target as it was before the move
   const move = (from: number, to: number, course: PackageCourse) =>
     save([
       () => put(to, (cur) => [...cur, course]),
-      () => put(from, (cur) => cur.filter((c) => c.id !== course.id)),
+      () => put(from, (cur) => cur.filter((c) => c.id !== course.id)).catch(async (e: unknown) => {
+        await put(to, (cur) => cur.filter((c) => c.id !== course.id)).catch(() => {})
+        throw e
+      }),
     ]).catch(() => {})
 
   return (

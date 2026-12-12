@@ -3107,6 +3107,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Mata kuliah yang dikeluarkan masih punya kelas kuliah di semester yang belum ditutup (KURIKULUM_DIPAKAI) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 /** @description Data tidak valid */
                 422: {
                     headers: {
