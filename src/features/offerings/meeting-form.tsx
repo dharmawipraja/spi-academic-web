@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { DosenPicker } from '@/features/semester-setup/dosen-picker'
 import { useRooms } from '@/features/rooms/use-rooms'
-import { api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap } from '@/lib/api/client'
 import { todayWita } from '@/lib/format'
 import { HAS_ABSENSI, canReset, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
@@ -46,10 +46,20 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   }
   const path = { params: { path: { id: meeting.id } } }
   const save = useMutation({
-    mutationFn: async () => unwrap(await api.PATCH('/api/class-meetings/{id}', { ...path, body: { date, startsAt, endsAt, roomId: roomId || null, lecturerIds: lecturers.map((l) => l.id) } })),
+    // before: the meeting as this form opened it, so a change saved since is refused (PERTEMUAN_BERUBAH, SAK-48)
+    mutationFn: async () => unwrap(await api.PATCH('/api/class-meetings/{id}', { ...path, body: {
+      date, startsAt, endsAt, roomId: roomId || null, lecturerIds: lecturers.map((l) => l.id),
+      before: { date: meeting.date, startsAt: meeting.startsAt, endsAt: meeting.endsAt, roomId: meeting.room?.id ?? null, lecturerIds: meeting.lecturers.map((l) => l.id), cancelledReason: meeting.cancelledReason },
+    } })),
     onSuccess: () => done('Pertemuan diubah'),
     onError: (e) => {
       toast.error(e.message)
+      // The list reloads and the form closes, so staff open the meeting as it is now
+      if (e instanceof ApiError && e.code === 'PERTEMUAN_BERUBAH') {
+        void qc.invalidateQueries({ queryKey: ['class-offerings'] })
+        onClose()
+        return
+      }
       // A room or dosen switched off meanwhile (ROOM_INACTIVE, NOT_A_LECTURER) drops out of the pickers
       void qc.invalidateQueries({ queryKey: ['rooms'] })
       void qc.invalidateQueries({ queryKey: ['lecturers'] })

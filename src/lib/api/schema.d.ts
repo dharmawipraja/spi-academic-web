@@ -6153,7 +6153,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Semester sudah lewat (TERM_CLOSED) atau mata kuliah dibatalkan (CLASS_CANCELLED) */
+                /** @description Semester sudah lewat (TERM_CLOSED), mata kuliah dibatalkan (CLASS_CANCELLED), atau pertemuan ini baru diubah orang lain sejak `before` dimuat (PERTEMUAN_BERUBAH) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -13256,6 +13256,16 @@ export interface components {
             /** Format: uuid */
             roomId: string | null;
             lecturerIds: string[];
+            before?: {
+                /** Format: date */
+                date: string;
+                startsAt: string;
+                endsAt: string;
+                /** Format: uuid */
+                roomId: string | null;
+                lecturerIds: string[];
+                cancelledReason: string | null;
+            };
         };
         LaporanPreview: components["schemas"]["LaporanResult"] & {
             needsReturnDate: boolean;
