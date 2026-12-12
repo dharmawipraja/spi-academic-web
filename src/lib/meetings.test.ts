@@ -4,7 +4,7 @@ import { addDays, canReset, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsens
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
-  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, makeUpReason: null, changes: [], attendance: null,
+  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, paired: true, makeUpReason: null, changes: [], attendance: null,
 }
 
 test('formatHariTanggal reads a day as staff say it', () => {
@@ -97,4 +97,6 @@ test('a meeting with absensi stays on its day or an earlier one, inside the seme
   expect(canReset({ ...held, originalDate: '2027-03-20' }, '2027-03-16')).toBe(false)
   expect(canReset({ ...held, originalDate: '2027-03-16' }, '2027-03-16')).toBe(true)
   expect(canReset({ ...base, originalDate: '2027-03-20' }, '2027-03-16')).toBe(true)
+  // Kept as an extra after its weekday left the jadwal: no row to go back to (the API's MEETING_NO_ROW, SAK-49)
+  expect(canReset({ ...base, paired: false }, '2027-03-16')).toBe(false)
 })

@@ -12840,6 +12840,7 @@ export interface components {
             edited: boolean;
             cancelledReason: string | null;
             needsCheck: boolean;
+            paired: boolean;
             makeUpReason: string | null;
             changes: ("tanggal" | "jam" | "ruang" | "dosen")[];
             attendance: {

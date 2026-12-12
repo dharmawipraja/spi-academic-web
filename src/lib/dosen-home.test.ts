@@ -5,7 +5,7 @@ import { nowWitaTime } from './format'
 
 const m = (over: Partial<WeekMeeting>): WeekMeeting => ({
   id: 'm', offeringId: 'o', number: 1, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
-  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, makeUpReason: null, changes: [], attendance: null,
+  room: null, lecturers: [], edited: false, cancelledReason: null, needsCheck: false, paired: true, makeUpReason: null, changes: [], attendance: null,
   offering: { id: 'o', course: { id: 'c', code: 'MK101', name: 'Bahasa Inggris' }, cohort: { id: 'k', name: 'FBS2-26A' } },
   ...over,
 })
