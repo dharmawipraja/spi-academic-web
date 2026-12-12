@@ -34,7 +34,9 @@ export function OfferingsPage() {
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
-  const { termId: pickedTerm, cohortId, incomplete } = search
+  const { termId: pickedTerm, cohortId } = search
+  // true in the URL (a bare 1 would be quoted there); the API takes 1
+  const incomplete = search.incomplete ? ('1' as const) : undefined
   // Kalender is the default view; ?view=daftar opens the list
   const calendar = search.view !== 'daftar'
   const page = list.page
@@ -124,7 +126,7 @@ export function OfferingsPage() {
         {/* Only the classes Tutup semester would warn about, to remind their dosen (SAK-14) */}
         {!calendar && (
           <div className="flex items-center gap-2">
-            <Switch id="nilai-belum-lengkap" checked={incomplete === '1'} onCheckedChange={(on) => list.set({ incomplete: on ? '1' : undefined })} />
+            <Switch id="nilai-belum-lengkap" checked={!!incomplete} onCheckedChange={(on) => list.set({ incomplete: on || undefined })} />
             <Label htmlFor="nilai-belum-lengkap">Hanya yang nilainya belum lengkap</Label>
           </div>
         )}
