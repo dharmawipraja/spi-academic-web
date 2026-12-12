@@ -100,10 +100,13 @@ test('EXAM_WEIGHTS mirrors the API: pembimbing 40/30/30, penguji 5 x 20, each su
   expect(Object.values(EXAM_WEIGHTS.penguji)).toEqual([20, 20, 20, 20, 20])
 })
 
-test('graderChange: a dosen pick goes alone; Kosongkan is null alone, and no change on a row with no dosen is null', () => {
+test('graderChange: a dosen pick goes without the typed boxes; Kosongkan is null alone, and no change on a row with no dosen is null', () => {
   const g = { role: 'penguji_2' as const, dosen: { id: 'd1' }, scores: { teori: 80 } }
   expect(graderChange(g, 'd1', { teori: typed('80', 80) })).toBeNull()
-  expect(graderChange(g, 'd2', { teori: typed('70', 80) })).toEqual({ dosenId: 'd2' })
+  // SAK-35: the new dosen clears the role's aspects, so the pick carries all five as shown (empty ones null), and the API
+  // refuses it when the old dosen saved since (NILAI_BERUBAH)
+  const shown = { pendahuluan: null, teori: 80, pembahasan: null, presentasi: null, materi: null }
+  expect(graderChange(g, 'd2', { teori: typed('70', 80) })).toEqual({ dosenId: 'd2', before: shown })
   expect(graderChange({ ...g, scores: {} }, null, { teori: typed('70', null) })).toEqual({ dosenId: null })
   expect(graderChange({ ...g, dosen: null, scores: {} }, null, {})).toBeNull()
 })
@@ -122,11 +125,11 @@ test('graderChange: `before` is the aspect when typing began, so a save reloaded
   expect(graderChange({ ...penguji, scores: { teori: 70 } }, undefined, { teori: typed('85', null) })).toEqual({ scores: { teori: 85 }, before: { teori: null } })
 })
 
-test('graderChange: a pembimbing ignores no-change boxes and another role\'s aspects, a new dosen goes alone', () => {
+test('graderChange: a pembimbing ignores no-change boxes and another role\'s aspects, a new dosen goes without the boxes', () => {
   const pembimbing = { role: 'pembimbing' as const, dosen: { id: 'd' }, scores: { format: 90 } }
   expect(graderChange(pembimbing, undefined, { format: typed('90', 90), materi: typed('50', null) })).toBeNull()
   expect(graderChange(pembimbing, undefined, { ketepatan: typed('80,5', null) })).toEqual({ scores: { ketepatan: 80.5 }, before: { ketepatan: null } })
-  expect(graderChange(pembimbing, 'e', { format: typed('10', 90) })).toEqual({ dosenId: 'e' })
+  expect(graderChange(pembimbing, 'e', { format: typed('10', 90) })).toEqual({ dosenId: 'e', before: { format: 90, bimbingan: null, ketepatan: null } })
   expect(ASPECT_LABELS.teori).toBe('Konsep dan landasan teori')
 })
 

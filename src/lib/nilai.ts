@@ -114,13 +114,15 @@ export const EXAM_WEIGHTS = {
 }
 
 /**
- * The PATCH /api/magang/nilai part of one grader row's Simpan: a new dosen alone (the API clears the last dosen's parts, the
- * new one fills them), or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when
+ * The PATCH /api/magang/nilai part of one grader row's Simpan: a new dosen without the typed boxes (the API clears the last
+ * dosen's parts, the new one fills them), with the role's aspects as shown as `before`, so parts the last dosen saved since
+ * are not cleared unseen (SAK-35); or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when
  * nothing changed, 'invalid' for a bad box. `dosen` undefined: not changed here. `before` is each changed aspect when typing
  * began (as changedRows), so a save someone made since is refused (NILAI_BERUBAH).
  */
 export function graderChange(g: { role: GraderRole; dosen: { id: string } | null; scores: Partial<Record<Aspect, number | null>> }, dosen: string | null | undefined, typed: Partial<Record<Aspect, TypedCell>>) {
-  if (dosen !== undefined && dosen !== (g.dosen?.id ?? null)) return { dosenId: dosen }
+  if (dosen !== undefined && dosen !== (g.dosen?.id ?? null))
+    return dosen === null ? { dosenId: null } : { dosenId: dosen, before: Object.fromEntries(aspectsOf(g.role).map((a) => [a, g.scores[a] ?? null])) as Partial<Record<Aspect, number | null>> }
   const scores: Partial<Record<Aspect, number | null>> = {}
   const before: Partial<Record<Aspect, number | null>> = {}
   for (const a of aspectsOf(g.role)) {

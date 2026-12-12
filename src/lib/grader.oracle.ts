@@ -4,7 +4,7 @@ dialog and on the dosen's own Nilai page: a dosen pick, or the role's changed as
 owns `src/lib/nilai.ts#graderChange`.
 
 ```ts
-graderChange(penguji1, 'd2', { teori: { text: '85', base: 70 } })       // → { dosenId: 'd2' }: a new dosen goes alone
+graderChange(penguji1, 'd2', { teori: { text: '85', base: 70 } })       // → { dosenId: 'd2', before: { teori: 70, ... } }: a new dosen, without the boxes
 graderChange(penguji1, null, {})                                         // → { dosenId: null }: Kosongkan
 graderChange(penguji1, undefined, { teori: { text: 'abc', base: 70 } }) // → 'invalid': nothing is sent
 graderChange(penguji1, undefined, { teori: { text: '85', base: 70 } })  // → { scores: { teori: 85 }, before: { teori: 70 } }
@@ -12,21 +12,24 @@ graderChange(penguji1, undefined, { format: { text: '85', base: null } }) // →
 ```
 
 Why are typed boxes dropped when a new dosen is picked? The API clears the last dosen's aspects when the dosen changes and
-the new dosen fills their own, so a pick goes alone, even beside a refused box. Without a new pick, one refused box among
+the new dosen fills their own, so a pick goes without them, even beside a refused box. It carries the role's aspects as the
+row shows them as `before`, so a save the last dosen made since is refused (NILAI_BERUBAH) rather than cleared unseen
+(SAK-35, 2026-12-12). Without a new pick, one refused box among
 the role's aspects holds the whole save back, unlike the nilai sheet, which sends the good rows.
 
 Three parts decide what is sent: the pick, compared with the grader's current dosen; the reading of each box of the
 role's own aspects; and for each box its base, the saved value when typing began, beside the value saved now.
 
-The laws. A new dosen goes alone: for every grader row, when the picked dosen differs from the current one (null is
-Kosongkan), Simpan sends only that pick, whatever was typed. A refused box stops the save: otherwise, when any box of the
+The laws. A new dosen goes without the boxes: for every grader row, when the picked dosen differs from the current one,
+Simpan sends that pick and, as `before`, each of the role's own aspects as saved on the row (null where empty), whatever was
+typed; Kosongkan (null) is sent alone. A refused box stops the save: otherwise, when any box of the
 role's own aspects is refused, nothing is sent ('invalid'). Only the changed aspects: otherwise, Simpan sends the role's own
 aspects whose reading differs both from the base and from the value saved now, each with the base as `before` (null where
 the box began empty), and nothing (null) when no aspect changed; another role's aspects are never sent. No throw: it returns for every grader row and every set of
 typed boxes. Authority: `graderChange` ("a new dosen alone (the API clears the last dosen's parts, the new one fills them),
 or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when nothing changed,
 'invalid' for a bad box"); ARCHITECTURE.md (`before` and NILAI_BERUBAH; ASPEK_SALAH for another role's aspect).
-Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11: these four.
+Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11: these four; the first one's `before` added 2026-12-12 (SAK-35).
 
 When a law breaks, a new dosen's save carries the old dosen's typed aspects, a bad box saves half a form, or an untouched
 aspect overwrites a colleague's save.
@@ -50,7 +53,7 @@ import type { GraderRole } from './labels'
 import { readBox } from './score-box.model'
 
 const DECISION = 'Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11.'
-const AUTHORITY = `graderChange: "a new dosen alone, or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when nothing changed, 'invalid' for a bad box"; ARCHITECTURE.md: before and NILAI_BERUBAH, ASPEK_SALAH for another role's aspect. ${DECISION}`
+const AUTHORITY = `graderChange: "a new dosen without the typed boxes, with the role's aspects as shown as before (SAK-35), or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when nothing changed, 'invalid' for a bad box"; ARCHITECTURE.md: before and NILAI_BERUBAH, ASPEK_SALAH for another role's aspect. ${DECISION}`
 const LIMITS = 'Dosen d1 or d2; saved and typed values from a pool of four (0, 0.01, 50, 80.5); up to six typed boxes. A row with no dosen sends its aspects (the dosen page passes none); Kosongkan of a dosen with aspects is sent, and the API refuses it (NILAI_ADA).'
 
 // SPI's form (ARCHITECTURE.md): the Pembimbing grades three aspects, each penguji five
@@ -73,7 +76,7 @@ const history = fc.record({
 type History = { role: number; current: number; pick: number; saved: number[]; typed: { aspect: number; v: number; style: number; base: number }[] }
 type Row = { role: GraderRole; dosen: { id: string } | null; scores: Partial<Record<Aspect, number | null>> }
 type Plan = { g: Row; picked: string | null | undefined; typed: Partial<Record<Aspect, TypedCell>> }
-type Sent = { dosenId: string | null } | { scores: Partial<Record<Aspect, number | null>>; before: Partial<Record<Aspect, number | null>> } | 'invalid' | null
+type Sent = { dosenId: string | null; before?: Partial<Record<Aspect, number | null>> } | { scores: Partial<Record<Aspect, number | null>>; before: Partial<Record<Aspect, number | null>> } | 'invalid' | null
 
 const score = (i: number) => (i < 0 ? null : POOL[i] / 100)
 const REFUSED = ['5,555', 'abc', '101'] as const
@@ -106,8 +109,9 @@ function resolve(h: History): Plan {
 
 /** The pick first; then the role's own boxes: any refused stops the save, else the ones changed from base and saved now */
 function expectedSent(plan: Plan): Sent {
-  if (plan.picked !== undefined && plan.picked !== (plan.g.dosen?.id ?? null)) return { dosenId: plan.picked }
   const own = plan.g.role === 'pembimbing' ? PEMBIMBING : PENGUJI
+  if (plan.picked !== undefined && plan.picked !== (plan.g.dosen?.id ?? null))
+    return plan.picked === null ? { dosenId: null } : { dosenId: plan.picked, before: Object.fromEntries(own.map((a) => [a, plan.g.scores[a] ?? null])) }
   if (own.some((a) => plan.typed[a] && readBox(plan.typed[a].text) === 'invalid')) return 'invalid'
   const scores: Partial<Record<Aspect, number | null>> = {}
   const before: Partial<Record<Aspect, number | null>> = {}
