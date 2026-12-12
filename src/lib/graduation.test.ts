@@ -11,7 +11,7 @@ test('a wisuda action asks for a reason on Tidak ikut and Batal wisuda, with who
   expect(wisudaAsk('batal', ['A', 'B'], 1)).toEqual({
     step: 'reason',
     title: 'Batal wisuda',
-    description: '2 mahasiswa (A, B) tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan. 1 tidak cocok untuk tindakan ini.',
+    description: '2 mahasiswa (A, B) tidak akan ikut wisuda. Bila hanya salah dicatat Lulus, pakai Urungkan lulus di halaman mahasiswanya, lalu Urungkan unggah laporan bila laporannya juga salah. 1 tidak cocok untuk tindakan ini.',
     confirmLabel: 'Batal wisuda untuk 2 mahasiswa',
   })
 })

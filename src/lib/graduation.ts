@@ -43,7 +43,7 @@ export const wisudaWords = (action: WisudaAction): ActionWords => ({ title: WISU
 // Tidak ikut and Batal wisuda are saved with a reason; the confirm says what the others do
 const REASON_TEXT: Partial<Record<WisudaAction, (who: string) => string>> = {
   tidak_ikut: (w) => `${w} tidak ikut gelombang ini dan menunggu gelombang wisuda berikutnya. Alasannya tersimpan di catatan.`,
-  batal: (w) => `${w} tidak akan ikut wisuda. Bila hanya salah unggah laporan, pakai Urungkan unggah laporan.`,
+  batal: (w) => `${w} tidak akan ikut wisuda. Bila hanya salah dicatat Lulus, pakai Urungkan lulus di halaman mahasiswanya, lalu Urungkan unggah laporan bila laporannya juga salah.`,
 }
 const EFFECT: Partial<Record<WisudaAction, string>> = {
   tandai_bayar: 'Biaya wisuda ditandai sudah dibayar. Bila biaya kuliahnya belum lunas, statusnya menjadi Biaya kuliah belum lunas.',
