@@ -58,8 +58,7 @@ export function StudentsPage() {
 
   return (
     // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.
-    // SAK-62: search and filters share a row, payment is a tab row over the table and each student is one line, so about
-    // twice as many rows fit at 1280x720
+    // SAK-62: search and filters share a row and payment is a tab row over the table, so more rows fit
     <div className="flex flex-col gap-3 md:h-[calc(100svh-5rem)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Mahasiswa</h1>
@@ -120,7 +119,6 @@ export function StudentsPage() {
             rows={items}
             rowKey={(s) => s.id}
             columns={LIST_COLUMNS}
-            dense
             sort={list.sort}
             dir={list.dir}
             onSort={list.sortBy}
