@@ -31,7 +31,7 @@ export function NilaiSayaPage() {
                 <li key={c.enrollmentId} className={`flex items-baseline justify-between gap-3 px-3 py-2 ${mark ? 'text-muted-foreground' : ''}`}>
                   <span className="min-w-0 wrap-break-word">
                     {c.code} {c.name}
-                    <span className="text-muted-foreground"> · {c.sks} SKS</span>
+                    <span className="block text-muted-foreground">{c.sks} SKS</span>
                     {levels.size > 1 && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[c.level]}</span>}
                     {mark && <span className="ml-2 rounded-full border px-1.5 py-0.5 text-xs">{mark}</span>}
                   </span>
@@ -50,9 +50,8 @@ export function NilaiSayaPage() {
               <li key={`${p.code}-${p.semester}`} className={`flex items-baseline justify-between gap-3 px-3 py-2 ${p.used ? '' : 'text-muted-foreground'}`}>
                 <span className="min-w-0 wrap-break-word">
                   {p.code} {p.name}
-                  <span className="text-muted-foreground">
-                    {' '}
-                    · {p.sks} SKS · semester ke-{p.semester}
+                  <span className="block text-muted-foreground">
+                    {p.sks} SKS · semester ke-{p.semester}
                   </span>
                 </span>
                 <span className={`shrink-0 tabular-nums ${p.used ? 'font-medium' : 'line-through'}`}>{studentFinal(p.score).text}</span>
