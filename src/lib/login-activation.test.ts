@@ -18,7 +18,8 @@ test('activationSummary counts the sent ones as berhasil and lists the failed em
 })
 
 test('a run that loses its answer says some emails may have gone and how to carry on; an API refusal keeps its own words', () => {
-  const lost = 'Hasilnya tidak sampai, padahal sebagian email mungkin sudah terkirim. Muat ulang halaman: yang Menunggu login sudah dikirimi, yang masih Belum aktif bisa dipilih lagi tanpa Kirim ulang.'
+  // Every password is saved before any email goes out, so Menunggu login says nothing about the email (SAK-56)
+  const lost = 'Hasilnya tidak sampai, dan sebagian email mungkin tidak terkirim. Muat ulang halaman. Yang masih Belum aktif bisa dipilih lagi. Yang Menunggu login sudah punya kata sandi, tetapi emailnya belum tentu sampai: pakai Kirim ulang untuk yang bilang tidak menerima email.'
   expect(activationErrorMessage(new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE))).toBe(lost)
   expect(activationErrorMessage(new ApiError(504, 'UNKNOWN', SERVER_DOWN_MESSAGE))).toBe(lost)
   expect(activationErrorMessage(new ApiError(503, 'MAIL_UNREACHABLE', 'Email SPI tidak bisa dihubungi sekarang.'))).toBe('Email SPI tidak bisa dihubungi sekarang.')
