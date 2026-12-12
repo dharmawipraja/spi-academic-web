@@ -53,10 +53,10 @@
       <p>Untuk menemukan dan memperbaiki kesalahan, SPI Portal mengirim data teknis ke Sentry, layanan pemantauan kesalahan di luar SPI:</p>
       <ul>
         <li>Laporan kesalahan, saat aplikasi mengalami error.</li>
-        <li>Data kecepatan dari sebagian pemuatan halaman.</li>
+        <li>Data kecepatan: waktu muat sebagian halaman, dan waktu proses setiap permintaan ke server.</li>
         <li>Rekaman ulang tampilan sekitar satu menit sebelum sebuah error, hanya bila error terjadi. Semua teks, isian, dan gambar di rekaman ini disamarkan.</li>
       </ul>
-      <p>Cookie, isi data yang dikirim ke server, dan identitas akun tidak ikut dikirim. Alamat halaman ikut terekam, dan bisa memuat kata yang diketik di kotak pencarian daftar, misalnya nama atau NIM.</p>
+      <p>Cookie dan isi data yang dikirim ke server tidak ikut dikirim. Laporan kesalahan dari server memuat kode akun yang sedang login, berupa deretan huruf dan angka acak, bukan nama atau email, supaya kesalahannya bisa dilacak. Alamat halaman ikut terekam, dan bisa memuat kata yang diketik di kotak pencarian daftar, misalnya nama atau NIM.</p>
 
       <h2>Penyimpanan dan cadangan</h2>
       <p>Data disimpan di server SPI, kecuali dokumen di Google Drive dan laporan kesalahan di Sentry. Salinan cadangan dibuat setiap hari, disimpan di penyimpanan terpisah, dan dihapus setelah 14 hari.</p>
