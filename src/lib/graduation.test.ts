@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, closeSentence, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
+import { CLOSED_CHIPS, type AttendanceRow, type Candidate, type MyGraduation, type Round, ceremonyLine, portalLines, roundFollowUps, actionFits, attendanceCounts, attendanceNote, closeSentence, closeBody, withoutRefused, closedOutcomeText, fromWitaInput, isPastDeadline, laporanButton, laporanErrorField, laporanPreviewLine, phaseLine, toWitaInput, visibleCandidates, whatsappUrl, wisudaAsk, wisudaBody } from './graduation'
 
 test('a wisuda action asks for a reason on Tidak ikut and Batal wisuda, with who it is for and who was left out', () => {
   expect(wisudaAsk('tidak_ikut', ['Kadek Sari'])).toEqual({
@@ -256,4 +256,10 @@ test('roundFollowUps: a passed ceremony to close, and a registration closing soo
   ])
   // Nobody unpaid: nothing to chase
   expect(roundFollowUps([round({ phase: 'pendaftaran_dibuka', registrationClosesOn: '2027-03-31', counts: { ...soon.counts, belum_bayar: 0 } })], '2027-03-20')).toEqual([])
+})
+
+test('closeBody sends the ticked students who can be Hadir, and every student the page shows as Terdaftar (SAK-43)', () => {
+  const row = (id: string, canAttend: boolean) => ({ id, canAttend })
+  // c was refused as Hadir after it was ticked: the page no longer offers it, so it is neither Hadir nor shown as Terdaftar
+  expect(closeBody([row('a', true), row('b', true), row('c', false), row('d', false)], new Set(['a', 'c']))).toEqual({ hadir: ['a'], terdaftar: ['a', 'b'] })
 })

@@ -221,6 +221,15 @@ export function withoutRefused(ticked: Set<string>, details: unknown): { ticked:
   return { ticked: new Set([...ticked].filter((id) => !refused.includes(id))), refused }
 }
 
+/**
+ * What Catat kehadiran dan tutup sends: the ticked students who can be Hadir, and every student the page shows as
+ * Terdaftar, so the API refuses a page that is out of date (KEHADIRAN_BERUBAH, SAK-43).
+ */
+export function closeBody(rows: { id: string; canAttend: boolean }[], ticked: Set<string>): { hadir: string[]; terdaftar: string[] } {
+  const tickable = rows.filter((r) => r.canAttend)
+  return { hadir: tickable.filter((r) => ticked.has(r.id)).map((r) => r.id), terdaftar: tickable.map((r) => r.id) }
+}
+
 /** "Sabtu, 24 Apr 2027 · 09.00 WITA · Nusa Dua", or that the day is still to come (spec §6.7). */
 export function ceremonyLine(r: { ceremonyAt: string | null; location: string | null }): string {
   if (!r.ceremonyAt) return 'Tanggal upacara diumumkan menyusul'

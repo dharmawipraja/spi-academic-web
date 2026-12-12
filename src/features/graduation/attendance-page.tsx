@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
-import { type AttendanceRow, attendanceCounts, attendanceNote, closeSentence, withoutRefused } from '@/lib/graduation'
+import { type AttendanceRow, attendanceCounts, attendanceNote, closeBody, closeSentence, withoutRefused } from '@/lib/graduation'
 import { kasirText } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
 
@@ -27,7 +27,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
 
   const rounds = useQuery({ queryKey: ['graduation', 'rounds'], queryFn: async () => unwrap(await api.GET('/api/graduation-rounds')) })
   const round = rounds.data?.rounds.find((r) => r.id === roundId)
-  // Never refetched behind the ticks: a refetch would reset what staff have marked
+  // Never refetched behind the ticks, only when closing finds the page out of date (the ticks are kept in `edited`)
   const sheet = useQuery({
     queryKey: ['graduation', 'attendance', roundId],
     queryFn: async () => unwrap(await api.GET('/api/graduation-rounds/{id}/attendance', { params: { path: { id: roundId } } })),
@@ -50,7 +50,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   }
 
   const close = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/graduation-rounds/{id}/close', { params: { path: { id: roundId } }, body: { hadir: rows.filter((r) => r.canAttend && ticked.has(r.id)).map((r) => r.id) } })),
+    mutationFn: async () => unwrap(await api.POST('/api/graduation-rounds/{id}/close', { params: { path: { id: roundId } }, body: closeBody(rows, ticked) })),
     onSuccess: (r) => {
       // Leaves the mounted attendance sheet alone, so it never refetches for a closed gelombang
       void refreshStudentViews(qc)
@@ -63,6 +63,12 @@ export function AttendancePage({ roundId }: { roundId: string }) {
         const r = withoutRefused(ticked, e.details)
         setEdited(r.ticked)
         setRefused((prev) => new Set([...prev, ...r.refused]))
+      }
+      // The page is out of date: load the list as it is now, keeping the ticks staff made. The fresh list says who can be
+      // Hadir, so earlier refusals no longer apply.
+      if (e instanceof ApiError && e.code === 'KEHADIRAN_BERUBAH') {
+        setRefused(new Set())
+        void sheet.refetch()
       }
       toast.error(e.message)
     },

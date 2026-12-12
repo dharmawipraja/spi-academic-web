@@ -4862,7 +4862,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Gelombang sudah ditutup, atau upacaranya belum berlangsung (CEREMONY_NOT_PASSED) */
+                /** @description Gelombang sudah ditutup, upacaranya belum berlangsung (CEREMONY_NOT_PASSED), atau mahasiswa Terdaftar-nya berbeda dari `terdaftar` yang dikirim (KEHADIRAN_BERUBAH) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -13147,6 +13147,7 @@ export interface components {
         };
         RoundCloseBody: {
             hadir: string[];
+            terdaftar?: string[];
         };
         AttendanceFixBody: {
             /** Format: uuid */
