@@ -105,6 +105,7 @@ const ERROR_FIELDS: Record<string, string[]> = {
   NIK_TAKEN: ['nik'],
   EMAIL_TAKEN: ['email'],
   PROGRAM_HAS_CLASSES: ['level'],
+  PROGRAM_HAS_PRIOR_GRADES: ['level'],
   PROGRAM_LOCKED: ['level'],
   CAME_FROM_NOT_LOWER: ['cameFromLevel'],
   CAME_FROM_CONTINUED: ['cameFromLevel'],

@@ -15,6 +15,8 @@ describe('errorField', () => {
   it('puts an API refusal under the field of the card that sent it', () => {
     expect(errorField({ code: 'NIM_TAKEN' }, DATA_DIRI)).toBe('nim')
     expect(errorField({ code: 'SAME_PROGRAM' }, PROGRAM)).toBe('level')
+    // SAK-23: the refusal sits under Program, where the change was made
+    expect(errorField({ code: 'PROGRAM_HAS_PRIOR_GRADES' }, PROGRAM)).toBe('level')
     expect(errorField({ code: 'SAME_PROGRAM' }, STATUS)).toBe('status')
     expect(errorField({ code: 'NIM_LOCKED' }, DATA_DIRI)).toBe('nim')
     expect(errorField({ code: 'BIRTH_REQUIRED' }, DATA_DIRI)).toBe('birthPlace')
