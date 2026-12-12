@@ -39,6 +39,7 @@ export function DataTable<T, K extends string = never>({
   selection,
   query,
   empty,
+  dense,
 }: {
   rows: T[]
   rowKey: (row: T) => string
@@ -52,12 +53,14 @@ export function DataTable<T, K extends string = never>({
   selection?: Selection<T>
   query?: ListState
   empty?: ReactNode
+  // One line per row in 13px text with less padding, so more rows fit (the Mahasiswa list, SAK-62)
+  dense?: boolean
 }) {
   const picked = selection ? rows.filter((r) => selection.ids.has(rowKey(r))).length : 0
   const open = onOpen ?? (() => {})
   return (
     // The box is the only scroller: the table's own overflow-x wrapper is turned off so the header can stick to this box.
-    <div className="max-h-[70vh] overflow-auto rounded-md border md:max-h-full *:data-[slot=table-container]:overflow-visible">
+    <div className={`max-h-[70vh] overflow-auto rounded-md border md:max-h-full *:data-[slot=table-container]:overflow-visible ${dense ? '[&_table]:text-[13px] [&_td]:px-1 [&_td]:py-1 [&_th]:h-8 [&_th]:px-1' : ''}`}>
       <Table>
         {/* A collapsed border stays behind when the header sticks, so the cells draw the line themselves. */}
         <TableHeader className="sticky top-0 z-10 bg-background [&_th]:shadow-[inset_0_-1px_0_var(--color-border)]">

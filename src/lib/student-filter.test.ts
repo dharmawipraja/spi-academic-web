@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 import { employeeSearch } from './employee-filter'
-import { FACETS, MAGANG_FACETS, MORE_FACETS, magangSearch, notLulus, studentSearch } from './student-filter'
+import { FACETS, MAGANG_FACETS, MORE_FACETS, magangSearch, notLulus, paymentTab, studentSearch } from './student-filter'
 
 test('filter options read as the screens show them', () => {
   const name = (k: string, v: string) => FACETS.find((x) => x.key === k)!.name(v)
@@ -59,4 +59,14 @@ test('the list filters by gelombang masuk', () => {
   expect(FACETS.find((x) => x.key === 'intakeWave')!.name('non_reguler')).toBe('Non-reguler')
   expect(studentSearch.parse({ intakeWave: ['non_reguler', 'malam'] })).toEqual({})
   expect(studentSearch.parse({ intakeWave: ['non_reguler'], sort: 'intakeWave' })).toEqual({ intakeWave: ['non_reguler'], sort: 'intakeWave' })
+})
+
+// SAK-62: the payment tabs and the Pembayaran filter are one setting, so either one shows what the other picked
+test('the payment tab follows the Pembayaran filter', () => {
+  expect(paymentTab(undefined)).toBe('semua')
+  expect(paymentTab([])).toBe('semua')
+  expect(paymentTab(['lunas'])).toBe('lunas')
+  expect(paymentTab(['belum_diisi'])).toBe('belum_diisi')
+  // Two picked in Filter lain: no single tab says that, so none is shown as picked
+  expect(paymentTab(['lunas', 'belum'])).toBeNull()
 })

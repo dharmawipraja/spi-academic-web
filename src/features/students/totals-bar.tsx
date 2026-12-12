@@ -1,49 +1,54 @@
+import { InfoIcon } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { components } from '@/lib/api/schema'
 import { formatRupiah } from '@/lib/format'
-import type { StudentSearch } from '@/lib/student-filter'
+import { type StudentSearch, paymentTab } from '@/lib/student-filter'
 
 type Totals = components['schemas']['StudentPage']['totals']
 type Payment = NonNullable<StudentSearch['payment']>
 
-// The tiles double as the Pembayaran filter. The API leaves that filter out of the totals, so the numbers stay put when a tile is picked.
+// The payment tabs over the table (SAK-62, asked for by Staf Akademik so more rows fit). They are the Pembayaran filter
+// itself, so a pick in Filter lain shows here too. The API leaves that filter out of the totals, so the counts stay put
+// when a tab is picked.
 export function TotalsBar({ totals, payment, onPayment }: { totals: Totals; payment: Payment; onPayment: (p: Payment) => void }) {
-  const current = payment.length === 1 ? payment[0] : 'semua'
-  const tile = (key: 'semua' | Payment[number], label: string, value: React.ReactNode, danger: boolean, extra?: React.ReactNode) => (
-    <button
-      type="button"
-      aria-pressed={current === key}
-      onClick={() => onPayment(key === 'semua' ? [] : [key])}
-      className={`flex flex-col rounded-md border px-4 py-3 text-left transition-colors hover:bg-muted/50 ${current === key ? 'border-primary' : ''}`}
-    >
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={`text-lg font-semibold tabular-nums ${danger ? 'text-destructive' : ''}`}>{value}</span>
-      {extra}
-    </button>
-  )
+  const current = paymentTab(payment)
+  const tabs: ['semua' | Payment[number], string, number, boolean][] = [
+    ['semua', 'Semua', totals.lunas + totals.belumLunas + totals.belumDiisi, false],
+    ['lunas', 'Lunas', totals.lunas, false],
+    ['belum', 'Belum lunas', totals.belumLunas, totals.belumLunas > 0],
+    ['belum_diisi', 'Belum diisi', totals.belumDiisi, false],
+  ]
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="grid gap-2 sm:grid-cols-3">
-        {tile(
-          'semua',
-          'Semua',
-          <>
-            {totals.lunas + totals.belumLunas + totals.belumDiisi} <span className="text-xs font-normal text-muted-foreground">mahasiswa</span>
-          </>,
-          false,
-        )}
-        {tile('lunas', 'Lunas', totals.lunas, false)}
-        {tile(
-          'belum',
-          'Belum lunas',
-          totals.belumLunas,
-          totals.belumLunas > 0,
-          <span className={`text-xs tabular-nums ${totals.outstanding > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-            Total sisa bayar {formatRupiah(totals.outstanding)}
-          </span>,
-        )}
+    <div className="flex flex-wrap items-end justify-between gap-x-4 border-b">
+      {/* Toggle buttons, not ARIA tabs: they filter the one table below rather than switch between panels */}
+      <div role="group" aria-label="Pembayaran" className="flex flex-wrap">
+        {tabs.map(([key, label, n, danger]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={current === key}
+            onClick={() => onPayment(key === 'semua' ? [] : [key])}
+            className={`-mb-px border-b-2 px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${current === key ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            {label} <span className={`tabular-nums ${danger ? 'text-destructive' : ''}`}>{n}</span>
+          </button>
+        ))}
       </div>
-      {/* The pager counts program entries; these count people, so the two totals can differ */}
-      <p className="text-xs text-muted-foreground">Pembayaran dihitung per mahasiswa. Mahasiswa yang punya dua program dihitung sekali.</p>
+      <div className="flex items-center gap-1.5 py-1.5 text-sm">
+        <span className="text-muted-foreground">Total sisa bayar</span>
+        <span className={`font-medium tabular-nums ${totals.outstanding > 0 ? 'text-destructive' : ''}`}>{formatRupiah(totals.outstanding)}</span>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" aria-label="Cara pembayaran dihitung" className="rounded-full text-muted-foreground hover:text-foreground">
+                <InfoIcon className="size-4" />
+              </button>
+            </TooltipTrigger>
+            {/* The pager counts program entries; these count people, so the two totals can differ */}
+            <TooltipContent className="max-w-64">Pembayaran dihitung per mahasiswa. Mahasiswa yang punya dua program dihitung sekali.</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
     </div>
   )
 }
