@@ -38,18 +38,58 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < 2 && (!(error instanceof ApiError) || error.status === 0 || error.status >= 500)
 }
 
+// The API re-reads the roles on every request, but `me` is read once (staleTime Infinity): a role taken away, or a
+// password reset by Admin Sistem, during a session first shows as a 403 (SAK-59)
+export function asksWhoAmI(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403 && (error.code === 'FORBIDDEN' || error.code === 'PASSWORD_CHANGE_REQUIRED')
+}
+
+const whoKey = (m: Me | null | undefined) => (m ? JSON.stringify([[...m.roles].sort(), m.mustChangePassword]) : 'none')
+/** Whether the menu and the route guards would differ: the roles, or the password change flag */
+export const whoChanged = (before: Me | null | undefined, after: Me | null | undefined): boolean => whoKey(before) !== whoKey(after)
+
+// The router, set by main.tsx; the guards and the sidebar read `me` through it
+let guards: { invalidate: () => Promise<unknown> } | undefined
+export function followWhoChanges(router: { invalidate: () => Promise<unknown> }): void {
+  guards = router
+}
+
+let rechecking: Promise<void> | undefined
+/**
+ * Reads `me` again after a 403 and re-runs the route guards only when who the user is changed, so a page still refused
+ * for its own reasons doesn't loop. Several 403s at once share one read.
+ */
+export function recheckWho(): Promise<void> {
+  rechecking ??= (async () => {
+    const before = queryClient.getQueryData(meQueryOptions.queryKey)
+    const after = await queryClient.fetchQuery({ ...meQueryOptions, staleTime: 0 })
+    if (whoChanged(before, after)) await guards?.invalidate()
+  })()
+    .catch(() => {})
+    .finally(() => {
+      rechecking = undefined
+    })
+  return rechecking
+}
+
 export const queryClient: QueryClient = new QueryClient({
   defaultOptions: { queries: { retry: shouldRetry } },
   queryCache: new QueryCache({
     onError: (e, q) => {
       if (isSessionExpired(e, q.queryKey)) onSessionExpired()
+      if (asksWhoAmI(e)) void recheckWho()
       const message = queryErrorToast(e, q.queryKey, q.meta)
       // One toast per message: error toasts stay until closed, and every refetch of a failing query (each window focus
       // while the server is down) would otherwise stack another
       if (message) toast.error(message, { id: `query-error:${message}` })
     },
   }),
-  mutationCache: new MutationCache({ onError: (e, _v, _c, m) => isSessionExpired(e, m.options.mutationKey) && onSessionExpired() }),
+  mutationCache: new MutationCache({
+    onError: (e, _v, _c, m) => {
+      if (isSessionExpired(e, m.options.mutationKey)) onSessionExpired()
+      if (asksWhoAmI(e)) void recheckWho()
+    },
+  }),
 })
 
 export const meQueryOptions = queryOptions({

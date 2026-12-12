@@ -4,12 +4,14 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { queryClient } from './lib/auth'
+import { followWhoChanges, queryClient } from './lib/auth'
 import { parseSearch, stringifySearch } from './lib/router-search'
 import { beforeBreadcrumb, beforeSend, beforeSendSpan, scrubReplayEvent } from './lib/sentry'
 import { routeTree } from './routeTree.gen'
 
 const router = createRouter({ routeTree, context: { queryClient }, parseSearch, stringifySearch })
+// A 403 that turns out to be a role taken away re-runs the guards, so the menu and the page follow (SAK-59)
+followWhoChanges(router)
 
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({
