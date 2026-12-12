@@ -13887,6 +13887,9 @@ export interface components {
                 }[];
             }[];
             prior: {
+                id: string;
+                /** @enum {string} */
+                level: "d1" | "d2" | "d3";
                 code: string;
                 name: string;
                 semester: number;

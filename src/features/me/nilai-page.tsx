@@ -1,5 +1,5 @@
 import { LEVEL_LABELS } from '@/lib/labels'
-import { repeatedIds, studentFinal } from '@/lib/nilai'
+import { repeatedIds, scoreText, studentFinal } from '@/lib/nilai'
 import { useMyNilai } from './use-my'
 
 /**
@@ -12,7 +12,7 @@ export function NilaiSayaPage() {
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat nilai.</p>
   const marks = repeatedIds(data.terms)
-  const levels = new Set([...data.terms.flatMap((t) => t.courses.map((c) => c.level)), ...data.exams.map((e) => e.level)])
+  const levels = new Set([...data.terms.flatMap((t) => t.courses.map((c) => c.level)), ...data.exams.map((e) => e.level), ...data.prior.map((p) => p.level)])
   const empty = !data.terms.length && !data.prior.length && !data.exams.length
   return (
     <div className="flex flex-col gap-4">
@@ -47,14 +47,19 @@ export function NilaiSayaPage() {
           <h2 className="text-sm text-muted-foreground">Sebelum sistem</h2>
           <ul className="divide-y rounded-md border text-sm">
             {data.prior.map((p) => (
-              <li key={`${p.code}-${p.semester}`} className={`flex items-baseline justify-between gap-3 px-3 py-2 ${p.used ? '' : 'text-muted-foreground'}`}>
+              <li key={p.id} className={`flex items-baseline justify-between gap-3 px-3 py-2 ${p.used ? '' : 'text-muted-foreground'}`}>
                 <span className="min-w-0 wrap-break-word">
                   {p.code} {p.name}
                   <span className="block text-muted-foreground">
                     {p.sks} SKS · semester ke-{p.semester}
                   </span>
+                  {levels.size > 1 && <span className="rounded-full border px-1.5 py-0.5 text-xs">{LEVEL_LABELS[p.level]}</span>}
                 </span>
-                <span className={`shrink-0 tabular-nums ${p.used ? 'font-medium' : 'line-through'}`}>{studentFinal(p.score).text}</span>
+                <span className="flex shrink-0 items-center gap-2 tabular-nums">
+                  {/* The transkrip prints another nilai of this mata kuliah, as on the staff card */}
+                  {!p.used && <span className="rounded-full border px-1.5 py-0.5 text-xs">tidak di transkrip</span>}
+                  <span className={p.used ? 'font-medium' : 'line-through'}>{scoreText(p.score)}</span>
+                </span>
               </li>
             ))}
           </ul>
