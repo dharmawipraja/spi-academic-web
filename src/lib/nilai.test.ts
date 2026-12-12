@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ASPECT_LABELS, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, lulusRow, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
+import { ASPECT_LABELS, boxState, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, lulusRow, repeatedIds, rowMark, rowStatus, visibleComponents } from './nilai'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -138,4 +138,16 @@ test('lulusRow: the row\'s own entry or a later one is Lulus', () => {
   expect(lulusRow({ status: 'naik_program', laterStatus: 'lulus' })).toBe(true)
   expect(lulusRow({ status: 'naik_program', laterStatus: 'in_house' })).toBe(false)
   expect(lulusRow({ status: 'in_house', laterStatus: null })).toBe(false)
+})
+
+// SAK-50: a box typed back to its starting value is no change, so a newer saved value (an import, another save) shows
+test('boxState: a typed value equal to its start shows a newer saved value; otherwise the typed text stays', () => {
+  expect(boxState(80, undefined)).toEqual({ value: '80', changed: false, bad: false })
+  // Typed back to 80 after clearing, then 90 was saved elsewhere: 90 shows
+  expect(boxState(90, { text: '80', base: 80 })).toEqual({ value: '90', changed: false, bad: false })
+  // Nothing saved since: the typed text stays as typed, even half way ("80,0" on the way to "80,05")
+  expect(boxState(80, { text: '80,0', base: 80 })).toEqual({ value: '80,0', changed: false, bad: false })
+  expect(boxState(80, { text: '85', base: 80 })).toEqual({ value: '85', changed: true, bad: false })
+  expect(boxState(90, { text: '85', base: 80 })).toEqual({ value: '85', changed: true, bad: false })
+  expect(boxState(null, { text: 'abc', base: null })).toEqual({ value: 'abc', changed: false, bad: true })
 })

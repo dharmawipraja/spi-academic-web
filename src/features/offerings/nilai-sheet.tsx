@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,7 +9,7 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useExcelDownload } from '@/hooks/use-excel-download'
-import { changedRows, COMPONENT_LABELS, finalText, parseScoreInput, rowMark, scoreText, typeInto, visibleComponents, type Component, type TypedScores } from '@/lib/nilai'
+import { boxState, changedRows, COMPONENT_LABELS, finalText, rowMark, typeInto, visibleComponents, type Component, type TypedScores } from '@/lib/nilai'
 import { NilaiImportDialog } from './nilai-import-dialog'
 
 type Sheet = components['schemas']['NilaiSheet']
@@ -27,6 +28,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   })
   const [drafts, setDrafts] = useState<Drafts>({})
   const [importing, setImporting] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
 
   const save = useMutation({
     mutationFn: async (rows: ReturnType<typeof changedRows>['rows']) =>
@@ -62,12 +64,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   const editable = data.editable
 
   // The state of one box, for its dot and red border; the rows to send come from changedRows
-  const state = (r: Row, c: Component) => {
-    const cell = drafts[r.enrollmentId]?.[c]
-    if (cell === undefined) return { value: scoreText(r.scores[c]), changed: false, bad: false }
-    const parsed = parseScoreInput(cell.text)
-    return { value: cell.text, changed: parsed !== 'invalid' && parsed !== cell.base && parsed !== r.scores[c], bad: parsed === 'invalid' }
-  }
+  const state = (r: Row, c: Component) => boxState(r.scores[c] ?? null, drafts[r.enrollmentId]?.[c])
   const { rows: changes, invalid } = changedRows(data.rows, drafts, data.weights)
   const cells = changes.reduce((n, r) => n + Object.keys(r.scores).length, 0)
 
@@ -202,7 +199,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
               </span>
               <div className="flex gap-2">
                 {cells > 0 && (
-                  <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setDrafts({})}>
+                  <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setDiscarding(true)}>
                     Buang
                   </Button>
                 )}
@@ -214,7 +211,22 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
           )}
         </form>
       )}
+      {/* Buang sits beside Simpan nilai: a whole class's typing goes only after a confirm (SAK-31) */}
+      {discarding && (
+        <ConfirmDialog
+          title={`Buang ${cells + invalid} nilai yang belum disimpan?`}
+          description="Nilai yang sudah diketik di halaman ini hilang. Nilai yang sudah disimpan tetap."
+          confirmLabel="Buang"
+          onConfirm={() => {
+            setDrafts({})
+            setDiscarding(false)
+          }}
+          onClose={() => setDiscarding(false)}
+        />
+      )}
       {importing && <NilaiImportDialog offeringId={offeringId} onImported={() => {
+          // The file's values are saved now: a box typed back to its start would hide them (SAK-50)
+          setDrafts({})
           refreshStudentViews(qc)
           qc.invalidateQueries({ queryKey: ['my-teaching'] })
         }} onClose={() => setImporting(false)} />}

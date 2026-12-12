@@ -63,6 +63,18 @@ export function typeInto<K extends string>(typed: Partial<Record<K, TypedCell>>,
 }
 
 /**
+ * What one nilai sheet box shows: the saved value, or the typed text. A box typed back to the value it started from is no
+ * change, so when a newer value was saved since (an import, another save) the saved one shows (SAK-50); while nothing was
+ * saved since, the text stays as typed. `changed` is a cell changedRows sends.
+ */
+export function boxState(saved: number | null, cell: TypedCell | undefined) {
+  if (cell === undefined) return { value: scoreText(saved), changed: false, bad: false }
+  const parsed = parseScoreInput(cell.text)
+  if (parsed === cell.base && saved !== cell.base) return { value: scoreText(saved), changed: false, bad: false }
+  return { value: cell.text, changed: parsed !== 'invalid' && parsed !== cell.base && parsed !== saved, bad: parsed === 'invalid' }
+}
+
+/**
  * The PUT rows from the saved rows and the typed cells: a cell left at the value it started from, or typed to the value saved
  * now, drops out; weight-0 components are never sent; a bad entry counts as invalid. `before` is each changed cell's value
  * when typing began, so a value someone else saved meanwhile is refused (NILAI_BERUBAH) instead of overwritten, even after a
