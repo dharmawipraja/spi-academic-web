@@ -28,3 +28,9 @@ export const isStudentOnly = (roles: readonly Role[]): boolean =>
  */
 export const roleOptions = (current: readonly Role[]): Role[] =>
   (Object.keys(ROLE_LABELS) as Role[]).filter((r) => (EMPLOYEE_ROLES as readonly Role[]).includes(r) || current.includes(r))
+
+/**
+ * Whether Nonaktifkan is greyed for this viewer: it ends the whole login, so Staf Akademik switches only an account whose
+ * one role, of all it holds (a mahasiswa role counted), is Dosen, as the API (STATUS_ADMIN_ONLY; SAK-85).
+ */
+export const statusLocked = (account: { dosenOnly: boolean }, isAdmin: boolean): boolean => !isAdmin && !account.dosenOnly

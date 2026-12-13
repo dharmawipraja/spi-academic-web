@@ -13481,6 +13481,7 @@ export interface components {
             employeeNumber: string | null;
             position: string | null;
             roles: ("admin_sistem" | "staf_akademik" | "pimpinan" | "dosen")[];
+            dosenOnly: boolean;
             isActive: boolean;
             courses: {
                 id: string;

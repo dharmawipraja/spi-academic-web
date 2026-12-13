@@ -21,7 +21,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import { refreshMe } from '@/lib/auth'
 import { phoneOk } from '@/lib/student-form'
 import type { components } from '@/lib/api/schema'
-import { EMPLOYEE_ROLES, ROLE_LABELS } from '@/lib/roles'
+import { EMPLOYEE_ROLES, ROLE_LABELS, statusLocked } from '@/lib/roles'
 
 export type Employee = components['schemas']['EmployeeSummary']
 export type Created = { email: string; temporaryPassword: string; emailStatus: components['schemas']['EmployeeCreated']['emailStatus'] }
@@ -166,7 +166,7 @@ export function EmployeeFormDialog({
     },
   })
   // Nonaktif ends the whole login, so Staf Akademik may switch only a dosen-only account (the API says the same)
-  const statusLocked = !!current && !isAdmin && !(current.roles.length === 1 && current.roles[0] === 'dosen')
+  const locked = !!current && statusLocked(current, isAdmin)
   // Admin Sistem switches any employee but themselves; Staf Akademik sees the button on dosen (greyed when locked)
   const showStatus = !!current && current.userId !== me.id && (isAdmin || (mayDosen && current.roles.includes('dosen')))
 
@@ -227,14 +227,14 @@ export function EmployeeFormDialog({
               employee={current}
               courses={mayDosen && current.roles.includes('dosen') ? <CoursesEditor employee={current} onDirtyChange={setCoursesDirty} onSaved={(r) => saved(r, `Mata kuliah ${r.name} disimpan`)} /> : undefined}
             />
-            {showStatus && statusLocked && <p className="px-4 pb-2 text-xs text-muted-foreground">Status akun ini diubah oleh Admin Sistem</p>}
+            {showStatus && locked && <p className="px-4 pb-2 text-xs text-muted-foreground">Status akun ini diubah oleh Admin Sistem</p>}
             <SheetFooter className="flex-row flex-wrap justify-end border-t">
               {showStatus && (
                 <Button
                   type="button"
                   variant="outline"
                   className="mr-auto"
-                  disabled={statusLocked || setStatus.isPending}
+                  disabled={locked || setStatus.isPending}
                   onClick={() => (current.isActive ? setConfirmOff(true) : setStatus.mutate(true))}
                 >
                   {current.isActive ? 'Nonaktifkan' : 'Aktifkan'}
