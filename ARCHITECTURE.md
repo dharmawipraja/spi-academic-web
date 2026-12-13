@@ -197,7 +197,7 @@ Motion in academic-web only shows where something came from or where it went. St
 
 | Environment | What runs |
 |---|---|
-| Dev | `docker compose up -d` runs Postgres with two databases: `academic_dev` for the app and `academic_test`, which only the tests use. Production's database is `academic_prod`, in its own Postgres on the VPS. The API and web run on the host with `pnpm dev`. |
+| Dev | `docker compose up -d` runs Postgres with two databases: `academic_dev` for the app and `academic_test` with its copies `academic_test_1` to `_4`, which only the tests use. Production's database is `academic_prod`, in its own Postgres on the VPS. The API and web run on the host with `pnpm dev`. |
 | Production | Coolify on one Hostinger VPS: a PostgreSQL resource, the API stack (`compose.coolify.yml`: `backup`, `migrate`, `academic-api`) and the web image (`academic-web/Dockerfile`). Only Coolify's proxy is public; the API and the database have no domain or published port. |
 
 There is no staging server. `pnpm check` in both repos is the gate before pushing `main`, and GitHub Actions runs it again on every push. Releasing and deploying are a separate step, done by hand (section 8.6).
