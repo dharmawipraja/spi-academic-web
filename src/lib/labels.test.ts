@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { MAGANG_LIST_LABELS, MAGANG_STATES, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, hasTugasAkhir, moveTargets } from './labels'
+import { MAGANG_LIST_LABELS, MAGANG_STATES, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, cohortInUse, hasTugasAkhir, moveTargets } from './labels'
 
 test('the wisuda words read exactly', () => {
   expect(WISUDA_WORD_LABELS).toEqual({
@@ -49,4 +49,13 @@ test('moveTargets lists the other kuliah semesters, none for D1', () => {
   expect(moveTargets('d1', 1)).toEqual([])
   expect(moveTargets('d2', 1)).toEqual([2])
   expect(moveTargets('d3', 2)).toEqual([1, 5])
+})
+
+// SAK-102: Hapus kelas is disabled with what holds the kelas, as the API refuses it (COHORT_IN_USE)
+test('cohortInUse names what holds a kelas, null when it can go', () => {
+  const k = (o: Partial<{ studentCount: number; graduateCount: number; hasClasses: boolean }> = {}) => ({ studentCount: 0, graduateCount: 0, hasClasses: false, ...o })
+  expect(cohortInUse(k())).toBeNull()
+  expect(cohortInUse(k({ studentCount: 3 }))).toBe('Tidak bisa dihapus: kelas ini masih punya mahasiswa.')
+  expect(cohortInUse(k({ graduateCount: 2, hasClasses: true }))).toBe('Tidak bisa dihapus: kelas ini masih punya lulusan dan kelas kuliah.')
+  expect(cohortInUse(k({ studentCount: 1, graduateCount: 1, hasClasses: true }))).toBe('Tidak bisa dihapus: kelas ini masih punya mahasiswa, lulusan dan kelas kuliah.')
 })

@@ -47,6 +47,13 @@ describe('setupSteps', () => {
     const s = step(run({ plan: [row({ packageCourses: 0, emptyPrograms: [], generated: false })] }), 'kelas')
     expect(s).toMatchObject({ done: false, summary: 'Kurikulum kelasnya masih kosong' })
   })
+  // SAK-102: every kelas with students sits in a semester without kuliah: nothing to make, and the step says why
+  it('kelas done when every kelas with students is in a magang or tugas akhir semester, naming it', () => {
+    const magang = row({ programs: ['d1'], proposedSemester: 2, maxSemester: 2, packageCourses: 0, generated: false })
+    const ta = row({ programs: ['d3'], proposedSemester: 6, packageCourses: 0, generated: false })
+    expect(step(run({ plan: [magang] }), 'kelas')).toMatchObject({ done: true, summary: 'Semua kelas sedang di semester magang, tanpa mata kuliah' })
+    expect(step(run({ plan: [magang, ta, magang] }), 'kelas')).toMatchObject({ done: true, summary: 'Semua kelas sedang di semester magang atau tugas akhir, tanpa mata kuliah' })
+  })
   it('nothing to do', () => {
     for (const plan of [[], [row({ activeStudents: 0, generated: false })]]) expect(step(run({ plan }), 'kelas')).toMatchObject({ done: false, summary: 'Belum ada kelas dengan mahasiswa In house' })
   })

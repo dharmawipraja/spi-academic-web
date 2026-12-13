@@ -9,12 +9,15 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
+import { dosenClashes } from '@/lib/schedule'
 import { useDebounced } from '@/lib/use-debounced'
+import { DosenClashes } from './dosen-clashes'
+import { toClashClass, useTermOfferings } from './use-term-offerings'
 
 type Lecturer = components['schemas']['ClassOffering']['lecturers'][number]
 
 // Dosen with this mata kuliah (courseId) on their list come first, marked "mengajar MK ini"
-export function LecturersEditor({ offeringId, courseId, initial }: { offeringId: string; courseId: string; initial: Lecturer[] }) {
+export function LecturersEditor({ offeringId, termId, courseId, initial }: { offeringId: string; termId: string; courseId: string; initial: Lecturer[] }) {
   const qc = useQueryClient()
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounced(searchInput.trim())
@@ -41,6 +44,9 @@ export function LecturersEditor({ offeringId, courseId, initial }: { offeringId:
   // The class's dosen as the server has them, or the list being saved while that is out
   const chosen = save.isPending ? save.variables : initial
   const candidates = data?.items.filter((l) => !chosen.some((c) => c.id === l.id)) ?? []
+  // The term's other classes, so a dosen who already teaches at the same time shows here, as on the jadwal (SAK-102)
+  const termClasses = useTermOfferings(termId)
+  const clashes = dosenClashes((termClasses.data ?? []).filter((o) => !o.cancelled).map(toClashClass), offeringId, chosen)
 
   return (
     <section className="flex flex-col gap-2">
@@ -56,6 +62,7 @@ export function LecturersEditor({ offeringId, courseId, initial }: { offeringId:
           </Badge>
         ))}
       </div>
+      <DosenClashes clashes={clashes} />
       <Input aria-label="Cari dosen" placeholder="Cari dosen" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         {candidates.map((l) => (

@@ -119,6 +119,14 @@ export function findClashes(classes: ClashClass[]): Clash[] {
   return out
 }
 
+// The dosen clashes one class gets with the picked dosen, against every other class of the term: warned in the row
+// when the dosen is chosen, as the jadwal does (SAK-102); never blocked
+export function dosenClashes(term: ClashClass[], id: string, lecturers: ClashClass['lecturers']): Clash[] {
+  const self = term.find((c) => c.id === id)
+  if (!self) return []
+  return findClashes([{ ...self, lecturers }, ...term.filter((c) => c.id !== id)]).filter((c) => c.kind === 'dosen' && (c.a.id === id || c.b.id === id))
+}
+
 const CLASH_KIND = { kelas: 'Kelas', dosen: 'Dosen', ruang: 'Ruang' } as const
 
 /** "Dosen Bu Sari: MK101 (FBS2-26A) dan MK201 (FBS2-26B), Senin 08:00-10:00 dan 09:00-11:00" */

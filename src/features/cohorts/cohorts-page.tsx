@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
-import { INTAKE_WAVE_LABELS, INTAKE_WAVES, programsLabel, type IntakeWave } from '@/lib/labels'
+import { INTAKE_WAVE_LABELS, INTAKE_WAVES, cohortInUse, programsLabel, type IntakeWave } from '@/lib/labels'
 import { useListSearch } from '@/lib/list-search'
 import { type Cohort, CohortFormDialog } from './cohort-form-dialog'
 
@@ -128,16 +128,23 @@ export function CohortsPage() {
           },
           {
             label: 'Aksi',
-            cell: (c) => (
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" aria-label={`Ubah ${c.name}`} onClick={() => setDialog({ kind: 'form', cohort: c })}>
-                  Ubah
-                </Button>
-                <Button variant="outline" size="sm" aria-label={`Hapus ${c.name}`} onClick={() => setDialog({ kind: 'delete', cohort: c })}>
-                  Hapus
-                </Button>
-              </div>
-            ),
+            cell: (c) => {
+              // A kelas in use can't go: Hapus says why instead of being refused after the confirm (SAK-102)
+              const held = cohortInUse(c)
+              return (
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" aria-label={`Ubah ${c.name}`} onClick={() => setDialog({ kind: 'form', cohort: c })}>
+                    Ubah
+                  </Button>
+                  <span title={held ?? undefined}>
+                    <Button variant="outline" size="sm" aria-label={`Hapus ${c.name}`} disabled={!!held} aria-describedby={held ? `hapus-${c.id}` : undefined} onClick={() => setDialog({ kind: 'delete', cohort: c })}>
+                      Hapus
+                    </Button>
+                    {held && <span id={`hapus-${c.id}`} className="sr-only">{held}</span>}
+                  </span>
+                </div>
+              )
+            },
           },
         ]}
       />

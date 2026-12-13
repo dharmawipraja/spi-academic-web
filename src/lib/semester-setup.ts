@@ -140,7 +140,11 @@ export function setupSteps(input: Input): SetupStep[] {
     emptyKurikulum && `${emptyKurikulum} kelas kurikulumnya kosong`,
     newCourses && `${newCourses} kelas ada mata kuliah baru di kurikulum`,
   ].filter(Boolean).join(' · ')
-  const kelasDone = getting.length > 0 && !problems
+  // Every kelas with students in a semester without kuliah (magang, tugas akhir): nothing to make (SAK-102)
+  const noKuliah = withStudents.map(noKuliahKinds)
+  const allNoKuliah = withStudents.length > 0 && getting.length === 0 && noKuliah.every(Boolean)
+  const kinds = [...new Set(noKuliah.flatMap((k) => k?.split(' dan ') ?? []))]
+  const kelasDone = (getting.length > 0 || allNoKuliah) && !problems
   // The first semester ever: kelas kuliah can only be made while a semester runs, so staff start this one first
   const startFirst = needsActiveTerm(input) && notMade > 0
 
@@ -163,8 +167,10 @@ export function setupSteps(input: Input): SetupStep[] {
         : problems
           || (made.length
             ? `${made.length} kelas · ${live.length} kelas kuliah · ${made.reduce((n, r) => n + r.activeStudents, 0)} mahasiswa`
-            : withStudents.length > 0
-              ? 'Kurikulum kelasnya masih kosong'
+            : allNoKuliah
+              ? `Semua kelas sedang di semester ${kinds.join(' atau ')}, tanpa mata kuliah`
+              : withStudents.length > 0
+                ? 'Kurikulum kelasnya masih kosong'
               : 'Belum ada kelas dengan mahasiswa In house'),
     },
     { key: 'dosen', title: 'Pilih dosen', done: live.length > 0 && noDosen === 0, summary: lack(noDosen, 'dosennya') },

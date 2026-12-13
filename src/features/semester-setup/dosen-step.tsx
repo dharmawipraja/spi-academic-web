@@ -6,7 +6,10 @@ import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
 import { rowSaver } from '@/lib/row-saves'
+import { dosenClashes } from '@/lib/schedule'
 import { editable } from '@/lib/semester-setup'
+import { DosenClashes } from '@/features/offerings/dosen-clashes'
+import { toClashClass } from '@/features/offerings/use-term-offerings'
 import { DosenPicker } from './dosen-picker'
 import { useSetupData } from './use-setup-data'
 
@@ -63,6 +66,8 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
 
   const canEdit = editable(term, terms)
   const live = offerings.filter((o) => !o.cancelled)
+  // Every live class with the dosen as picked on screen, so a pick or Isi dosen otomatis shows its clash in the row
+  const termClasses = live.map((o) => toClashClass({ ...o, lecturers: local[o.id] ?? o.lecturers }))
   const empty = live.filter((o) => (local[o.id] ?? o.lecturers).length === 0).length
   const shown = kosong ? live.filter((o) => (keep ? keep.has(o.id) : o.lecturers.length === 0)) : live
   const cohorts = new Map<string, typeof live>()
@@ -121,6 +126,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
                       onChange={(userIds, next) => save(o.id, userIds, next, o.lecturers.map((l) => l.id))}
                     />
                   </div>
+                  <DosenClashes clashes={dosenClashes(termClasses, o.id, local[o.id] ?? o.lecturers)} />
                 </li>
               ))}
             </ul>

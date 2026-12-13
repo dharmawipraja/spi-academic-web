@@ -25,6 +25,13 @@ export const semesterNote = (level: Level, semester: number) => {
 // The other kuliah semesters a mata kuliah can move to on the kurikulum board; none for D1, so no empty submenu (SAK-100)
 export const moveTargets = (level: Level, from: number): number[] =>
   SEMESTER_KINDS[level].flatMap((kind, i) => (kind === 'kuliah' && i + 1 !== from ? [i + 1] : []))
+// What holds a kelas so the API refuses Hapus (COHORT_IN_USE): its students, graduates or kelas kuliah (SAK-102)
+export function cohortInUse(c: { studentCount: number; graduateCount: number; hasClasses: boolean }): string | null {
+  const held = [c.studentCount > 0 && 'mahasiswa', c.graduateCount > 0 && 'lulusan', c.hasClasses && 'kelas kuliah'].filter((x): x is string => !!x)
+  if (!held.length) return null
+  const list = held.length > 1 ? `${held.slice(0, -1).join(', ')} dan ${held.at(-1)}` : held[0]
+  return `Tidak bisa dihapus: kelas ini masih punya ${list}.`
+}
 // Only D3 ends with a tugas akhir in semester 6 (SPI, 2026-12-01; the API's PROGRAM_STRUCTURE)
 export const hasTugasAkhir = (level: Level): boolean => level === 'd3'
 // The three dosen who grade the ujian laporan magang and D3's tugas akhir, and the two exams (SPI, 2026-12-05)

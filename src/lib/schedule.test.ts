@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots } from './schedule'
+import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
 
 test('formatSlot shows day, times and room', () => {
   expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
@@ -190,4 +190,20 @@ test('openedSlots: the block panel builds Hapus, Simpan and before from the slot
   expect(slotsWith(before, 0, later)).toEqual([later])
   // A class made after the panel opened has no snapshot: its live list
   expect(openedSlots(opened, { id: 'y', slots: [senin] })).toEqual([senin])
+})
+
+// SAK-102: picking a dosen warns of a clash in the row, as the jadwal does: the class's slots with the picked dosen,
+// against every other class of the term
+test('dosenClashes: the clashes a class gets with the picked dosen', () => {
+  const sari = { id: 'u1', name: 'Bu Sari' }
+  const made = { id: 'u2', name: 'Pak Made' }
+  const slot = (startsAt: string, endsAt: string) => ({ day: 1, startsAt, endsAt, roomId: null, room: null })
+  const cls = (id: string, lecturers: { id: string; name: string }[], slots = [slot('08:00', '10:00')]): ClashClass => ({ id, title: `MK ${id}`, kelas: { id: `k${id}`, name: `K${id}` }, lecturers, slots })
+  const term = [cls('a', []), cls('b', [sari]), cls('c', [made], [slot('10:00', '12:00')])]
+  expect(dosenClashes(term, 'a', [sari]).map(clashLine)).toEqual(['Dosen Bu Sari: MK a (Ka) dan MK b (Kb), Senin 08:00-10:00 dan 08:00-10:00'])
+  // Back to back is no clash, and a class with no jadwal has none
+  expect(dosenClashes(term, 'a', [made])).toEqual([])
+  expect(dosenClashes([cls('a', [], []), cls('b', [sari])], 'a', [sari])).toEqual([])
+  // Only the picked class's clashes: two other classes sharing a dosen aren't this row's
+  expect(dosenClashes([...term, cls('d', [sari])], 'a', [made])).toEqual([])
 })
