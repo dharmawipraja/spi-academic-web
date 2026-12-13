@@ -21,7 +21,7 @@ import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from
 import { formatSlot } from '@/lib/schedule'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
-import { allCancelled, canGetClasses, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, noClassesReason, offProposalWarning } from '@/lib/semester-setup'
+import { allCancelled, atSemester, canGetClasses, canPickSemester, coursePrograms, editable, generateSummary, intakeNote, kuliahSemesters, lockedNote, needsActiveTerm, noClassesReason, offProposalWarning } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -126,6 +126,8 @@ export function KelasPage({ id }: { id: string }) {
   const live = items.filter((o) => !o.cancelled)
   const reopened = !!planRow && !!offerings.data && allCancelled(planRow, items)
   const picked = Number(pick ?? planRow?.proposedSemester)
+  // The plan row as the picked semester reads it (SAK-41), so the button and the reason follow the pick
+  const pickedRow = planRow && atSemester(planRow, picked)
   // The term's own semester: its classes say it, else the plan's proposal; "sekarang" only for the running term
   const semester = items[0]?.semester ?? planRow?.proposedSemester ?? cohort.currentSemester
   const q1 = !!term && needsActiveTerm({ term, plan: [], offerings: [], anyActiveTerm: !!termList?.some((t) => t.isActive) })
@@ -185,7 +187,7 @@ export function KelasPage({ id }: { id: string }) {
           ) : null}
           {canEdit && !q1 && planRow && (!planRow.generated || reopened) && cohort.inHouseCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              {reopened && canGetClasses(planRow) && (
+              {canPickSemester(planRow) && (
                 <Select value={String(picked)} onValueChange={setPick}>
                   <SelectTrigger className="h-9 w-32" aria-label="Semester kelas kuliah">
                     <SelectValue />
@@ -196,8 +198,8 @@ export function KelasPage({ id }: { id: string }) {
                 </Select>
               )}
               <Button
-                disabled={!canGetClasses(planRow) || generate.isPending || (reopened && picked === planRow.proposedSemester)}
-                onClick={() => (reopened ? setAskOff(true) : generate.mutate(planRow.proposedSemester))}
+                disabled={!pickedRow || !canGetClasses(pickedRow) || generate.isPending || (reopened && picked === planRow.proposedSemester)}
+                onClick={() => (reopened || picked !== planRow.proposedSemester ? setAskOff(true) : generate.mutate(planRow.proposedSemester))}
               >
                 Buat kelas kuliah dari kurikulum
               </Button>
@@ -205,12 +207,13 @@ export function KelasPage({ id }: { id: string }) {
               {reopened && canGetClasses(planRow) && picked === planRow.proposedSemester && (
                 <span className="text-sm text-amber-700 dark:text-amber-400">Semua kelas kuliahnya dibatalkan. Pilih semester lain untuk membuat yang baru, atau Pulihkan kelas kuliahnya.</span>
               )}
+              {!planRow.generated && intakeNote(planRow, picked) && <span className="text-sm text-amber-700 dark:text-amber-400">{intakeNote(planRow, picked)}</span>}
             </div>
           )}
           {/* Why there is no Buat mata kuliah (or it can't run): the button alone would leave staff guessing */}
-          {canEdit && !q1 && items.length === 0 && noClassesReason(cohort, planRow) && (
+          {canEdit && !q1 && items.length === 0 && noClassesReason(cohort, pickedRow) && (
             <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 p-3 text-sm">
-              <span className="flex-1">{noClassesReason(cohort, planRow)}</span>
+              <span className="flex-1">{noClassesReason(cohort, pickedRow)}</span>
               {cohort.inHouseCount > 0 && planRow && planRow.packageCourses === 0 && planRow.emptyPrograms[0] && (
                 <Button asChild size="sm" variant="outline">
                   <Link to="/manajemen/kurikulum" search={{ jurusanId: planRow.jurusanId, level: planRow.emptyPrograms[0] }} hash={`semester-${planRow.proposedSemester}`}>

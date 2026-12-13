@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, atSemester, canGetClasses, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, atSemester, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -10,7 +10,7 @@ type Offering = components['schemas']['ClassOffering']
 const term = (o: Partial<Term> = {}): Term =>
   ({ id: 't', academicYear: 2026, kind: 'genap', name: 'Genap 2026/2027', isActive: false, startsOn: '2027-02-01', endsOn: '2027-07-31', closed: false, ...o }) as Term
 const row = (o: Partial<Row> = {}): Row =>
-  ({ cohort: { id: 'c', name: 'A' }, programs: ['d3'], emptyPrograms: [], cutiPrograms: [], activeStudents: 10, trainingStudents: 0, currentSemester: 1, proposedSemester: 2, maxSemester: 6, generated: true, jurusanId: 'j', missingCourses: 0, packageCourses: 5, existingClasses: 5, ...o }) as Row
+  ({ cohort: { id: 'c', name: 'A' }, programs: ['d3'], emptyPrograms: [], cutiPrograms: [], activeStudents: 10, trainingStudents: 0, currentSemester: 1, proposedSemester: 2, intakeSemester: null, maxSemester: 6, generated: true, jurusanId: 'j', missingCourses: 0, packageCourses: 5, existingClasses: 5, ...o }) as Row
 const off = (o: Partial<Offering> = {}): Offering =>
   ({ cohort: { id: 'c', name: 'A' }, cancelled: false, lecturers: [{}], slots: [{}], ...o }) as unknown as Offering
 const step = (steps: ReturnType<typeof setupSteps>, key: string) => steps.find((s) => s.key === key)!
@@ -104,6 +104,19 @@ describe('helpers', () => {
     expect(kuliahSemesters(row({ programs: ['d3'], maxSemester: 6 }), 2)).toEqual([1, 2, 5])
     expect(kuliahSemesters(row({ programs: ['d1', 'd3'], maxSemester: 6 }), 1)).toEqual([1, 2, 5])
     expect(kuliahSemesters(row({ programs: ['d2'], maxSemester: 4 }), 3)).toEqual([1, 2, 3])
+  })
+  // SAK-92: a D3 kelas back from magang a term late is proposed 3 (magang), and staff must still be able to pick 5
+  it('canPickSemester: any kelas with In house students, whatever semester the plan proposes', () => {
+    expect(canPickSemester(row({ proposedSemester: 3, packageCourses: 0 }))).toBe(true)
+    expect(canPickSemester(row({ proposedSemester: 7, packageCourses: 0 }))).toBe(true)
+    expect(canPickSemester(row({ activeStudents: 0 }))).toBe(false)
+    expect(canPickSemester(row({ programs: [] }))).toBe(false)
+  })
+  // SAK-92: a kelas with no classes yet is proposed the semester typed on it, which never moves on by itself
+  it('intakeNote: names the semester the intake reaches when it differs from the one picked', () => {
+    expect(intakeNote(row({ intakeSemester: 6 }), 2)).toBe('Menurut tahun masuknya, kelas ini sekarang di semester 6, bukan 2.')
+    expect(intakeNote(row({ intakeSemester: 6 }), 6)).toBeNull()
+    expect(intakeNote(row({ intakeSemester: null }), 2)).toBeNull()
   })
   it('classPrograms: the kelas programs whose kurikulum of its jurusan holds the course in that semester; unknown when none', () => {
     const pkg = (jurusanId: string, level: 'd1' | 'd2' | 'd3', semester: number, ids: string[]) => ({ jurusan: { id: jurusanId }, level, semester, courses: ids.map((id) => ({ id })) })

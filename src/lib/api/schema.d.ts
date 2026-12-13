@@ -13215,6 +13215,7 @@ export interface components {
             trainingStudents: number;
             currentSemester: number;
             proposedSemester: number;
+            intakeSemester: number | null;
             maxSemester: number;
             generated: boolean;
             jurusanId: string;

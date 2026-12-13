@@ -16,6 +16,15 @@ type Input = { term: Term; plan: ClassPlanRow[]; offerings: ClassOffering[]; any
 export const canGetClasses = (r: ClassPlanRow): boolean =>
   r.activeStudents > 0 && r.proposedSemester <= r.maxSemester && r.packageCourses > 0
 
+// The semester picker shows for any kelas with In house students, even when the proposal has no kuliah (a D3 kelas back
+// from magang a term late is proposed 3), so staff can always send the right one (SAK-92)
+export const canPickSemester = (r: ClassPlanRow): boolean => r.activeStudents > 0 && r.programs.length > 0
+
+// A kelas with no classes yet is proposed the semester typed on it, which never moves on by itself: say so when its intake
+// reaches another one this term (SAK-92)
+export const intakeNote = (r: ClassPlanRow, picked: number): string | null =>
+  r.intakeSemester !== null && r.intakeSemester !== picked ? `Menurut tahun masuknya, kelas ini sekarang di semester ${r.intakeSemester}, bukan ${picked}.` : null
+
 /**
  * The plan row as if proposed for semester n, from the plan's per-semester kurikulum state, so Buat kelas kuliah's status,
  * "kosong" line and Siap dibuat follow the semester staff pick (SAK-41). The row itself for the proposed semester.

@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useJurusan } from '@/features/master/lookups'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { allCancelled, atSemester, canGetClasses, editable, generateSummary, kuliahSemesters, needsActiveTerm, needsClasses, noKuliahKinds, offProposalWarning } from '@/lib/semester-setup'
+import { allCancelled, atSemester, canGetClasses, canPickSemester, editable, generateSummary, intakeNote, kuliahSemesters, needsActiveTerm, needsClasses, noKuliahKinds, offProposalWarning } from '@/lib/semester-setup'
 import { useSetupData } from './use-setup-data'
 
 type PlanRow = components['schemas']['ClassPlanRow']
@@ -137,7 +137,7 @@ export function KelasStep({ id }: { id: string }) {
                         <div className="text-xs text-muted-foreground">{r.activeStudents} mahasiswa{r.trainingStudents > 0 && `, ${r.trainingStudents} sedang magang`}</div>
                       </td>
                       <td className="p-2">
-                        {canEdit && fresh(r) && canGetClasses(r) ? (
+                        {canEdit && fresh(r) && canPickSemester(r) ? (
                           <Select value={String(semesterOf(r))} onValueChange={(v) => setSemesters((x) => ({ ...x, [r.cohort.id]: v }))}>
                             <SelectTrigger className="h-8 w-20" aria-label={`Semester ${r.cohort.name}`}>
                               <SelectValue />
@@ -160,7 +160,10 @@ export function KelasStep({ id }: { id: string }) {
                         ) : '—'}
                       </td>
                       <td className="p-2">
-                        {state(r)}
+                        <div className="flex flex-col gap-1">
+                          {state(r)}
+                          {fresh(r) && intakeNote(r, semesterOf(r)) && <span className={WARN}>{intakeNote(r, semesterOf(r))}</span>}
+                        </div>
                         {r.cutiPrograms.length > 0 && (
                           <div className={`mt-1 text-xs ${WARN}`}>
                             Mahasiswa {r.cutiPrograms.map((l) => LEVEL_NAME[l]).join(', ')} di kelas ini semuanya Cuti, jadi kelas kuliah programnya tidak dibuat. Tambahkan setelah ada yang kembali In house.
