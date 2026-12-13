@@ -14,6 +14,7 @@ import { EXAM_LABELS, type Exam, GRADER_ROLE_LABELS, type GraderRole, hasTugasAk
 import { PASS_RULE_TEXT, nilaiText } from '@/lib/magang'
 import { ASPECT_LABELS, type Aspect, aspectsOf, EXAM_WEIGHTS, graderChange, parseScoreInput, scoreText, typeInto, type TypedCell } from '@/lib/nilai'
 import { refreshStudentViews } from '@/lib/student-views'
+import { examBlocked } from '@/lib/entry-actions'
 
 type Student = components['schemas']['StudentSummary']
 type ExamNilai = components['schemas']['ExamNilai']
@@ -77,15 +78,15 @@ export function NilaiDialog({ student: s, readOnly = false, onClose }: { student
                   <p className="text-sm text-muted-foreground">{nilai.data.ujianLaporanLocked}</p>
                 </div>
               ) : nilai.data.ujianLaporan ? (
-                <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={s.magang.laporan ? null : 'Bagian nilainya diisi setelah laporan akhirnya diterima.'} onDirty={onDirty} />
+                <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={examBlocked(s, 'ujian_laporan')} onDirty={onDirty} />
               ) : (
                 <section>
                   <h3 className="font-medium">{EXAM_LABELS.ujian_laporan}</h3>
                   <p className="text-muted-foreground">Belum ada magang yang selesai (Kembali dari tempat magang).</p>
                 </section>
               )}
-              {/* The API says why when a part is saved before the tugas akhir is uploaded (TUGAS_AKHIR_BELUM_ADA) */}
-              {hasTugasAkhir(s.level) && <ExamTable student={s} exam="tugas_akhir" nilai={nilai.data.tugasAkhir ?? NOTHING_YET} blocked={null} onDirty={onDirty} />}
+              {/* Parts held until the tugas akhir is uploaded, as the API refuses them (TUGAS_AKHIR_BELUM_ADA); dosen pickable ahead */}
+              {hasTugasAkhir(s.level) && <ExamTable student={s} exam="tugas_akhir" nilai={nilai.data.tugasAkhir ?? NOTHING_YET} blocked={examBlocked(s, 'tugas_akhir')} onDirty={onDirty} />}
             </>
           )}
           <DialogFooter>

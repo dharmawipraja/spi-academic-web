@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { components } from '@/lib/api/schema'
-import { type Act, bulkMagangActions, canFixMagang, dialogStart, magangActions, recordActions, wisudaActions } from './entry-actions'
+import { type Act, bulkMagangActions, canFixMagang, dialogStart, examBlocked, magangActions, recordActions, wisudaActions } from './entry-actions'
 
 type Student = components['schemas']['StudentSummary']
 // An In house D1 entry with no magang yet, nothing downstream; each test changes what it is about
@@ -176,4 +176,30 @@ test('each wisuda word offers the actions that fit it', () => {
   expect(a('menunggu')).toEqual(['batal'])
   expect(a('batal', true)).toEqual(['hapus_tanda_bayar', 'ikutkan_wisuda'])
   expect(a('sudah_diwisuda', true)).toEqual([])
+})
+
+// SAK-84: a D3 carrying its D2's laporan is offered only what the API takes through the D3 (laporanLock)
+test('a carried laporan locked to the earlier entry offers no Ganti laporan or Urungkan unggah laporan the API refuses', () => {
+  const d3 = (laporanLock: string | null, o: object = {}) =>
+    entry({ level: 'd3', magang: { state: 'tugas_akhir', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, laporanLock }, ...o })
+  expect(ids(recordActions(d3(null)).perkuliahan.main)).toContain('upload')
+  expect(ids(recordActions(d3(null)).perkuliahan.undo)).toEqual(['undo_lulus'])
+  // In on the D2 before Lanjut program: Urungkan lanjut program comes first, the file can still be replaced
+  expect(ids(recordActions(d3('lanjut')).perkuliahan.main)).toContain('upload')
+  expect(ids(recordActions(d3('lanjut')).perkuliahan.undo)).toEqual([])
+  // The D2 is Lulus on it: changed only on the D2's page
+  expect(ids(recordActions(d3('lulus')).perkuliahan.main)).not.toContain('upload')
+  expect(ids(recordActions(d3('lulus')).perkuliahan.undo)).toEqual([])
+  const lulus = d3('lulus', { status: 'lulus', graduation: { word: 'menunggu', feePaid: false, lulusVia: 'unggah' } })
+  expect(ids(recordActions(lulus).perkuliahan.main)).not.toContain('upload')
+  expect(ids(recordActions(lulus).perkuliahan.undo)).toEqual([])
+})
+
+// SAK-84: Isi nilai blocks an exam's parts until its document is in, with why, as the API refuses them (dosen still pickable)
+test('examBlocked: the parts wait for the laporan, and a D3 tugas akhir for its document', () => {
+  const s = (magang: object, level = 'd3') => entry({ level, magang })
+  expect(examBlocked(s({ laporan: null }), 'ujian_laporan')).toBe('Bagian nilainya diisi setelah laporan akhirnya diterima.')
+  expect(examBlocked(s({ laporan: { receivedOn: '2026-11-10' } }), 'ujian_laporan')).toBeNull()
+  expect(examBlocked(s({ laporan: { receivedOn: '2026-11-10' }, tugasAkhir: null }), 'tugas_akhir')).toBe('Bagian nilainya diisi setelah tugas akhirnya diunggah.')
+  expect(examBlocked(s({ laporan: { receivedOn: '2026-11-10' }, tugasAkhir: { average: null, done: 0 } }), 'tugas_akhir')).toBeNull()
 })

@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { type MagangState, type StudentStatus, hasTugasAkhir } from './labels'
+import { type Exam, type MagangState, type StudentStatus, hasTugasAkhir } from './labels'
 import { nilaiPassed } from './magang'
 import { canCancelContinue, canContinue } from './student-form'
 
@@ -49,6 +49,15 @@ const ONE_AT_A_TIME: MagangAct[] = ['upload', 'nilai', 'upload_tugas_akhir', 'un
 
 /** Whether a D3's tugas akhir document is in: every row says so (magang.tugasAkhir, SAK-37), the list's included. */
 const tugasAkhirIn = (s: Pick<Student, 'magang' | 'level'>) => hasTugasAkhir(s.level) && !!s.magang.tugasAkhir
+
+/**
+ * Why Isi nilai holds an exam's parts (the dosen can be picked ahead): the API refuses them before the laporan is in
+ * (LAPORAN_BELUM_ADA), and the tugas akhir's before its document is uploaded (TUGAS_AKHIR_BELUM_ADA, SAK-84)
+ */
+export const examBlocked = (s: Pick<Student, 'magang' | 'level'>, exam: Exam): string | null =>
+  exam === 'ujian_laporan'
+    ? s.magang.laporan ? null : 'Bagian nilainya diisi setelah laporan akhirnya diterima.'
+    : tugasAkhirIn(s) ? null : 'Bagian nilainya diisi setelah tugas akhirnya diunggah.'
 
 /** The magang actions for one entry, the same on the Magang list's row menu and the student's Magang card. None outside the five lists (Cuti, Keluar, Lulus, Naik program). A D3 whose tugas akhir is in (Laporan diterima) can have it replaced or taken back there. */
 export function magangActions(s: Pick<Student, 'magang' | 'level'>): Act<MagangAct>[] {
@@ -122,7 +131,8 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
         // The laporan itself is given on the Magang card; here only a file replaced once it is in: a revised one before Lulus
         // (the API takes it while In house), or a graduate's wrong PDF or one lost in Drive. Not for Batal wisuda, where
         // Ikutkan wisuda lagi brings the student back.
-        (g ? g.word !== 'batal' : laporanIn(s)) && act('upload', 'Ganti laporan'),
+        // Not a laporan carried from a Lulus D2: that one changes only on the D2's page (LAPORAN_TERKUNCI, SAK-84)
+        (g ? g.word !== 'batal' : laporanIn(s)) && s.magang.laporanLock !== 'lulus' && act('upload', 'Ganti laporan'),
         // A Lulus D3's tugas akhir file, wrong or lost in Drive: the API takes a new one (ganti_file), on the same terms (SAK-76)
         s.status === 'lulus' && g && g.word !== 'batal' && tugasAkhirIn(s) && act('upload_tugas_akhir', 'Ganti tugas akhir'),
         s.status !== 'lulus' && s.status !== 'naik_program' && act('status', 'Ubah status perkuliahan'),
@@ -131,10 +141,11 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
       undo: only([
         // cancelContinueBlocked: the API would refuse (CONTINUE_IN_USE); Perbaiki kesalahan says why
         canCancelContinue(s) && !s.cancelContinueBlocked && act('cancel_continue', 'Urungkan lanjut program…'),
-        g && undoable && act('undo_lulus', g.lulusVia === 'luluskan' ? 'Urungkan lulus…' : 'Urungkan unggah laporan…'),
+        g && undoable && (g.lulusVia === 'luluskan' ? act('undo_lulus', 'Urungkan lulus…') : s.magang.laporanLock !== 'lulus' && act('undo_lulus', 'Urungkan unggah laporan…')),
         // The laporan on the wrong student, before any Lulus: since 2026-11-28 every upload lands here (the API refuses
         // while a nilai stands, and says to empty it first). A D3's only until its tugas akhir is in (TUGAS_AKHIR_ADA).
-        laporanIn(s) && !tugasAkhirIn(s) && act('undo_lulus', 'Urungkan unggah laporan…'),
+        // Nor one carried in from the earlier entry (laporanLock): Urungkan lanjut program comes first, or the D2 is Lulus on it
+        laporanIn(s) && !tugasAkhirIn(s) && !s.magang.laporanLock && act('undo_lulus', 'Urungkan unggah laporan…'),
       ]),
     },
     wisuda: { main: g ? wisudaActions(g).map((a) => act(a, WISUDA_ACTION_LABELS[a])) : [], undo: [] },

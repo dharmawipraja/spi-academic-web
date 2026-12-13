@@ -14664,6 +14664,8 @@ export interface components {
                     average: number | null;
                     done: number;
                 } | null;
+                /** @enum {string|null} */
+                laporanLock: "lulus" | "lanjut" | null;
             };
             isActive: boolean;
             origin: {
