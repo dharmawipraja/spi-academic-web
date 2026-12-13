@@ -13701,6 +13701,12 @@ export interface components {
             message: string;
         } | {
             /** @enum {string} */
+            status: "unusable";
+            nim: string;
+            name: string;
+            message: string;
+        } | {
+            /** @enum {string} */
             status: "unavailable";
             message: string;
         };

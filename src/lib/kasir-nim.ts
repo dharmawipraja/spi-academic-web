@@ -15,6 +15,8 @@ export function kasirNimNote(r: KasirLookup | undefined, locked = false): { tone
         ? 'NIM ini belum ada di kasir, jadi tidak bisa dipakai: NIM mahasiswa ini hanya bisa diganti ke NIM lain yang ada di kasir.'
         : 'NIM ini belum ada di kasir. Mahasiswa tetap bisa disimpan, tapi data pembayarannya belum bisa ditampilkan.',
     }
+  // In kasir with a minus amount: its figures can't be used, and the save takes none (NIM_LOCKED says the same, SAK-83)
+  if (r?.status === 'unusable') return { tone: 'warn', text: `Ada di kasir: ${r.name}. ${r.message}` }
   // Kasir lists the NIM twice: its numbers can't be used, and the API says what staff should do (NIM_LOCKED says the same)
   if (r?.status === 'ambiguous') return { tone: 'warn', text: r.message }
   if (r?.status === 'unavailable')

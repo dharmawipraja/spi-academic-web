@@ -29,3 +29,9 @@ test('kasirNimNote: a NIM kasir lists twice shows the API message, not "belum ad
   expect(kasirNimNote(twice)).toEqual({ tone: 'warn', text: twice.message })
   expect(kasirNimNote(twice, true)).toEqual({ tone: 'warn', text: twice.message })
 })
+
+test('kasirNimNote: a NIM kasir lists with a minus amount names the student and warns, as the save will (SAK-83)', () => {
+  const minus = { status: 'unusable' as const, nim: '26FBS1001', name: 'Ayu Lestari', message: 'Kasir mencatat angka minus untuk NIM ini.' }
+  expect(kasirNimNote(minus)).toEqual({ tone: 'warn', text: 'Ada di kasir: Ayu Lestari. Kasir mencatat angka minus untuk NIM ini.' })
+  expect(kasirNimNote(minus, true)).toEqual({ tone: 'warn', text: 'Ada di kasir: Ayu Lestari. Kasir mencatat angka minus untuk NIM ini.' })
+})
