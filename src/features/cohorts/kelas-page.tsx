@@ -21,7 +21,7 @@ import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from
 import { formatSlot } from '@/lib/schedule'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
-import { allCancelled, atSemester, canGetClasses, canPickSemester, coursePrograms, editable, generateSummary, intakeNote, kuliahSemesters, lockedNote, needsActiveTerm, noClassesReason, offProposalWarning } from '@/lib/semester-setup'
+import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, coursePrograms, editable, generateSummary, intakeNote, kuliahSemesters, lockedNote, needsActiveTerm, noClassesReason, offProposalWarning } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -185,6 +185,7 @@ export function KelasPage({ id }: { id: string }) {
               </Button>
             </div>
           ) : null}
+          {canEdit && plan.data && !planRow && beforeIntakeNote(term, cohort) && <p className="text-sm text-muted-foreground">{beforeIntakeNote(term, cohort)}</p>}
           {canEdit && !q1 && planRow && (!planRow.generated || reopened) && cohort.inHouseCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               {canPickSemester(planRow) && (

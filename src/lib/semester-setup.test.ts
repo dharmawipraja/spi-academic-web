@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, atSemester, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -117,6 +117,14 @@ describe('helpers', () => {
     expect(intakeNote(row({ intakeSemester: 6 }), 2)).toBe('Menurut tahun masuknya, kelas ini sekarang di semester 6, bukan 2.')
     expect(intakeNote(row({ intakeSemester: 6 }), 6)).toBeNull()
     expect(intakeNote(row({ intakeSemester: null }), 2)).toBeNull()
+  })
+  it('beforeIntakeNote: a kelas whose intake begins after the term gets its classes in its own first term (SAK-96)', () => {
+    const ganjil = { academicYear: 2026, kind: 'ganjil' } as Parameters<typeof beforeIntakeNote>[0]
+    const genap = { academicYear: 2026, kind: 'genap' } as Parameters<typeof beforeIntakeNote>[0]
+    expect(beforeIntakeNote(ganjil, { intakeYear: 2026, intakeWave: 'non_reguler' })).toBe('Kelas ini baru mulai kuliah di Genap 2026/2027, setelah semester ini. Kelas kuliahnya dibuat di semester itu.')
+    expect(beforeIntakeNote(genap, { intakeYear: 2027, intakeWave: 'reguler' })).toBe('Kelas ini baru mulai kuliah di Ganjil 2027/2028, setelah semester ini. Kelas kuliahnya dibuat di semester itu.')
+    expect(beforeIntakeNote(ganjil, { intakeYear: 2026, intakeWave: 'reguler' })).toBeNull()
+    expect(beforeIntakeNote(genap, { intakeYear: 2026, intakeWave: 'non_reguler' })).toBeNull()
   })
   it('classPrograms: the kelas programs whose kurikulum of its jurusan holds the course in that semester; unknown when none', () => {
     const pkg = (jurusanId: string, level: 'd1' | 'd2' | 'd3', semester: number, ids: string[]) => ({ jurusan: { id: jurusanId }, level, semester, courses: ids.map((id) => ({ id })) })

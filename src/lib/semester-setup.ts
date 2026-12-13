@@ -56,6 +56,16 @@ export function noKuliahKinds(r: ClassPlanRow): string | null {
 }
 
 const rank = (t: Term): number => t.academicYear * 2 + (t.kind === 'genap' ? 1 : 0)
+
+/**
+ * A kelas whose intake begins after the term (Reguler from the Ganjil of its year, Non-reguler from the Genap) has no
+ * classes there, and the API leaves it out of that term's plan (SAK-96). The line that says why, or null.
+ */
+export function beforeIntakeNote(term: Pick<Term, 'academicYear' | 'kind'>, k: { intakeYear: number; intakeWave: string }): string | null {
+  const nonReguler = k.intakeWave === 'non_reguler'
+  if (k.intakeYear * 2 + (nonReguler ? 1 : 0) <= rank(term as Term)) return null
+  return `Kelas ini baru mulai kuliah di ${nonReguler ? 'Genap' : 'Ganjil'} ${k.intakeYear}/${k.intakeYear + 1}, setelah semester ini. Kelas kuliahnya dibuat di semester itu.`
+}
 // A term ranked before a started one (active or closed) can never start: the API refuses Mulai with TERM_OLDER
 const olderThanStarted = (term: Term, terms: Term[]): boolean =>
   !term.isActive && !term.closed && terms.some((t) => (t.isActive || t.closed) && rank(t) > rank(term))
