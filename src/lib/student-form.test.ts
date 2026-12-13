@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, myDataDiriSchema, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, myDataDiriConflict, myDataDiriSchema, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
   expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['address', 'birthDate', 'birthPlace', 'email', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'gender', 'name', 'nik', 'nim', 'phone'])
@@ -286,4 +286,11 @@ test('kontak darurat is optional, the three together or none, its No HP checked 
   const staff = { name: 'A', nim: '26FBS1001', nik: '', gender: 'l', birthPlace: 'Denpasar', birthDate: '2005-07-16', phone: '081234567890', email: '', address: '' }
   expect(dataDiriSchema.safeParse({ ...staff, emergencyName: '', emergencyRelation: 'Ibu', emergencyPhone: '' }).success).toBe(false)
   expect(dataDiriSchema.safeParse(staff).success).toBe(true)
+})
+
+test('a student\'s save refused because Bagian Akademik changed the record since is told in their words, and the page reloads it (SAK-10)', () => {
+  // The staff message names the staff member and says Batalkan, which this page has no button for
+  expect(myDataDiriConflict({ code: 'STUDENT_CHANGED' })).toBe('Bagian Akademik baru saja mengubah data diri Anda. Isian di bawah sudah diperbarui; periksa, lalu simpan lagi.')
+  expect(myDataDiriConflict({ code: 'VALIDATION_ERROR' })).toBeUndefined()
+  expect(myDataDiriConflict(new Error('network'))).toBeUndefined()
 })

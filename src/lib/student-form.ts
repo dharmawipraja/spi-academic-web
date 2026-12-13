@@ -219,3 +219,9 @@ export const canContinue = (s: Entry): boolean => ['in_house', 'cuti', 'lulus'].
 // magang, and its classes may be ones it joined itself, so the API judges those (CONTINUE_IN_USE)
 export const canCancelContinue = (s: Entry): boolean =>
   s.origin.kind === 'lanjut' && s.status === 'in_house' && !s.hasLaterProgram && !s.graduation
+
+// A student's own save refused because Bagian Akademik changed the record after the page loaded (STUDENT_CHANGED): the staff
+// message names the staff member and says Batalkan, so the student gets their own; the page then reloads what is stored
+export function myDataDiriConflict(e: unknown): string | undefined {
+  if (typeof e === 'object' && e !== null && 'code' in e && e.code === 'STUDENT_CHANGED') return 'Bagian Akademik baru saja mengubah data diri Anda. Isian di bawah sudah diperbarui; periksa, lalu simpan lagi.'
+}

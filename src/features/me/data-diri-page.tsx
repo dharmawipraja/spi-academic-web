@@ -10,7 +10,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
 import { GENDER_LABELS, LEVEL_LABELS } from '@/lib/labels'
-import { type MyDataDiriInput, type MyDataDiriValues, myDataDiriSchema } from '@/lib/student-form'
+import { type MyDataDiriInput, type MyDataDiriValues, myDataDiriConflict, myDataDiriSchema } from '@/lib/student-form'
 import { useMyDataDiri } from './use-my'
 
 type MyDataDiri = components['schemas']['MyDataDiri']
@@ -22,6 +22,8 @@ const FIELDS = Object.keys(myDataDiriSchema.shape)
  */
 export function DataDiriPage() {
   const { data, isLoading } = useMyDataDiri()
+  // Kept here, as the form remounts with the reloaded record after a refused save
+  const [conflict, setConflict] = useState<string>()
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat data diri.</p>
   return (
@@ -38,8 +40,13 @@ export function DataDiriPage() {
         </dl>
         <p className="text-sm text-muted-foreground">Ada yang keliru di atas? Hubungi Bagian Akademik untuk mengubahnya.</p>
       </section>
+      {conflict && (
+        <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
+          {conflict}
+        </p>
+      )}
       {/* Keyed by version, so a save or a refetch starts the form from what is stored */}
-      <DataDiriForm key={data.version} data={data} />
+      <DataDiriForm key={data.version} data={data} onConflict={setConflict} />
     </div>
   )
 }
@@ -55,7 +62,7 @@ const reference = (d: MyDataDiri): [string, string | null][] => [
   ['Kelas', d.kelas],
 ]
 
-function DataDiriForm({ data }: { data: MyDataDiri }) {
+function DataDiriForm({ data, onConflict }: { data: MyDataDiri; onConflict: (message: string | undefined) => void }) {
   const qc = useQueryClient()
   const form = useForm<MyDataDiriInput, unknown, MyDataDiriValues>({
     resolver: zodResolver(myDataDiriSchema),
@@ -71,9 +78,14 @@ function DataDiriForm({ data }: { data: MyDataDiri }) {
     setError(undefined)
     try {
       await save.mutateAsync(v)
+      onConflict(undefined)
       toast.success('Data diri disimpan')
     } catch (e) {
-      setError(placeError(e, form, FIELDS))
+      const conflict = myDataDiriConflict(e)
+      if (!conflict) return setError(placeError(e, form, FIELDS))
+      // Bagian Akademik changed it since: reload, which remounts this form with what is stored now
+      onConflict(conflict)
+      await qc.invalidateQueries({ queryKey: ['my-data-diri'] })
     }
   }
   return (

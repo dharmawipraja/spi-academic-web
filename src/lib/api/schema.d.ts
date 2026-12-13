@@ -8554,6 +8554,15 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description Akun ini belum punya data mahasiswa (STUDENT_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         put?: never;
@@ -8603,6 +8612,15 @@ export interface paths {
                 };
                 /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Akun ini belum punya data mahasiswa (STUDENT_NOT_FOUND) */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -14115,7 +14133,7 @@ export interface components {
             emergencyName?: string;
             emergencyRelation?: string;
             emergencyPhone?: string;
-            version?: string;
+            version: string;
         };
         MyNilai: {
             terms: {
