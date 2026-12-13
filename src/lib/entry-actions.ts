@@ -123,6 +123,8 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
         // (the API takes it while In house), or a graduate's wrong PDF or one lost in Drive. Not for Batal wisuda, where
         // Ikutkan wisuda lagi brings the student back.
         (g ? g.word !== 'batal' : laporanIn(s)) && act('upload', 'Ganti laporan'),
+        // A Lulus D3's tugas akhir file, wrong or lost in Drive: the API takes a new one (ganti_file), on the same terms (SAK-76)
+        s.status === 'lulus' && g && g.word !== 'batal' && tugasAkhirIn(s) && act('upload_tugas_akhir', 'Ganti tugas akhir'),
         s.status !== 'lulus' && s.status !== 'naik_program' && act('status', 'Ubah status perkuliahan'),
         canContinue(s) && act('continue', 'Lanjut program'),
       ]),

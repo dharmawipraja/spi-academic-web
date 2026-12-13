@@ -37,9 +37,10 @@ import { UndoLulusDialog } from './undo-lulus-dialog'
 import type { CardProps } from './section-card'
 import type { Student } from './student-table'
 import { useCanChange } from '@/hooks/use-can-change'
+import { TugasAkhirDialog } from '@/features/magang/tugas-akhir-dialog'
 
 // The page's own dialogs; the magang dialogs are the Magang card's, the wisuda actions `useWisudaActions`
-type Action = 'status' | 'upload' | 'undo_lulus' | 'continue' | 'cancel_continue' | 'alumni'
+type Action = 'status' | 'upload' | 'upload_tugas_akhir' | 'undo_lulus' | 'continue' | 'cancel_continue' | 'alumni'
 type Section = 'dataDiri' | 'program'
 
 // One program entry: its steps, program, magang and classes on the left; the person's data and payment on the right
@@ -98,6 +99,7 @@ export function StudentPage({ id }: { id: string }) {
         return
       }
       case 'upload':
+      case 'upload_tugas_akhir':
       case 'status':
       case 'continue':
       case 'cancel_continue':
@@ -217,6 +219,7 @@ export function StudentPage({ id }: { id: string }) {
       {/* The upload dialog doesn't refresh the students itself */}
       {action === 'status' && <StatusDialog student={s} magangUndo={h.magangUndo} period={h.periods[0]} onDone={close} onClose={close} />}
       {action === 'upload' && <UploadLaporanDialog student={s} onClose={close} onUploaded={() => void refreshStudentViews(qc)} />}
+      {action === 'upload_tugas_akhir' && <TugasAkhirDialog student={s} onClose={close} />}
       {action === 'undo_lulus' && <UndoLulusDialog student={s} onDone={close} onClose={close} />}
       {wisuda.dialogs}
       {action === 'continue' && <ContinueProgramDialog student={s} onDone={(next) => void openEntry(next)} onClose={close} />}

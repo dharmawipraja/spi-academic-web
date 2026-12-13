@@ -122,6 +122,16 @@ test('Perkuliahan: Ubah status until Lulus or Naik program, Lanjut program towar
   expect(ids(recordActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } })).perkuliahan.main)).toEqual(['status', 'continue'])
 })
 
+test('a Lulus D3 with its tugas akhir in gets Ganti tugas akhir next to Ganti laporan, not with a Batal wisuda (SAK-76)', () => {
+  const d3 = (word: string, ta = true) => entry({ level: 'd3', status: 'lulus', magang: { state: null, ...(ta && { tugasAkhir: { receivedOn: '2027-01-10' } }) }, graduation: { word, feePaid: false, lulusVia: 'luluskan' } })
+  expect(recordActions(d3('menunggu')).perkuliahan.main).toEqual([
+    { action: 'upload', label: 'Ganti laporan' },
+    { action: 'upload_tugas_akhir', label: 'Ganti tugas akhir' },
+  ])
+  expect(ids(recordActions(d3('batal')).perkuliahan.main)).toEqual([])
+  expect(ids(recordActions(d3('menunggu', false)).perkuliahan.main)).toEqual(['upload'])
+})
+
 test('Urungkan lulus only while nothing downstream has happened; its words follow how the student became Lulus', () => {
   const lulus = (g: object = {}, o: object = {}) => entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'menunggu', feePaid: false, lulusVia: 'luluskan', ...g }, ...o })
   expect(recordActions(lulus()).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan lulus…' }])
