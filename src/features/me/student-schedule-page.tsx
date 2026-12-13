@@ -16,8 +16,9 @@ export function StudentSchedulePage() {
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold">Jadwal</h1>
       <p className="text-sm text-muted-foreground">{data.term.name}</p>
+      {/* Neutral when empty: a Cuti, magang or Lulus student has none, and none is coming (SAK-87) */}
       {data.items.length === 0 ? (
-        <p className="text-muted-foreground">KRS untuk semester ini belum tersedia</p>
+        <p className="text-muted-foreground">Tidak ada kelas kuliah yang Anda ikuti semester ini.</p>
       ) : (
         <WeekCalendar classes={data.items} describe={(i) => ({ title: i.course.name, subtitle: i.lecturers.join(', ') || 'Dosen belum ditentukan' })} />
       )}

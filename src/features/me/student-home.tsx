@@ -30,7 +30,8 @@ export function StudentHome() {
         <p className="text-sm text-muted-foreground">{formatHariTanggal(today)}</p>
       </div>
 
-      {/* Kontak darurat is optional, so this only reminds (SAK-10) */}
+      {/* Kontak darurat is optional, so this only reminds (SAK-10); a failed load says so instead of dropping it (SAK-87) */}
+      {dataDiri.isError && <p className="text-sm text-destructive">Gagal memuat data diri, jadi kontak daruratmu belum bisa dicek.</p>}
       {dataDiri.data && !dataDiri.data.emergencyName && (
         <Link to="/mahasiswa/data-diri" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm underline-offset-4 hover:underline dark:border-amber-800 dark:bg-amber-950">
           <span className="font-medium">Kontak darurat belum diisi.</span> Isi orang yang bisa SPI hubungi saat darurat di Data diri.
@@ -87,6 +88,13 @@ export function StudentHome() {
         )}
       </section>
 
+      {/* A failed load says so: hidden, it would read as no Alpa (SAK-87) */}
+      {absensi.isError && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-medium">Tercatat Alpa</h2>
+          <p className="text-sm text-destructive">Gagal memuat absensi.</p>
+        </section>
+      )}
       {alpa.length > 0 && (
         <section className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3">

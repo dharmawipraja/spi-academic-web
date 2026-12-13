@@ -161,7 +161,7 @@ test('withoutRefused takes the refused ids out of the ticks and keeps the rest',
 })
 
 const mine = (o: Partial<MyGraduation>): MyGraduation => ({
-  status: 'lulus', lulusOn: '2026-10-12', laporanReceivedOn: '2026-03-03', sisa: null, lunas: true, word: 'belum_bayar', reason: null, waitingBecause: null, lastRoundName: null, feePaidOn: null,
+  status: 'lulus', level: 'd1', lulusOn: '2026-10-12', laporanReceivedOn: '2026-03-03', sisa: null, lunas: true, word: 'belum_bayar', reason: null, waitingBecause: null, lastRoundName: null, feePaidOn: null,
   round: { name: 'Gelombang 1 · 2027', ceremonyAt: '2027-04-24T01:00:00.000Z', location: 'Nusa Dua', registrationClosesOn: '2027-03-31', paymentInstructions: 'Rp 1.500.000 ke BCA 123' },
   ...o,
 })
@@ -172,8 +172,12 @@ test('portalLines: laporan in but not lunas says what Lulus waits for', () => {
   expect(portalLines(mine({ status: 'in_house', word: null as never, lulusOn: null, sisa: 2500000, round: null }))).toEqual({
     headline: null,
     steps: [],
-    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah nilai ujian laporan magangmu dari ketiga dosen lengkap, biaya kuliah lunas (sisa Rp 2.500.000), dan Staf Akademik meluluskanmu.',
+    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah semua mata kuliahmu lulus, nilai ujian laporan magangmu dari ketiga dosen lengkap, biaya kuliah lunas (sisa Rp 2.500.000), dan Staf Akademik meluluskanmu.',
   })
+  // SAK-87: Luluskan also needs every mata kuliah passed, and a D3's nilai tugas akhir
+  expect(portalLines(mine({ status: 'in_house', level: 'd3', word: null as never, lulusOn: null, sisa: null, round: null })).sentence).toBe(
+    'Laporanmu sudah diterima. Kamu Lulus setelah semua mata kuliahmu lulus, nilai ujian laporan magangmu dari ketiga dosen dan nilai tugas akhirmu lengkap, biaya kuliah lunas, dan Staf Akademik meluluskanmu.',
+  )
 })
 
 test('portalLines: a Cuti student is told to call Staf Akademik, not to wait for lunas', () => {

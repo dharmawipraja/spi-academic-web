@@ -261,7 +261,9 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
   if (g.word === null) {
     // Luluskan refuses a Cuti student, so waiting for lunas would not help
     if (g.status === 'cuti') return { ...none, sentence: 'Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.' }
-    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah nilai ujian laporan magangmu dari ketiga dosen lengkap, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
+    // Every Luluskan condition, a D3's nilai tugas akhir too: a failed mata kuliah is not waiting for lunas (SAK-87)
+    const nilai = g.level === 'd3' ? 'nilai ujian laporan magangmu dari ketiga dosen dan nilai tugas akhirmu lengkap' : 'nilai ujian laporan magangmu dari ketiga dosen lengkap'
+    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah semua mata kuliahmu lulus, ${nilai}, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
   }
   if (g.word === 'batal') return { ...none, sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' }
   const headline = `Selamat, kamu sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`

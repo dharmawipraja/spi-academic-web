@@ -14073,6 +14073,8 @@ export interface components {
         MyGraduation: {
             /** @enum {string} */
             status: "in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program";
+            /** @enum {string} */
+            level: "d1" | "d2" | "d3";
             /**
              * Format: date
              * @example 2026-08-01
