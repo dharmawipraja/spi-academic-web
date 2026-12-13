@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { MAGANG_LIST_LABELS, MAGANG_STATES, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, hasTugasAkhir } from './labels'
+import { MAGANG_LIST_LABELS, MAGANG_STATES, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, hasTugasAkhir, moveTargets } from './labels'
 
 test('the wisuda words read exactly', () => {
   expect(WISUDA_WORD_LABELS).toEqual({
@@ -42,4 +42,11 @@ test('a magang or tugas akhir semester has no kuliah, as in the API (SPI, 2026-1
   expect(semesterNote('d1', 1)).toBeNull()
   expect(semesterNote('d2', 3)).toBe('Semester magang, tanpa mata kuliah')
   expect(semesterNote('d3', 6)).toBe('Semester tugas akhir, tanpa mata kuliah')
+})
+
+// SAK-100: the kurikulum board's move menu lists the other kuliah semesters; D1 has none, so it shows no empty submenu
+test('moveTargets lists the other kuliah semesters, none for D1', () => {
+  expect(moveTargets('d1', 1)).toEqual([])
+  expect(moveTargets('d2', 1)).toEqual([2])
+  expect(moveTargets('d3', 2)).toEqual([1, 5])
 })

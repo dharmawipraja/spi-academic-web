@@ -99,7 +99,7 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
             {text('sks', 'SKS', 'number')}
             <div className="grid grid-cols-2 gap-3">{WEIGHTS.map(([n, label]) => text(n, `Bobot ${label} (%)`, 'number'))}</div>
             <p className={total === 100 ? 'text-sm' : 'text-sm text-destructive'}>Jumlah bobot: {total}{total !== 100 && ' (harus 100)'}</p>
-            {course && <p className="text-sm text-muted-foreground">Kelas kuliah yang sudah dibuat tetap memakai SKS lamanya; perubahan SKS berlaku untuk mata kuliah semester yang dibuat sesudahnya.</p>}
+            {course && <p className="text-sm text-muted-foreground">Kelas kuliah yang sudah dibuat tetap memakai SKS dan bobot lamanya; perubahan SKS dan bobot berlaku untuk kelas kuliah yang dibuat sesudahnya.</p>}
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="button" variant="outline" onClick={onClose}>

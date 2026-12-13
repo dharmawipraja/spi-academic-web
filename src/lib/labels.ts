@@ -22,6 +22,9 @@ export const semesterNote = (level: Level, semester: number) => {
   const kind = SEMESTER_KINDS[level][semester - 1]
   return kind && kind !== 'kuliah' ? `Semester ${SEMESTER_KIND_LABELS[kind]}, tanpa mata kuliah` : null
 }
+// The other kuliah semesters a mata kuliah can move to on the kurikulum board; none for D1, so no empty submenu (SAK-100)
+export const moveTargets = (level: Level, from: number): number[] =>
+  SEMESTER_KINDS[level].flatMap((kind, i) => (kind === 'kuliah' && i + 1 !== from ? [i + 1] : []))
 // Only D3 ends with a tugas akhir in semester 6 (SPI, 2026-12-01; the API's PROGRAM_STRUCTURE)
 export const hasTugasAkhir = (level: Level): boolean => level === 'd3'
 // The three dosen who grade the ujian laporan magang and D3's tugas akhir, and the two exams (SPI, 2026-12-05)

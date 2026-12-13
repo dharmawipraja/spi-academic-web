@@ -19,7 +19,7 @@ import { useCanChange } from '@/hooks/use-can-change'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS, semesterNote } from '@/lib/labels'
+import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS, moveTargets, semesterNote } from '@/lib/labels'
 import { useJurusan } from '../master/lookups'
 import { AddCoursePopover } from './add-course-popover'
 import { loadAllPackages } from './all-packages'
@@ -253,18 +253,22 @@ export function CurriculumBoard() {
                       </DropdownMenuTrigger>
                       {/* Fires once the menu has finished closing, which is when the page is no longer hidden */}
                       <DropdownMenuContent align="end" onCloseAutoFocus={() => setMenuOpen(false)}>
-                        <DropdownMenuSub>
-                          <DropdownMenuSubTrigger>Pindah ke semester lain</DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent>
-                            {semesters
-                              .filter((t) => t !== s && !semesterNote(level, t) && !columnCourses(t).some((x) => x.id === c.id))
-                              .map((t) => (
-                                <DropdownMenuItem key={t} onSelect={() => move(s, t, c)}>
-                                  Semester {t}
-                                </DropdownMenuItem>
-                              ))}
-                          </DropdownMenuSubContent>
-                        </DropdownMenuSub>
+                        {/* No other kuliah semester (D1), or it already holds this mata kuliah: no empty submenu (SAK-100) */}
+                        {(() => {
+                          const targets = moveTargets(level, s).filter((t) => !columnCourses(t).some((x) => x.id === c.id))
+                          return targets.length > 0 && (
+                            <DropdownMenuSub>
+                              <DropdownMenuSubTrigger>Pindah ke semester lain</DropdownMenuSubTrigger>
+                              <DropdownMenuSubContent>
+                                {targets.map((t) => (
+                                  <DropdownMenuItem key={t} onSelect={() => move(s, t, c)}>
+                                    Semester {t}
+                                  </DropdownMenuItem>
+                                ))}
+                              </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                          )
+                        })()}
                         <DropdownMenuItem onSelect={() => remove(s, c)}>Hapus dari kurikulum</DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link to="/manajemen/mata-kuliah" search={{ q: c.code }}>

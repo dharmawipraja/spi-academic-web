@@ -118,7 +118,7 @@ export function AddCoursePopover({ semester, disabled, whereIs, inColumn, onAdd 
               ))}
             </FieldGroup>
             {form.formState.errors.root && <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>}
-            <p className="text-xs text-muted-foreground">Bobot nilai pakai standar (bisa diubah nanti di Mata kuliah).</p>
+            <p className="text-xs text-muted-foreground">Bobot nilai pakai standar. Bisa diubah di Mata kuliah, berlaku untuk kelas kuliah yang dibuat sesudahnya.</p>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setCreating(false)}>
                 Kembali
