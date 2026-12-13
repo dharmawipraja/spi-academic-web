@@ -8124,6 +8124,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/meetings-ahead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pertemuan mahasiswa ini hari ini (yang dibatalkan juga) dan di hari kuliah berikutnya, di kelas kuliah yang masih diikutinya, dengan ruang, dosen pertemuan itu dan perubahannya dari jadwal (Beranda mahasiswa) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyMeetingsAhead"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/absensi": {
         parameters: {
             query?: never;
@@ -13764,6 +13817,38 @@ export interface components {
             /** Format: uuid */
             supervisorId?: string;
         };
+        MyMeetingsAhead: {
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
+            today: string;
+            items: {
+                id: string;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
+                date: string;
+                startsAt: string;
+                endsAt: string;
+                course: {
+                    code: string;
+                    name: string;
+                };
+                kelas: string;
+                room: string | null;
+                lecturers: string[];
+                cancelledReason: string | null;
+                changes: ("tanggal" | "jam" | "ruang" | "dosen")[];
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
+                originalDate: string;
+                makeUpReason: string | null;
+            }[];
+        };
         MyAbsensi: {
             term: {
                 id: string;
@@ -13884,6 +13969,11 @@ export interface components {
                     level: "d1" | "d2" | "d3";
                     final: number | null;
                     counts: boolean;
+                    /**
+                     * Format: date-time
+                     * @example 2026-08-01T01:30:00.000Z
+                     */
+                    scoredAt: string | null;
                 }[];
             }[];
             prior: {
@@ -13902,9 +13992,19 @@ export interface components {
                 level: "d1" | "d2" | "d3";
                 ujianLaporan: {
                     final: number | null;
+                    /**
+                     * Format: date-time
+                     * @example 2026-08-01T01:30:00.000Z
+                     */
+                    scoredAt: string | null;
                 } | null;
                 tugasAkhir: {
                     final: number | null;
+                    /**
+                     * Format: date-time
+                     * @example 2026-08-01T01:30:00.000Z
+                     */
+                    scoredAt: string | null;
                 } | null;
             }[];
         };
@@ -14495,6 +14595,11 @@ export interface components {
                     level: "d1" | "d2" | "d3";
                     final: number | null;
                     counts: boolean;
+                    /**
+                     * Format: date-time
+                     * @example 2026-08-01T01:30:00.000Z
+                     */
+                    scoredAt: string | null;
                 }[];
             }[];
         };
