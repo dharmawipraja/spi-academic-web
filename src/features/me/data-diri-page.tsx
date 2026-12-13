@@ -47,6 +47,14 @@ export function DataDiriPage() {
       )}
       {/* Keyed by version, so a save or a refetch starts the form from what is stored */}
       <DataDiriForm key={data.version} data={data} onConflict={setConflict} />
+      {/* What SPI keeps and why, the kontak darurat included (SAK-103); a new tab, so an unsaved form isn't lost */}
+      <p className="text-sm text-muted-foreground">
+        Data ini dipakai sesuai{' '}
+        <a href="/privasi.html" target="_blank" rel="noopener" className="underline underline-offset-4">
+          Kebijakan Privasi SPI Portal
+        </a>
+        .
+      </p>
     </div>
   )
 }
