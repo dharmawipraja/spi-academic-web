@@ -66,3 +66,8 @@ test('the audit-fix actions of 2026-12-08 read in Indonesian', () => {
   expect(changeLines({ action: 'student.prior_grades_imported', changes: [{ field: 'code', from: null, to: 'MK101' }, { field: 'score', from: null, to: 80 }] }))
     .toEqual(['Kode mata kuliah: MK101', 'Nilai: 80'])
 })
+
+test('the tick Lunas, dikonfirmasi keuangan reads in Indonesian (SAK-111)', () => {
+  expect(AUDIT_ACTION_LABELS['student.lunas_confirmed']).toBe('Lunas, dikonfirmasi keuangan diubah')
+  expect(changeLines({ action: 'student.lunas_confirmed', changes: [{ field: 'lunasConfirmed', from: false, to: true }] })).toEqual(['Lunas, dikonfirmasi keuangan: Tidak → Ya'])
+})

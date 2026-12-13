@@ -208,7 +208,7 @@ export function StudentPage({ id }: { id: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <DataDiriCard {...card('dataDiri')} scope={several ? `Berlaku untuk ${levels}` : undefined} otherLevels={several ? levelsLabel(h.programs.filter((p) => p.id !== id).map((p) => p.level)) : undefined} />
-          <PaymentCard student={s} scope={several ? `Satu akun untuk ${levels}` : undefined} />
+          <PaymentCard student={s} scope={several ? `Satu akun untuk ${levels}` : undefined} canEdit={canEdit} />
           {/* Staf Akademik only, and only once this program is Lulus (the API refuses the rest too) */}
           {canEdit && s.status === 'lulus' && <DocumentsCard student={s} />}
           <FixPanel student={s} history={h} locked={editing !== null} onAction={onAction} onEdit={setEditing} />

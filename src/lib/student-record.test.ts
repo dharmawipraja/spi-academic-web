@@ -52,6 +52,10 @@ test('In house with no magang: each unmet line is todo', () => {
   expect(items({ status: 'in_house', totalFee: null, paidAmount: 100, outstandingBalance: null, magang: { state: 'belum', laporan: null } })![1].text).toBe('Biaya kuliah · total bayar belum diisi di kasir')
   expect(items({ status: 'in_house', totalFee: null, paidAmount: null, outstandingBalance: null, magang: { state: 'belum', laporan: null } })![1].text).toBe('Biaya kuliah · data pembayaran tidak ada di kasir')
 })
+test('with no Total bayar at kasir, the tick Lunas, dikonfirmasi keuangan meets Biaya kuliah lunas (SAK-111)', () => {
+  const row = items({ status: 'in_house', totalFee: null, paidAmount: null, outstandingBalance: null, lunasConfirmedAt: '2026-12-13T02:00:00.000Z', magang: { state: 'belum', laporan: null } })![1]
+  expect(row).toEqual({ key: 'biaya_kuliah', mark: 'done', text: 'Biaya kuliah lunas, dikonfirmasi keuangan' })
+})
 test('Overpaid (negative sisa) meets Biaya kuliah lunas', () => {
   expect(items({ status: 'training', outstandingBalance: -500 })![1]).toMatchObject({ mark: 'done' })
 })

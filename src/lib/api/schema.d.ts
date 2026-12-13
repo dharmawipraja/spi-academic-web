@@ -11856,6 +11856,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/students/{id}/lunas-confirmed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LunasConfirmedBody"];
+                };
+            };
+            responses: {
+                /** @description Centang Lunas, dikonfirmasi keuangan diatur (confirmed true) atau dihapus (false); keduanya null setelah dihapus */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LunasConfirmed"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mahasiswa tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Kasir sudah mencatat Total bayar mahasiswa ini, jadi lunas dibaca dari kasir (KASIR_ADA_TOTAL); menghapus centang tetap bisa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/students/{id}/laporan": {
         parameters: {
             query?: never;
@@ -14679,6 +14774,12 @@ export interface components {
             };
             hasLaterProgram: boolean;
             certificateGiven: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
+            lunasConfirmedAt: string | null;
+            lunasConfirmedBy: string | null;
             /** @enum {string} */
             loginState: "belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif";
             alumni: {
@@ -15002,6 +15103,17 @@ export interface components {
                 from: string | number | boolean | null;
                 to: string | number | boolean | null;
             }[];
+        };
+        LunasConfirmed: {
+            /**
+             * Format: date-time
+             * @example 2026-08-01T01:30:00.000Z
+             */
+            lunasConfirmedAt: string | null;
+            lunasConfirmedBy: string | null;
+        };
+        LunasConfirmedBody: {
+            confirmed: boolean;
         };
         TermPage: {
             items: components["schemas"]["Term"][];

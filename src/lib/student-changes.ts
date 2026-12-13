@@ -40,6 +40,7 @@ const FIELD_LABELS: Record<string, string> = {
   laporanName: 'Laporan akhir',
   laporanReceivedOn: 'Laporan diterima',
   alumniStatus: 'Status alumni',
+  lunasConfirmed: 'Lunas, dikonfirmasi keuangan',
   alumniSince: 'Alumni sejak',
   workplace: 'Tempat kerja',
   roundId: 'Gelombang wisuda',

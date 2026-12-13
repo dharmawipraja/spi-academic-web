@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
 import { type ExamProgress, examNilaiText, nilaiPassed, nilaiText } from './magang'
-import { paymentState } from './payment'
+import { isLunas, paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level, hasTugasAkhir } from './labels'
 
 type Student = components['schemas']['StudentSummary']
@@ -28,6 +28,7 @@ const BIAYA_TODO: Record<ReturnType<typeof paymentState>, (s: Student) => string
   tidak_tersedia: () => 'Biaya kuliah · data pembayaran tidak ada di kasir',
   belum_diisi: () => 'Biaya kuliah · total bayar belum diisi di kasir',
   lunas: () => 'Biaya kuliah lunas',
+  dikonfirmasi: () => 'Biaya kuliah lunas, dikonfirmasi keuangan',
   belum_lunas: (s) => `Biaya kuliah belum lunas · sisa ${formatRupiah(s.outstandingBalance ?? 0)}`,
 }
 
@@ -97,11 +98,11 @@ export function luluskanMissing(s: Student): string[] {
     ta && (ta.document ? missingNilai('nilai tugas akhir', ta.nilai) : 'tugas akhir belum diunggah'),
     !!s.kurikulumGaps?.length && `belum mengikuti perkuliahan semester ${semestersText(s.kurikulumGaps)}`,
     !!s.courseGaps?.length && `nilai mata kuliah ${gapsText(s.courseGaps)}`,
-    paymentState(s) !== 'lunas' && biayaKuliah(s).text.replace(/^Biaya kuliah/, 'biaya kuliah'),
+    !isLunas(paymentState(s)) && biayaKuliah(s).text.replace(/^Biaya kuliah/, 'biaya kuliah'),
   ].filter((x): x is string => !!x)
 }
 
-const biayaKuliah = (s: Student): SyaratLine => ({ key: 'biaya_kuliah', mark: paymentState(s) === 'lunas' ? 'done' : 'todo', text: BIAYA_TODO[paymentState(s)](s) })
+const biayaKuliah = (s: Student): SyaratLine => ({ key: 'biaya_kuliah', mark: isLunas(paymentState(s)) ? 'done' : 'todo', text: BIAYA_TODO[paymentState(s)](s) })
 const laporanLine = (s: Student): SyaratLine =>
   s.magang.laporan ? { key: 'laporan', mark: 'done', text: `Laporan akhir diterima ${formatTanggal(s.magang.laporan.receivedOn)}` } : { key: 'laporan', mark: 'todo', text: 'Laporan akhir belum diunggah' }
 
