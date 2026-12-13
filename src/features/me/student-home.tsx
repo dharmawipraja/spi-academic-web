@@ -6,7 +6,7 @@ import { studentFinal } from '@/lib/nilai'
 import { jam } from '@/lib/schedule'
 import type { AheadMeeting } from '@/lib/student-home'
 import { aheadLabels, alpaMeetings, NEW_DAYS, newNilai, splitAhead } from '@/lib/student-home'
-import { useMyAbsensi, useMyMeetingsAhead, useMyNilai } from './use-my'
+import { useMyAbsensi, useMyDataDiri, useMyMeetingsAhead, useMyNilai } from './use-my'
 
 const SHOWN = 5
 
@@ -17,6 +17,7 @@ export function StudentHome() {
   const meetings = useMyMeetingsAhead()
   const nilai = useMyNilai()
   const absensi = useMyAbsensi()
+  const dataDiri = useMyDataDiri()
   const today = meetings.data?.today ?? todayWita()
   const ahead = splitAhead(meetings.data?.items ?? [], today)
   const fresh = nilai.data ? newNilai(nilai.data, today) : []
@@ -28,6 +29,13 @@ export function StudentHome() {
         <h1 className="text-xl font-semibold wrap-break-word">Selamat datang, {me.name}</h1>
         <p className="text-sm text-muted-foreground">{formatHariTanggal(today)}</p>
       </div>
+
+      {/* Kontak darurat is optional, so this only reminds (SAK-10) */}
+      {dataDiri.data && !dataDiri.data.emergencyName && (
+        <Link to="/mahasiswa/data-diri" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm underline-offset-4 hover:underline dark:border-amber-800 dark:bg-amber-950">
+          <span className="font-medium">Kontak darurat belum diisi.</span> Isi orang yang bisa SPI hubungi saat darurat di Data diri.
+        </Link>
+      )}
 
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Hari ini</h2>

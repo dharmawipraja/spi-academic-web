@@ -9,8 +9,9 @@ import { INTAKE_YEARS, NO_COHORT, NO_ORIGIN, type ProgramInput, kelasMove, level
 import { SelectField } from './select-field'
 import type { Student } from './student-table'
 
-// One labelled text input of the surrounding form; its id is its name. multiline makes it a textarea (Alamat)
-export function TextField({ name, label, required, hint, mono, numeric, type, min, max, after, multiline }: { name: string; label: string; required?: boolean; hint?: string; mono?: boolean; numeric?: boolean; type?: 'date'; min?: string; max?: string; after?: ReactNode; multiline?: boolean }) {
+// One labelled text input of the surrounding form; its id is its name. multiline makes it a textarea (Alamat); tel opens the
+// phone keyboard (a No HP)
+export function TextField({ name, label, required, hint, mono, numeric, tel, type, min, max, after, multiline }: { name: string; label: string; required?: boolean; hint?: string; mono?: boolean; numeric?: boolean; tel?: boolean; type?: 'date'; min?: string; max?: string; after?: ReactNode; multiline?: boolean }) {
   const { control } = useFormContext()
   return (
     <Controller
@@ -25,7 +26,7 @@ export function TextField({ name, label, required, hint, mono, numeric, type, mi
           {multiline ? (
             <Textarea {...field} id={name} rows={3} aria-required={required} aria-invalid={fieldState.invalid} />
           ) : (
-            <Input {...field} id={name} type={type} min={min} max={max} className={mono ? 'font-mono' : undefined} inputMode={numeric ? 'numeric' : undefined} aria-required={required} aria-invalid={fieldState.invalid} />
+            <Input {...field} id={name} type={tel ? 'tel' : type} min={min} max={max} className={mono ? 'font-mono' : undefined} inputMode={tel ? 'tel' : numeric ? 'numeric' : undefined} autoComplete={tel ? 'tel' : undefined} aria-required={required} aria-invalid={fieldState.invalid} />
           )}
           {hint && <FieldDescription>{hint}</FieldDescription>}
           {after}

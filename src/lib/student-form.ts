@@ -62,8 +62,19 @@ const studentFields = z.object({
   // Alamat is optional for now (SAK-63); the API stores a blank one as none
   address: z.string().trim().max(500, 'Alamat paling panjang 500 karakter').default(''),
   phone: z.string().trim().min(1, 'No HP wajib diisi').refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
+  // Kontak darurat (SAK-10): optional, the three together or none (kontakDaruratRule); the API stores blank as none
+  emergencyName: z.string().trim().max(200, 'Nama paling panjang 200 karakter').default(''),
+  emergencyRelation: z.string().trim().max(50, 'Hubungan paling panjang 50 karakter').default(''),
+  emergencyPhone: z.string().trim().refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid').default(''),
   cohortId: z.string(),
 })
+
+// Kontak darurat is a name, how they are related and a No HP, or none of them, as the API checks (KONTAK_DARURAT_TIDAK_LENGKAP)
+const kontakDaruratRule = (v: { emergencyName?: string; emergencyRelation?: string; emergencyPhone?: string }, ctx: z.RefinementCtx) => {
+  const parts = [['emergencyName', 'Isi namanya'], ['emergencyRelation', 'Isi hubungannya'], ['emergencyPhone', 'Isi No HP-nya']] as const
+  if (parts.every(([k]) => !v[k]?.trim())) return
+  for (const [k, ask] of parts) if (!v[k]?.trim()) ctx.addIssue({ code: 'custom', path: [k], message: `${ask}, atau kosongkan kontak darurat` })
+}
 
 // Sejak is today or earlier (a later day would change the status today anyway) and from 2000 on (a year like 0202 is a
 // typo), as the API checks.
@@ -74,7 +85,13 @@ const sinceRule = (v: { status: string; statusSince: string }, ctx: z.Refinement
 }
 
 // One small form per card on the student record, and one for Tambah
-export const dataDiriSchema = studentFields.pick({ name: true, nim: true, nik: true, gender: true, birthPlace: true, birthDate: true, phone: true, email: true, address: true })
+export const dataDiriSchema = studentFields
+  .pick({ name: true, nim: true, nik: true, gender: true, birthPlace: true, birthDate: true, phone: true, email: true, address: true, emergencyName: true, emergencyRelation: true, emergencyPhone: true })
+  .superRefine(kontakDaruratRule)
+// The student's own Data diri (SAK-10): only what they may change
+export const myDataDiriSchema = studentFields.pick({ phone: true, address: true, emergencyName: true, emergencyRelation: true, emergencyPhone: true }).superRefine(kontakDaruratRule)
+export type MyDataDiriInput = z.input<typeof myDataDiriSchema>
+export type MyDataDiriValues = z.output<typeof myDataDiriSchema>
 export const programSchema = studentFields.pick({ intakeYear: true, intakeWave: true, angkatan: true, jurusanId: true, level: true, cohortId: true, cameFromLevel: true })
 export const statusSchema = studentFields.pick({ status: true, statusSince: true, statusReason: true }).superRefine(sinceRule)
 export const newStudentSchema = studentFields.omit({ status: true, statusSince: true, statusReason: true })

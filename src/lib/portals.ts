@@ -83,6 +83,6 @@ export function navItems(portal: PortalKey, roles: Role[]): NavItem[] {
     )
   }
   if (portal === 'dosen') items.push({ label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Kelas kuliah saya', to: `${base}/kelas` }, { label: 'Magang', to: `${base}/magang` }, { label: 'Nilai laporan & TA', to: `${base}/nilai` })
-  if (portal === 'mahasiswa') items.push({ label: 'KRS', to: `${base}/krs` }, { label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Absensi', to: `${base}/absensi` }, { label: 'Nilai', to: `${base}/nilai` })
+  if (portal === 'mahasiswa') items.push({ label: 'KRS', to: `${base}/krs` }, { label: 'Jadwal', to: `${base}/jadwal` }, { label: 'Absensi', to: `${base}/absensi` }, { label: 'Nilai', to: `${base}/nilai` }, { label: 'Data diri', to: `${base}/data-diri` })
   return items.filter((i) => !i.roles || i.roles.some((r) => roles.includes(r)))
 }

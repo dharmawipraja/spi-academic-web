@@ -8511,6 +8511,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/data-diri": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Data diri mahasiswa ini: yang diubah lewat Bagian Akademik (nama, NIM, NIK, jenis kelamin, tempat dan tanggal lahir, email, jurusan, program, kelas) dan yang diubahnya sendiri (No HP, alamat, kontak darurat) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyDataDiri"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MyDataDiriBody"];
+                };
+            };
+            responses: {
+                /** @description No HP, alamat dan kontak darurat mahasiswa ini disimpan, langsung berlaku, tercatat di riwayat */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyDataDiri"];
+                    };
+                };
+                /** @description Isi permintaan tidak bisa dibaca (BAD_REQUEST) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Bagian Akademik sudah mengubah data ini setelah halamannya dibuka (STUDENT_CHANGED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid, kolom yang bukan miliknya ikut dikirim, atau kontak darurat tidak lengkap (KONTAK_DARURAT_TIDAK_LENGKAP) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/me/nilai-saya": {
         parameters: {
             query?: never;
@@ -9737,6 +9858,9 @@ export interface paths {
                         /** Format: date */
                         birthDate: string;
                         address?: string | null;
+                        emergencyName?: string | null;
+                        emergencyRelation?: string | null;
+                        emergencyPhone?: string | null;
                         intakeYear: number;
                         /** @enum {string} */
                         intakeWave?: "reguler" | "non_reguler";
@@ -10714,6 +10838,9 @@ export interface paths {
                         /** Format: date */
                         birthDate?: string;
                         address?: string | null;
+                        emergencyName?: string | null;
+                        emergencyRelation?: string | null;
+                        emergencyPhone?: string | null;
                         intakeYear?: number;
                         /** @enum {string} */
                         intakeWave?: "reguler" | "non_reguler";
@@ -13955,6 +14082,41 @@ export interface components {
              */
             feePaidOn: string | null;
         } | null;
+        MyDataDiri: {
+            name: string;
+            nim: string;
+            nik: string | null;
+            /** @enum {string} */
+            gender: "l" | "p";
+            birthPlace: string | null;
+            /**
+             * Format: date
+             * @example 2026-08-01
+             */
+            birthDate: string | null;
+            email: string | null;
+            jurusan: {
+                code: string;
+                name: string;
+            };
+            /** @enum {string} */
+            level: "d1" | "d2" | "d3";
+            kelas: string | null;
+            phone: string | null;
+            address: string | null;
+            emergencyName: string | null;
+            emergencyRelation: string | null;
+            emergencyPhone: string | null;
+            version: string;
+        };
+        MyDataDiriBody: {
+            phone?: string;
+            address?: string;
+            emergencyName?: string;
+            emergencyRelation?: string;
+            emergencyPhone?: string;
+            version?: string;
+        };
         MyNilai: {
             terms: {
                 termId: string;
@@ -14356,6 +14518,9 @@ export interface components {
              */
             birthDate: string | null;
             address: string | null;
+            emergencyName: string | null;
+            emergencyRelation: string | null;
+            emergencyPhone: string | null;
             intakeYear: number;
             /** @enum {string} */
             intakeWave: "reguler" | "non_reguler";

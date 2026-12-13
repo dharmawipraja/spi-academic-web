@@ -1,0 +1,100 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { FormProvider, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { TextField } from '@/features/students/student-fields'
+import { placeError } from '@/features/students/use-student-patch'
+import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
+import { formatTanggal } from '@/lib/format'
+import { GENDER_LABELS, LEVEL_LABELS } from '@/lib/labels'
+import { type MyDataDiriInput, type MyDataDiriValues, myDataDiriSchema } from '@/lib/student-form'
+import { useMyDataDiri } from './use-my'
+
+type MyDataDiri = components['schemas']['MyDataDiri']
+const FIELDS = Object.keys(myDataDiriSchema.shape)
+
+/**
+ * Data diri (SAK-10): the student's own No HP, Alamat and kontak darurat, saved at once; the rest is shown for reference, as
+ * Bagian Akademik changes it (SAK-9).
+ */
+export function DataDiriPage() {
+  const { data, isLoading } = useMyDataDiri()
+  if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
+  if (!data) return <p className="text-sm text-destructive">Gagal memuat data diri.</p>
+  return (
+    <div className="flex max-w-xl flex-col gap-6">
+      <h1 className="text-xl font-semibold">Data diri</h1>
+      <section className="flex flex-col gap-2">
+        <dl className="divide-y rounded-md border text-sm">
+          {reference(data).map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-3">
+              <dt className="text-muted-foreground sm:w-40 sm:shrink-0">{label}</dt>
+              <dd className="min-w-0 wrap-break-word">{value ?? <span className="text-muted-foreground">Belum diisi</span>}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-sm text-muted-foreground">Ada yang keliru di atas? Hubungi Bagian Akademik untuk mengubahnya.</p>
+      </section>
+      {/* Keyed by version, so a save or a refetch starts the form from what is stored */}
+      <DataDiriForm key={data.version} data={data} />
+    </div>
+  )
+}
+
+const reference = (d: MyDataDiri): [string, string | null][] => [
+  ['Nama lengkap', d.name],
+  ['NIM', d.nim],
+  ['NIK', d.nik],
+  ['Gender', GENDER_LABELS[d.gender]],
+  ['Tempat, tanggal lahir', d.birthPlace || d.birthDate ? [d.birthPlace, d.birthDate && formatTanggal(d.birthDate)].filter(Boolean).join(', ') : null],
+  ['Email', d.email],
+  ['Program', `${LEVEL_LABELS[d.level]} ${d.jurusan.name}`],
+  ['Kelas', d.kelas],
+]
+
+function DataDiriForm({ data }: { data: MyDataDiri }) {
+  const qc = useQueryClient()
+  const form = useForm<MyDataDiriInput, unknown, MyDataDiriValues>({
+    resolver: zodResolver(myDataDiriSchema),
+    defaultValues: { phone: data.phone ?? '', address: data.address ?? '', emergencyName: data.emergencyName ?? '', emergencyRelation: data.emergencyRelation ?? '', emergencyPhone: data.emergencyPhone ?? '' },
+  })
+  const [error, setError] = useState<string>()
+  const save = useMutation({
+    mutationFn: async (v: MyDataDiriValues) =>
+      unwrap(await api.PATCH('/api/me/data-diri', { body: { phone: v.phone, address: v.address, emergencyName: v.emergencyName, emergencyRelation: v.emergencyRelation, emergencyPhone: v.emergencyPhone, version: data.version } })),
+    onSuccess: (saved) => qc.setQueryData(['my-data-diri'], saved),
+  })
+  const submit = async (v: MyDataDiriValues) => {
+    setError(undefined)
+    try {
+      await save.mutateAsync(v)
+      toast.success('Data diri disimpan')
+    } catch (e) {
+      setError(placeError(e, form, FIELDS))
+    }
+  }
+  return (
+    <FormProvider {...form}>
+      <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
+        <TextField name="phone" label="No HP" required tel />
+        <TextField name="address" label="Alamat" multiline hint="Boleh kosong" />
+        <fieldset className="flex flex-col gap-4">
+          <legend className="mb-1 font-medium">Kontak darurat</legend>
+          <p className="text-sm text-muted-foreground">Orang yang bisa SPI hubungi saat darurat kalau Anda tidak bisa dihubungi. Boleh kosong; kalau diisi, isi ketiganya.</p>
+          <TextField name="emergencyName" label="Nama" />
+          <TextField name="emergencyRelation" label="Hubungan" hint="Contoh: Ibu, Kakak, Paman, Teman kos" />
+          <TextField name="emergencyPhone" label="No HP" tel />
+        </fieldset>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <div>
+          <Button type="submit" disabled={save.isPending}>
+            {save.isPending ? 'Menyimpan...' : 'Simpan'}
+          </Button>
+        </div>
+      </form>
+    </FormProvider>
+  )
+}

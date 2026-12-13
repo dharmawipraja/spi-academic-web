@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useRouteContext, useRouter } from '@tanstack/react-router'
 import {
+  Award,
   BookOpen,
   BookOpenCheck,
   BriefcaseBusiness,
@@ -12,19 +13,19 @@ import {
   ClipboardList,
   DoorOpen,
   FileCog,
-  Award,
   GraduationCap,
   Handshake,
+  IdCard,
   Layers,
-  ListChecks,
   LayoutDashboard,
-  type LucideIcon,
+  ListChecks,
   MapPinned,
   Presentation,
   ScrollText,
   UserCog,
   UserRound,
   Users,
+  type LucideIcon,
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -124,6 +125,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/mahasiswa/jadwal': CalendarDays,
   '/mahasiswa/absensi': ListChecks,
   '/mahasiswa/nilai': BookOpenCheck,
+  '/mahasiswa/data-diri': IdCard,
 }
 
 function NavIcon({ to }: { to: string }) {

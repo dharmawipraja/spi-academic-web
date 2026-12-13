@@ -10,3 +10,4 @@ export const useMyAbsensi = (termId?: string) =>
   useQuery({ queryKey: ['my-absensi', termId ?? null], queryFn: async () => unwrap(await api.GET('/api/me/absensi', { params: { query: termId ? { termId } : {} } })) })
 export const useMyNilai = () => useQuery({ queryKey: ['my-nilai'], queryFn: async () => unwrap(await api.GET('/api/me/nilai-saya')) })
 export const useMyMeetingsAhead = () => useQuery({ queryKey: ['my-meetings-ahead'], queryFn: async () => unwrap(await api.GET('/api/me/meetings-ahead')) })
+export const useMyDataDiri = () => useQuery({ queryKey: ['my-data-diri'], queryFn: async () => unwrap(await api.GET('/api/me/data-diri')) })

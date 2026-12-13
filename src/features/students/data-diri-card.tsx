@@ -16,8 +16,8 @@ import { placeError, useStudentPatch } from './use-student-patch'
 type Props = CardProps & { scope?: string; otherLevels?: string }
 const FIELDS = Object.keys(dataDiriSchema.shape)
 
-const valuesOf = (s: Student): DataDiriInput => ({ name: s.name, nim: s.nim, nik: s.nik ?? '', gender: s.gender, birthPlace: s.birthPlace ?? '', birthDate: s.birthDate ?? '', phone: s.phone ?? '', email: s.email ?? '', address: s.address ?? '' })
-const toApi = (v: DataDiriInput) => ({ name: v.name, nim: v.nim, nik: v.nik || null, gender: v.gender as Student['gender'], birthPlace: v.birthPlace, birthDate: v.birthDate, phone: v.phone, email: v.email || null, address: v.address || null })
+const valuesOf = (s: Student): DataDiriInput => ({ name: s.name, nim: s.nim, nik: s.nik ?? '', gender: s.gender, birthPlace: s.birthPlace ?? '', birthDate: s.birthDate ?? '', phone: s.phone ?? '', email: s.email ?? '', address: s.address ?? '', emergencyName: s.emergencyName ?? '', emergencyRelation: s.emergencyRelation ?? '', emergencyPhone: s.emergencyPhone ?? '' })
+const toApi = (v: DataDiriInput) => ({ name: v.name, nim: v.nim, nik: v.nik || null, gender: v.gender as Student['gender'], birthPlace: v.birthPlace, birthDate: v.birthDate, phone: v.phone, email: v.email || null, address: v.address || null, emergencyName: v.emergencyName || null, emergencyRelation: v.emergencyRelation || null, emergencyPhone: v.emergencyPhone || null })
 
 // The same order read-only and in the form, so Ubah puts the cursor in Nama
 export function DataDiriCard(p: Props) {
@@ -36,6 +36,7 @@ export function DataDiriCard(p: Props) {
           { label: 'No HP', value: s.phone ?? <Empty /> },
           { label: 'Email', value: s.email ?? <Empty /> },
           { label: 'Alamat', value: s.address ? <span className="whitespace-pre-line">{s.address}</span> : <Empty /> },
+          { label: 'Kontak darurat', value: s.emergencyName ? `${s.emergencyName} (${s.emergencyRelation}) · ${s.emergencyPhone}` : <Empty /> },
         ]}
       />
     </SectionCard>
@@ -86,9 +87,12 @@ function DataDiriForm(p: Props) {
       />
       <TextField name="birthPlace" label="Tempat lahir" required />
       <TextField name="birthDate" label="Tanggal lahir" required type="date" min="1950-01-01" max={todayWita()} />
-      <TextField name="phone" label="No HP" required />
+      <TextField name="phone" label="No HP" required tel />
       <TextField name="email" label="Email" />
       <TextField name="address" label="Alamat" multiline hint="Boleh kosong" />
+      <TextField name="emergencyName" label="Kontak darurat" hint="Boleh kosong. Orang yang bisa dihubungi saat darurat; isi ketiganya atau kosongkan" />
+      <TextField name="emergencyRelation" label="Hubungan kontak darurat" hint="Contoh: Ibu, Kakak, Paman" />
+      <TextField name="emergencyPhone" label="No HP kontak darurat" tel />
     </CardForm>
   )
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, myDataDiriSchema, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
-  expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['address', 'birthDate', 'birthPlace', 'email', 'gender', 'name', 'nik', 'nim', 'phone'])
+  expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['address', 'birthDate', 'birthPlace', 'email', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'gender', 'name', 'nik', 'nim', 'phone'])
   expect(Object.keys(programSchema.shape).sort()).toEqual(['angkatan', 'cameFromLevel', 'cohortId', 'intakeWave', 'intakeYear', 'jurusanId', 'level'])
   for (const k of ['totalFee', 'paidAmount']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
   for (const k of ['status', 'statusSince', 'statusReason', 'ojtPartnerId', 'supervisorId']) expect(Object.keys(newStudentSchema.shape)).not.toContain(k)
@@ -267,4 +267,23 @@ describe('kelasMoves (Tambah mahasiswa ke kelas)', () => {
     })
     expect(kelasMoves([budi], 'FBS-26B')!.confirm).toBe('Budi (Magang, dari FBS-26C) pindah kelas sekarang, tetapi kelas kuliahnya belum: bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, dan ia masuk kelas kuliah FBS-26B saat kembali In house.')
   })
+})
+
+test('kontak darurat is optional, the three together or none, its No HP checked as a No HP; a student edits only theirs (SAK-10)', () => {
+  expect(Object.keys(myDataDiriSchema.shape).sort()).toEqual(['address', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'phone'])
+  const mine = { phone: '081234567890', address: '', emergencyName: '', emergencyRelation: '', emergencyPhone: '' }
+  expect(myDataDiriSchema.safeParse(mine).success).toBe(true)
+  expect(myDataDiriSchema.safeParse({ ...mine, emergencyName: ' Made Sari ', emergencyRelation: 'Ibu', emergencyPhone: '0813 3333 4444' }).success).toBe(true)
+  const half = myDataDiriSchema.safeParse({ ...mine, emergencyName: 'Made Sari' })
+  expect(half.success).toBe(false)
+  expect(half.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([
+    ['emergencyRelation', 'Isi hubungannya, atau kosongkan kontak darurat'],
+    ['emergencyPhone', 'Isi No HP-nya, atau kosongkan kontak darurat'],
+  ])
+  expect(myDataDiriSchema.safeParse({ ...mine, emergencyName: 'Made', emergencyRelation: 'Ibu', emergencyPhone: '0813' }).error?.issues[0].message).toBe('Nomor HP tidak valid')
+  expect(myDataDiriSchema.safeParse({ ...mine, phone: '' }).success).toBe(false)
+  // The staff form takes the same rule
+  const staff = { name: 'A', nim: '26FBS1001', nik: '', gender: 'l', birthPlace: 'Denpasar', birthDate: '2005-07-16', phone: '081234567890', email: '', address: '' }
+  expect(dataDiriSchema.safeParse({ ...staff, emergencyName: '', emergencyRelation: 'Ibu', emergencyPhone: '' }).success).toBe(false)
+  expect(dataDiriSchema.safeParse(staff).success).toBe(true)
 })
