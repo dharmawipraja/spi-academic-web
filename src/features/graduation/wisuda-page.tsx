@@ -81,9 +81,10 @@ export function WisudaPage() {
 
   const exportWord = chipped && search.word && (kind === 'open' ? (OPEN_CHIPS as readonly string[]).includes(search.word) : CLOSED_CHIPS.some((c) => c.word === search.word)) ? search.word : undefined
   const download = useExcelDownload('wisuda.xlsx', () =>
+    // The file follows the search box and the sort on screen (SAK-101)
     kind === 'menunggu'
-      ? api.GET('/api/graduation-candidates/waiting/export', { parseAs: 'blob' })
-      : api.GET('/api/graduation-rounds/{id}/export', { params: { path: { id: view }, query: { word: exportWord, search: list.flush() } }, parseAs: 'blob' }),
+      ? api.GET('/api/graduation-candidates/waiting/export', { params: { query: { search: list.flush(), sort: search.sort, dir: search.dir } }, parseAs: 'blob' })
+      : api.GET('/api/graduation-rounds/{id}/export', { params: { path: { id: view }, query: { word: exportWord, search: list.flush(), sort: search.sort, dir: search.dir } }, parseAs: 'blob' }),
   )
 
   const go = (round: string | undefined) => {

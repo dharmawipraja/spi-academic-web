@@ -4247,14 +4247,18 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    search?: string;
+                    sort?: "nim" | "name" | "status";
+                    dir?: "asc" | "desc";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Excel mahasiswa yang menunggu gelombang wisuda berikutnya, dengan alasannya */
+                /** @description Excel mahasiswa yang menunggu gelombang wisuda berikutnya, dengan alasannya, sesuai pencarian (NIM atau nama) dan urutan di layar */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4274,6 +4278,15 @@ export interface paths {
                 };
                 /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5146,8 +5159,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    word?: components["schemas"]["ExportWord"];
                     search?: string;
+                    sort?: "nim" | "name" | "status";
+                    dir?: "asc" | "desc";
+                    word?: components["schemas"]["ExportWord"];
                 };
                 header?: never;
                 path: {
