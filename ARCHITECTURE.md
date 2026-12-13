@@ -74,7 +74,7 @@ In `academic-api/ARCHITECTURE.md`.
 | Charts | shadcn charts (Recharts) | Only the Pimpinan dashboard. |
 | Dates | `Intl.DateTimeFormat` | Shown in `Asia/Makassar`. No date library until a task needs date arithmetic, and then `date-fns`. |
 | Error tracking, tracing, replay | `@sentry/react` | Only when `VITE_SENTRY_DSN` is set. See section 8.4. |
-| Tests | `vitest`; Playwright from Phase 4; `@tanstack/oracles` with `fast-check` | Unit tests for logic in `src/lib/`; one end-to-end test through the spine: generate classes, the lecturer enters nilai for a kelas kuliah, the student sees them. There is no publish step. Oracle files (`src/**/*.oracle.ts`, `pnpm test:oracles`, checked for gaps with `oracle-gaps`) state the jadwal helpers' laws and test them against generated weeks: the generator, shrinking and mutant check would be far more than 20 lines by hand. |
+| Tests | `vitest`; `@playwright/test` with the installed Chrome; `@tanstack/oracles` with `fast-check` | Unit tests for logic in `src/lib/`; one end-to-end test through the spine (`e2e/spine.e2e.ts`, section 9.2): generate classes, the lecturer enters nilai for a kelas kuliah, the student sees them. There is no publish step. Oracle files (`src/**/*.oracle.ts`, `pnpm test:oracles`, checked for gaps with `oracle-gaps`) state the jadwal helpers' laws and test them against generated weeks: the generator, shrinking and mutant check would be far more than 20 lines by hand. |
 
 ### Layout
 
@@ -257,6 +257,8 @@ In `academic-api/ARCHITECTURE.md`.
 ### 9.2 academic-web
 
 - Web unit tests cover the logic in `src/lib/`. Screens are checked by hand against the steps in each task, at 360px for student and lecturer screens.
+- `pnpm test:e2e` runs the one end-to-end test (`e2e/spine.e2e.ts`, SAK-12) through the real screens. Staf Akademik prepares and starts the semester running today, runs Buat kelas kuliah, picks the dosen and sets the jadwal. The dosen fills the absensi of the newest held meeting and every nilai component. The student then sees both on Absensi and Nilai. `playwright.config.ts` starts its own API from `../academic-api/test/e2e-server.ts` on port 3200, which makes a fresh `academic_e2e` database with test accounts of its own, and its own vite on 5200, so the dev servers on 3000 and 5173 are left alone. `e2e/teardown.ts` drops the database afterwards. It needs academic-api checked out next to this repo, its `.env` and its Postgres running, and the installed Chrome (`channel: 'chrome'`, no browser download). Test files end in `.e2e.ts`, so vitest never picks them up.
+- The end-to-end test stays out of `pnpm check` and CI for now: web CI checks out only this repo and has no Postgres. Run it before a release and after a change to any screen on its path.
 
 ## 10. Not used, and why
 

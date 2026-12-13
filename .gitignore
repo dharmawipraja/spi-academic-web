@@ -30,3 +30,7 @@ dist-ssr
 
 # Local-only Claude skill
 .claude/skills
+
+# Playwright (pnpm test:e2e)
+/test-results/
+/playwright-report/
