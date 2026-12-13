@@ -51,10 +51,10 @@ function FixPeriodDialog({ student, period, onClose }: { student: Pick<Student, 
     ...(away && reason.trim() !== (period.reason ?? '') && { reason: reason.trim() }),
   }
   const changed = Object.keys(body).length > 0
-  // The route always takes the day, so an unchanged one is sent along with a changed reason
   const bad = !startedOn || !!dateError(startedOn) || (away && !reason.trim())
   const save = useMutation({
-    mutationFn: async () => unwrap(await api.PATCH('/api/students/{id}/periods/{periodId}', { params: { path: { id: student.id, periodId: period.id } }, body: { startedOn, ...(away && { reason: reason.trim() }) } })),
+    // Only what changed: the other field stays as a colleague may have left it since the dialog opened (SAK-80)
+    mutationFn: async () => unwrap(await api.PATCH('/api/students/{id}/periods/{periodId}', { params: { path: { id: student.id, periodId: period.id } }, body })),
     onSuccess: () => {
       refreshStudentViews(qc)
       toast.success(`Riwayat status ${student.name} diperbaiki`)

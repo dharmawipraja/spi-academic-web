@@ -14821,7 +14821,7 @@ export interface components {
         };
         FixPeriodBody: {
             /** Format: date */
-            startedOn: string;
+            startedOn?: string;
             reason?: string;
         };
         ContinueStudentBody: {
