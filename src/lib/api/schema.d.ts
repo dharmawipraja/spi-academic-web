@@ -14138,7 +14138,7 @@ export interface components {
         };
         MyDataDiriBody: {
             phone?: string;
-            address?: string;
+            address?: string | null;
             emergencyName?: string;
             emergencyRelation?: string;
             emergencyPhone?: string;
