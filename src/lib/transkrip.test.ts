@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { failedText, ipkText, missingText, numberText } from './transkrip'
+import { failedText, ipkText, missingText, notTakenText, numberText } from './transkrip'
 
 describe('transkrip text', () => {
+  // SAK-70: kurikulum courses of a semester never attended here wait for their nilai sebelum sistem
+  it('names the kurikulum courses never taken here, by semester', () => {
+    expect(notTakenText([])).toBeNull()
+    expect(notTakenText([{ code: 'MK101', name: 'Basic Cooking', semester: 1 }, { code: 'MK102', name: 'Hygiene', semester: 1 }, { code: 'MK201', name: 'Pastry', semester: 2 }]))
+      .toBe('Belum diambil di sistem dan belum ada nilai sebelum sistemnya: semester 1 MK101, MK102; semester 2 MK201. Impor nilai sebelum sistemnya.')
+  })
   it('writes numbers with a decimal comma', () => {
     expect(numberText(3)).toBe('3')
     expect(numberText(10.5)).toBe('10,5')

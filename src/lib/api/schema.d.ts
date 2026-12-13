@@ -14794,6 +14794,11 @@ export interface components {
             ipk: number | null;
             missing: number;
             failed: number;
+            notTaken: {
+                code: string;
+                name: string;
+                semester: number;
+            }[];
         };
         TranskripRow: {
             no: number;
