@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { api, unwrap } from '@/lib/api/client'
@@ -96,6 +96,8 @@ export function UserFormDialog({
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="email">Email</FieldLabel>
                   <Input {...field} id="email" type="email" aria-invalid={fieldState.invalid} placeholder={user && !user.email ? 'Tanpa email: masuk dengan NIM' : undefined} />
+                  {/* The API ends a temporary password not yet used when the email changes (SAK-72) */}
+                  {user && <FieldDescription>Mengganti email akun yang belum pernah masuk membatalkan kata sandi sementaranya. Kirim yang baru lagi: Reset Kata Sandi untuk pegawai, Aktifkan akun login di Mahasiswa untuk mahasiswa.</FieldDescription>}
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}

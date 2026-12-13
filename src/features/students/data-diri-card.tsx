@@ -88,7 +88,8 @@ function DataDiriForm(p: Props) {
       <TextField name="birthPlace" label="Tempat lahir" required />
       <TextField name="birthDate" label="Tanggal lahir" required type="date" min="1950-01-01" max={todayWita()} />
       <TextField name="phone" label="No HP" required tel />
-      <TextField name="email" label="Email" />
+      {/* The API ends a temporary password still waiting when the email changes (SAK-72) */}
+      <TextField name="email" label="Email" hint="Mengganti email akun yang menunggu login membatalkan kata sandi sementara yang sudah dikirim. Aktifkan akun login lagi untuk email baru." />
       <TextField name="address" label="Alamat" multiline hint="Boleh kosong" />
       <TextField name="emergencyName" label="Kontak darurat" hint="Boleh kosong. Orang yang bisa dihubungi saat darurat; isi ketiganya atau kosongkan" />
       <TextField name="emergencyRelation" label="Hubungan kontak darurat" hint="Contoh: Ibu, Kakak, Paman" />

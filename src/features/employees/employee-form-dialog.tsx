@@ -185,6 +185,8 @@ export function EmployeeFormDialog({
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
           <Input {...field} id={name} className={className} aria-invalid={fieldState.invalid} />
+          {/* The API ends a temporary password not yet used when the email changes (SAK-72) */}
+          {name === 'email' && current && <FieldDescription>Mengganti email akun yang belum pernah masuk membatalkan kata sandi sementaranya. Reset Kata Sandi lagi di Pengguna.</FieldDescription>}
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}
