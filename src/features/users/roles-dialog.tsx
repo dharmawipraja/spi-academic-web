@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { FieldGroup } from '@/components/ui/field'
 import { api, unwrap } from '@/lib/api/client'
 import { refreshMe } from '@/lib/auth'
-import type { Role } from '@/lib/roles'
+import { roleOptions, type Role } from '@/lib/roles'
 import { RoleChecklist, type UserSummary } from './user-form-dialog'
 
 export function RolesDialog({ user, onClose }: { user: UserSummary; onClose: () => void }) {
@@ -34,7 +34,7 @@ export function RolesDialog({ user, onClose }: { user: UserSummary; onClose: () 
           <DialogTitle>Atur Peran: {user.name}</DialogTitle>
         </DialogHeader>
         <FieldGroup>
-          <RoleChecklist value={roles} onChange={setRoles} error={empty ? { message: 'Pilih minimal satu peran' } : undefined} />
+          <RoleChecklist value={roles} onChange={setRoles} error={empty ? { message: 'Pilih minimal satu peran' } : undefined} options={roleOptions(user.roles)} />
         </FieldGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

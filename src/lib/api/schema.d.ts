@@ -12733,7 +12733,7 @@ export interface paths {
                     "application/json": {
                         name: string;
                         email: string;
-                        roles: ("admin_sistem" | "staf_akademik" | "pimpinan" | "dosen" | "mahasiswa" | "calon_mahasiswa")[];
+                        roles: ("admin_sistem" | "staf_akademik" | "pimpinan" | "dosen")[];
                     };
                 };
             };
@@ -12972,7 +12972,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Data tidak valid */
+                /** @description Data tidak valid, atau peran Mahasiswa atau Calon Mahasiswa yang baru (STUDENT_ROLE_ELSEWHERE): diberikan lewat halaman Mahasiswa */
                 422: {
                     headers: {
                         [name: string]: unknown;

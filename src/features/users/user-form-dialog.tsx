@@ -13,7 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { api, unwrap } from '@/lib/api/client'
 import { refreshMe } from '@/lib/auth'
 import type { components } from '@/lib/api/schema'
-import { ROLE_LABELS, type Role } from '@/lib/roles'
+import { EMPLOYEE_ROLES, ROLE_LABELS, type EmployeeRole, type Role } from '@/lib/roles'
 import { type UserEditValues, userEditBody, userEditSchema, userEmail, userName } from '@/lib/user-form'
 
 export type UserSummary = components['schemas']['UserSummary']
@@ -40,7 +40,7 @@ export function UserFormDialog({
   const router = useRouter()
   const { me } = useRouteContext({ from: '/_auth' })
   const create = useMutation({
-    mutationFn: async (body: { name: string; email: string; roles: Role[] }) => unwrap(await api.POST('/api/users', { body })),
+    mutationFn: async (body: { name: string; email: string; roles: EmployeeRole[] }) => unwrap(await api.POST('/api/users', { body })),
     onSuccess: (r) => {
       invalidate()
       onCreated?.(r.temporaryPassword)
@@ -67,7 +67,7 @@ export function UserFormDialog({
   const pending = create.isPending || edit.isPending
   const onSubmit = form.handleSubmit((v) => {
     if (user) edit.mutate(v as UserEditValues)
-    else create.mutate(v as { name: string; email: string; roles: Role[] })
+    else create.mutate(v as { name: string; email: string; roles: EmployeeRole[] })
   })
 
   return (
@@ -118,7 +118,7 @@ export function UserFormDialog({
                 name="roles"
                 control={form.control}
                 render={({ field, fieldState }) => (
-                  <RoleChecklist value={field.value ?? []} onChange={field.onChange} error={fieldState.error} />
+                  <RoleChecklist value={field.value ?? []} onChange={field.onChange} error={fieldState.error} options={EMPLOYEE_ROLES} />
                 )}
               />
             )}
