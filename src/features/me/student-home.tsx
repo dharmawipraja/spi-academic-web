@@ -37,8 +37,9 @@ export function StudentHome() {
           <p className="text-sm text-destructive">Gagal memuat jadwal kuliah.</p>
         ) : (
           <>
-            {ahead.today.length ? <MeetingList items={ahead.today} /> : <p className="text-sm text-muted-foreground">Tidak ada kuliah hari ini.</p>}
-            {!ahead.today.length && (ahead.next ? (
+            {!ahead.held && <p className="text-sm text-muted-foreground">Tidak ada kuliah hari ini.</p>}
+            {ahead.today.length > 0 && <MeetingList items={ahead.today} />}
+            {!ahead.held && (ahead.next ? (
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm text-muted-foreground">Kuliah berikutnya: {formatHariTanggal(ahead.next.date)}</h3>
                 <MeetingList items={ahead.next.items} />

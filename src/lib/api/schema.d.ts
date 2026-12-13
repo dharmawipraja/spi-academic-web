@@ -8140,7 +8140,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Pertemuan mahasiswa ini hari ini (yang dibatalkan juga) dan di hari kuliah berikutnya, di kelas kuliah yang masih diikutinya, dengan ruang, dosen pertemuan itu dan perubahannya dari jadwal (Beranda mahasiswa) */
+                /** @description Pertemuan mahasiswa ini hari ini (yang dibatalkan juga) dan di hari kuliah berikutnya, di kelas kuliah semester aktif yang masih diikutinya (sampai Tutup semester), dengan ruang, dosen pertemuan itu dan perubahannya dari jadwal (Beranda mahasiswa) */
                 200: {
                     headers: {
                         [name: string]: unknown;

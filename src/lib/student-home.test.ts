@@ -42,9 +42,12 @@ const ahead = (over: Partial<AheadMeeting>): AheadMeeting => ({
 
 test('Hari ini splits today\'s meetings from the next class day, and words what changed (SAK-8)', () => {
   const items = [ahead({ id: 'a' }), ahead({ id: 'b', date: '2026-12-16' }), ahead({ id: 'c', date: '2026-12-16', startsAt: '10:00' })]
-  expect(splitAhead(items, '2026-12-14')).toEqual({ today: [items[0]], next: { date: '2026-12-16', items: [items[1], items[2]] } })
-  expect(splitAhead(items.slice(1), '2026-12-14')).toEqual({ today: [], next: { date: '2026-12-16', items: [items[1], items[2]] } })
-  expect(splitAhead([], '2026-12-14')).toEqual({ today: [], next: null })
+  expect(splitAhead(items, '2026-12-14')).toEqual({ today: [items[0]], held: true, next: { date: '2026-12-16', items: [items[1], items[2]] } })
+  expect(splitAhead(items.slice(1), '2026-12-14')).toEqual({ today: [], held: false, next: { date: '2026-12-16', items: [items[1], items[2]] } })
+  expect(splitAhead([], '2026-12-14')).toEqual({ today: [], held: false, next: null })
+  // Today's only class is cancelled: no kuliah today, so the next class day shows too
+  const cancelled = ahead({ id: 'x', cancelledReason: 'Dosen sakit' })
+  expect(splitAhead([cancelled, items[1]], '2026-12-14')).toEqual({ today: [cancelled], held: false, next: { date: '2026-12-16', items: [items[1]] } })
   expect(aheadLabels(ahead({ cancelledReason: 'Dosen sakit' }))).toEqual(['Dibatalkan · Dosen sakit'])
   expect(aheadLabels(ahead({ changes: ['tanggal', 'ruang', 'dosen'], originalDate: '2026-12-21' }))).toEqual(['Pengganti dari Senin 21 Des', 'Ruang diganti', 'Dosen pengganti'])
 })

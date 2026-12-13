@@ -34,10 +34,14 @@ export function alpaMeetings(absensi: MyAbsensi) {
     .sort((a, b) => b.meeting.date.localeCompare(a.meeting.date) || b.meeting.startsAt.localeCompare(a.meeting.startsAt))
 }
 
-/** Today's meetings, and the next class day's, as GET /api/me/meetings-ahead sends them (only those two days) */
-export function splitAhead(items: AheadMeeting[], today: string): { today: AheadMeeting[]; next: { date: string; items: AheadMeeting[] } | null } {
+/**
+ * Today's meetings (cancelled ones too), whether one of them is held, and the next class day's, as GET
+ * /api/me/meetings-ahead sends them (only those two days). With none held today the next class day is what matters.
+ */
+export function splitAhead(items: AheadMeeting[], today: string): { today: AheadMeeting[]; held: boolean; next: { date: string; items: AheadMeeting[] } | null } {
+  const todays = items.filter((m) => m.date === today)
   const later = items.filter((m) => m.date > today)
-  return { today: items.filter((m) => m.date === today), next: later.length ? { date: later[0].date, items: later } : null }
+  return { today: todays, held: todays.some((m) => m.cancelledReason === null), next: later.length ? { date: later[0].date, items: later } : null }
 }
 
 /** What sets a meeting apart for the student, in the Pertemuan list's words */
