@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Meeting } from './meetings'
-import { addDays, canReset, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
+import { asPengganti, addDays, canReset, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
@@ -99,4 +99,11 @@ test('a meeting with absensi stays on its day or an earlier one, inside the seme
   expect(canReset({ ...base, originalDate: '2027-03-20' }, '2027-03-16')).toBe(true)
   // Kept as an extra after its weekday left the jadwal: no row to go back to (the API's MEETING_NO_ROW, SAK-49)
   expect(canReset({ ...base, paired: false }, '2027-03-16')).toBe(false)
+})
+
+// SAK-107: an unedited meeting carries the class's dosen as they stood, so one taken off the class since taught it as its own
+test('a meeting counts as dosen pengganti teaching only when its dosen were set by hand on a class that is not theirs', () => {
+  expect(asPengganti({ edited: true }, false)).toBe(true)
+  expect(asPengganti({ edited: false }, false)).toBe(false)
+  expect(asPengganti({ edited: true }, true)).toBe(false)
 })

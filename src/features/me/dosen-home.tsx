@@ -4,7 +4,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { absensiToFill, meetingsOn, nilaiToFinish } from '@/lib/dosen-home'
 import type { WeekMeeting } from '@/lib/dosen-home'
 import { nowWitaTime, todayWita } from '@/lib/format'
-import { fillState, formatHariTanggal } from '@/lib/meetings'
+import { asPengganti, fillState, formatHariTanggal } from '@/lib/meetings'
 import { jam } from '@/lib/schedule'
 import { useMyTeaching } from './use-my'
 
@@ -60,7 +60,7 @@ export function DosenHome() {
                 <p className="text-muted-foreground">
                   Kelas {m.offering.cohort.name}
                   {m.room && ` · ${m.room.name}`}
-                  {teaching.data && !teaching.data.items.some((o) => o.id === m.offeringId) && ' · sebagai dosen pengganti'}
+                  {teaching.data && asPengganti(m, teaching.data.items.some((o) => o.id === m.offeringId)) && ' · sebagai dosen pengganti'}
                 </p>
                 {m.cancelledReason && <p className="text-muted-foreground">Batal · {m.cancelledReason}</p>}
               </li>

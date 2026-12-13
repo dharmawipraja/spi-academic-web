@@ -83,3 +83,10 @@ export function meetingDateError(m: Pick<Meeting, 'attendance'>, date: string, t
   if (term?.startsOn && term.endsOn && (date < term.startsOn || date > term.endsOn)) return 'Tanggal harus di dalam tanggal semester'
   return hasAbsensi(m) && date > today ? 'Pertemuan ini sudah ada absensinya, jadi tidak bisa dipindah ke tanggal setelah hari ini.' : null
 }
+
+/**
+ * Whether a dosen taught a meeting as dosen pengganti: its dosen were set by hand (edited) on a class whose dosen list
+ * doesn't hold them. An unedited meeting carries the class's dosen as they stood, so a dosen taken off the class since
+ * taught it as the class's own dosen (SAK-107).
+ */
+export const asPengganti = (m: { edited: boolean }, onClassList: boolean) => m.edited && !onClassList

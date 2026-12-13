@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { api, unwrap } from '@/lib/api/client'
-import { fillState, formatHariTanggal } from '@/lib/meetings'
+import { asPengganti, fillState, formatHariTanggal } from '@/lib/meetings'
 import { jam } from '@/lib/schedule'
 
-/** A mata kuliah's meetings in the dosen portal: one the dosen teaches opens its absensi; one a pengganti teaches says who. */
+/** A mata kuliah's meetings in the dosen portal: one the dosen teaches opens its absensi; one another dosen teaches says who. */
 export function DosenMeetings({ offeringId }: { offeringId: string }) {
   const { me } = useRouteContext({ from: '/_auth' })
   const { data, isError } = useQuery({
@@ -43,7 +43,7 @@ export function DosenMeetings({ offeringId }: { offeringId: string }) {
                 <p className={m.cancelledReason ? 'text-muted-foreground' : ''}>{label}</p>
               )}
               {state && <p className={state === 'Belum diisi' ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}>{state}</p>}
-              {!mine && <p className="text-muted-foreground">Diajar dosen pengganti: {m.lecturers.map((l) => l.name).join(', ') || 'belum ada'}</p>}
+              {!mine && <p className="text-muted-foreground">{asPengganti(m, false) ? 'Diajar dosen pengganti' : 'Diajar oleh'}: {m.lecturers.map((l) => l.name).join(', ') || 'belum ada'}</p>}
             </li>
           )
         })}
@@ -52,21 +52,24 @@ export function DosenMeetings({ offeringId }: { offeringId: string }) {
   )
 }
 
-/** Meetings this dosen teaches as dosen pengganti, on mata kuliah that aren't theirs: each opens its absensi once held. */
+/**
+ * Meetings this dosen teaches on mata kuliah not on their list: as dosen pengganti, or held while they were its dosen before
+ * a switch (SAK-107). Each opens its absensi once held.
+ */
 export function PenggantiMeetings() {
   const { data, isError } = useQuery({ queryKey: ['my-meetings'], queryFn: async () => unwrap(await api.GET('/api/me/meetings')) })
   if (!data && isError) {
     return (
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Sebagai dosen pengganti</h2>
-        <p className="text-sm text-destructive">Gagal memuat pertemuan sebagai dosen pengganti.</p>
+        <h2 className="font-medium">Pertemuan di kelas kuliah lain</h2>
+        <p className="text-sm text-destructive">Gagal memuat pertemuan di kelas kuliah lain.</p>
       </section>
     )
   }
   if (!data?.items.length) return null
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-medium">Sebagai dosen pengganti</h2>
+      <h2 className="font-medium">Pertemuan di kelas kuliah lain</h2>
       <ul className="divide-y rounded-md border">
         {data.items.map((m) => {
           const label = `${formatHariTanggal(m.date)} · ${jam(m.startsAt)}–${jam(m.endsAt)} · ${m.offering.course.code} ${m.offering.course.name} · ${m.offering.cohort.name}`
