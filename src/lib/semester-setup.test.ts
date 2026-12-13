@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, endMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -261,6 +261,20 @@ describe('pastMeetingsWarning', () => {
     expect(pastMeetingsWarning(term({ startsOn: '2027-02-10' }), '2027-02-01', '2027-02-15')).toBeNull()
     expect(pastMeetingsWarning(term({ isActive: true, startsOn: null }), '2027-02-01', '2027-02-15')).toBeNull()
     expect(pastMeetingsWarning(running, '', '2027-02-15')).toBeNull()
+  })
+})
+
+describe('endMeetingsWarning (SAK-74)', () => {
+  const running = term({ isActive: true, endsOn: '2027-06-30' })
+  it('warns when a running term ends earlier: meetings after it go or are flagged, and held ones or absensi refuse the save', () => {
+    expect(endMeetingsWarning(running, '2027-06-15')).toBe('Pertemuan setelah tanggal selesai ini dihapus dari setiap kelas kuliah, kecuali yang sudah diubah: itu ditandai perlu dicek. Pertemuan yang sudah lewat atau sudah ada absensinya setelah tanggal ini membuat simpan ditolak.')
+  })
+  it('stays quiet when the end does not move earlier, or the term never started or is closed', () => {
+    expect(endMeetingsWarning(running, '2027-06-30')).toBeNull()
+    expect(endMeetingsWarning(running, '2027-07-15')).toBeNull()
+    expect(endMeetingsWarning(term({ endsOn: '2027-06-30' }), '2027-06-15')).toBeNull()
+    expect(endMeetingsWarning(term({ isActive: true, closed: true, endsOn: '2027-06-30' }), '2027-06-15')).toBeNull()
+    expect(endMeetingsWarning(running, '')).toBeNull()
   })
 })
 

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { todayWita } from '@/lib/format'
-import { pastMeetingsWarning } from '@/lib/semester-setup'
+import { endMeetingsWarning, pastMeetingsWarning } from '@/lib/semester-setup'
 
 type Term = components['schemas']['Term']
 
@@ -27,7 +27,7 @@ export function DatesDialog({ term, onClose }: { term: Term; onClose: () => void
     // TERM_DATES and TERM_CLOSED come back in Indonesian; show them under the form
     onError: (e) => setError(e.message),
   })
-  const warning = pastMeetingsWarning(term, startsOn, todayWita())
+  const warnings = [pastMeetingsWarning(term, startsOn, todayWita()), endMeetingsWarning(term, endsOn)].filter((w) => w !== null)
   const submit = () => {
     if (!startsOn || !endsOn) return setError('Tanggal mulai dan selesai wajib diisi')
     if (endsOn <= startsOn) return setError('Tanggal selesai harus setelah tanggal mulai')
@@ -52,7 +52,7 @@ export function DatesDialog({ term, onClose }: { term: Term; onClose: () => void
                 <Input id="endsOn" type="date" min="2000-01-01" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
               </Field>
             </div>
-            {warning && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{warning}</p>}
+            {warnings.map((w) => <p key={w} role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{w}</p>)}
             {error && <FieldError>{error}</FieldError>}
           </FieldGroup>
           <DialogFooter className="mt-4">

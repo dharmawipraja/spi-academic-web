@@ -103,6 +103,15 @@ export const pastMeetingsWarning = (term: Term, startsOn: string, todayIso: stri
     ? 'Pertemuan untuk tanggal yang sudah lewat akan dibuat di setiap kelas kuliah, dengan absensi kosong.'
     : null
 
+/**
+ * Its twin for an earlier end on a running term (SAK-74): meetings after the end go (an edited one is flagged perlu
+ * dicek), and the API refuses an end before a held meeting or one with absensi
+ */
+export const endMeetingsWarning = (term: Term, endsOn: string): string | null =>
+  term.isActive && !term.closed && term.endsOn && endsOn && endsOn < term.endsOn
+    ? 'Pertemuan setelah tanggal selesai ini dihapus dari setiap kelas kuliah, kecuali yang sudah diubah: itu ditandai perlu dicek. Pertemuan yang sudah lewat atau sudah ada absensinya setelah tanggal ini membuat simpan ditolak.'
+    : null
+
 // What Mulai of this term also does that can't be undone: every earlier term not started yet is closed without ever
 // running (the API closes skipped terms), and a start date far ahead may be a mistyped year
 export function startWarnings(term: Term, terms: Term[], todayIso: string): string[] {
