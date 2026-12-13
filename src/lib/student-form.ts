@@ -179,6 +179,10 @@ export function kelasMove(m: { from: string | null; to: string | null; toName?: 
   return { note: m.from ? `Bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut, sampai ia kembali In house. ${only}` : only, toast: '' }
 }
 
+/** Keluarkan's confirm on the Kelas page: emptying the kelas, said per status as on the student page (SAK-75) */
+export const keluarkanNote = (status: string): string =>
+  `${kelasMove({ from: 'this', to: null, status, cleared: false })!.note} Masukkan lagi lewat Tambah mahasiswa bila perlu.`
+
 type Mover = { name: string; status: string; cohort: { name: string } | null }
 /**
  * Tambah mahasiswa ke kelas, for the ticked students who leave another kelas: an In house one takes its kelas kuliah along

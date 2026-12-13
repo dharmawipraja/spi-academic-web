@@ -63,7 +63,7 @@ export function AddToKelasDialog({ kelas, onClose }: { kelas: Kelas; onClose: ()
         const s = picked.get(id)
         // Through unwrap, so a proxy 502 with no body or a dropped connection counts as failed, in Bahasa Indonesia
         try {
-          unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id } }, body: { cohortId: kelas.id } }))
+          unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id } }, body: { cohortId: kelas.id, fromCohortId: s?.cohort?.id ?? null } }))
         } catch (e) {
           failed.push(`${s?.name ?? id}: ${e instanceof Error ? e.message : String(e)}`)
         }

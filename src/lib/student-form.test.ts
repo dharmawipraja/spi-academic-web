@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, myDataDiriConflict, myDataDiriSchema, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, myDataDiriConflict, myDataDiriSchema, keluarkanNote, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
   expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['address', 'birthDate', 'birthPlace', 'email', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'gender', 'name', 'nik', 'nim', 'phone'])
@@ -293,4 +293,9 @@ test('a student\'s save refused because Bagian Akademik changed the record since
   expect(myDataDiriConflict({ code: 'STUDENT_CHANGED' })).toBe('Bagian Akademik baru saja mengubah data diri Anda. Isian di bawah sudah diperbarui; periksa, lalu simpan lagi.')
   expect(myDataDiriConflict({ code: 'VALIDATION_ERROR' })).toBeUndefined()
   expect(myDataDiriConflict(new Error('network'))).toBeUndefined()
+})
+
+test('keluarkanNote: Keluarkan says what happens to the classes, per status, as kelasMove does (SAK-75)', () => {
+  expect(keluarkanNote('in_house')).toBe('Ia keluar dari kelas kuliah di kelas lamanya dan tidak masuk kelas kuliah lain. Masukkan lagi lewat Tambah mahasiswa bila perlu.')
+  expect(keluarkanNote('cuti')).toBe('Bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut. Ia tidak masuk kelas kuliah lain. Masukkan lagi lewat Tambah mahasiswa bila perlu.')
 })

@@ -21,6 +21,7 @@ import { LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, programsLabel } from
 import { formatSlot } from '@/lib/schedule'
 import { sortAria, useRowSort } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
+import { keluarkanNote } from '@/lib/student-form'
 import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, coursePrograms, editable, generateSummary, intakeNote, kuliahSemesters, lockedNote, needsActiveTerm, noClassesReason, offProposalWarning } from '@/lib/semester-setup'
 
 type Offering = components['schemas']['ClassOffering']
@@ -369,7 +370,7 @@ function KelasStudents({ kelas, students }: { kelas: components['schemas']['Coho
   const sorted = useRowSort(students, { name: (s) => s.name, nim: (s) => s.nim, level: (s) => s.level, status: (s) => STUDENT_STATUS_LABELS[s.status] })
   const [removing, setRemoving] = useState<Member | null>(null)
   const remove = useMutation({
-    mutationFn: async (s: Member) => unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: s.id } }, body: { cohortId: null } })),
+    mutationFn: async (s: Member) => unwrap(await api.PATCH('/api/students/{id}', { params: { path: { id: s.id } }, body: { cohortId: null, fromCohortId: kelas.id } })),
     onSuccess: async (_, s) => {
       await Promise.all([refreshStudentViews(qc), qc.invalidateQueries({ queryKey: ['cohorts'] })])
       toast.success(`${s.name} keluar dari kelas ${kelas.name}`)
@@ -413,7 +414,7 @@ function KelasStudents({ kelas, students }: { kelas: components['schemas']['Coho
       {removing && (
         <ConfirmDialog
           title={`Keluarkan ${removing.name} dari kelas ${kelas.name}?`}
-          description="Ia keluar dari kelas kuliah di kelas ini mulai semester yang berjalan dan tidak masuk kelas lain. Masukkan lagi lewat Tambah mahasiswa bila perlu."
+          description={keluarkanNote(removing.status)}
           confirmLabel="Keluarkan"
           pending={remove.isPending}
           onConfirm={() => remove.mutate(removing)}
