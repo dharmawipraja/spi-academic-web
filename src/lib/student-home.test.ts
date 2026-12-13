@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { AheadMeeting, MyAbsensi, MyNilai } from './student-home'
-import { aheadDays, aheadLabels, alpaMeetings, movedLabel, newNilai } from './student-home'
+import { aheadDays, aheadLabels, alpaMeetings, magangCard, movedLabel, newNilai } from './student-home'
 
 const course = (code: string, final: number | null, scoredAt: string | null) => ({ enrollmentId: code, code, name: `Mata Kuliah ${code}`, sks: 2, level: 'd2' as const, final, counts: true, scoredAt })
 
@@ -63,4 +63,22 @@ test('Hari ini: today\'s meetings, then every day up to the next class day, each
   expect(movedLabel(offTomorrow)).toBe('Dipindah ke Jumat 18 Des, 13.00–15.00')
   expect(aheadLabels(ahead({ cancelledReason: 'Dosen sakit' }))).toEqual(['Dibatalkan · Dosen sakit'])
   expect(aheadLabels(ahead({ changes: ['tanggal', 'ruang', 'dosen'], originalDate: '2026-12-21' }))).toEqual(['Pengganti dari Senin 21 Des', 'Ruang diganti', 'Dosen pengganti'])
+})
+
+test('Magang card: where, since when and the pembimbing, then what comes next (SAK-109)', () => {
+  const item = { level: 'd1' as const, state: 'sedang' as const, place: 'Hotel Mulia', placeSince: '2026-09-01', startedOn: '2026-09-01', endedOn: null, supervisor: 'Pak Made' }
+  expect(magangCard(item)).toEqual({
+    title: 'Sedang magang di Hotel Mulia',
+    lines: ['Sejak 1 Sep 2026', 'Dosen pembimbing: Pak Made'],
+    next: 'Berikutnya: laporan akhir, setelah magang selesai.',
+  })
+  // After Pindah tempat: since the move, and when magang began
+  expect(magangCard({ ...item, place: 'Resto Bali', placeSince: '2026-10-01' }).lines).toEqual(['Di sini sejak 1 Okt 2026, mulai magang 1 Sep 2026', 'Dosen pembimbing: Pak Made'])
+  // An imported magang may not know its days
+  expect(magangCard({ ...item, placeSince: null, startedOn: null }).lines).toEqual(['Dosen pembimbing: Pak Made'])
+  expect(magangCard({ ...item, state: 'menunggu_laporan', place: 'Resto Bali', placeSince: '2026-10-01', endedOn: '2026-10-20' })).toEqual({
+    title: 'Magang selesai',
+    lines: ['Kembali dari Resto Bali pada 20 Okt 2026', 'Dosen pembimbing: Pak Made'],
+    next: 'Berikutnya: laporan akhir. Bagian Akademik belum menerimanya.',
+  })
 })

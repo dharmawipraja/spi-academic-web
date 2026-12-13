@@ -1,12 +1,13 @@
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { WisudaCard } from '@/features/graduation/wisuda-card'
 import { todayWita } from '@/lib/format'
+import { LEVEL_LABELS } from '@/lib/labels'
 import { formatHariTanggal } from '@/lib/meetings'
 import { studentFinal } from '@/lib/nilai'
 import { jam } from '@/lib/schedule'
 import type { AheadDay } from '@/lib/student-home'
-import { aheadDays, aheadLabels, alpaMeetings, movedLabel, NEW_DAYS, newNilai } from '@/lib/student-home'
-import { useMyAbsensi, useMyDataDiri, useMyMeetingsAhead, useMyNilai } from './use-my'
+import { aheadDays, aheadLabels, alpaMeetings, magangCard, movedLabel, NEW_DAYS, newNilai } from '@/lib/student-home'
+import { useMyAbsensi, useMyDataDiri, useMyMagang, useMyMeetingsAhead, useMyNilai } from './use-my'
 
 const SHOWN = 5
 
@@ -18,6 +19,7 @@ export function StudentHome() {
   const nilai = useMyNilai()
   const absensi = useMyAbsensi()
   const dataDiri = useMyDataDiri()
+  const magang = useMyMagang()
   const today = meetings.data?.today ?? todayWita()
   const days = aheadDays(meetings.data ?? { items: [], movedAway: [] }, today)
   const fresh = nilai.data ? newNilai(nilai.data, today) : []
@@ -36,6 +38,31 @@ export function StudentHome() {
         <Link to="/mahasiswa/data-diri" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm underline-offset-4 hover:underline dark:border-amber-800 dark:bg-amber-950">
           <span className="font-medium">Kontak darurat belum diisi.</span> Isi orang yang bisa SPI hubungi saat darurat di Data diri.
         </Link>
+      )}
+
+      {/* While on magang or waiting for the laporan akhir (SAK-109); a failed load says so */}
+      {magang.isError && <p className="text-sm text-destructive">Gagal memuat data magang.</p>}
+      {magang.data && magang.data.items.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-medium">Magang</h2>
+          {magang.data.items.map((m) => {
+            const card = magangCard(m)
+            return (
+              <div key={m.level} className="rounded-md border px-3 py-2 text-sm">
+                <p className="font-medium wrap-break-word">
+                  {magang.data.items.length > 1 && `${LEVEL_LABELS[m.level]} · `}
+                  {card.title}
+                </p>
+                {card.lines.map((l) => (
+                  <p key={l} className="text-muted-foreground wrap-break-word">
+                    {l}
+                  </p>
+                ))}
+                <p className="mt-1">{card.next}</p>
+              </div>
+            )
+          })}
+        </section>
       )}
 
       <section className="flex flex-col gap-2">

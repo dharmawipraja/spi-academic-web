@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { todayWita } from './format'
+import { formatTanggal, todayWita } from './format'
 import { addDays, formatHariTanggal } from './meetings'
 import { jam } from './schedule'
 
@@ -68,4 +68,25 @@ export function aheadLabels(m: AheadMeeting): string[] {
   if (m.changes.includes('ruang')) out.push('Ruang diganti')
   if (m.changes.includes('dosen')) out.push('Dosen pengganti')
   return out
+}
+
+export type MyMagangItem = components['schemas']['MyMagang']['items'][number]
+
+/**
+ * The Magang card on Beranda (SAK-109, owner 2026-12-13), from GET /api/me/magang: Sedang magang (where, since when) or
+ * back and waiting for the laporan akhir, the dosen pembimbing, and what comes next. Read only.
+ */
+export function magangCard(m: MyMagangItem): { title: string; lines: string[]; next: string } {
+  const pembimbing = `Dosen pembimbing: ${m.supervisor}`
+  if (m.state === 'menunggu_laporan')
+    return {
+      title: 'Magang selesai',
+      lines: [m.endedOn ? `Kembali dari ${m.place} pada ${formatTanggal(m.endedOn)}` : `Kembali dari ${m.place}`, pembimbing],
+      next: 'Berikutnya: laporan akhir. Bagian Akademik belum menerimanya.',
+    }
+  // After Pindah tempat the place has its own day; the first one's is when magang began
+  const since = !m.placeSince ? null
+    : m.startedOn && m.startedOn !== m.placeSince ? `Di sini sejak ${formatTanggal(m.placeSince)}, mulai magang ${formatTanggal(m.startedOn)}`
+    : `Sejak ${formatTanggal(m.placeSince)}`
+  return { title: `Sedang magang di ${m.place}`, lines: [...(since ? [since] : []), pembimbing], next: 'Berikutnya: laporan akhir, setelah magang selesai.' }
 }

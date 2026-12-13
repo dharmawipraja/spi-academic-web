@@ -8771,6 +8771,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/magang": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Magang mahasiswa ini selama Sedang magang atau Menunggu laporan: tempat magang dan sejak kapan, mulai, kembali, dosen pembimbing (kartu Magang di Beranda) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyMagang"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/nilai-students": {
         parameters: {
             query?: never;
@@ -14361,6 +14414,31 @@ export interface components {
                  */
                 placeSince: string | null;
                 phone: string;
+            }[];
+        };
+        MyMagang: {
+            items: {
+                /** @enum {string} */
+                level: "d1" | "d2" | "d3";
+                /** @enum {string} */
+                state: "sedang" | "menunggu_laporan";
+                place: string;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
+                placeSince: string | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
+                startedOn: string | null;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
+                endedOn: string | null;
+                supervisor: string;
             }[];
         };
         NilaiStudentPage: {
