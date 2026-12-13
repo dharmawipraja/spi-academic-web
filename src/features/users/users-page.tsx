@@ -124,11 +124,12 @@ export function UsersPage() {
                 <DropdownMenuContent align="end" className="w-60">
                   <DropdownMenuItem onSelect={() => setDialog({ kind: 'edit', user: u })}>Ubah</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setDialog({ kind: 'roles', user: u })}>Atur Peran</DropdownMenuItem>
-                  {/* A student's password goes only to their own email; the API refuses this reset too (SAK-22) */}
+                  {/* A student's password goes only to their own email; the API refuses this reset too (SAK-22). One who forgot it gets
+                      a new one by Kirim ulang for that student alone (SAK-71) */}
                   {isStudentOnly(u.roles) ? (
                     <DropdownMenuItem disabled className="flex-col items-start gap-0">
                       Reset Kata Sandi
-                      <span className="text-xs">Mahasiswa: kirim lewat Mahasiswa, Aktifkan akun login</span>
+                      <span className="text-xs">Mahasiswa: pilih dia saja di Mahasiswa, lalu Aktifkan akun login dengan Kirim ulang</span>
                     </DropdownMenuItem>
                   ) : (
                     <DropdownMenuItem onSelect={() => setDialog({ kind: 'reset', user: u })}>Reset Kata Sandi</DropdownMenuItem>

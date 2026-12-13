@@ -67,7 +67,7 @@ export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }
           <Field orientation="horizontal">
             <Checkbox id="login-resend" checked={resend} onCheckedChange={(c) => setResend(c === true)} />
             <FieldLabel htmlFor="login-resend" className="font-normal">
-              Kirim ulang ke yang belum masuk (kata sandi lamanya tidak berlaku lagi)
+              Kirim ulang ke yang belum masuk (kata sandi lamanya tidak berlaku lagi). Untuk satu mahasiswa yang dipilih sendirian, juga bila ia lupa kata sandinya.
             </FieldLabel>
           </Field>
           {!data && !preview.isError && <p className="text-sm text-muted-foreground">Memuat...</p>}
