@@ -1,6 +1,7 @@
 import type { components } from '@/lib/api/schema'
 import { todayWita } from './format'
 import { addDays, formatHariTanggal } from './meetings'
+import { jam } from './schedule'
 
 export type MyNilai = components['schemas']['MyNilai']
 export type MyAbsensi = components['schemas']['MyAbsensi']
@@ -34,15 +35,29 @@ export function alpaMeetings(absensi: MyAbsensi) {
     .sort((a, b) => b.meeting.date.localeCompare(a.meeting.date) || b.meeting.startsAt.localeCompare(a.meeting.startsAt))
 }
 
+export type AheadDay = { items: AheadMeeting[]; moved: AheadMeeting[] }
+
 /**
- * Today's meetings (cancelled ones too), whether one of them is held, and the next class day's, as GET
- * /api/me/meetings-ahead sends them (only those two days). With none held today the next class day is what matters.
+ * GET /api/me/meetings-ahead by day: today, whether one of its meetings is held, then every later day the answer has, up to
+ * and including the next class day (the one with a meeting held), whether or not today has a class (SAK-77, owner
+ * 2026-12-13). Each day carries the meetings moved off it, as Jadwal still names that day.
  */
-export function splitAhead(items: AheadMeeting[], today: string): { today: AheadMeeting[]; held: boolean; next: { date: string; items: AheadMeeting[] } | null } {
-  const todays = items.filter((m) => m.date === today)
-  const later = items.filter((m) => m.date > today)
-  return { today: todays, held: todays.some((m) => m.cancelledReason === null), next: later.length ? { date: later[0].date, items: later } : null }
+export function aheadDays(data: { items: AheadMeeting[]; movedAway: AheadMeeting[] }, today: string): {
+  today: AheadDay & { held: boolean }
+  later: (AheadDay & { date: string; next: boolean })[]
+} {
+  const on = (d: string): AheadDay => ({ items: data.items.filter((m) => m.date === d), moved: data.movedAway.filter((m) => m.originalDate === d) })
+  const dates = [...new Set([...data.items.map((m) => m.date), ...data.movedAway.map((m) => m.originalDate)])].filter((d) => d > today).sort()
+  const next = dates.find((d) => data.items.some((m) => m.date === d && m.cancelledReason === null))
+  const todays = on(today)
+  return {
+    today: { ...todays, held: todays.items.some((m) => m.cancelledReason === null) },
+    later: dates.map((date) => ({ date, ...on(date), next: date === next })),
+  }
 }
+
+/** Where a meeting moved off a day went (SAK-77) */
+export const movedLabel = (m: AheadMeeting) => `Dipindah ke ${formatHariTanggal(m.date)}, ${jam(m.startsAt)}–${jam(m.endsAt)}`
 
 /** What sets a meeting apart for the student, in the Pertemuan list's words */
 export function aheadLabels(m: AheadMeeting): string[] {

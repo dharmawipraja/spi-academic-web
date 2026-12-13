@@ -14111,6 +14111,33 @@ export interface components {
                  * @example 2026-08-01
                  */
                 originalDate: string;
+                originalStartsAt: string;
+                makeUpReason: string | null;
+            }[];
+            movedAway: {
+                id: string;
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
+                date: string;
+                startsAt: string;
+                endsAt: string;
+                course: {
+                    code: string;
+                    name: string;
+                };
+                kelas: string;
+                room: string | null;
+                lecturers: string[];
+                cancelledReason: string | null;
+                changes: ("tanggal" | "jam" | "ruang" | "dosen")[];
+                /**
+                 * Format: date
+                 * @example 2026-08-01
+                 */
+                originalDate: string;
+                originalStartsAt: string;
                 makeUpReason: string | null;
             }[];
         };

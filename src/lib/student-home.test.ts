@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { AheadMeeting, MyAbsensi, MyNilai } from './student-home'
-import { aheadLabels, alpaMeetings, newNilai, splitAhead } from './student-home'
+import { aheadDays, aheadLabels, alpaMeetings, movedLabel, newNilai } from './student-home'
 
 const course = (code: string, final: number | null, scoredAt: string | null) => ({ enrollmentId: code, code, name: `Mata Kuliah ${code}`, sks: 2, level: 'd2' as const, final, counts: true, scoredAt })
 
@@ -37,17 +37,30 @@ test('Alpa: the meetings marked Alpa in the semester the Absensi page shows, new
 
 const ahead = (over: Partial<AheadMeeting>): AheadMeeting => ({
   id: 'm', date: '2026-12-14', startsAt: '08:00', endsAt: '10:00', course: { code: 'MK1', name: 'Bahasa Inggris' }, kelas: 'FBS26A', room: null,
-  lecturers: [], cancelledReason: null, changes: [], originalDate: '2026-12-14', makeUpReason: null, ...over,
+  lecturers: [], cancelledReason: null, changes: [], originalDate: '2026-12-14', originalStartsAt: '08:00', makeUpReason: null, ...over,
 })
 
-test('Hari ini splits today\'s meetings from the next class day, and words what changed (SAK-8)', () => {
+test('Hari ini: today\'s meetings, then every day up to the next class day, each with what moved off it (SAK-8, SAK-77)', () => {
   const items = [ahead({ id: 'a' }), ahead({ id: 'b', date: '2026-12-16' }), ahead({ id: 'c', date: '2026-12-16', startsAt: '10:00' })]
-  expect(splitAhead(items, '2026-12-14')).toEqual({ today: [items[0]], held: true, next: { date: '2026-12-16', items: [items[1], items[2]] } })
-  expect(splitAhead(items.slice(1), '2026-12-14')).toEqual({ today: [], held: false, next: { date: '2026-12-16', items: [items[1], items[2]] } })
-  expect(splitAhead([], '2026-12-14')).toEqual({ today: [], held: false, next: null })
-  // Today's only class is cancelled: no kuliah today, so the next class day shows too
-  const cancelled = ahead({ id: 'x', cancelledReason: 'Dosen sakit' })
-  expect(splitAhead([cancelled, items[1]], '2026-12-14')).toEqual({ today: [cancelled], held: false, next: { date: '2026-12-16', items: [items[1]] } })
+  // Today has a class, and the next class day shows all the same (owner, 2026-12-13)
+  expect(aheadDays({ items, movedAway: [] }, '2026-12-14')).toEqual({
+    today: { items: [items[0]], moved: [], held: true },
+    later: [{ date: '2026-12-16', items: [items[1], items[2]], moved: [], next: true }],
+  })
+  expect(aheadDays({ items: [], movedAway: [] }, '2026-12-14')).toEqual({ today: { items: [], moved: [], held: false }, later: [] })
+  // Today's MK2 moved to Thursday; tomorrow's only meeting is cancelled and its other moved to Friday; Wednesday is the next class day
+  const cancelled = ahead({ id: 'x', date: '2026-12-15', cancelledReason: 'Libur' })
+  const offToday = ahead({ id: 'm1', course: { code: 'MK2', name: 'Tata Boga' }, date: '2026-12-17', changes: ['tanggal'], originalDate: '2026-12-14' })
+  const offTomorrow = ahead({ id: 'm2', date: '2026-12-18', startsAt: '13:00', endsAt: '15:00', changes: ['tanggal', 'jam'], originalDate: '2026-12-15', originalStartsAt: '10:00' })
+  expect(aheadDays({ items: [cancelled, items[1]], movedAway: [offToday, offTomorrow] }, '2026-12-14')).toEqual({
+    today: { items: [], moved: [offToday], held: false },
+    later: [
+      { date: '2026-12-15', items: [cancelled], moved: [offTomorrow], next: false },
+      { date: '2026-12-16', items: [items[1]], moved: [], next: true },
+    ],
+  })
+  expect(movedLabel(offToday)).toBe('Dipindah ke Kamis 17 Des, 08.00–10.00')
+  expect(movedLabel(offTomorrow)).toBe('Dipindah ke Jumat 18 Des, 13.00–15.00')
   expect(aheadLabels(ahead({ cancelledReason: 'Dosen sakit' }))).toEqual(['Dibatalkan · Dosen sakit'])
   expect(aheadLabels(ahead({ changes: ['tanggal', 'ruang', 'dosen'], originalDate: '2026-12-21' }))).toEqual(['Pengganti dari Senin 21 Des', 'Ruang diganti', 'Dosen pengganti'])
 })

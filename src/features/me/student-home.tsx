@@ -4,8 +4,8 @@ import { todayWita } from '@/lib/format'
 import { formatHariTanggal } from '@/lib/meetings'
 import { studentFinal } from '@/lib/nilai'
 import { jam } from '@/lib/schedule'
-import type { AheadMeeting } from '@/lib/student-home'
-import { aheadLabels, alpaMeetings, NEW_DAYS, newNilai, splitAhead } from '@/lib/student-home'
+import type { AheadDay } from '@/lib/student-home'
+import { aheadDays, aheadLabels, alpaMeetings, movedLabel, NEW_DAYS, newNilai } from '@/lib/student-home'
 import { useMyAbsensi, useMyDataDiri, useMyMeetingsAhead, useMyNilai } from './use-my'
 
 const SHOWN = 5
@@ -19,7 +19,7 @@ export function StudentHome() {
   const absensi = useMyAbsensi()
   const dataDiri = useMyDataDiri()
   const today = meetings.data?.today ?? todayWita()
-  const ahead = splitAhead(meetings.data?.items ?? [], today)
+  const days = aheadDays(meetings.data ?? { items: [], movedAway: [] }, today)
   const fresh = nilai.data ? newNilai(nilai.data, today) : []
   const alpa = absensi.data ? alpaMeetings(absensi.data) : []
 
@@ -46,16 +46,19 @@ export function StudentHome() {
           <p className="text-sm text-destructive">Gagal memuat jadwal kuliah.</p>
         ) : (
           <>
-            {!ahead.held && <p className="text-sm text-muted-foreground">Tidak ada kuliah hari ini.</p>}
-            {ahead.today.length > 0 && <MeetingList items={ahead.today} />}
-            {!ahead.held && (ahead.next ? (
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm text-muted-foreground">Kuliah berikutnya: {formatHariTanggal(ahead.next.date)}</h3>
-                <MeetingList items={ahead.next.items} />
+            {!days.today.held && <p className="text-sm text-muted-foreground">Tidak ada kuliah hari ini.</p>}
+            <MeetingList day={days.today} />
+            {/* Every day up to the next class day, whether or not today has a class (SAK-77, owner 2026-12-13) */}
+            {days.later.map((d) => (
+              <div key={d.date} className="flex flex-col gap-1">
+                <h3 className="text-sm text-muted-foreground">
+                  {d.next ? 'Kuliah berikutnya: ' : ''}
+                  {formatHariTanggal(d.date)}
+                </h3>
+                <MeetingList day={d} />
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">Belum ada kuliah lagi yang terjadwal semester ini.</p>
             ))}
+            {!days.later.some((d) => d.next) && <p className="text-sm text-muted-foreground">Belum ada kuliah lagi yang terjadwal semester ini.</p>}
           </>
         )}
       </section>
@@ -130,10 +133,12 @@ export function StudentHome() {
   )
 }
 
-function MeetingList({ items }: { items: AheadMeeting[] }) {
+// A day's meetings, then those moved off it, which Jadwal still shows on that day (SAK-77)
+function MeetingList({ day }: { day: AheadDay }) {
+  if (!day.items.length && !day.moved.length) return null
   return (
     <ul className="divide-y rounded-md border text-sm">
-      {items.map((m) => (
+      {day.items.map((m) => (
         <li key={m.id} className={`px-3 py-2 ${m.cancelledReason ? 'text-muted-foreground' : ''}`}>
           <p className="wrap-break-word">
             <span className={`font-medium ${m.cancelledReason ? 'line-through' : ''}`}>
@@ -151,6 +156,15 @@ function MeetingList({ items }: { items: AheadMeeting[] }) {
               {l}
             </p>
           ))}
+        </li>
+      ))}
+      {day.moved.map((m) => (
+        <li key={`moved-${m.id}`} className="px-3 py-2 text-muted-foreground">
+          <p className="wrap-break-word">
+            <span className="font-medium line-through">{jam(m.originalStartsAt)}</span> · {m.course.code} {m.course.name}
+          </p>
+          <p className="wrap-break-word">Kelas {m.kelas}</p>
+          <p className="text-amber-700 dark:text-amber-400">{movedLabel(m)}</p>
         </li>
       ))}
     </ul>
