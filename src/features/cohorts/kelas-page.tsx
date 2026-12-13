@@ -33,9 +33,9 @@ export function KelasPage({ id }: { id: string }) {
   const qc = useQueryClient()
   const search = route.useSearch()
   const navigate = route.useNavigate()
-  // Rekap absensi is read by whoever reads each class's rekap: Staf Akademik and Pimpinan, not Admin Sistem (SAK-13)
+  // Rekap absensi is Staf Akademik's, as the API allows (SAK-105): Pimpinan has no Kelas page and reads each kelas kuliah's rekap
   const roles = authRoute.useRouteContext().me.roles
-  const readsRekap = roles.includes('staf_akademik') || roles.includes('pimpinan')
+  const readsRekap = roles.includes('staf_akademik')
   const tab = search.tab === 'rekap-absensi' && !readsRekap ? 'mata-kuliah' : (search.tab ?? 'mata-kuliah')
   const [adding, setAdding] = useState(false)
   // A kelas whose classes this term were all cancelled is made again for another semester (as on Buat kelas kuliah)
