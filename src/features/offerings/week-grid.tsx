@@ -22,7 +22,7 @@ export function WeekGrid({ entries, dates }: { entries: WeekEntry[]; dates?: Rec
       <div className="relative" style={{ height }} aria-hidden>
         {Array.from({ length: to - from }, (_, i) => (
           <span key={i} className="absolute right-2 text-muted-foreground tabular-nums" style={{ top: i * HOUR_PX + 2 }}>
-            {String(from + i).padStart(2, '0')}:00
+            {String(from + i).padStart(2, '0')}.00
           </span>
         ))}
       </div>
