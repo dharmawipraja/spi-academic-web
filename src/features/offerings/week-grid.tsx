@@ -1,4 +1,4 @@
-import { DAY_LABELS, hourRange, minutes, placeInLanes } from '@/lib/schedule'
+import { DAY_LABELS, hourRange, minutes, placeInLanes, jamRange } from '@/lib/schedule'
 import { EntryTitle } from './week-view'
 import type { WeekEntry } from './week-view'
 
@@ -44,7 +44,7 @@ export function WeekGrid({ entries, dates }: { entries: WeekEntry[]; dates?: Rec
                 <EntryTitle e={e} cover />
               </span>
               <span className="text-muted-foreground tabular-nums">
-                {e.startsAt}-{e.endsAt}
+                {jamRange(e.startsAt, e.endsAt)}
               </span>
               {e.room && <span className="truncate text-muted-foreground">{e.room}</span>}
               {e.subtitle && <span className="truncate text-muted-foreground">{e.subtitle}</span>}

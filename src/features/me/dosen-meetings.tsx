@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { api, unwrap } from '@/lib/api/client'
 import { asPengganti, fillState, formatHariTanggal } from '@/lib/meetings'
-import { jam } from '@/lib/schedule'
+import { jamRange } from '@/lib/schedule'
 
 /** A mata kuliah's meetings in the dosen portal: one the dosen teaches opens its absensi; one another dosen teaches says who. */
 export function DosenMeetings({ offeringId }: { offeringId: string }) {
@@ -29,7 +29,7 @@ export function DosenMeetings({ offeringId }: { offeringId: string }) {
           const mine = m.lecturers.some((l) => l.id === me.id)
           const label = (
             <>
-              <span className="font-medium">{m.number ? `Pertemuan ${m.number}` : 'Batal'}</span> · {formatHariTanggal(m.date)} · {jam(m.startsAt)}–{jam(m.endsAt)}
+              <span className="font-medium">{m.number ? `Pertemuan ${m.number}` : 'Batal'}</span> · {formatHariTanggal(m.date)} · {jamRange(m.startsAt, m.endsAt)}
             </>
           )
           const state = fillState(m)
@@ -72,7 +72,7 @@ export function PenggantiMeetings() {
       <h2 className="font-medium">Pertemuan di kelas kuliah lain</h2>
       <ul className="divide-y rounded-md border">
         {data.items.map((m) => {
-          const label = `${formatHariTanggal(m.date)} · ${jam(m.startsAt)}–${jam(m.endsAt)} · ${m.offering.course.code} ${m.offering.course.name} · ${m.offering.cohort.name}`
+          const label = `${formatHariTanggal(m.date)} · ${jamRange(m.startsAt, m.endsAt)} · ${m.offering.course.code} ${m.offering.course.name} · ${m.offering.cohort.name}`
           return (
             <li key={m.id} className="p-3 text-sm">
               {m.attendance ? (

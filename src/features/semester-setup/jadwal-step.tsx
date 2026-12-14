@@ -6,7 +6,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useClashClass } from '@/features/offerings/use-term-offerings'
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS, JAM_KULIAH, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, slotClashes } from '@/lib/schedule'
+import { DAY_LABELS, JAM_KULIAH, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, jamRange, slotClashes } from '@/lib/schedule'
 import { editable, lockedNote } from '@/lib/semester-setup'
 import { BlockPanel, type PanelTarget } from './block-panel'
 import { useSetupData } from './use-setup-data'
@@ -88,7 +88,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
     const own = slotClashes(clashes, p.item.id, s)
     const blocks = blocksOverlapped(s)
     const first = box.block === null || blocks[0] === box.block
-    const where = box.block === null ? `${DAY_LABELS[s.day]} ${jam(s.startsAt)}–${jam(s.endsAt)}` : `${DAY_LABELS[box.day]} ${jam(JAM_KULIAH[box.block].startsAt)}–${jam(JAM_KULIAH[box.block].endsAt)}`
+    const where = box.block === null ? `${DAY_LABELS[s.day]} ${jamRange(s.startsAt, s.endsAt)}` : `${DAY_LABELS[box.day]} ${jamRange(JAM_KULIAH[box.block].startsAt, JAM_KULIAH[box.block].endsAt)}`
     const body = (
       <>
         <span className={box.block === null ? 'block font-medium' : 'sr-only'}>{box.block === null ? where : `${where}, `}</span>
@@ -99,7 +99,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
         {/* A slot at its own times says them in every box it overlaps */}
         {box.block !== null && !isBlockSlot(s) && (
           <span className="block font-medium">
-            {jam(s.startsAt)}–{jam(s.endsAt)}
+            {jamRange(s.startsAt, s.endsAt)}
           </span>
         )}
         {first ? (
@@ -137,7 +137,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
       </div>
       {DAYS.map((day) => {
         const here = cells.get(cellKey(day, block)) ?? []
-        const label = `${DAY_LABELS[day]} ${jam(JAM_KULIAH[block].startsAt)}–${jam(JAM_KULIAH[block].endsAt)}, kosong`
+        const label = `${DAY_LABELS[day]} ${jamRange(JAM_KULIAH[block].startsAt, JAM_KULIAH[block].endsAt)}, kosong`
         return (
           <div key={day} className="flex min-h-16 flex-col gap-1">
             {/* Always an array, so the empty box and the card that replaces it share key 0 and one DOM node */}
@@ -211,7 +211,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
               ))}
               {row(0)}
               {row(1)}
-              <div className="col-span-full rounded bg-muted/50 py-0.5 text-center text-xs text-muted-foreground">Istirahat 12.00 – 13.00</div>
+              <div className="col-span-full rounded bg-muted/50 py-0.5 text-center text-xs text-muted-foreground">Istirahat 12.00–13.00</div>
               {row(2)}
               {row(3)}
             </div>

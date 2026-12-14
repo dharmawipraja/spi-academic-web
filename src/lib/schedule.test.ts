@@ -1,10 +1,14 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { formatSlot, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
+import { formatSlot, jamRange, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
+
+test('jamRange writes a time range as every screen does: dots, and an en dash with no spaces', () => {
+  expect(jamRange('08:00', '10:00')).toBe('08.00–10.00')
+})
 
 test('formatSlot shows day, times and room', () => {
-  expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07:30-09:00, Lab Bar')
-  expect(formatSlot({ day: 3, startsAt: '13:00', endsAt: '15:00', room: null })).toBe('Rabu 13:00-15:00')
+  expect(formatSlot({ day: 1, startsAt: '07:30', endsAt: '09:00', room: 'Lab Bar' })).toBe('Senin 07.30–09.00, Lab Bar')
+  expect(formatSlot({ day: 3, startsAt: '13:00', endsAt: '15:00', room: null })).toBe('Rabu 13.00–15.00')
 })
 
 test('groupByDay keeps only days with classes, in order, sorted by start time', () => {
@@ -67,7 +71,7 @@ test('findClashes names a kelas, dosen or room used twice at once, and only then
     ['dosen', 'Bu Sari', 'MK1', 'MK3'],
     ['ruang', 'Ruang r1', 'MK1', 'MK3'],
   ])
-  expect(clashLine(clashes[1])).toBe('Dosen Bu Sari: MK1 (Kelas A) dan MK3 (Kelas B), Senin 08:00-10:00 dan 09:30-10:30')
+  expect(clashLine(clashes[1])).toBe('Dosen Bu Sari: MK1 (Kelas A) dan MK3 (Kelas B), Senin 08.00–10.00 dan 09.30–10.30')
 })
 
 test('findClashes: two classes of one mixed kelas whose programs share no student are no kelas clash', () => {
@@ -164,7 +168,7 @@ test('findClashes on dates: the same room on one date clashes, on two dates it d
   const one = (id: string, day: string, roomId: string): ClashClass => ({ id, title: id, kelas: { id: `k${id}`, name: `K${id}` }, lecturers: [], slots: [{ day, startsAt: '08:00', endsAt: '10:00', roomId, room: 'Lab' }] })
   const same = findClashes([one('a', '2027-03-15', 'r'), one('b', '2027-03-15', 'r')])
   expect(same.map((c) => c.kind)).toEqual(['ruang'])
-  expect(clashLine(same[0])).toBe('Ruang Lab: a (Ka) dan b (Kb), Senin 15 Mar 08:00-10:00 dan 08:00-10:00')
+  expect(clashLine(same[0])).toBe('Ruang Lab: a (Ka) dan b (Kb), Senin 15 Mar 08.00–10.00 dan 08.00–10.00')
   expect(findClashes([one('a', '2027-03-15', 'r'), one('b', '2027-03-22', 'r')])).toEqual([])
 })
 
@@ -200,7 +204,7 @@ test('dosenClashes: the clashes a class gets with the picked dosen', () => {
   const slot = (startsAt: string, endsAt: string) => ({ day: 1, startsAt, endsAt, roomId: null, room: null })
   const cls = (id: string, lecturers: { id: string; name: string }[], slots = [slot('08:00', '10:00')]): ClashClass => ({ id, title: `MK ${id}`, kelas: { id: `k${id}`, name: `K${id}` }, lecturers, slots })
   const term = [cls('a', []), cls('b', [sari]), cls('c', [made], [slot('10:00', '12:00')])]
-  expect(dosenClashes(term, 'a', [sari]).map(clashLine)).toEqual(['Dosen Bu Sari: MK a (Ka) dan MK b (Kb), Senin 08:00-10:00 dan 08:00-10:00'])
+  expect(dosenClashes(term, 'a', [sari]).map(clashLine)).toEqual(['Dosen Bu Sari: MK a (Ka) dan MK b (Kb), Senin 08.00–10.00 dan 08.00–10.00'])
   // Back to back is no clash, and a class with no jadwal has none
   expect(dosenClashes(term, 'a', [made])).toEqual([])
   expect(dosenClashes([cls('a', [], []), cls('b', [sari])], 'a', [sari])).toEqual([])

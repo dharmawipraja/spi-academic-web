@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS } from '@/lib/schedule'
+import { DAY_LABELS, jamRange } from '@/lib/schedule'
 import { EntryTitle } from './week-view'
 import type { WeekEntry } from './week-view'
 
@@ -59,7 +59,7 @@ export function KelasTimetable({ offerings, entries, dates, onPickKelas }: { off
                           >
                             {e.clashed && <span className="block text-xs font-medium text-destructive">Bentrok</span>}
                             <span className="block font-medium tabular-nums">
-                              {e.startsAt}-{e.endsAt}
+                              {jamRange(e.startsAt, e.endsAt)}
                             </span>
                             <span className="line-clamp-2 wrap-break-word">
                               <EntryTitle e={e} cover />

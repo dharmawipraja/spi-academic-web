@@ -9,7 +9,7 @@ export function formatHariTanggal(date: string): string {
 }
 
 export function formatSlot(s: { day: number; startsAt: string; endsAt: string; room: string | null }): string {
-  return `${DAY_LABELS[s.day]} ${s.startsAt}-${s.endsAt}${s.room ? `, ${s.room}` : ''}`
+  return `${DAY_LABELS[s.day]} ${jamRange(s.startsAt, s.endsAt)}${s.room ? `, ${s.room}` : ''}`
 }
 
 export function groupByDay<T extends { day: number; startsAt: string }>(items: T[]): { day: number; label: string; items: T[] }[] {
@@ -129,9 +129,9 @@ export function dosenClashes(term: ClashClass[], id: string, lecturers: ClashCla
 
 const CLASH_KIND = { kelas: 'Kelas', dosen: 'Dosen', ruang: 'Ruang' } as const
 
-/** "Dosen Bu Sari: MK101 (FBS2-26A) dan MK201 (FBS2-26B), Senin 08:00-10:00 dan 09:00-11:00" */
+/** "Dosen Bu Sari: MK101 (FBS2-26A) dan MK201 (FBS2-26B), Senin 08.00–10.00 dan 09.00–11.00" */
 export const clashLine = (c: Clash) =>
-  `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${typeof c.day === 'string' ? formatHariTanggal(c.day) : DAY_LABELS[c.day]} ${c.a.startsAt}-${c.a.endsAt} dan ${c.b.startsAt}-${c.b.endsAt}`
+  `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${typeof c.day === 'string' ? formatHariTanggal(c.day) : DAY_LABELS[c.day]} ${jamRange(c.a.startsAt, c.a.endsAt)} dan ${jamRange(c.b.startsAt, c.b.endsAt)}`
 
 // shortcut: fixed in code, make it a setting if SPI's hours change
 export const JAM_KULIAH: readonly { startsAt: string; endsAt: string }[] = [
@@ -156,6 +156,8 @@ export const isBlockSlot = (s: { startsAt: string; endsAt: string }) =>
 
 // "08:00" -> "08.00", as the jadwal screens write times
 export const jam = (hhmm: string) => hhmm.replace(':', '.')
+/** A time range as every screen writes it: 08.00–10.00 */
+export const jamRange = (from: string, to: string) => `${jam(from)}–${jam(to)}`
 
 export const cellKey = (day: number, block: number) => `${day}-${block}`
 

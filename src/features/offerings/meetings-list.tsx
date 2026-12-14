@@ -7,7 +7,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { fillState, formatHariTanggal, meetingLabels, usualRoomOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
-import { jam } from '@/lib/schedule'
+import { jamRange } from '@/lib/schedule'
 import { MeetingForm } from './meeting-form'
 
 type Offering = components['schemas']['ClassOfferingDetail']
@@ -47,7 +47,7 @@ export function MeetingsList({ offering, locked }: { offering: Offering; locked:
                   <span className="w-24 font-medium">{m.number ? `Pertemuan ${m.number}` : 'Batal'}</span>
                   <span className={`w-28 ${m.cancelledReason ? 'line-through' : ''}`}>{formatHariTanggal(m.date)}</span>
                   <span className="w-24">
-                    {jam(m.startsAt)}–{jam(m.endsAt)}
+                    {jamRange(m.startsAt, m.endsAt)}
                   </span>
                   <span className="w-32 truncate">{m.room?.name ?? 'Tanpa ruang'}</span>
                   <span className="min-w-32 flex-1 truncate">{m.lecturers.map((l) => l.name).join(', ') || 'Belum ada dosen'}</span>

@@ -1,7 +1,7 @@
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, todayWita } from './format'
 import { addDays, formatHariTanggal } from './meetings'
-import { jam } from './schedule'
+import { jamRange } from './schedule'
 
 export type MyNilai = components['schemas']['MyNilai']
 export type MyAbsensi = components['schemas']['MyAbsensi']
@@ -57,7 +57,7 @@ export function aheadDays(data: { items: AheadMeeting[]; movedAway: AheadMeeting
 }
 
 /** Where a meeting moved off a day went (SAK-77) */
-export const movedLabel = (m: AheadMeeting) => `Dipindah ke ${formatHariTanggal(m.date)}, ${jam(m.startsAt)}–${jam(m.endsAt)}`
+export const movedLabel = (m: AheadMeeting) => `Dipindah ke ${formatHariTanggal(m.date)}, ${jamRange(m.startsAt, m.endsAt)}`
 
 /** What sets a meeting apart for the student, in the Pertemuan list's words */
 export function aheadLabels(m: AheadMeeting): string[] {

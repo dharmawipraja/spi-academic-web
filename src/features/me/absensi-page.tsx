@@ -3,7 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { components } from '@/lib/api/schema'
 import { absensiLines, myMeetingState } from '@/lib/attendance'
 import { formatHariTanggal } from '@/lib/meetings'
-import { jam } from '@/lib/schedule'
+import { jamRange } from '@/lib/schedule'
 import { useMyAbsensi } from './use-my'
 
 type Item = components['schemas']['MyAbsensi']['items'][number]
@@ -88,7 +88,7 @@ function ClassAbsensi({ item, twice }: { item: Item; twice: boolean }) {
                     <div className="flex flex-wrap justify-between gap-x-3">
                       <span className={m.cancelled ? 'text-muted-foreground' : ''}>
                         {m.number ? `Pertemuan ${m.number} · ` : ''}
-                        {formatHariTanggal(m.date)} · {jam(m.startsAt)}–{jam(m.endsAt)}
+                        {formatHariTanggal(m.date)} · {jamRange(m.startsAt, m.endsAt)}
                       </span>
                       <span className={TONE[state.tone]}>{state.label}</span>
                     </div>

@@ -12,7 +12,7 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import { ATTENDANCE_LABELS, STATUSES, changedStatuses, countStatuses, fillAllHadir } from '@/lib/attendance'
 import type { AttendanceView, Draft } from '@/lib/attendance'
 import { formatHariTanggal } from '@/lib/meetings'
-import { jam } from '@/lib/schedule'
+import { jamRange } from '@/lib/schedule'
 
 // Dark enough for white text (4.5:1) on a phone in daylight
 const TONE = { hadir: 'bg-emerald-700 text-white', izin: 'bg-sky-700 text-white', sakit: 'bg-amber-700 text-white', alpa: 'bg-red-700 text-white' } as const
@@ -86,7 +86,7 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
           Absensi {m.number ? `pertemuan ${m.number}` : 'pertemuan'} · {formatHariTanggal(m.date)}
         </h1>
         <p className="text-sm text-muted-foreground wrap-break-word">
-          {m.offering.course.code} {m.offering.course.name} · {m.offering.cohort.name} · {jam(m.startsAt)}–{jam(m.endsAt)}
+          {m.offering.course.code} {m.offering.course.name} · {m.offering.cohort.name} · {jamRange(m.startsAt, m.endsAt)}
           {m.room ? ` · ${m.room.name}` : ''}
         </p>
       </div>

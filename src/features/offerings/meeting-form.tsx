@@ -15,7 +15,7 @@ import { todayWita } from '@/lib/format'
 import { HAS_ABSENSI, canReset, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { useClashClass, useMeetingsBetween, useTermOfferings } from './use-term-offerings'
-import { JAM_KULIAH, clashLine, findClashes, jam, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
+import { JAM_KULIAH, clashLine, findClashes, pickerRooms, slotTimeError, weekError, jamRange } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
 
 const NO_ROOM = 'none'
@@ -162,7 +162,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
                     setEndsAt(b.endsAt)
                   }}
                 >
-                  {jam(b.startsAt)}–{jam(b.endsAt)}
+                  {jamRange(b.startsAt, b.endsAt)}
                 </Button>
               ))}
             </div>
@@ -175,7 +175,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
             {timeError && <p className="text-sm text-destructive">{timeError}</p>}
             {!timeError && overlap && (
               <p className="text-sm text-destructive">
-                Bertumpuk dengan pertemuan lain kelas kuliah ini pada tanggal itu ({jam(overlap.startsAt)}–{jam(overlap.endsAt)}). Pilih jam lain.
+                Bertumpuk dengan pertemuan lain kelas kuliah ini pada tanggal itu ({jamRange(overlap.startsAt, overlap.endsAt)}). Pilih jam lain.
               </p>
             )}
           </div>

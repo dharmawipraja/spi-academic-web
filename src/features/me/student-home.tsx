@@ -4,7 +4,7 @@ import { todayWita } from '@/lib/format'
 import { LEVEL_LABELS } from '@/lib/labels'
 import { formatHariTanggal } from '@/lib/meetings'
 import { studentFinal } from '@/lib/nilai'
-import { jam } from '@/lib/schedule'
+import { jam, jamRange } from '@/lib/schedule'
 import type { AheadDay } from '@/lib/student-home'
 import { aheadDays, aheadLabels, alpaMeetings, magangCard, movedLabel, NEW_DAYS, newNilai } from '@/lib/student-home'
 import { useMyAbsensi, useMyDataDiri, useMyMagang, useMyMeetingsAhead, useMyNilai } from './use-my'
@@ -169,7 +169,7 @@ function MeetingList({ day }: { day: AheadDay }) {
         <li key={m.id} className={`px-3 py-2 ${m.cancelledReason ? 'text-muted-foreground' : ''}`}>
           <p className="wrap-break-word">
             <span className={`font-medium ${m.cancelledReason ? 'line-through' : ''}`}>
-              {jam(m.startsAt)}–{jam(m.endsAt)}
+              {jamRange(m.startsAt, m.endsAt)}
             </span>{' '}
             · {m.course.code} {m.course.name}
           </p>

@@ -18,7 +18,7 @@ import {
   findClashes,
   gridCells,
   isBlockSlot,
-  jam,
+  jamRange,
   pickerRooms,
   lamaOptions,
   minutes,
@@ -123,7 +123,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {DAY_LABELS[day]}, {jam(title.startsAt)} – {jam(title.endsAt)}
+            {DAY_LABELS[day]}, {jamRange(title.startsAt, title.endsAt)}
           </DialogTitle>
           <DialogDescription>{editing ? 'Ubah ruang atau jamnya, atau hapus dari jadwal.' : 'Pilih kelas kuliah dan ruangnya.'}</DialogDescription>
         </DialogHeader>
@@ -193,7 +193,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
                     const s = slotFor(day, block!, l)
                     return (
                       <SelectItem key={l} value={String(l)}>
-                        {(minutes(s.endsAt) - minutes(s.startsAt)) / 60} jam ({jam(s.startsAt)} – {jam(s.endsAt)})
+                        {(minutes(s.endsAt) - minutes(s.startsAt)) / 60} jam ({jamRange(s.startsAt, s.endsAt)})
                       </SelectItem>
                     )
                   })}

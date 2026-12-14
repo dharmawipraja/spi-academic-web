@@ -5,7 +5,7 @@ import { absensiToFill, meetingsOn, nilaiToFinish } from '@/lib/dosen-home'
 import type { WeekMeeting } from '@/lib/dosen-home'
 import { nowWitaTime, todayWita } from '@/lib/format'
 import { asPengganti, fillState, formatHariTanggal } from '@/lib/meetings'
-import { jam } from '@/lib/schedule'
+import { jamRange } from '@/lib/schedule'
 import { useMyTeaching } from './use-my'
 
 const SHOWN = 5
@@ -53,7 +53,7 @@ export function DosenHome() {
               <li key={m.id} className="p-3 text-sm">
                 <MeetingLink m={m}>
                   <span className="font-medium">
-                    {jam(m.startsAt)}–{jam(m.endsAt)}
+                    {jamRange(m.startsAt, m.endsAt)}
                   </span>{' '}
                   · {m.offering.course.code} {m.offering.course.name}
                 </MeetingLink>

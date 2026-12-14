@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { groupByDay } from '@/lib/schedule'
+import { groupByDay, jamRange } from '@/lib/schedule'
 import { useId } from 'react'
 
 // offeringId: the class opens its page from the entry (staff only). For a real week (the staff Kalender): onOpen opens
@@ -42,7 +42,7 @@ export function WeekView({ entries, dates }: { entries: WeekEntry[]; dates?: Rec
             {g.items.map((e, i) => (
               <li key={i} className={`text-sm ${e.muted ? 'opacity-60' : ''} ${e.clashed ? 'rounded-md ring-1 ring-destructive' : ''}`}>
                 <p className="text-muted-foreground">
-                  {e.startsAt}-{e.endsAt}
+                  {jamRange(e.startsAt, e.endsAt)}
                   {e.room ? `, ${e.room}` : ''}
                 </p>
                 <p className="font-medium wrap-break-word">
