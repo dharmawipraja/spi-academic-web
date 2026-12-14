@@ -98,7 +98,7 @@ export function AttendancePage({ roundId }: { roundId: string }) {
   return (
     <div className="flex flex-col gap-4">
       {/* Edited ticks are lost by leaving; the preset ones are not an edit */}
-      <UnsavedChangesGuard when={!!edited} />
+      <UnsavedChangesGuard when={!!edited} saving={close.isPending} />
       {back}
       <h1 className="text-xl font-semibold wrap-break-word">Catat kehadiran: {round?.name ?? ''}</h1>
       <p className="text-sm" aria-live="polite">

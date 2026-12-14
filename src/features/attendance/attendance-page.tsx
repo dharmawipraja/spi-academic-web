@@ -69,7 +69,7 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <UnsavedChangesGuard when={dirty} />
+      <UnsavedChangesGuard when={dirty} saving={save.isPending} />
       <div>
         {back.to === '/dosen/kelas' ? (
           <Link to="/dosen/kelas" className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">

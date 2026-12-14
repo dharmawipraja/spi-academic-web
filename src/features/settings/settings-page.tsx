@@ -121,7 +121,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
   }
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <UnsavedChangesGuard when={form.formState.isDirty} />
+      <UnsavedChangesGuard when={form.formState.isDirty} saving={save.isPending} />
       <h1 className="text-xl font-semibold">Pengaturan dokumen</h1>
       {!settings.confirmedAt && (
         <p role="status" className="rounded-md border border-primary/40 bg-muted p-3 text-sm">

@@ -121,7 +121,7 @@ export function NewStudentPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <UnsavedChangesGuard when={form.formState.isDirty && !save.isSuccess} />
+      <UnsavedChangesGuard when={form.formState.isDirty && !save.isSuccess} saving={save.isPending} />
       <Link to="/manajemen/mahasiswa" search={true} activeOptions={{ exact: true }} className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
         <BackArrow />
         Mahasiswa

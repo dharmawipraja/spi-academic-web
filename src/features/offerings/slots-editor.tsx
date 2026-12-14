@@ -79,7 +79,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
 
   return (
     <section className="flex flex-col gap-2">
-      <UnsavedChangesGuard when={dirty} />
+      <UnsavedChangesGuard when={dirty} saving={save.isPending} />
       <h2 className="font-medium">
         Jadwal{dirty && <span className="ml-2 text-sm font-normal text-amber-700 dark:text-amber-400">Belum disimpan</span>}
       </h2>

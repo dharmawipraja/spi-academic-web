@@ -108,7 +108,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
 
   return (
     <section id="nilai" className="flex flex-col gap-2">
-      <UnsavedChangesGuard when={cells > 0} />
+      <UnsavedChangesGuard when={cells > 0} saving={save.isPending} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">Nilai</h2>
         <div className="flex gap-2">

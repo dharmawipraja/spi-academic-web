@@ -67,10 +67,18 @@ test('staff makes the classes, the dosen fills absensi and nilai, the student se
     await page.getByRole('link', { name: /^Pertemuan \d+ · / }).last().click()
     await page.getByRole('button', { name: `Hadir ${seed.mahasiswa.name}` }).click()
     await page.getByRole('textbox', { name: 'Materi (opsional)' }).fill('Pengenalan tata hidang')
+    // A slow save, left before it lands: Kembali goes straight back, and the save still finishes (the question about
+    // unsaved changes waits while a save runs; it used to block here and lose the tap when the save landed)
+    await page.route('**/api/class-meetings/*/attendance', async (r) => {
+      if (r.request().method() === 'PUT') await new Promise((done) => setTimeout(done, 1500))
+      await r.continue()
+    })
     await page.getByRole('button', { name: 'Simpan', exact: true }).click()
     await expect(page.getByRole('status')).toHaveText(/^Hadir 1\s*Izin 0\s*Sakit 0\s*Alpa 0\s*Belum diisi 0$/)
 
     await page.getByRole('link', { name: 'Kembali ke Kelas kuliah saya' }).click()
+    await expect(page).toHaveURL(/\/dosen\/kelas$/, { timeout: 1000 })
+    await expect(page.getByText('Absensi disimpan')).toBeVisible()
     await page.getByRole('link', { name: new RegExp(seed.course.code) }).click()
     // Weights 20, 10, 10, 35, 25: 16 + 9 + 8.5 + 26.25 + 17.5
     for (const [component, score] of [['Kehadiran', '80'], ['Tugas', '90'], ['Sikap', '85'], ['Praktik', '75'], ['Ujian', '70']])
