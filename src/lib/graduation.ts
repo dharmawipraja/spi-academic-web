@@ -255,18 +255,18 @@ const shortDay = (d: string) => dayMonth(`${d}T00:00:00+08:00`)
 export function portalLines(g: MyGraduation): { headline: string | null; steps: { mark: 'done' | 'todo'; text: string; detail?: string }[]; sentence: string | null } {
   const none = { headline: null, steps: [], sentence: null }
   const paid = g.feePaidOn ? ' Biaya wisuda sudah dibayar.' : ''
-  const next = 'Kamu otomatis ikut gelombang wisuda berikutnya.'
+  const next = 'Anda otomatis ikut gelombang wisuda berikutnya.'
   const reason = g.reason ? ` (${g.reason})` : ''
   const lastRound = g.lastRoundName ?? g.round?.name ?? 'gelombang sebelumnya'
   if (g.word === null) {
     // Luluskan refuses a Cuti student, so waiting for lunas would not help
-    if (g.status === 'cuti') return { ...none, sentence: 'Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.' }
+    if (g.status === 'cuti') return { ...none, sentence: 'Laporan Anda sudah diterima. Anda sedang Cuti; hubungi Bagian Akademik untuk melanjutkan.' }
     // Every Luluskan condition, a D3's nilai tugas akhir too: a failed mata kuliah is not waiting for lunas (SAK-87)
-    const nilai = g.level === 'd3' ? 'nilai ujian laporan magangmu dari ketiga dosen dan nilai tugas akhirmu lengkap' : 'nilai ujian laporan magangmu dari ketiga dosen lengkap'
-    return { ...none, sentence: `Laporanmu sudah diterima. Kamu Lulus setelah semua mata kuliahmu lulus, ${nilai}, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Staf Akademik meluluskanmu.` }
+    const nilai = g.level === 'd3' ? 'nilai ujian laporan magang Anda dari ketiga dosen dan nilai tugas akhir Anda lengkap' : 'nilai ujian laporan magang Anda dari ketiga dosen lengkap'
+    return { ...none, sentence: `Laporan Anda sudah diterima. Anda Lulus setelah semua mata kuliah Anda lulus, ${nilai}, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Bagian Akademik meluluskan Anda.` }
   }
-  if (g.word === 'batal') return { ...none, sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' }
-  const headline = `Selamat, kamu sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`
+  if (g.word === 'batal') return { ...none, sentence: 'Anda tidak terdaftar untuk wisuda. Hubungi Bagian Akademik bila ini keliru.' }
+  const headline = `Selamat, Anda sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`
   const laporan = { mark: 'done' as const, text: `Laporan akhir diterima${g.laporanReceivedOn ? ` · ${shortDay(g.laporanReceivedOn)}` : ''}` }
   const feeDone = { mark: 'done' as const, text: `Biaya wisuda dibayar${g.feePaidOn ? ` · ${shortDay(g.feePaidOn)}` : ''}` }
   const kuliahTodo = { mark: 'todo' as const, text: `Biaya kuliah belum lunas${g.sisa ? ` · sisa ${formatRupiah(g.sisa)}` : ''}` }
@@ -279,7 +279,7 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
           // Done only when lunas, as on the staff screens (SAK-42)
           g.lunas ? { mark: 'done', text: 'Biaya kuliah lunas' } : kuliahTodo,
           { mark: 'todo', text: `Bayar biaya wisuda${g.round ? ` sebelum ${shortDay(g.round.registrationClosesOn)}` : ''}`, ...(g.round?.paymentInstructions && { detail: g.round.paymentInstructions }) },
-          { mark: 'todo', text: `Terdaftar setelah pembayaranmu dicatat Staf Akademik${g.lunas ? '' : ' dan biaya kuliah lunas'}` },
+          { mark: 'todo', text: `Terdaftar setelah pembayaran Anda dicatat Bagian Akademik${g.lunas ? '' : ' dan biaya kuliah lunas'}` },
         ],
         sentence: null,
       }
@@ -292,18 +292,18 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
     case 'terdaftar':
       return { headline, steps: [laporan, { mark: 'done', text: 'Biaya kuliah lunas' }, feeDone, { mark: 'done', text: 'Terdaftar' }], sentence: null }
     case 'tidak_ikut':
-      return { headline, steps: [], sentence: `Kamu tidak ikut ${g.round?.name ?? lastRound}${reason}. ${next}` }
+      return { headline, steps: [], sentence: `Anda tidak ikut ${g.round?.name ?? lastRound}${reason}. ${next}` }
     case 'menunggu': {
       const why: Record<string, string> = {
-        lulus_setelah_tutup: `Pendaftaran gelombang sebelumnya sudah tutup ketika kamu Lulus. ${next}`,
-        tidak_ikut: `Kamu tidak ikut ${lastRound}${reason}. ${next}`,
-        tidak_hadir: `Kamu tidak hadir di ${lastRound}. ${next}`,
-        belum_ada_gelombang: 'Belum ada gelombang wisuda. Kamu otomatis ikut gelombang yang dibuka berikutnya.',
+        lulus_setelah_tutup: `Pendaftaran gelombang sebelumnya sudah tutup ketika Anda Lulus. ${next}`,
+        tidak_ikut: `Anda tidak ikut ${lastRound}${reason}. ${next}`,
+        tidak_hadir: `Anda tidak hadir di ${lastRound}. ${next}`,
+        belum_ada_gelombang: 'Belum ada gelombang wisuda. Anda otomatis ikut gelombang yang dibuka berikutnya.',
       }
       return { headline, steps: [], sentence: (why[g.waitingBecause ?? ''] ?? next) + paid }
     }
     case 'sudah_diwisuda':
-      return { headline, steps: [], sentence: `Kamu sudah diwisuda di ${g.round?.name ?? lastRound}.` }
+      return { headline, steps: [], sentence: `Anda sudah diwisuda di ${g.round?.name ?? lastRound}.` }
   }
 }
 

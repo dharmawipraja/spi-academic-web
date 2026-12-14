@@ -165,24 +165,24 @@ const mine = (o: Partial<MyGraduation>): MyGraduation => ({
   round: { name: 'Gelombang 1 · 2027', ceremonyAt: '2027-04-24T01:00:00.000Z', location: 'Nusa Dua', registrationClosesOn: '2027-03-31', paymentInstructions: 'Rp 1.500.000 ke BCA 123' },
   ...o,
 })
-const HEAD = 'Selamat, kamu sudah Lulus (12 Okt 2026).'
+const HEAD = 'Selamat, Anda sudah Lulus (12 Okt 2026).'
 const LAPORAN = { mark: 'done', text: 'Laporan akhir diterima · 3 Mar' }
 
 test('portalLines: laporan in but not lunas says what Lulus waits for', () => {
   expect(portalLines(mine({ status: 'in_house', word: null as never, lulusOn: null, sisa: 2500000, round: null }))).toEqual({
     headline: null,
     steps: [],
-    sentence: 'Laporanmu sudah diterima. Kamu Lulus setelah semua mata kuliahmu lulus, nilai ujian laporan magangmu dari ketiga dosen lengkap, biaya kuliah lunas (sisa Rp 2.500.000), dan Staf Akademik meluluskanmu.',
+    sentence: 'Laporan Anda sudah diterima. Anda Lulus setelah semua mata kuliah Anda lulus, nilai ujian laporan magang Anda dari ketiga dosen lengkap, biaya kuliah lunas (sisa Rp 2.500.000), dan Bagian Akademik meluluskan Anda.',
   })
   // SAK-87: Luluskan also needs every mata kuliah passed, and a D3's nilai tugas akhir
   expect(portalLines(mine({ status: 'in_house', level: 'd3', word: null as never, lulusOn: null, sisa: null, round: null })).sentence).toBe(
-    'Laporanmu sudah diterima. Kamu Lulus setelah semua mata kuliahmu lulus, nilai ujian laporan magangmu dari ketiga dosen dan nilai tugas akhirmu lengkap, biaya kuliah lunas, dan Staf Akademik meluluskanmu.',
+    'Laporan Anda sudah diterima. Anda Lulus setelah semua mata kuliah Anda lulus, nilai ujian laporan magang Anda dari ketiga dosen dan nilai tugas akhir Anda lengkap, biaya kuliah lunas, dan Bagian Akademik meluluskan Anda.',
   )
 })
 
-test('portalLines: a Cuti student is told to call Staf Akademik, not to wait for lunas', () => {
+test('portalLines: a Cuti student is told to call Bagian Akademik, not to wait for lunas', () => {
   const l = portalLines(mine({ status: 'cuti', word: null as never, lulusOn: null, sisa: 0, round: null }))
-  expect(l.sentence).toBe('Laporanmu sudah diterima. Kamu sedang Cuti; hubungi Staf Akademik untuk melanjutkan.')
+  expect(l.sentence).toBe('Laporan Anda sudah diterima. Anda sedang Cuti; hubungi Bagian Akademik untuk melanjutkan.')
   expect(l.steps).toEqual([])
 })
 
@@ -193,7 +193,7 @@ test('portalLines: belum_bayar gives the three steps with the payment instructio
       LAPORAN,
       { mark: 'done', text: 'Biaya kuliah lunas' },
       { mark: 'todo', text: 'Bayar biaya wisuda sebelum 31 Mar', detail: 'Rp 1.500.000 ke BCA 123' },
-      { mark: 'todo', text: 'Terdaftar setelah pembayaranmu dicatat Staf Akademik' },
+      { mark: 'todo', text: 'Terdaftar setelah pembayaran Anda dicatat Bagian Akademik' },
     ],
     sentence: null,
   })
@@ -206,7 +206,7 @@ test('portalLines: belum_bayar while biaya kuliah is not lunas keeps it a step t
     ['done', LAPORAN.text],
     ['todo', 'Biaya kuliah belum lunas · sisa Rp 750.000'],
     ['todo', 'Bayar biaya wisuda sebelum 31 Mar'],
-    ['todo', 'Terdaftar setelah pembayaranmu dicatat Staf Akademik dan biaya kuliah lunas'],
+    ['todo', 'Terdaftar setelah pembayaran Anda dicatat Bagian Akademik dan biaya kuliah lunas'],
   ])
   expect(portalLines(mine({ lunas: false, sisa: null })).steps[1]).toEqual({ mark: 'todo', text: 'Biaya kuliah belum lunas' })
 })
@@ -225,23 +225,23 @@ test('portalLines: belum_lunas asks for the kuliah fee, terdaftar is all done', 
 })
 
 test('portalLines: Tidak ikut names the reason and says the next gelombang follows', () => {
-  expect(portalLines(mine({ word: 'tidak_ikut', reason: 'sakit' })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang wisuda berikutnya.')
-  expect(portalLines(mine({ word: 'tidak_ikut', reason: null })).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027. Kamu otomatis ikut gelombang wisuda berikutnya.')
+  expect(portalLines(mine({ word: 'tidak_ikut', reason: 'sakit' })).sentence).toBe('Anda tidak ikut Gelombang 1 · 2027 (sakit). Anda otomatis ikut gelombang wisuda berikutnya.')
+  expect(portalLines(mine({ word: 'tidak_ikut', reason: null })).sentence).toBe('Anda tidak ikut Gelombang 1 · 2027. Anda otomatis ikut gelombang wisuda berikutnya.')
 })
 
 test('portalLines: Menunggu has one sentence per reason, and mentions a carried fee', () => {
   const w = (waitingBecause: MyGraduation['waitingBecause'], o: Partial<MyGraduation> = {}) => portalLines(mine({ word: 'menunggu', round: null, waitingBecause, lastRoundName: 'Gelombang 1 · 2027', ...o }))
-  expect(w('lulus_setelah_tutup').sentence).toBe('Pendaftaran gelombang sebelumnya sudah tutup ketika kamu Lulus. Kamu otomatis ikut gelombang wisuda berikutnya.')
-  expect(w('tidak_ikut', { reason: 'sakit' }).sentence).toBe('Kamu tidak ikut Gelombang 1 · 2027 (sakit). Kamu otomatis ikut gelombang wisuda berikutnya.')
-  expect(w('tidak_hadir').sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang wisuda berikutnya.')
-  expect(w('belum_ada_gelombang').sentence).toBe('Belum ada gelombang wisuda. Kamu otomatis ikut gelombang yang dibuka berikutnya.')
-  expect(w('tidak_hadir', { feePaidOn: '2027-03-10' }).sentence).toBe('Kamu tidak hadir di Gelombang 1 · 2027. Kamu otomatis ikut gelombang wisuda berikutnya. Biaya wisuda sudah dibayar.')
+  expect(w('lulus_setelah_tutup').sentence).toBe('Pendaftaran gelombang sebelumnya sudah tutup ketika Anda Lulus. Anda otomatis ikut gelombang wisuda berikutnya.')
+  expect(w('tidak_ikut', { reason: 'sakit' }).sentence).toBe('Anda tidak ikut Gelombang 1 · 2027 (sakit). Anda otomatis ikut gelombang wisuda berikutnya.')
+  expect(w('tidak_hadir').sentence).toBe('Anda tidak hadir di Gelombang 1 · 2027. Anda otomatis ikut gelombang wisuda berikutnya.')
+  expect(w('belum_ada_gelombang').sentence).toBe('Belum ada gelombang wisuda. Anda otomatis ikut gelombang yang dibuka berikutnya.')
+  expect(w('tidak_hadir', { feePaidOn: '2027-03-10' }).sentence).toBe('Anda tidak hadir di Gelombang 1 · 2027. Anda otomatis ikut gelombang wisuda berikutnya. Biaya wisuda sudah dibayar.')
   expect(w('belum_ada_gelombang').steps).toEqual([])
 })
 
 test('portalLines: Batal wisuda and Sudah diwisuda', () => {
-  expect(portalLines(mine({ word: 'batal', round: null, reason: 'pindah' }))).toEqual({ headline: null, steps: [], sentence: 'Kamu tidak terdaftar untuk wisuda. Hubungi Staf Akademik bila ini keliru.' })
-  expect(portalLines(mine({ word: 'sudah_diwisuda' })).sentence).toBe('Kamu sudah diwisuda di Gelombang 1 · 2027.')
+  expect(portalLines(mine({ word: 'batal', round: null, reason: 'pindah' }))).toEqual({ headline: null, steps: [], sentence: 'Anda tidak terdaftar untuk wisuda. Hubungi Bagian Akademik bila ini keliru.' })
+  expect(portalLines(mine({ word: 'sudah_diwisuda' })).sentence).toBe('Anda sudah diwisuda di Gelombang 1 · 2027.')
 })
 
 test('ceremonyLine: the day in WITA, or that it is still to be announced', () => {
