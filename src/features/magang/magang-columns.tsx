@@ -43,21 +43,25 @@ const PROGRAM: Col = {
 const TEMPAT: Col = { key: 'ojtPartner', label: 'Tempat magang', cell: (s) => clipped(s.ojtPartner?.name) }
 
 // Biaya kuliah as staff read it here: Lunas, or what is still owed
-const BIAYA: Col = { key: 'balance', label: 'Biaya kuliah', cell: (s) => (paymentState(s) === 'belum_lunas' ? <>sisa <SisaBayar student={s} /></> : <SisaBayar student={s} />) }
+// The Laporan diterima list has the most columns: its long headers wrap above values that don't, and Biaya kuliah's
+// longer words ("Lunas, dikonfirmasi keuangan") wrap, so the row menu still fits at 1280 wide
+const WRAP = 'whitespace-normal'
+const BIAYA: Col = { key: 'balance', label: 'Biaya kuliah', className: `min-w-36 ${WRAP}`, cell: (s) => (paymentState(s) === 'belum_lunas' ? <>sisa <SisaBayar student={s} /></> : <SisaBayar student={s} />) }
 const KEMBALI: Col = { key: 'magangEndedOn', label: 'Kembali sejak', cell: (s) => date(s.magang.endedOn) }
 // An exam's nilai out of 100 (the average of its three dosen), else how many are in; one below the pass mark is marked, as
 // Luluskan will skip it
 // pick gives null where the exam isn't one of the row's (a tugas akhir on D1 or D2): empty
 const nilai = (label: string, pick: (s: Student) => ExamProgress | null): Col => ({
   label,
+  className: WRAP,
   cell: (s) => {
     const n = pick(s)
     if (!n) return <Empty />
-    return <span className={n.average !== null && !nilaiPassed(n.average) ? 'text-destructive' : undefined}>{examNilaiText(n)}</span>
+    return <span className={n.average !== null && !nilaiPassed(n.average) ? 'whitespace-nowrap text-destructive' : 'whitespace-nowrap'}>{examNilaiText(n)}</span>
   },
 })
 
-const LAPORAN: Col = { label: 'Laporan diterima', cell: (s) => date(s.magang.laporan?.receivedOn ?? null) }
+const LAPORAN: Col = { label: 'Laporan diterima', className: WRAP, cell: (s) => <span className="whitespace-nowrap">{date(s.magang.laporan?.receivedOn ?? null)}</span> }
 const UJIAN_LAPORAN = nilai('Nilai ujian laporan magang', (s) => s.magang.ujianLaporan)
 // A D3's tugas akhir, as the list's Excel file has it: none given before the document is in (SAK-37)
 const TUGAS_AKHIR = nilai('Nilai tugas akhir', (s) => (hasTugasAkhir(s.level) ? (s.magang.tugasAkhir ?? { average: null, done: 0 }) : null))

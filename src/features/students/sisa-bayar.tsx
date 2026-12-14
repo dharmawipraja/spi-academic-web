@@ -9,5 +9,5 @@ export function SisaBayar({ student: s }: { student: components['schemas']['Stud
   if (state === 'belum_diisi') return <span className="text-muted-foreground">Belum diisi</span>
   if (state === 'lunas') return <span className="text-green-700 dark:text-green-400">Lunas</span>
   if (state === 'dikonfirmasi') return <span className="text-green-700 dark:text-green-400">Lunas, dikonfirmasi keuangan</span>
-  return <span className="text-destructive tabular-nums">{formatRupiah(s.outstandingBalance ?? 0)}</span>
+  return <span className="whitespace-nowrap text-destructive tabular-nums">{formatRupiah(s.outstandingBalance ?? 0)}</span>
 }
