@@ -15133,10 +15133,10 @@ export interface components {
                  */
                 startedAt: string | null;
                 /**
-                 * Format: date-time
-                 * @example 2026-08-01T01:30:00.000Z
+                 * Format: date
+                 * @example 2026-08-01
                  */
-                endedAt: string | null;
+                endedOn: string | null;
                 /** @enum {string|null} */
                 endedBy: "moved" | "lulus" | "naik_program" | "removed" | null;
             }[];
