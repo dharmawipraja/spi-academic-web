@@ -10,24 +10,28 @@ export type WeekEntry = {
   onOpen?: () => void; muted?: boolean; badges?: string[]; clashed?: boolean
 }
 
-/** The entry's title: a button opening the meeting, a link to the class page, or plain text; `cover` stretches it over the block. */
+/**
+ * The entry's title: a button opening the meeting, a link to the class page, or plain text. `cover` stretches it over the
+ * block and keeps it to two lines; the clamp sits inside the button, as a button counts as one line to a clamp around it.
+ */
 export function EntryTitle({ e, cover }: { e: WeekEntry; cover?: boolean }) {
-  const over = cover ? 'after:absolute after:inset-0' : ''
+  const over = cover ? 'block after:absolute after:inset-0' : ''
+  const title = cover ? <span className="line-clamp-2">{e.title}</span> : e.title
   if (e.onOpen) {
     return (
       <button type="button" className={`text-left hover:underline ${over} ${e.muted ? 'line-through' : ''}`} onClick={e.onOpen}>
-        {e.title}
+        {title}
       </button>
     )
   }
   if (e.offeringId) {
     return (
       <Link to="/manajemen/jadwal/$id" params={{ id: e.offeringId }} className={`underline-offset-4 hover:underline ${over} ${e.muted ? 'line-through' : ''}`}>
-        {e.title}
+        {title}
       </Link>
     )
   }
-  return <>{e.title}</>
+  return <>{title}</>
 }
 
 // One stacked card per day so it fits a 360px screen.

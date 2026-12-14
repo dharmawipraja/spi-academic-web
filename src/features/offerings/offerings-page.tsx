@@ -188,7 +188,6 @@ export function OfferingsPage() {
             cohortId={cohortId}
             readOnly={!canChange || !!term?.closed}
             onWeek={(week) => navigate({ search: (s) => ({ ...s, week }), replace: true })}
-            onPickKelas={(id) => list.set({ cohortId: id })}
           />
         )
       ) : terms.isError ? (

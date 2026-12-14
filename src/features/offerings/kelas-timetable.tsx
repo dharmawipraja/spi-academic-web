@@ -61,7 +61,7 @@ export function KelasTimetable({ offerings, entries, dates, onPickKelas }: { off
                             <span className="block font-medium tabular-nums">
                               {jamRange(e.startsAt, e.endsAt)}
                             </span>
-                            <span className="line-clamp-2 wrap-break-word">
+                            <span className="block wrap-break-word">
                               <EntryTitle e={e} cover />
                             </span>
                             {e.room && <span className="block truncate text-muted-foreground">{e.room}</span>}

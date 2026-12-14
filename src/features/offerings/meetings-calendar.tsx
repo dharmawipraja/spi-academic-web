@@ -4,7 +4,6 @@ import type { components } from '@/lib/api/schema'
 import { addDays, formatHariTanggal, meetingLabels, usualRoomOf, weekEntries, weekOf, weekdayOf } from '@/lib/meetings'
 import { clashLine, findClashes, jam } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
-import { KelasTimetable } from './kelas-timetable'
 import type { KelasEntry } from './kelas-timetable'
 import { MeetingForm } from './meeting-form'
 import { useCanChange } from '@/hooks/use-can-change'
@@ -22,7 +21,7 @@ type WeekMeeting = components['schemas']['WeekMeeting']
  * or with readOnly (Pimpinan, a closed semester) the class page.
  */
 // today: WITA's today (todayWita), YYYY-MM-DD
-export function MeetingsCalendar({ termId, from, today, offerings, cohortId, readOnly, onWeek, onPickKelas }: {
+export function MeetingsCalendar({ termId, from, today, offerings, cohortId, readOnly, onWeek }: {
   termId: string
   readOnly: boolean
   today: string
@@ -30,7 +29,6 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
   offerings: Offering[]
   cohortId?: string
   onWeek: (from: string | undefined) => void
-  onPickKelas: (cohortId: string) => void
 }) {
   const to = addDays(from, 6)
   const week = useMeetingsBetween(termId, from, to)
@@ -72,6 +70,18 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
     }
   })
   const isThisWeek = weekOf(today).from === from
+  // Semua kelas: each kelas its own week, in the API's order (jurusan, program, newest tahun masuk, label)
+  const kelasShown = offerings.filter((o, i) => offerings.findIndex((x) => x.cohort.id === o.cohort.id) === i)
+  const calendar = (items: KelasEntry[]) => (
+    <div className="@container">
+      <div className="hidden @xl:block">
+        <WeekGrid entries={items} dates={dates} />
+      </div>
+      <div className="@xl:hidden">
+        <WeekView entries={items} dates={dates} />
+      </div>
+    </div>
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -106,20 +116,20 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
             </details>
           )}
           {!entries.length && <p className="text-sm text-muted-foreground">Tidak ada pertemuan minggu ini.</p>}
-          {cohortId ? (
-            entries.length > 0 && (
-              <div className="@container">
-                <div className="hidden @xl:block">
-                  <WeekGrid entries={entries} dates={dates} />
-                </div>
-                <div className="@xl:hidden">
-                  <WeekView entries={entries} dates={dates} />
-                </div>
-              </div>
-            )
-          ) : (
-            <KelasTimetable offerings={offerings} entries={entries} dates={dates} onPickKelas={onPickKelas} />
-          )}
+          {entries.length > 0 &&
+            (cohortId
+              ? calendar(entries)
+              : kelasShown.map((k) => {
+                  const items = entries.filter((e) => e.cohortId === k.cohort.id)
+                  return (
+                    <section key={k.cohort.id} aria-labelledby={`kelas-${k.cohort.id}`} className="flex flex-col gap-2">
+                      <h2 id={`kelas-${k.cohort.id}`} className="font-medium">
+                        {k.cohort.name} <span className="text-sm font-normal text-muted-foreground">Semester ke-{k.semester}</span>
+                      </h2>
+                      {items.length ? calendar(items) : <p className="text-sm text-muted-foreground">Tidak ada pertemuan minggu ini.</p>}
+                    </section>
+                  )
+                }))}
         </>
       )}
       {open && (
