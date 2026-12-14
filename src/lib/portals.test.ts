@@ -55,7 +55,12 @@ test('Pimpinan reads its pages without the staff group headings; only Staf Akade
   expect(canChangeData(['pimpinan', 'staf_akademik'])).toBe(true)
 })
 
-test('isNavActive marks the Dashboard only on itself and other items on their pages below', () => {
+test('every portal calls its home Beranda, as the staff portal does', () => {
+  expect(navItems('dosen', ['dosen'])[0]).toEqual({ label: 'Beranda', to: '/dosen' })
+  expect(navItems('mahasiswa', ['mahasiswa'])[0]).toEqual({ label: 'Beranda', to: '/mahasiswa' })
+})
+
+test('isNavActive marks the Beranda only on itself and other items on their pages below', () => {
   expect(isNavActive('/manajemen', '/manajemen', '/manajemen')).toBe(true)
   expect(isNavActive('/manajemen', '/manajemen/mahasiswa', '/manajemen')).toBe(false)
   expect(isNavActive('/manajemen/mahasiswa', '/manajemen/mahasiswa/abc', '/manajemen')).toBe(true)

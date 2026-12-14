@@ -100,7 +100,7 @@ function NavSection({ name, active, children }: { name: string; active: boolean;
   )
 }
 
-// A portal's root path is its Dashboard.
+// A portal's root path is its Beranda.
 const NAV_ICONS: Record<string, LucideIcon> = {
   '/manajemen/mahasiswa': GraduationCap,
   '/manajemen/magang': MapPinned,
@@ -275,7 +275,7 @@ export function Dashboard() {
   const { me } = useRouteContext({ from: '/_auth' })
   return (
     <>
-      <h1 className="text-xl font-semibold">Dashboard</h1>
+      <h1 className="text-xl font-semibold">Beranda</h1>
       <p className="mt-2">Selamat datang, {me.name}</p>
     </>
   )
