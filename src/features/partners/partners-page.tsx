@@ -14,7 +14,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { FileInput } from '@/components/file-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ApiError, api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap, formData } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, formatTanggalWita } from '@/lib/format'
 import { PARTNER_TYPE_LABELS } from '@/lib/labels'
@@ -118,11 +118,7 @@ function UploadMouDialog({ partner, onClose }: { partner: Partner; onClose: () =
         await api.POST('/api/partners/{id}/mou', {
           params: { path: { id: partner.id } },
           body: { file: f as unknown as string },
-          bodySerializer: () => {
-            const fd = new FormData()
-            fd.append('file', f)
-            return fd
-          },
+          bodySerializer: formData,
         }),
       ),
     onSuccess: () => {

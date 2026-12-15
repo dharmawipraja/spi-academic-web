@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FileInput } from '@/components/file-input'
-import { api, unwrap } from '@/lib/api/client'
+import { api, unwrap, formData } from '@/lib/api/client'
 import { importErrors, type ImportRowError } from '@/lib/import-errors'
 
 // 17 rows with the same mistake read as one line: "baris 3, 4, 5 ..." per column and message
@@ -29,11 +29,7 @@ export function NilaiImportDialog({ offeringId, onImported, onClose }: { offerin
     api.POST('/api/class-offerings/{id}/nilai/import', {
       params: { path: { id: offeringId }, query: dryRun ? { dryRun: '1' } : {} },
       body: { file: f as unknown as string },
-      bodySerializer: () => {
-        const fd = new FormData()
-        fd.append('file', f)
-        return fd
-      },
+      bodySerializer: formData,
     })
   // A failure throws the picked file away: Chrome refuses to resend a file edited on disk
   const failed = (e: Error) => {

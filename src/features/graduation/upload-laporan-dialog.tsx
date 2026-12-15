@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { ApiError, api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap, formData } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { todayWita } from '@/lib/format'
@@ -62,14 +62,8 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
     mutationFn: async ({ s, f }: { s: Student; f: File }) =>
       unwrap(
         await api.POST('/api/magang/laporan', {
-          body: { studentProfileId: s.id, file: f as unknown as string },
-          bodySerializer: () => {
-            const fd = new FormData()
-            fd.append('studentProfileId', s.id)
-            fd.append('file', f)
-            if (p?.needsReturnDate && returnedOn) fd.append('returnedOn', returnedOn)
-            return fd
-          },
+          body: { studentProfileId: s.id, file: f as unknown as string, returnedOn: p?.needsReturnDate && returnedOn ? returnedOn : undefined },
+          bodySerializer: formData,
         }),
       ),
     onSuccess: (r, { s }) => {

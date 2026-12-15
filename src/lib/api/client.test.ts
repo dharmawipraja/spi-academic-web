@@ -1,7 +1,7 @@
 import createClient from 'openapi-fetch'
 import { expect, test } from 'vitest'
 import type { paths } from './schema'
-import { ApiError, NETWORK_MESSAGE, SERVER_DOWN_MESSAGE, TOO_LARGE_MESSAGE, networkError, unwrap } from './client'
+import { ApiError, NETWORK_MESSAGE, SERVER_DOWN_MESSAGE, TOO_LARGE_MESSAGE, formData, networkError, unwrap } from './client'
 
 type OnError = (o: { error: unknown }) => unknown
 const onError = networkError.onError as unknown as OnError
@@ -43,4 +43,28 @@ test('unwrap: the API error shape keeps its code and message; an ok answer retur
   })
   await expect(json(200, { items: [] }).GET('/api/terms', { params: { query: {} } }).then(unwrap)).resolves.toEqual({ items: [] })
   await expect(answering(() => new Response(null, { status: 204 })).GET('/api/terms', { params: { query: {} } }).then(unwrap)).resolves.toBeUndefined()
+})
+
+// The fields a sent request carries, in order (forEach: the DOM lib here has no FormData iterators)
+const fieldsOf = async (r: Request) => {
+  const out: [string, FormDataEntryValue][] = []
+  const fd = await r.formData()
+  fd.forEach((value, key) => out.push([key, value]))
+  return out
+}
+
+test('formData sends a multipart body as its fields, in order, leaving out the ones not given, with no JSON Content-Type', async () => {
+  let sent: Request | undefined
+  const client = createClient<paths>({ baseUrl: 'http://localhost', fetch: (r) => ((sent = r), Promise.resolve(Response.json({}))) })
+  const file = new File(['laporan'], 'laporan.pdf', { type: 'application/pdf' })
+  await client.POST('/api/magang/laporan', { body: { studentProfileId: 's1', file: file as unknown as string, returnedOn: undefined }, bodySerializer: formData })
+  expect(sent?.headers.get('Content-Type')).toMatch(/^multipart\/form-data; boundary=/)
+  const fields = await fieldsOf(sent!)
+  expect(fields.map(([k]) => k)).toEqual(['studentProfileId', 'file'])
+  expect(fields[0]?.[1]).toBe('s1')
+  const got = fields[1]?.[1] as File
+  expect([got.name, got.type, await got.text()]).toEqual(['laporan.pdf', 'application/pdf', 'laporan'])
+
+  await client.POST('/api/magang/laporan', { body: { studentProfileId: 's1', file: file as unknown as string, returnedOn: '2026-12-01' }, bodySerializer: formData })
+  expect((await fieldsOf(sent!)).map(([k]) => k)).toEqual(['studentProfileId', 'file', 'returnedOn'])
 })

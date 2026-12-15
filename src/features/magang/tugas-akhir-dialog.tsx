@@ -5,7 +5,7 @@ import { FileInput } from '@/components/file-input'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { ApiError, api, unwrap } from '@/lib/api/client'
+import { ApiError, api, unwrap, formData } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { laporanErrorField } from '@/lib/graduation'
 import { afterUndoTugasAkhir } from '@/lib/magang'
@@ -31,12 +31,7 @@ export function TugasAkhirDialog({ student: s, onClose }: { student: Student; on
       unwrap(
         await api.POST('/api/magang/tugas-akhir', {
           body: { studentProfileId: s.id, file: f as unknown as string },
-          bodySerializer: () => {
-            const fd = new FormData()
-            fd.append('studentProfileId', s.id)
-            fd.append('file', f)
-            return fd
-          },
+          bodySerializer: formData,
         }),
       ),
     onSuccess: (r) => {

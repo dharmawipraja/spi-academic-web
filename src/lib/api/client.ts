@@ -5,6 +5,16 @@ import type { paths } from './schema'
 // each request and send the trace headers on to the API
 export const api = createClient<paths>({ baseUrl: '', fetch: (request) => fetch(request) })
 
+/**
+ * The bodySerializer of an upload: the body's fields as multipart form data, in order, leaving out a field not given.
+ * The body stays typed by the route; a file goes in it cast to the schema's string.
+ */
+export const formData = (body: Record<string, unknown>): FormData => {
+  const fd = new FormData()
+  for (const [key, value] of Object.entries(body)) if (value !== undefined) fd.append(key, value instanceof Blob ? value : String(value))
+  return fd
+}
+
 export class ApiError extends Error {
   status: number
   code: string

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FileInput } from '@/components/file-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api, unwrap } from '@/lib/api/client'
+import { api, unwrap, formData } from '@/lib/api/client'
 import type { components, paths } from '@/lib/api/schema'
 import { downloadBlob } from '@/lib/download'
 import { importErrors } from '@/lib/import-errors'
@@ -51,11 +51,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   const send = <T,>(f: File, init: object) =>
     client.POST<T>(importPath, {
       body: { file: f },
-      bodySerializer: () => {
-        const fd = new FormData()
-        fd.append('file', f)
-        return fd
-      },
+      bodySerializer: formData,
       ...init,
     })
   // A failure throws the picked file away. A fresh input too: Chrome refuses to resend a file edited on disk, and re-picking the same path fires no change
