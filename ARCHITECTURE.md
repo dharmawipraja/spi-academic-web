@@ -83,7 +83,8 @@ src/
   routes/                file routes; paths in Indonesian (/manajemen/pengguna)
   features/<area>/       pages, dialogs and hooks for one area (users, audit, krs, ...)
   components/            shared layout pieces; components/ui/ is shadcn's
-  lib/                   api client, auth, portals, guards, formatting, roles
+  hooks/                 hooks with no area of their own (useDebounced, useCanChange); use-mobile is shadcn's
+  lib/                   api client, auth, portals, guards, formatting, roles; logic with unit tests
 ```
 
 - Screens show API error messages as they come (`error.message`, already in Bahasa Indonesia) in a toast or under the form. A request that gets no answer at all (a dropped connection) becomes an `ApiError` with status 0 and a Bahasa Indonesia message in the API client (`networkError` in `academic-web/src/lib/api/client.ts`), so no screen shows the browser's English text.
