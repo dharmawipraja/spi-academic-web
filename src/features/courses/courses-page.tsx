@@ -9,7 +9,7 @@ import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
-import { useListSearch } from '@/lib/list-search'
+import { useListSearch } from '@/hooks/use-list-search'
 import { type Course, CourseFormDialog } from './course-form-dialog'
 
 const PAGE_SIZE = 20

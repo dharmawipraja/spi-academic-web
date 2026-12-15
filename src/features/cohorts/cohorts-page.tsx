@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useJurusan } from '@/features/jurusan/use-jurusan'
 import { api, unwrap } from '@/lib/api/client'
 import { INTAKE_WAVE_LABELS, INTAKE_WAVES, cohortInUse, programsLabel, type IntakeWave } from '@/lib/labels'
-import { useListSearch } from '@/lib/list-search'
+import { useListSearch } from '@/hooks/use-list-search'
 import { type Cohort, CohortFormDialog } from './cohort-form-dialog'
 
 const PAGE_SIZE = 20

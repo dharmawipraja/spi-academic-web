@@ -18,7 +18,7 @@ import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, formatTanggalWita } from '@/lib/format'
 import { PARTNER_TYPE_LABELS } from '@/lib/labels'
-import { useListSearch } from '@/lib/list-search'
+import { useListSearch } from '@/hooks/use-list-search'
 import { type PartnerFormInput, type PartnerFormValues, partnerFormSchema } from '@/lib/partner-form'
 import { useCanChange } from '@/hooks/use-can-change'
 

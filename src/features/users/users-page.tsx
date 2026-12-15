@@ -22,7 +22,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, unwrap } from '@/lib/api/client'
-import { useListSearch } from '@/lib/list-search'
+import { useListSearch } from '@/hooks/use-list-search'
 import { ROLE_LABELS, isStudentOnly, type Role } from '@/lib/roles'
 import { RolesDialog } from './roles-dialog'
 import { UserFormDialog, type UserSummary } from './user-form-dialog'
