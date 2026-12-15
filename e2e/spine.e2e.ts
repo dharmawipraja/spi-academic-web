@@ -16,7 +16,9 @@ function pastClassDay(today: string): string {
   const d = new Date(`${today}T12:00:00Z`)
   do d.setUTCDate(d.getUTCDate() - 1)
   while (d.getUTCDay() === 0)
-  return DAYS[d.getUTCDay()]
+  const day = DAYS[d.getUTCDay()]
+  if (!day) throw new Error(`No day name for ${d.toISOString()}`)
+  return day
 }
 
 async function login(page: Page, who: Account, lands: RegExp) {
@@ -81,7 +83,7 @@ test('staff makes the classes, the dosen fills absensi and nilai, the student se
     await expect(page.getByText('Absensi disimpan')).toBeVisible()
     await page.getByRole('link', { name: new RegExp(seed.course.code) }).click()
     // Weights 20, 10, 10, 35, 25: 16 + 9 + 8.5 + 26.25 + 17.5
-    for (const [component, score] of [['Kehadiran', '80'], ['Tugas', '90'], ['Sikap', '85'], ['Praktik', '75'], ['Ujian', '70']])
+    for (const [component, score] of [['Kehadiran', '80'], ['Tugas', '90'], ['Sikap', '85'], ['Praktik', '75'], ['Ujian', '70']] as const)
       await page.getByRole('textbox', { name: `${component} ${seed.mahasiswa.name}` }).fill(score)
     await page.getByRole('button', { name: 'Simpan nilai' }).click()
     await expect(page.getByText('Belum ada perubahan')).toBeVisible()

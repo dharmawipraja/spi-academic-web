@@ -9,7 +9,7 @@ export function readBox(text: string): number | null | 'invalid' {
   if (t === '') return null
   const separators = [...t].filter((ch) => ch === ',' || ch === '.').length
   if (separators > 1) return 'invalid'
-  const [whole, frac = ''] = t.split(/[,.]/)
+  const [whole = '', frac = ''] = t.split(/[,.]/)
   if (whole === '' || !isDigits(whole) || !isDigits(frac)) return 'invalid'
   if (separators === 1 && (frac.length < 1 || frac.length > 2)) return 'invalid'
   const significant = whole.replace(/^0+(?=.)/, '')

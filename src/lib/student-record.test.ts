@@ -49,8 +49,8 @@ test('Syarat lulus shows only while In house or Training', () => {
 })
 test('In house with no magang: each unmet line is todo', () => {
   expect(items({ status: 'in_house', magang: { state: 'belum', laporan: null }, outstandingBalance: 500_000 })!.map((i) => `${i.key}:${i.mark}`)).toEqual(['magang:todo', 'biaya_kuliah:todo', 'laporan:todo'])
-  expect(items({ status: 'in_house', totalFee: null, paidAmount: 100, outstandingBalance: null, magang: { state: 'belum', laporan: null } })![1].text).toBe('Biaya kuliah · total bayar belum diisi di kasir')
-  expect(items({ status: 'in_house', totalFee: null, paidAmount: null, outstandingBalance: null, magang: { state: 'belum', laporan: null } })![1].text).toBe('Biaya kuliah · data pembayaran tidak ada di kasir')
+  expect(items({ status: 'in_house', totalFee: null, paidAmount: 100, outstandingBalance: null, magang: { state: 'belum', laporan: null } })![1]?.text).toBe('Biaya kuliah · total bayar belum diisi di kasir')
+  expect(items({ status: 'in_house', totalFee: null, paidAmount: null, outstandingBalance: null, magang: { state: 'belum', laporan: null } })![1]?.text).toBe('Biaya kuliah · data pembayaran tidak ada di kasir')
 })
 test('with no Total bayar at kasir, the tick Lunas, dikonfirmasi keuangan meets Biaya kuliah lunas (SAK-111)', () => {
   const row = items({ status: 'in_house', totalFee: null, paidAmount: null, outstandingBalance: null, lunasConfirmedAt: '2026-12-13T02:00:00.000Z', magang: { state: 'belum', laporan: null } })![1]
@@ -62,7 +62,7 @@ test('Overpaid (negative sisa) meets Biaya kuliah lunas', () => {
 test('a returned student has no tick for the magang until the laporan is in', () => {
   const rows = items({ status: 'in_house', magang: { state: 'menunggu_laporan', laporan: null, endedOn: '2026-11-03' } })!
   expect(rows.map((i) => `${i.key}:${i.mark}`)).toEqual(['magang:running', 'biaya_kuliah:done', 'laporan:todo'])
-  expect(rows[0].text).toBe(`Kembali ${formatTanggal('2026-11-03')} · menunggu laporan akhir`)
+  expect(rows[0]?.text).toBe(`Kembali ${formatTanggal('2026-11-03')} · menunggu laporan akhir`)
 })
 test('an Alumni step not started says why, unless the student is already Lulus', () => {
   expect(recordSteps({ ...base, status: 'in_house' })[2].lines).toEqual(['Belum — dimulai setelah Lulus'])
@@ -121,7 +121,7 @@ test('syaratLulus for D3: the tugas akhir and its nilai once the laporan is in, 
   expect(d3({ document: doc, nilai: exam(88.5) })[1]).toEqual({ key: 'nilai_tugas_akhir', mark: 'done', text: 'Nilai tugas akhir 88,5' })
   // The kurikulum semesters Luluskan would stop at, worded as its message
   expect(d3({}, { kurikulumGaps: [5] })[1]).toEqual({ key: 'kurikulum', mark: 'todo', text: 'Belum mengikuti perkuliahan semester 5' })
-  expect(d3({}, { kurikulumGaps: [2, 3, 5] })[1].text).toBe('Belum mengikuti perkuliahan semester 2, 3 dan 5')
+  expect(d3({}, { kurikulumGaps: [2, 3, 5] })[1]?.text).toBe('Belum mengikuti perkuliahan semester 2, 3 dan 5')
   // D1 and D2 have no tugas akhir line
   expect(syarat({ status: 'in_house', level: 'd2', outstandingBalance: 0, magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan, ujianLaporan: exam(75) } }).map((l) => l.key)).not.toContain('tugas_akhir')
 })

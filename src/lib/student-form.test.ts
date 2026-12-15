@@ -280,7 +280,7 @@ test('kontak darurat is optional, the three together or none, its No HP checked 
     ['emergencyRelation', 'Isi hubungannya, atau kosongkan kontak darurat'],
     ['emergencyPhone', 'Isi No HP-nya, atau kosongkan kontak darurat'],
   ])
-  expect(myDataDiriSchema.safeParse({ ...mine, emergencyName: 'Made', emergencyRelation: 'Ibu', emergencyPhone: '0813' }).error?.issues[0].message).toBe('Nomor HP tidak valid')
+  expect(myDataDiriSchema.safeParse({ ...mine, emergencyName: 'Made', emergencyRelation: 'Ibu', emergencyPhone: '0813' }).error?.issues[0]?.message).toBe('Nomor HP tidak valid')
   expect(myDataDiriSchema.safeParse({ ...mine, phone: '' }).success).toBe(false)
   // The staff form takes the same rule
   const staff = { name: 'A', nim: '26FBS1001', nik: '', gender: 'l', birthPlace: 'Denpasar', birthDate: '2005-07-16', phone: '081234567890', email: '', address: '' }

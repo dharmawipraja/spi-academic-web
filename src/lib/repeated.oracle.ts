@@ -45,6 +45,7 @@ import fc from 'fast-check'
 import { differs, oracleProperty, pass } from '@tanstack/oracles'
 import type { Observation, Verdict } from '@tanstack/oracles'
 import { repeatedIds } from './nilai'
+import { defined } from './test-support'
 
 const DECISION = 'Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11.'
 const AUTHORITY = `ARCHITECTURE.md: a newer row of a course with no nilai at all doesn't replace a passed one; StudentCourseNilai.counts, the attempt Luluskan reads; Lulus needs a final above 0. ${DECISION}`
@@ -65,7 +66,7 @@ function resolve({ attempts, picks }: History): Card {
   const made = attempts.map((a, i) => ({ ...a, made: i }))
   const listed = made.toSorted((a, b) => a.term - b.term || a.course - b.course || a.made - b.made)
   const counting = new Set<number>()
-  for (const course of [0, 1]) {
+  for (const course of [0, 1] as const) {
     const of = made.filter((a) => a.course === course)
     const passedOnce = of.some((a) => a.kind >= PASSED)
     // The latest counts, but an attempt with no nilai at all doesn't replace a passed one
@@ -73,7 +74,7 @@ function resolve({ attempts, picks }: History): Card {
       : of.toSorted((a, b) => Number(passedOnce && a.kind === 0) - Number(passedOnce && b.kind === 0) || b.term - a.term || b.made - a.made)[0]
     if (best) counting.add(best.made)
   }
-  const rows = listed.map((a) => ({ enrollmentId: `r${a.made}`, code: `X${a.course}`, counts: counting.has(a.made), final: FINALS[a.kind], term: a.term, kind: a.kind }))
+  const rows = listed.map((a) => ({ enrollmentId: `r${a.made}`, code: `X${a.course}`, counts: counting.has(a.made), final: defined(FINALS[a.kind]), term: a.term, kind: a.kind }))
   const terms = [0, 1, 2].map((t) => ({ courses: rows.filter((r) => r.term === t) })).filter((t) => t.courses.length > 0)
   return { terms, rows }
 }
@@ -83,8 +84,8 @@ function expectedMarks(card: Card): Marks {
   return Object.fromEntries(card.rows.map((r, i) => {
     if (r.counts) return [r.enrollmentId, null]
     const at = card.rows.findIndex((c) => c.counts && c.code === r.code)
-    const counted = card.rows[at]
     if (at > i) return [r.enrollmentId, 'diulang']
+    const counted = defined(card.rows[at])
     return [r.enrollmentId, counted.final !== null && counted.final > 0 ? 'sudah lulus sebelumnya' : 'nilai sebelumnya dihitung']
   }))
 }

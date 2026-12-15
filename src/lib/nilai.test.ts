@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { ASPECT_LABELS, boxState, changedRows, COMPONENT_LABELS, EXAM_WEIGHTS, finalText, graderChange, parseScoreInput, progressText, lulusRow, repeatedIds, rowMark, studentFinal, rowStatus, visibleComponents } from './nilai'
+import { defined } from './test-support'
 
 test('parseScoreInput reads a comma or point decimal, empty as null, and refuses out of range or over 2 decimals', () => {
   expect(parseScoreInput('54,5')).toBe(54.5)
@@ -46,7 +47,7 @@ test('changedRows: a weight-0 component is never sent and a bad entry counts inv
 
 test('changedRows: `before` is the value when typing began, so a colleague\'s save the sheet reloaded since is refused, not overwritten', () => {
   // Typed 85 over an empty Ujian; a refetch then brought the colleague's 70
-  const reloaded = [{ enrollmentId: 'a', scores: { ...saved[0].scores, ujian: 70 } }]
+  const reloaded = [{ enrollmentId: 'a', scores: { ...defined(saved[0]).scores, ujian: 70 } }]
   expect(changedRows(reloaded, { a: { ujian: typed('85', null) } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 85 }, before: { ujian: null } }])
   // The colleague's value typed in: nothing to send
   expect(changedRows(reloaded, { a: { ujian: typed('70', null) } }, w).rows).toEqual([])

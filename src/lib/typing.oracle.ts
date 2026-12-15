@@ -36,6 +36,7 @@ import { differs, oracleProperty, pass } from '@tanstack/oracles'
 import type { Observation, Verdict } from '@tanstack/oracles'
 import { typeInto } from './nilai'
 import type { TypedCell } from './nilai'
+import { defined } from './test-support'
 
 const BOXES = ['kehadiran', 'tugas', 'ujian'] as const
 type Box = (typeof BOXES)[number]
@@ -53,8 +54,8 @@ type Plan = { saved: Record<Box, number | null>; steps: ({ type: Box; text: stri
 
 function resolve(h: History): Plan {
   return {
-    saved: { kehadiran: POOL[h.saved[0]], tugas: POOL[h.saved[1]], ujian: POOL[h.saved[2]] },
-    steps: h.steps.map((s) => (s.kind === 0 ? { type: BOXES[s.box], text: TEXTS[s.text] } : { refetch: BOXES[s.box], value: POOL[s.value] })),
+    saved: { kehadiran: defined(POOL[h.saved[0]]), tugas: defined(POOL[h.saved[1]]), ujian: defined(POOL[h.saved[2]]) },
+    steps: h.steps.map((s) => (s.kind === 0 ? { type: defined(BOXES[s.box]), text: defined(TEXTS[s.text]) } : { refetch: defined(BOXES[s.box]), value: defined(POOL[s.value]) })),
   }
 }
 

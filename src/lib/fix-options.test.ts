@@ -14,7 +14,7 @@ const by = (s: Student, h = history()) => Object.fromEntries(fixOptions(s, h).ma
 test('an In house student: status, program and data can be fixed; nothing about magang or lulus is offered', () => {
   const f = by(student(), history({ periods: [{ editable: true }] as History['periods'] }))
   expect(Object.keys(f)).toEqual(['status', 'tanggal', 'program', 'data'])
-  expect([f.status.ok, f.status.target, f.tanggal.target, f.program.ok]).toEqual([true, 'status', 'riwayat_status', true])
+  expect([f.status?.ok, f.status?.target, f.tanggal?.target, f.program?.ok]).toEqual([true, 'status', 'riwayat_status', true])
 })
 
 test('magang: the latest step names its Urungkan; without one, says why', () => {

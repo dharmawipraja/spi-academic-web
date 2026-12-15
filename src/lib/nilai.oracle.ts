@@ -54,6 +54,7 @@ import type { Observation, Verdict } from '@tanstack/oracles'
 import { changedRows, parseScoreInput, scoreText } from './nilai'
 import type { Component, TypedScores, Weights } from './nilai'
 import { readBox } from './score-box.model'
+import { defined } from './test-support'
 
 const DECISION = 'Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11.'
 // The sheet's fixed column order (visibleComponents: "in the fixed order")
@@ -204,22 +205,22 @@ type Sheet = { rows: SheetRow[]; typed: TypedScores; weights: Weights }
 type Cells = Partial<Record<Component, number | null>>
 type Sent = { rows: { enrollmentId: string; scores: Cells; before: Cells }[]; invalid: number }
 
-const score = (i: number) => (i < 0 ? null : POOL[i] / 100)
+const score = (i: number) => (i < 0 ? null : defined(POOL[i]) / 100)
 const REFUSED = ['5,555', 'abc', '101'] as const
 function typedText(v: number, style: number): string {
-  if (v === -2) return REFUSED[style]
-  if (v === -1) return ['', ' ', '\t'][style]
-  const text = shown(POOL[v])
+  if (v === -2) return defined(REFUSED[style])
+  if (v === -1) return defined(['', ' ', '\t'][style])
+  const text = shown(defined(POOL[v]))
   return style === 0 ? text.replace(',', '.') : style === 1 ? (text.includes(',') ? text.padEnd(text.indexOf(',') + 3, '0') : `${text},00`) : ` 0${text} `
 }
 
 function resolveSheet(h: SheetHistory): Sheet {
   const weights = Object.fromEntries(COMPONENTS.map((c, i) => [c, h.weights[i]])) as Weights
-  const rows = h.rows.map((slots, r) => ({ enrollmentId: `e${r}`, scores: Object.fromEntries(COMPONENTS.map((c, i) => [c, score(slots[i])])) as Record<Component, number | null> }))
+  const rows = h.rows.map((slots, r) => ({ enrollmentId: `e${r}`, scores: Object.fromEntries(COMPONENTS.map((c, i) => [c, score(defined(slots[i]))])) as Record<Component, number | null> }))
   const typed: TypedScores = {}
   for (const t of h.typed) {
-    const c = COMPONENTS[t.comp]
-    const savedNow = t.row < rows.length ? rows[t.row].scores[c] : null
+    const c = defined(COMPONENTS[t.comp])
+    const savedNow = t.row < rows.length ? defined(rows[t.row]).scores[c] : null
     // A box typed twice keeps its last text, as the sheet's state does
     typed[`e${t.row}`] = { ...typed[`e${t.row}`], [c]: { text: typedText(t.v, t.style), base: t.base === -2 ? savedNow : score(t.base) } }
   }

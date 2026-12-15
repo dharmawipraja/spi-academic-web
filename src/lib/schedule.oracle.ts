@@ -52,6 +52,7 @@ import { differs, oracleProperty, pass, violation } from '@tanstack/oracles'
 import type { Observation, Verdict } from '@tanstack/oracles'
 import { findClashes, gridCells, placeInLanes, weekError } from './schedule'
 import type { ClashClass } from './schedule'
+import { defined } from './test-support'
 
 // ---- Times. A history holds whole numbers; resolve writes them as the zero-padded HH:MM the API sends.
 
@@ -104,9 +105,9 @@ function groups(items: Span[]): number[] {
   while (merged) {
     merged = false
     for (const [i, j] of pairs(items.map((_, k) => k)))
-      if (overlaps(items[i], items[j]) && g[i] !== g[j]) {
-        const from = Math.max(g[i], g[j])
-        const to = Math.min(g[i], g[j])
+      if (overlaps(defined(items[i]), defined(items[j])) && g[i] !== g[j]) {
+        const from = Math.max(defined(g[i]), defined(g[j]))
+        const to = Math.min(defined(g[i]), defined(g[j]))
         for (let k = 0; k < g.length; k++) if (g[k] === from) g[k] = to
         merged = true
       }
@@ -119,7 +120,7 @@ function laneCounts(items: Span[]): number[] {
   const g = groups(items)
   const runningAt = (m: number, group: number) =>
     items.filter((x, k) => g[k] === group && mins(x.startsAt) <= m && m < mins(x.endsAt)).length
-  return items.map((_, i) => Math.max(...items.filter((_, k) => g[k] === g[i]).map((x) => runningAt(mins(x.startsAt), g[i]))))
+  return items.map((_, i) => Math.max(...items.filter((_, k) => g[k] === g[i]).map((x) => runningAt(mins(x.startsAt), defined(g[i])))))
 }
 
 const chain = [at('08:00', '10:00'), at('09:00', '11:00'), at('10:00', '12:00'), at('08:00', '09:00'), at('20:00', '21:00'), at('12:00', '13:00')]
@@ -144,7 +145,7 @@ oracleProperty<Time[], number[], Span[]>({
       // a-b-c is a chain of three in two lanes, 08:00-09:00 starts with a, 20:00 is alone, and 12:00 starts as the chain ends
       { name: 'chain', enters: ['overlap', 'touching', 'chain', 'lone beside a clash', 'same start', 'starts as a wider group ends'], build: (): Time[] => chain },
       // A copy of a generated class: overlaps it and starts with it, wherever the base put it
-      { name: 'copy', enters: ['overlap', 'same start'], build: (base): Time[] => (base.length ? [...base.slice(0, 7), base[0]] : [at('08:00', '09:00'), at('08:00', '09:00')]) },
+      { name: 'copy', enters: ['overlap', 'same start'], build: ([first, ...rest]): Time[] => (first ? [first, ...rest.slice(0, 6), first] : [at('08:00', '09:00'), at('08:00', '09:00')]) },
     ],
   },
   resolve: (history) => history.map((t) => span(t, VALID.cap)),
@@ -155,11 +156,11 @@ oracleProperty<Time[], number[], Span[]>({
     return [
       ...(clash ? ['overlap'] : []),
       ...(pairs(plan).some(([a, b]) => a.endsAt === b.startsAt || b.endsAt === a.startsAt) ? ['touching'] : []),
-      ...(plan.some((_, i) => g.filter((x) => x === g[i]).length > expected[i]) ? ['chain'] : []),
+      ...(plan.some((_, i) => g.filter((x) => x === g[i]).length > defined(expected[i])) ? ['chain'] : []),
       ...(clash && plan.some((a, i) => plan.every((b, j) => i === j || !overlaps(a, b))) ? ['lone beside a clash'] : []),
       ...(pairs(plan).some(([a, b]) => a.startsAt === b.startsAt) ? ['same start'] : []),
       // A group of two or more lanes, and another class starting at the minute its last class ends
-      ...(plan.some((_, i) => expected[i] > 1 && plan.some((b, j) => g[j] !== g[i] && b.startsAt === hhmm(Math.max(...plan.filter((_, k) => g[k] === g[i]).map((x) => mins(x.endsAt))))))
+      ...(plan.some((_, i) => defined(expected[i]) > 1 && plan.some((b, j) => g[j] !== g[i] && b.startsAt === hhmm(Math.max(...plan.filter((_, k) => g[k] === g[i]).map((x) => mins(x.endsAt))))))
         ? ['starts as a wider group ends']
         : []),
     ]
@@ -173,7 +174,7 @@ oracleProperty<Time[], number[], Span[]>({
     if (!Array.isArray(got)) return violation(LANES, `placeInLanes returned no lanes: ${JSON.stringify(got)}`, LANES)
     const lanes = got as Lane[]
     const byClass = [...lanes].sort((x, y) => x.i - y.i)
-    const shared = pairs(byClass).find(([x, y]) => x.lane === y.lane && overlaps(plan[x.i], plan[y.i]))
+    const shared = pairs(byClass).find(([x, y]) => x.lane === y.lane && overlaps(defined(plan[x.i]), defined(plan[y.i])))
     const outside = lanes.find((x) => !Number.isInteger(x.lane) || x.lane < 0 || x.lane >= x.lanes)
     return (
       differs(LANES, LANES, byClass.map((x) => x.i), plan.map((_, i) => i), 'each class gets exactly one lane') ??
@@ -221,7 +222,7 @@ function toClasses(history: readonly ClassHistory[]): ClashClass[] {
     kelas: { id: `k${c.kelas}`, name: `K${c.kelas % 2}` },
     lecturers: c.lecturers.map((l) => ({ id: `d${l}`, name: `Dosen ${l % 2}` })),
     programs: c.programs?.map((p) => `P${p}`),
-    slots: c.slots.map((s) => ({ day: s.day, ...span(s.t, VALID.cap), roomId: roomId(s.room), room: s.room === null || s.room === -1 ? null : ROOM_NAMES[s.room] })),
+    slots: c.slots.map((s) => ({ day: s.day, ...span(s.t, VALID.cap), roomId: roomId(s.room), room: s.room === null || s.room === -1 ? null : defined(ROOM_NAMES[s.room]) })),
   }))
 }
 
@@ -358,8 +359,11 @@ oracleProperty<ClassHistory[], string[], ClashClass[]>({
       history: { constructed: 'crafted' },
       // X against Z: same kelas, Z's programs unknown
       corrupt: (trace, plan) => {
-        const [x, z] = [plan[0], plan[2]]
-        const side = (c: ClashClass): Side => ({ id: c.id, title: c.title, kelas: c.kelas.name, startsAt: c.slots[0].startsAt, endsAt: c.slots[0].endsAt })
+        const [x, z] = [defined(plan[0]), defined(plan[2])]
+        const side = (c: ClashClass): Side => {
+          const first = defined(c.slots[0])
+          return { id: c.id, title: c.title, kelas: c.kelas.name, startsAt: first.startsAt, endsAt: first.endsAt }
+        }
         return trace.map((o) => ({ ...o, value: [...(o.value as Warning[]), { kind: 'kelas', who: x.kelas.name, day: 1, a: side(x), b: side(z) }] }))
       },
     },
@@ -368,8 +372,11 @@ oracleProperty<ClassHistory[], string[], ClashClass[]>({
       law: CLASHES,
       history: { constructed: 'rooms' },
       corrupt: (trace, plan) => {
-        const side = (c: ClashClass): Side => ({ id: c.id, title: c.title, kelas: c.kelas.name, startsAt: c.slots[0].startsAt, endsAt: c.slots[0].endsAt })
-        return trace.map((o) => ({ ...o, value: [...(o.value as Warning[]), { kind: 'ruang', who: '', day: 7, a: side(plan[0]), b: side(plan[1]) }] }))
+        const side = (c: ClashClass): Side => {
+          const first = defined(c.slots[0])
+          return { id: c.id, title: c.title, kelas: c.kelas.name, startsAt: first.startsAt, endsAt: first.endsAt }
+        }
+        return trace.map((o) => ({ ...o, value: [...(o.value as Warning[]), { kind: 'ruang', who: '', day: 7, a: side(defined(plan[0])), b: side(defined(plan[1])) }] }))
       },
     },
   ],
@@ -381,7 +388,7 @@ const GRID = 'grid'
 type GridClass = { slots: { day: number; startsAt: string; endsAt: string }[] }
 type GridView = { cells: Record<string, string[]>; outside: string[] }
 // The jam kuliah, written out again: 08-10, 10-12, 13-15, 15-17
-const BLOCKS = [[8 * 60, 10 * 60], [10 * 60, 12 * 60], [13 * 60, 15 * 60], [15 * 60, 17 * 60]]
+const BLOCKS: [number, number][] = [[8 * 60, 10 * 60], [10 * 60, 12 * 60], [13 * 60, 15 * 60], [15 * 60, 17 * 60]]
 const blocksOf = (s: GridClass['slots'][number]) =>
   s.day >= 1 && s.day <= 6 ? BLOCKS.flatMap(([from, to], b) => (mins(s.startsAt) < to && from < mins(s.endsAt) ? [b] : [])) : []
 const sorted = (view: GridView): GridView => ({

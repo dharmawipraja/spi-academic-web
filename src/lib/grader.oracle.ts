@@ -51,6 +51,7 @@ import { graderChange } from './nilai'
 import type { Aspect, TypedCell } from './nilai'
 import type { GraderRole } from './labels'
 import { readBox } from './score-box.model'
+import { defined } from './test-support'
 
 const DECISION = 'Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11.'
 const AUTHORITY = `graderChange: "a new dosen without the typed boxes, with the role's aspects as shown as before (SAK-35), or null alone to remove the dosen (Kosongkan), else only the role's aspects that changed; null when nothing changed, 'invalid' for a bad box"; ARCHITECTURE.md: before and NILAI_BERUBAH, ASPEK_SALAH for another role's aspect. ${DECISION}`
@@ -78,12 +79,12 @@ type Row = { role: GraderRole; dosen: { id: string } | null; scores: Partial<Rec
 type Plan = { g: Row; picked: string | null | undefined; typed: Partial<Record<Aspect, TypedCell>> }
 type Sent = { dosenId: string | null; before?: Partial<Record<Aspect, number | null>> } | { scores: Partial<Record<Aspect, number | null>>; before: Partial<Record<Aspect, number | null>> } | 'invalid' | null
 
-const score = (i: number) => (i < 0 ? null : POOL[i] / 100)
+const score = (i: number) => (i < 0 ? null : defined(POOL[i]) / 100)
 const REFUSED = ['5,555', 'abc', '101'] as const
 function typedText(v: number, style: number): string {
-  if (v === -2) return REFUSED[style]
-  if (v === -1) return ['', ' ', '\t'][style]
-  const h = POOL[v]
+  if (v === -2) return defined(REFUSED[style])
+  if (v === -1) return defined(['', ' ', '\t'][style])
+  const h = defined(POOL[v])
   const text = String(h / 100)
   return style === 0 ? text : style === 1 ? text.replace('.', ',') : ` 0${text.replace('.', ',')} `
 }
@@ -91,20 +92,21 @@ function typedText(v: number, style: number): string {
 function resolve(h: History): Plan {
   const scores: Row['scores'] = {}
   h.saved.forEach((s, i) => {
-    if (s === -3) scores[ALL[i]] = undefined
-    else if (s !== -2) scores[ALL[i]] = score(s)
+    const a = defined(ALL[i])
+    if (s === -3) scores[a] = undefined
+    else if (s !== -2) scores[a] = score(s)
   })
   const typed: Plan['typed'] = {}
   for (const t of h.typed) {
-    const a = ALL[t.aspect]
+    const a = defined(ALL[t.aspect])
     if (t.v === -3) {
       typed[a] = undefined
       continue
     }
     typed[a] = { text: typedText(t.v, t.style), base: t.base === -2 ? (scores[a] ?? null) : score(t.base) }
   }
-  const picked = h.pick < 2 ? undefined : h.pick === 2 ? null : DOSEN[h.pick - 3]
-  return { g: { role: ROLES[h.role], dosen: h.current < 0 ? null : { id: DOSEN[h.current] }, scores }, picked, typed }
+  const picked = h.pick < 2 ? undefined : h.pick === 2 ? null : defined(DOSEN[h.pick - 3])
+  return { g: { role: defined(ROLES[h.role]), dosen: h.current < 0 ? null : { id: defined(DOSEN[h.current]) }, scores }, picked, typed }
 }
 
 /** The pick first; then the role's own boxes: any refused stops the save, else the ones changed from base and saved now */

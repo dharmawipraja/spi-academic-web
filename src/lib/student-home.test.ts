@@ -41,7 +41,7 @@ const ahead = (over: Partial<AheadMeeting>): AheadMeeting => ({
 })
 
 test('Hari ini: today\'s meetings, then every day up to the next class day, each with what moved off it (SAK-8, SAK-77)', () => {
-  const items = [ahead({ id: 'a' }), ahead({ id: 'b', date: '2026-12-16' }), ahead({ id: 'c', date: '2026-12-16', startsAt: '10:00' })]
+  const items: [AheadMeeting, AheadMeeting, AheadMeeting] = [ahead({ id: 'a' }), ahead({ id: 'b', date: '2026-12-16' }), ahead({ id: 'c', date: '2026-12-16', startsAt: '10:00' })]
   // Today has a class, and the next class day shows all the same (owner, 2026-12-13)
   expect(aheadDays({ items, movedAway: [] }, '2026-12-14')).toEqual({
     today: { items: [items[0]], moved: [], held: true },
