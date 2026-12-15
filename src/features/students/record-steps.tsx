@@ -6,7 +6,7 @@ import { api } from '@/lib/api/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { type Act, type EntryAction, recordActions } from '@/lib/entry-actions'
 import { type RecordStep, type SyaratLine, recordSteps } from '@/lib/student-record'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 import type { Student } from './student-table'
 import { useCanChange } from '@/hooks/use-can-change'
 

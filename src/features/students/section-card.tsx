@@ -4,7 +4,7 @@ import type { DetailSection } from '@/components/detail-sections'
 import { DiscardDialog } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 import { GuardedButton } from './record-steps'
 import type { Student } from './student-table'
 
