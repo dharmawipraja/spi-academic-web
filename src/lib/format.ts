@@ -15,7 +15,7 @@ export const currentYearWita = (now = new Date()): number =>
 /** Today as a WITA calendar date (YYYY-MM-DD); the en-CA format is ISO-shaped */
 export const todayWita = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(now)
 
-// h23, not hour12: false, which some engines show as 24:05 just after midnight
+// hourCycle h23 states the 00-23 clock; hour12: false leaves the cycle to the locale
 const witaClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 /** An instant as the WITA clock shows it, HH:MM. */
