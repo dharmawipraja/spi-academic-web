@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, myDataDiriConflict, myDataDiriSchema, keluarkanNote, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
+import { canCancelContinue, canContinue, changedFields, continueFormSchema, dataDiriSchema, errorField, myDataDiriConflict, myDataDiriSchema, keluarkanNote, kelasMove, kelasMoves, levelsAbove, levelsBelow, newStudentSchema, phoneField, phoneOk, programSchema, statusBody, statusOptions, statusSchema, studentPatch } from './student-form'
 
 it('each card validates only its own fields, and Tambah has no status or placement', () => {
   expect(Object.keys(dataDiriSchema.shape).sort()).toEqual(['address', 'birthDate', 'birthPlace', 'email', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'gender', 'name', 'nik', 'nim', 'phone'])
@@ -298,4 +298,14 @@ test('a student\'s save refused because Bagian Akademik changed the record since
 test('keluarkanNote: Keluarkan says what happens to the classes, per status, as kelasMove does (SAK-75)', () => {
   expect(keluarkanNote('in_house')).toBe('Ia keluar dari kelas kuliah di kelas lamanya dan tidak masuk kelas kuliah lain. Masukkan lagi lewat Tambah mahasiswa bila perlu.')
   expect(keluarkanNote('cuti')).toBe('Bila ia ikut kelas kuliah di kelas lamanya semester ini, namanya tetap di sana, ditandai berhenti ikut. Ia tidak masuk kelas kuliah lain. Masukkan lagi lewat Tambah mahasiswa bila perlu.')
+})
+
+test('phoneField: a No HP is empty or one phoneOk takes, trimmed; the student\'s own No HP is also required, with one message either way', () => {
+  expect(phoneField.safeParse(' 0812-3456-7890 ').data).toBe('0812-3456-7890')
+  expect(phoneField.safeParse('').success).toBe(true)
+  expect(phoneField.safeParse('0812').error?.issues.map((i) => i.message)).toEqual(['Nomor HP tidak valid'])
+  const phone = (v: string) => myDataDiriSchema.safeParse({ phone: v, address: '', emergencyName: '', emergencyRelation: '', emergencyPhone: '' }).error?.issues.map((i) => [i.path.join('.'), i.message])
+  expect(phone('')).toEqual([['phone', 'No HP wajib diisi']])
+  expect(phone('0812')).toEqual([['phone', 'Nomor HP tidak valid']])
+  expect(phone('081234567890')).toBeUndefined()
 })

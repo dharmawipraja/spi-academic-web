@@ -32,6 +32,9 @@ export const phoneOk = (raw: string): boolean => {
   return /^(\+62|0)\d{8,13}$/.test(v.startsWith('8') ? `0${v}` : v.startsWith('62') ? `+${v}` : v)
 }
 
+/** A No HP field: empty, or a number phoneOk takes. A required one adds its own .min(1). */
+export const phoneField = z.string().trim().refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid')
+
 const studentFields = z.object({
   // The API upper-cases the NIM too, so lower-case input is fine.
   nim: z.string().trim().min(1, { error: 'NIM wajib diisi', abort: true }).toUpperCase().regex(/^[A-Z0-9][A-Z0-9./-]{2,19}$/, 'NIM 3-20 karakter: huruf, angka, titik, garis miring atau tanda hubung'),
@@ -61,11 +64,11 @@ const studentFields = z.object({
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   // Alamat is optional for now (SAK-63); the API stores a blank one as none
   address: z.string().trim().max(500, 'Alamat paling panjang 500 karakter').default(''),
-  phone: z.string().trim().min(1, 'No HP wajib diisi').refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid'),
+  phone: phoneField.min(1, 'No HP wajib diisi'),
   // Kontak darurat (SAK-10): optional, the three together or none (kontakDaruratRule); the API stores blank as none
   emergencyName: z.string().trim().max(200, 'Nama paling panjang 200 karakter').default(''),
   emergencyRelation: z.string().trim().max(50, 'Hubungan paling panjang 50 karakter').default(''),
-  emergencyPhone: z.string().trim().refine((v) => v === '' || phoneOk(v), 'Nomor HP tidak valid').default(''),
+  emergencyPhone: phoneField.default(''),
   cohortId: z.string(),
 })
 
