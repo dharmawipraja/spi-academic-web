@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { formatRupiah, formatTanggal } from '@/lib/format'
+import { formatRupiah, formatTanggal, todayWita } from '@/lib/format'
 import { type Level, WISUDA_WORDS, hasTugasAkhir } from '@/lib/labels'
 import type { ActionWords } from '@/lib/bulk-result'
 import { namesLine } from '@/lib/magang'
@@ -10,11 +10,8 @@ export type Round = components['schemas']['RoundSummary']
 export type AttendanceRow = components['schemas']['AttendanceRow']
 export type MyGraduation = NonNullable<components['schemas']['MyGraduation']>
 
-// en-CA formats as YYYY-MM-DD, so the WITA calendar date compares as text against the API's date
-const witaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' })
-
-/** Past Pendaftaran tutup, a WITA calendar date: the same rule as the API's */
-export const isPastDeadline = (registrationClosesOn: string, now = new Date()): boolean => witaDay.format(now) > registrationClosesOn
+/** Past Pendaftaran tutup, a WITA calendar date: the same rule as the API's. Both are YYYY-MM-DD, so they compare as text. */
+export const isPastDeadline = (registrationClosesOn: string, now = new Date()): boolean => todayWita(now) > registrationClosesOn
 
 
 /**

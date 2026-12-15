@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { formatTanggal, todayWita } from '@/lib/format'
+import { formatJamWita, formatTanggal, todayWita } from '@/lib/format'
 import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
@@ -79,8 +79,7 @@ export function namesLine(names: string[], total = names.length): string {
 /** "Data kasir 14.05": the WITA time kasir was last read, or nothing when it never was. */
 export function kasirText(syncedAt: string | null | undefined): string {
   if (!syncedAt) return ''
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(syncedAt))
-  return `Data kasir ${time.replace(':', '.')}`
+  return `Data kasir ${formatJamWita(syncedAt).replace(':', '.')}`
 }
 
 /** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang and "Lebih dari 6 bulan" is about one, so both belong to Sedang magang alone (R21); Nilai is about a student back from magang, so it belongs to the two lists after Kembali. The other lists would match nothing. */

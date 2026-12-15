@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { currentYearWita, formatRupiah, formatTanggal, formatTanggalWita, formatWita, todayWita, formatPercent } from './format'
+import { currentYearWita, formatJamWita, formatRupiah, formatTanggal, formatTanggalWita, formatWita, todayWita, formatPercent } from './format'
 
 test('formatWita shows the WITA clock time', () => {
   const s = formatWita('2026-11-03T16:30:00Z')
@@ -32,4 +32,10 @@ test('formatPercent rounds to a whole percent, and has no answer for nothing to 
   expect(formatPercent(2, 3)).toBe('67%')
   expect(formatPercent(0, 5)).toBe('0%')
   expect(formatPercent(0, 0)).toBe('–')
+})
+
+test('formatJamWita: an instant as the WITA clock shows it, HH:MM, with midnight as 00', () => {
+  expect(formatJamWita('2026-11-18T06:05:00Z')).toBe('14:05')
+  expect(formatJamWita('2026-12-16T16:05:00Z')).toBe('00:05')
+  expect(formatJamWita('2026-12-16T15:59:00Z')).toBe('23:59')
 })
