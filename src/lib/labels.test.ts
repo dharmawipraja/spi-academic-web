@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { MAGANG_LIST_LABELS, MAGANG_STATES, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, cohortInUse, hasTugasAkhir, moveTargets } from './labels'
+import { MAGANG_LIST_LABELS, STUDENT_STATUSES, MAGANG_STATES, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, cohortInUse, hasTugasAkhir, isAway, moveTargets } from './labels'
 
 test('the wisuda words read exactly', () => {
   expect(WISUDA_WORD_LABELS).toEqual({
@@ -58,4 +58,8 @@ test('cohortInUse names what holds a kelas, null when it can go', () => {
   expect(cohortInUse(k({ studentCount: 3 }))).toBe('Tidak bisa dihapus: kelas ini masih punya mahasiswa.')
   expect(cohortInUse(k({ graduateCount: 2, hasClasses: true }))).toBe('Tidak bisa dihapus: kelas ini masih punya lulusan dan kelas kuliah.')
   expect(cohortInUse(k({ studentCount: 1, graduateCount: 1, hasClasses: true }))).toBe('Tidak bisa dihapus: kelas ini masih punya mahasiswa, lulusan dan kelas kuliah.')
+})
+
+test('isAway: only Cuti and Keluar, the statuses saved with a reason that stop a running magang', () => {
+  expect(STUDENT_STATUSES.filter(isAway)).toEqual(['cuti', 'keluar'])
 })

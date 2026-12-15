@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
-import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS, isAway } from '@/lib/labels'
 
 type Body = components['schemas']['BulkStatusBody']
 
@@ -33,7 +33,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
   // Who was skipped, shown once the change is saved; closing it ends the dialog
   const [result, setResult] = useState<ReturnType<typeof summarizeBulk> | null>(null)
   // Cuti and Keluar are saved with their reason
-  const away = status === 'cuti' || status === 'keluar'
+  const away = isAway(status)
   const missingReason = !!picked && away && !reason.trim()
   // Today or earlier (a later day would change the status today anyway), and from 2000 on (0202 is a typo), as the API checks
   const sinceProblem = pastDayError(since, 'Tanggal Sejak')

@@ -9,6 +9,7 @@ import { DateField } from '@/features/magang/magang-dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { dateError, type StudentHistory } from '@/lib/magang'
 import { periodLine } from '@/lib/student-record'
+import { isAway } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
 import { GuardedButton } from './record-steps'
 import { Shell } from './section-card'
@@ -42,7 +43,7 @@ export function StatusHistory({ student, periods, locked }: { student: Pick<Stud
 // Perbaiki a status day (and the reason of Cuti or Keluar). The API checks the neighbours and says which one is in the way.
 function FixPeriodDialog({ student, period, onClose }: { student: Pick<Student, 'id' | 'name'>; period: Period; onClose: () => void }) {
   const qc = useQueryClient()
-  const away = period.status === 'cuti' || period.status === 'keluar'
+  const away = isAway(period.status)
   const [startedOn, setStartedOn] = useState(period.startedOn ?? '')
   const [reason, setReason] = useState(period.reason ?? '')
   const [error, setError] = useState<string>()

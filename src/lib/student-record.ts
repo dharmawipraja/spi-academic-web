@@ -3,7 +3,7 @@ import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
 import { type ExamProgress, examNilaiText, nilaiPassed, nilaiText } from './magang'
 import { isLunas, paymentState } from './payment'
-import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level, hasTugasAkhir } from './labels'
+import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level, hasTugasAkhir, isAway } from './labels'
 
 type Student = components['schemas']['StudentSummary']
 type History = components['schemas']['StudentHistory']
@@ -180,7 +180,7 @@ export function magangStatusLine(s: Student, history: History['magang'], periods
   if (s.magang.state === 'menunggu_lunas' || s.magang.state === 'tugas_akhir') return [`Laporan diterima ${dayText(laporan?.receivedOn)}`, ...luluskanMissing(s), luluskanMissing(s).length === 0 && 'siap diluluskan'].filter(Boolean).join(' · ')
   // Never "Belum magang" above a history that shows one (M-4). The Cuti or Keluar that stopped it began on its last day.
   if (latest?.endedAs === 'berhenti') {
-    const why = periods.find((p) => (p.status === 'cuti' || p.status === 'keluar') && p.startedOn === latest.endedOn)?.status
+    const why = periods.find((p) => isAway(p.status) && p.startedOn === latest.endedOn)?.status
     return `Magang berhenti${why ? ` (${STUDENT_STATUS_LABELS[why]})` : ''} ${dayText(latest.endedOn)}`
   }
   if (s.status === 'lulus' && laporan) return `Magang selesai · laporan diterima ${dayText(laporan.receivedOn)}`

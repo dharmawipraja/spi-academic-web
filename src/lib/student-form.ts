@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { currentYearWita, pastDayError, todayWita } from './format'
-import { INTAKE_WAVES, LEVELS, MANUAL_STATUSES, STUDENT_STATUS_LABELS, type Level } from './labels'
+import { INTAKE_WAVES, LEVELS, MANUAL_STATUSES, STUDENT_STATUS_LABELS, type Level, isAway } from './labels'
 
 // Next year down to 2000, for the Tahun masuk select
 export const INTAKE_YEARS = Array.from({ length: currentYearWita() + 1 - 2000 + 1 }, (_, i) => currentYearWita() + 1 - i)
@@ -111,7 +111,7 @@ export function statusBody(original: StatusInput, next: StatusInput): Partial<St
   const api = (v: StatusInput) => ({
     status: v.status,
     statusSince: v.statusSince || undefined,
-    statusReason: (v.status === 'cuti' || v.status === 'keluar') && v.statusReason.trim() ? v.statusReason.trim() : undefined,
+    statusReason: isAway(v.status) && v.statusReason.trim() ? v.statusReason.trim() : undefined,
   })
   return Object.fromEntries(Object.entries(studentPatch(api(original), api(next))).filter(([, v]) => v !== undefined))
 }

@@ -47,6 +47,8 @@ export const programsLabel = (programs: Level[], graduates = 0) => (programs.len
 
 export const STUDENT_STATUSES = ['in_house', 'training', 'cuti', 'keluar', 'lulus', 'naik_program'] as const
 export type StudentStatus = (typeof STUDENT_STATUSES)[number]
+// Cuti and Keluar: the student is away. Such a status is saved with its reason, and it stops a running magang
+export const isAway = (status: string): boolean => status === 'cuti' || status === 'keluar'
 // Lulus is reached by a laporan, never picked by hand
 export const MANUAL_STATUSES = ['in_house', 'training', 'cuti', 'keluar'] as const satisfies readonly StudentStatus[]
 export const STUDENT_STATUS_LABELS: Record<StudentStatus, string> = {

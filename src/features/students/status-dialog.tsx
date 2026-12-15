@@ -8,7 +8,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { magangActions } from '@/lib/entry-actions'
 import type { StudentHistory } from '@/lib/magang'
 import { formatTanggal, todayWita } from '@/lib/format'
-import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
+import { LEVEL_LABELS, STUDENT_STATUS_LABELS, isAway } from '@/lib/labels'
 import { type StatusInput, type StatusValues, statusBody, statusOptions, statusSchema } from '@/lib/student-form'
 import { SelectField } from './select-field'
 import { TextField } from './student-fields'
@@ -35,7 +35,7 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
   const [error, setError] = useState<string>()
   const watched = useWatch({ control: form.control })
   const status = watched.status ?? defaults.status
-  const away = status === 'cuti' || status === 'keluar'
+  const away = isAway(status)
   // The current status stays in the list so the select can show it, even when it can't be picked again (Training)
   const options = statusOptions(student)
   const shown = options.includes(student.status as StatusInput['status']) ? options : [student.status as StatusInput['status'], ...options]
@@ -89,7 +89,7 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
               {/* Only where the Magang card offers it: not while waiting for a laporan (owner, 2026-11-19) */}
               {magangActions(student).some((a) => a.action === 'start') && <p className="text-sm text-muted-foreground">Status Magang dimulai dengan Mulai magang di bagian Magang.</p>}
               {student.status === 'training' && <p className="text-sm text-muted-foreground">Sudah kembali? Pakai Kembali dari tempat magang di bagian Magang.</p>}
-              {(student.status === 'cuti' || student.status === 'keluar') && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Mau magang lagi? Pakai Urungkan berhenti di bagian Magang.</p>}
+              {isAway(student.status) && magangUndo === 'berhenti' && <p className="text-sm text-muted-foreground">Mau magang lagi? Pakai Urungkan berhenti di bagian Magang.</p>}
               {student.status === 'training' && away && <p className="text-sm font-medium">Magang di {tempat} ikut berhenti pada tanggal ini.</p>}
               {away && <TextField name="statusReason" label={`Alasan ${STUDENT_STATUS_LABELS[status].toLowerCase()}`} required />}
               {sinceOwnedByMagang ? (
