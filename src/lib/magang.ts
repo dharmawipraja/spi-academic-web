@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { formatJamWita, formatTanggal, todayWita } from '@/lib/format'
+import { formatJamWita, formatTanggal, pastDayError, todayWita } from '@/lib/format'
 import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
@@ -32,8 +32,8 @@ export function lamaText(startedOn: string | null, today: string = todayWita()):
 /** A Mulai, Kembali or Pindah date: filled, from 2000 on (and from `min` when given), and not after today WITA, as the API checks. */
 export function dateError(date: string, today = todayWita(), min?: string): string | undefined {
   if (!date) return 'Isi tanggalnya.'
-  if (date < '2000-01-01') return 'Tanggal paling awal 1 Januari 2000; periksa tahunnya.'
-  if (date > today) return 'Tanggal tidak boleh melewati hari ini.'
+  const past = pastDayError(date, 'Tanggal', today)
+  if (past) return `${past}.`
   if (min && date < min) return `Tanggal paling awal ${formatTanggal(min)}.`
 }
 

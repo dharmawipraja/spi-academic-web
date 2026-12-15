@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { currentYearWita, todayWita } from './format'
+import { currentYearWita, pastDayError, todayWita } from './format'
 import { INTAKE_WAVES, LEVELS, MANUAL_STATUSES, STUDENT_STATUS_LABELS, type Level } from './labels'
 
 // Next year down to 2000, for the Tahun masuk select
@@ -80,7 +80,7 @@ const kontakDaruratRule = (v: { emergencyName?: string; emergencyRelation?: stri
 // typo), as the API checks.
 const sinceRule = (v: { status: string; statusSince: string }, ctx: z.RefinementCtx) => {
   if (v.statusSince === '') return
-  const message = v.statusSince < '2000-01-01' ? 'Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya' : v.statusSince > todayWita() ? 'Tanggal Sejak tidak boleh melewati hari ini' : undefined
+  const message = pastDayError(v.statusSince, 'Tanggal Sejak')
   if (message) ctx.addIssue({ code: 'custom', path: ['statusSince'], message })
 }
 

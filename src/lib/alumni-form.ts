@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { components } from '@/lib/api/schema'
-import { todayWita } from './format'
+import { pastDayError } from './format'
 import { ALUMNI_STATUSES } from './labels'
 
 type Body = components['schemas']['AlumniStatusBody']
@@ -13,8 +13,10 @@ export const alumniFormSchema = z
     since: z
       .string()
       .min(1, 'Tanggal wajib diisi')
-      .refine((d) => d === '' || d >= '2000-01-01', 'Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya')
-      .refine((d) => d <= todayWita(), 'Tanggal Sejak tidak boleh melewati hari ini'),
+      .superRefine((d, ctx) => {
+        const message = pastDayError(d, 'Tanggal Sejak')
+        if (message) ctx.addIssue({ code: 'custom', message })
+      }),
   })
   .superRefine((v, ctx) => {
     if (v.alumniStatus !== 'alumni' && v.workplace === '') ctx.addIssue({ code: 'custom', path: ['workplace'], message: 'Tempat kerja wajib diisi' })

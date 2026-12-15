@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { todayWita } from '@/lib/format'
+import { pastDayError, todayWita } from '@/lib/format'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useDebounced } from '@/hooks/use-debounced'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
@@ -36,7 +36,8 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
   const away = status === 'cuti' || status === 'keluar'
   const missingReason = !!picked && away && !reason.trim()
   // Today or earlier (a later day would change the status today anyway), and from 2000 on (0202 is a typo), as the API checks
-  const sinceError = !since ? undefined : since < '2000-01-01' ? 'Tanggal Sejak paling awal 1 Januari 2000; periksa tahunnya.' : since > todayWita() ? 'Tanggal Sejak tidak boleh melewati hari ini.' : undefined
+  const sinceProblem = pastDayError(since, 'Tanggal Sejak')
+  const sinceError = sinceProblem && `${sinceProblem}.`
   const sinceOk = !sinceError
   // The preview gets exactly what the apply will get, so its count and its skipped list are the apply's
   const body: Body = { target, status, ...(away && reason.trim() ? { reason: reason.trim() } : {}), ...(since ? { since } : {}) }
