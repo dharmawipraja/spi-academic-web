@@ -31,7 +31,7 @@ export function useWisudaActions(pick?: (ids: string[]) => void) {
       // the same spot, and a late second click of a double click must not land on it
       const refreshed = refreshStudentViews(qc)
       outcome.report(r, wisudaWords(action), {
-        name: rows.length === 1 ? rows[0].name : undefined,
+        name: rows.length === 1 ? rows[0]?.name : undefined,
         fromTicks,
         undo: async () => {
           const undone = unwrap(await api.POST('/api/graduation-candidates/undo', { body: { auditIds: r.undo } }))

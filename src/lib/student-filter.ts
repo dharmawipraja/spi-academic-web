@@ -31,8 +31,10 @@ export type StudentSearch = z.infer<typeof studentSearch>
 
 type Payment = NonNullable<StudentSearch['payment']>[number]
 /** The payment tab that shows the Pembayaran filter: Semua with none picked, the one picked, or none of them when two or more are (SAK-62) */
-export const paymentTab = (payment: readonly Payment[] | undefined): 'semua' | Payment | null =>
-  !payment?.length ? 'semua' : payment.length === 1 ? payment[0] : null
+export function paymentTab(payment: readonly Payment[] | undefined): 'semua' | Payment | null {
+  const [only, ...more] = payment ?? []
+  return only === undefined ? 'semua' : more.length === 0 ? only : null
+}
 type StudentFacetKey = FacetKeys<StudentSearch>
 
 const lookup = (map: Record<string, string>) => (v: string) => map[v] ?? v

@@ -10,6 +10,7 @@ import { dosenClashes } from '@/lib/schedule'
 import { editable } from '@/lib/semester-setup'
 import { DosenClashes } from '@/features/offerings/dosen-clashes'
 import { toClashClass } from '@/features/offerings/use-term-offerings'
+import { groupBy } from '@/lib/group-by'
 import { DosenPicker } from './dosen-picker'
 import { useSetupData } from './use-setup-data'
 
@@ -70,8 +71,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   const termClasses = live.map((o) => toClashClass({ ...o, lecturers: local[o.id] ?? o.lecturers }))
   const empty = live.filter((o) => (local[o.id] ?? o.lecturers).length === 0).length
   const shown = kosong ? live.filter((o) => (keep ? keep.has(o.id) : o.lecturers.length === 0)) : live
-  const cohorts = new Map<string, typeof live>()
-  for (const o of shown) cohorts.set(o.cohort.id, [...(cohorts.get(o.cohort.id) ?? []), o])
+  const cohorts = groupBy(shown, (o) => o.cohort.id)
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">

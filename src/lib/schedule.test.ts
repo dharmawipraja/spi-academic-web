@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { formatSlot, jamRange, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
+import { formatSlot, jamRange, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, jamBlock, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
+import { defined } from './test-support'
 
 test('jamRange writes a time range as every screen does: dots, and an en dash with no spaces', () => {
   expect(jamRange('08:00', '10:00')).toBe('08.00–10.00')
@@ -71,7 +72,7 @@ test('findClashes names a kelas, dosen or room used twice at once, and only then
     ['dosen', 'Bu Sari', 'MK1', 'MK3'],
     ['ruang', 'Ruang r1', 'MK1', 'MK3'],
   ])
-  expect(clashLine(clashes[1])).toBe('Dosen Bu Sari: MK1 (Kelas A) dan MK3 (Kelas B), Senin 08.00–10.00 dan 09.30–10.30')
+  expect(clashLine(defined(clashes[1]))).toBe('Dosen Bu Sari: MK1 (Kelas A) dan MK3 (Kelas B), Senin 08.00–10.00 dan 09.30–10.30')
 })
 
 test('findClashes: two classes of one mixed kelas whose programs share no student are no kelas clash', () => {
@@ -159,16 +160,16 @@ test('slotClashes keeps only the clashes of one slot of one class', () => {
   const a = { id: 'a', title: 'A', kelas: k, lecturers: dosen, slots: [slot(1, '08:00', '10:00'), slot(2, '08:00', '10:00')] }
   const b = { id: 'b', title: 'B', kelas: { id: 'k2', name: 'FBP A' }, lecturers: dosen, slots: [slot(1, '09:00', '11:00')] }
   const all = findClashes([a, b])
-  expect(slotClashes(all, 'a', a.slots[0]).map((c) => c.kind)).toEqual(['dosen'])
-  expect(slotClashes(all, 'b', b.slots[0]).map((c) => c.kind)).toEqual(['dosen'])
-  expect(slotClashes(all, 'a', a.slots[1])).toEqual([])
+  expect(slotClashes(all, 'a', defined(a.slots[0])).map((c) => c.kind)).toEqual(['dosen'])
+  expect(slotClashes(all, 'b', defined(b.slots[0])).map((c) => c.kind)).toEqual(['dosen'])
+  expect(slotClashes(all, 'a', defined(a.slots[1]))).toEqual([])
 })
 
 test('findClashes on dates: the same room on one date clashes, on two dates it does not; clashLine names the date', () => {
   const one = (id: string, day: string, roomId: string): ClashClass => ({ id, title: id, kelas: { id: `k${id}`, name: `K${id}` }, lecturers: [], slots: [{ day, startsAt: '08:00', endsAt: '10:00', roomId, room: 'Lab' }] })
   const same = findClashes([one('a', '2027-03-15', 'r'), one('b', '2027-03-15', 'r')])
   expect(same.map((c) => c.kind)).toEqual(['ruang'])
-  expect(clashLine(same[0])).toBe('Ruang Lab: a (Ka) dan b (Kb), Senin 15 Mar 08.00–10.00 dan 08.00–10.00')
+  expect(clashLine(defined(same[0]))).toBe('Ruang Lab: a (Ka) dan b (Kb), Senin 15 Mar 08.00–10.00 dan 08.00–10.00')
   expect(findClashes([one('a', '2027-03-15', 'r'), one('b', '2027-03-22', 'r')])).toEqual([])
 })
 
@@ -210,4 +211,11 @@ test('dosenClashes: the clashes a class gets with the picked dosen', () => {
   expect(dosenClashes([cls('a', [], []), cls('b', [sari])], 'a', [sari])).toEqual([])
   // Only the picked class's clashes: two other classes sharing a dosen aren't this row's
   expect(dosenClashes([...term, cls('d', [sari])], 'a', [made])).toEqual([])
+})
+
+test('jamBlock: the four jam kuliah blocks by index; any other index is a bug and throws', () => {
+  expect([0, 1, 2, 3].map((b) => jamRange(jamBlock(b).startsAt, jamBlock(b).endsAt))).toEqual(['08.00–10.00', '10.00–12.00', '13.00–15.00', '15.00–17.00'])
+  expect(() => jamBlock(4)).toThrow(RangeError)
+  expect(() => jamBlock(-1)).toThrow(RangeError)
+  expect(() => slotFor(1, 3, 2)).toThrow(RangeError)
 })

@@ -22,7 +22,8 @@ export function UndoLulusDialog({ student, onDone, onClose }: { student: Student
       if (viaUnggah) return unwrap(await api.POST('/api/magang/laporan/undo', { body: { studentProfileId: student.id, ...(supervisor && { supervisorId: supervisor }) } }))
       // One student: a skip is the refusal, with its one cause
       const r = unwrap(await api.POST('/api/magang/lulus/undo', { body: { ids: [student.id] } }))
-      if (r.skipped.length) throw new Error(r.skipped[0].message)
+      const [skip] = r.skipped
+      if (skip) throw new Error(skip.message)
     },
     onSuccess: () => {
       toast.success(viaUnggah ? `Unggah laporan ${student.name} diurungkan` : `Lulus ${student.name} diurungkan`)

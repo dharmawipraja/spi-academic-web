@@ -127,10 +127,12 @@ function ExamView({ exam, nilai }: { exam: Exam; nilai: ExamNilai }) {
 type OnDirty = (key: string, dirty: boolean) => void
 
 function ExamTable({ student, exam, nilai, blocked, onDirty }: { student: Student; exam: Exam; nilai: ExamNilai; blocked: string | null; onDirty: OnDirty }) {
-  const group = (title: string, roles: GraderRole[], weights: Partial<Record<Aspect, number>>) => (
+  // A group's roles share one form (aspectsOf), so its first role names the aspects
+  const group = (title: string, roles: [GraderRole, ...GraderRole[]], weights: Partial<Record<Aspect, number>>) => (
     <GraderTable
       key={title}
       title={title}
+      aspects={aspectsOf(roles[0])}
       weights={weights}
       graders={nilai.graders.filter((g) => roles.includes(g.role))}
       all={nilai.graders}
@@ -153,8 +155,7 @@ function ExamTable({ student, exam, nilai, blocked, onDirty }: { student: Studen
   )
 }
 
-function GraderTable({ title, weights, graders, all, student, exam, blocked, onDirty }: { title: string; weights: Partial<Record<Aspect, number>>; graders: Grader[]; all: Grader[]; student: Student; exam: Exam; blocked: boolean; onDirty: OnDirty }) {
-  const aspects = aspectsOf(graders[0].role)
+function GraderTable({ title, aspects, weights, graders, all, student, exam, blocked, onDirty }: { title: string; aspects: readonly Aspect[]; weights: Partial<Record<Aspect, number>>; graders: Grader[]; all: Grader[]; student: Student; exam: Exam; blocked: boolean; onDirty: OnDirty }) {
   return (
     <div className="flex flex-col gap-1">
       <h4 className="text-muted-foreground">{title}</h4>

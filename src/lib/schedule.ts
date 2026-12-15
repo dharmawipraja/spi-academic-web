@@ -13,13 +13,11 @@ export function formatSlot(s: { day: number; startsAt: string; endsAt: string; r
 }
 
 export function groupByDay<T extends { day: number; startsAt: string }>(items: T[]): { day: number; label: string; items: T[] }[] {
-  return Object.keys(DAY_LABELS)
-    .map(Number)
-    .map((day) => ({
-      day,
-      label: DAY_LABELS[day],
-      items: items.filter((i) => i.day === day).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
-    }))
+  return Object.entries(DAY_LABELS)
+    .map(([key, label]) => {
+      const day = Number(key)
+      return { day, label, items: items.filter((i) => i.day === day).sort((a, b) => a.startsAt.localeCompare(b.startsAt)) }
+    })
     .filter((g) => g.items.length > 0)
 }
 
@@ -105,10 +103,8 @@ export function findClashes(classes: ClashClass[]): Clash[] {
   const rows = classes.flatMap((c) => c.slots.map((s) => ({ c, s })))
   const side = (r: (typeof rows)[number]): ClashSide => ({ id: r.c.id, title: r.c.title, kelas: r.c.kelas.name, startsAt: r.s.startsAt, endsAt: r.s.endsAt })
   const out: Clash[] = []
-  for (let i = 0; i < rows.length; i++) {
-    for (let j = i + 1; j < rows.length; j++) {
-      const x = rows[i]
-      const y = rows[j]
+  for (const [i, x] of rows.entries()) {
+    for (const y of rows.slice(i + 1)) {
       if (x.c.id === y.c.id || x.s.day !== y.s.day || !(x.s.startsAt < y.s.endsAt && y.s.startsAt < x.s.endsAt)) continue
       const at = { day: x.s.day, a: side(x), b: side(y) }
       if (x.c.kelas.id === y.c.kelas.id && sharePrograms(x.c, y.c)) out.push({ kind: 'kelas', who: x.c.kelas.name, ...at })
@@ -148,7 +144,14 @@ export const blocksOverlapped = (s: { startsAt: string; endsAt: string }): numbe
 // Two blocks only inside a morning or afternoon pair (never across lunch), and only when the next block is free
 export const lamaOptions = (block: number, nextFree: boolean): (1 | 2)[] => (nextFree && (block === 0 || block === 2) ? [1, 2] : [1])
 
-export const slotFor = (day: number, block: number, lama: 1 | 2) => ({ day, startsAt: JAM_KULIAH[block].startsAt, endsAt: JAM_KULIAH[block + lama - 1].endsAt })
+/** The jam kuliah block at an index. There are four, so another index is a caller's bug and throws. */
+export function jamBlock(block: number): { startsAt: string; endsAt: string } {
+  const b = JAM_KULIAH[block]
+  if (!b) throw new RangeError(`No jam kuliah block ${block}`)
+  return b
+}
+
+export const slotFor = (day: number, block: number, lama: 1 | 2) => ({ day, startsAt: jamBlock(block).startsAt, endsAt: jamBlock(block + lama - 1).endsAt })
 
 // True only for what slotFor can build: one block, or a morning/afternoon pair (never across lunch)
 export const isBlockSlot = (s: { startsAt: string; endsAt: string }) =>

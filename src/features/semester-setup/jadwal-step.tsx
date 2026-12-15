@@ -6,8 +6,9 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useClashClass } from '@/features/offerings/use-term-offerings'
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS, JAM_KULIAH, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, jamRange, slotClashes } from '@/lib/schedule'
+import { DAY_LABELS, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, jamBlock, jamRange, slotClashes } from '@/lib/schedule'
 import { editable, lockedNote } from '@/lib/semester-setup'
+import { groupBy } from '@/lib/group-by'
 import { BlockPanel, type PanelTarget } from './block-panel'
 import { useSetupData } from './use-setup-data'
 
@@ -34,8 +35,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
 
   const canEdit = editable(term, terms)
   const live = offerings.filter((o) => !o.cancelled)
-  const groups = new Map<string, Offering[]>()
-  for (const o of live) groups.set(o.cohort.id, [...(groups.get(o.cohort.id) ?? []), o])
+  const groups = groupBy(live, (o) => o.cohort.id)
   // Kelas in the plan's order; a kelas missing from the plan goes last
   const rank = (cohortId: string) => {
     const i = plan.findIndex((r) => r.cohort.id === cohortId)
@@ -82,22 +82,25 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
   const unscheduled = current.rows.filter((o) => o.slots.length === 0)
   const nextTab = tabs[at + 1]
 
-  // One class's slot as a card. In a box after the first of its slot it says "lanjutan"; block is null under the grid.
-  const card = (p: Placed, key: number, box: { day: number; block: number | null }) => {
+  // One class's slot as a card. In a box after the first of its slot it says "lanjutan"; with no box it sits under the
+  // grid, on its own day. gridCells places only slots the class has, so a missing one has nothing to show.
+  const card = (p: Placed, key: number, box?: { day: number; block: number }) => {
     const s = p.item.slots[p.index]
+    if (!s) return null
+    const { day, block } = box ?? { day: s.day, block: null }
     const own = slotClashes(clashes, p.item.id, s)
     const blocks = blocksOverlapped(s)
-    const first = box.block === null || blocks[0] === box.block
-    const where = box.block === null ? `${DAY_LABELS[s.day]} ${jamRange(s.startsAt, s.endsAt)}` : `${DAY_LABELS[box.day]} ${jamRange(JAM_KULIAH[box.block].startsAt, JAM_KULIAH[box.block].endsAt)}`
+    const first = block === null || blocks[0] === block
+    const where = block === null ? `${DAY_LABELS[s.day]} ${jamRange(s.startsAt, s.endsAt)}` : `${DAY_LABELS[day]} ${jamRange(jamBlock(block).startsAt, jamBlock(block).endsAt)}`
     const body = (
       <>
-        <span className={box.block === null ? 'block font-medium' : 'sr-only'}>{box.block === null ? where : `${where}, `}</span>
+        <span className={block === null ? 'block font-medium' : 'sr-only'}>{block === null ? where : `${where}, `}</span>
         <b className="block font-semibold">
           {own.length > 0 && '⚠ '}
           {p.item.course.code} {p.item.course.name}
         </b>
         {/* A slot at its own times says them in every box it overlaps */}
-        {box.block !== null && !isBlockSlot(s) && (
+        {block !== null && !isBlockSlot(s) && (
           <span className="block font-medium">
             {jamRange(s.startsAt, s.endsAt)}
           </span>
@@ -118,7 +121,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
     const why = own.length ? own.map((c) => `Bentrok: ${clashLine(c)}`).join('\n') : undefined
     // Same element type and key as the empty box, so focus stays on the box after it fills or empties
     return canEdit ? (
-      <button key={key} type="button" title={why} className={`${cls} ${CLICK}`} onClick={() => setTarget({ day: box.day, block: box.block, offeringId: p.item.id, index: p.index })}>
+      <button key={key} type="button" title={why} className={`${cls} ${CLICK}`} onClick={() => setTarget({ day, block, offeringId: p.item.id, index: p.index })}>
         {body}
       </button>
     ) : (
@@ -131,13 +134,13 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
   const row = (block: number) => (
     <>
       <div className="pt-1.5 text-xs text-muted-foreground">
-        {jam(JAM_KULIAH[block].startsAt)}
+        {jam(jamBlock(block).startsAt)}
         <br />
-        {jam(JAM_KULIAH[block].endsAt)}
+        {jam(jamBlock(block).endsAt)}
       </div>
       {DAYS.map((day) => {
         const here = cells.get(cellKey(day, block)) ?? []
-        const label = `${DAY_LABELS[day]} ${jamRange(JAM_KULIAH[block].startsAt, JAM_KULIAH[block].endsAt)}, kosong`
+        const label = `${DAY_LABELS[day]} ${jamRange(jamBlock(block).startsAt, jamBlock(block).endsAt)}, kosong`
         return (
           <div key={day} className="flex min-h-16 flex-col gap-1">
             {/* Always an array, so the empty box and the card that replaces it share key 0 and one DOM node */}
@@ -223,7 +226,7 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
               <ul className="flex flex-col gap-1">
                 {outside.map((p) => (
                   <li key={`${p.item.id}-${p.index}`} className="flex flex-col">
-                    {card(p, 0, { day: p.item.slots[p.index].day, block: null })}
+                    {card(p, 0)}
                   </li>
                 ))}
               </ul>

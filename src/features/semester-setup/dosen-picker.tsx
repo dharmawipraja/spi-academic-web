@@ -53,7 +53,7 @@ export function DosenPicker({ courseId, value, onChange, disabled, label }: { co
           className={`w-full justify-between font-normal ${value.length === 0 ? 'border-amber-500/60 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300' : ''}`}
         >
           <span className="min-w-0 truncate">
-            {value.length === 0 ? 'Pilih dosen' : value[0].name}
+            {value[0]?.name ?? 'Pilih dosen'}
             {value.length > 1 && <span className="ml-1 text-muted-foreground">+{value.length - 1}</span>}
           </span>
           <ChevronsUpDownIcon className="opacity-50" />

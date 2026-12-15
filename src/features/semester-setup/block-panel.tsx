@@ -18,6 +18,7 @@ import {
   findClashes,
   gridCells,
   isBlockSlot,
+  jamBlock,
   jamRange,
   pickerRooms,
   lamaOptions,
@@ -52,15 +53,15 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
   const old = editing && target.index !== undefined ? own(editing)[target.index] : undefined
   // A 2-block slot opens at its own first block, whichever of its two boxes was clicked; a slot at its own times
   // opens in Atur jam sendiri, with the clicked box to fall back to
-  const block = old && old.day <= 6 && isBlockSlot(old) ? blocksOverlapped(old)[0] : target.block
+  const block = old && old.day <= 6 && isBlockSlot(old) ? (blocksOverlapped(old)[0] ?? null) : target.block
   const unscheduled = kelasClasses.filter((o) => o.slots.length === 0)
 
   const [offeringId, setOfferingId] = useState(editing?.id ?? unscheduled[0]?.id ?? '')
   const [roomId, setRoomId] = useState(old?.roomId ?? '')
   const [lama, setLama] = useState<1 | 2>(old && isBlockSlot(old) ? (blocksOverlapped(old).length as 1 | 2) : 1)
   const [custom, setCustom] = useState(block === null || (!!old && !isBlockSlot(old)))
-  const [startsAt, setStartsAt] = useState(old?.startsAt ?? JAM_KULIAH[target.block ?? 0].startsAt)
-  const [endsAt, setEndsAt] = useState(old?.endsAt ?? JAM_KULIAH[target.block ?? 0].endsAt)
+  const [startsAt, setStartsAt] = useState(old?.startsAt ?? jamBlock(target.block ?? 0).startsAt)
+  const [endsAt, setEndsAt] = useState(old?.endsAt ?? jamBlock(target.block ?? 0).endsAt)
 
   // The next block is free when no class of this kelas is there, not counting the slot being changed
   const { cells } = gridCells(kelasClasses)
@@ -116,7 +117,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
     },
   })
 
-  const title = old ?? JAM_KULIAH[target.block ?? 0]
+  const title = old ?? jamBlock(target.block ?? 0)
   // Not closable mid-save: a panel reopened before the fresh list lands would build on stale slots
   return (
     <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>

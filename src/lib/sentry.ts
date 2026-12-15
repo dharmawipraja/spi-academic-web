@@ -23,7 +23,7 @@ export function beforeBreadcrumb<T extends Pick<Breadcrumb, 'category'>>(breadcr
   return breadcrumb.category?.startsWith('ui.') ? null : breadcrumb
 }
 
-const stripQuery = (url: string) => url.split(/[?#]/)[0]
+const stripQuery = (url: string) => url.replace(/[?#].*$/s, '')
 // A string that is a URL loses everything from its first ? or #. In other text ("GET /api/x?q=Budi failed") each URL
 // loses its query up to the next space, since encodeURIComponent leaves ' ( ) unescaped (?q=O'Brien), and a bare or
 // relative query (api/x?q=Budi, ?page=2&q=Budi) goes too.

@@ -12,10 +12,10 @@ const dayRem = (lanes: number) => (lanes > 1 ? lanes * 6 : 5)
 export function WeekGrid({ entries, dates }: { entries: WeekEntry[]; dates?: Record<number, string> }) {
   const [from, to] = hourRange(entries)
   const days = [1, 2, 3, 4, 5, 6, ...(entries.some((e) => e.day === 7) ? [7] : [])]
-  const placed = days.map((d) => placeInLanes(entries.filter((e) => e.day === d)))
+  const placed = days.map((d) => ({ d, lanes: placeInLanes(entries.filter((e) => e.day === d)) }))
   const height = (to - from) * HOUR_PX
   const y = (hhmm: string) => ((minutes(hhmm) - from * 60) / 60) * HOUR_PX
-  const columns = placed.map((p) => `minmax(${dayRem(Math.max(1, ...p.map((x) => x.lanes)))}rem, 1fr)`).join(' ')
+  const columns = placed.map((p) => `minmax(${dayRem(Math.max(1, ...p.lanes.map((x) => x.lanes)))}rem, 1fr)`).join(' ')
   return (
     <div className="grid overflow-x-auto text-xs" style={{ gridTemplateColumns: `2.75rem ${columns}` }}>
       <div className="sticky left-0 z-10 bg-background" />
@@ -31,14 +31,14 @@ export function WeekGrid({ entries, dates }: { entries: WeekEntry[]; dates?: Rec
           </span>
         ))}
       </div>
-      {days.map((d, di) => (
+      {placed.map(({ d, lanes: dayLanes }) => (
         <ul
           key={d}
           aria-label={DAY_LABELS[d]}
           className="relative border-l"
           style={{ height, backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${HOUR_PX}px)` }}
         >
-          {placed[di].map(({ item: e, lane, lanes }, i) => (
+          {dayLanes.map(({ item: e, lane, lanes }, i) => (
             <li
               key={i}
               className={`absolute overflow-hidden rounded-md border-l-4 bg-background bg-linear-to-r from-primary/10 to-primary/10 px-1.5 py-1 leading-4 ${e.clashed ? 'border-destructive ring-1 ring-destructive' : 'border-primary'} ${e.muted ? 'opacity-50' : ''}`}

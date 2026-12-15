@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { NilaiProgress } from '@/features/offerings/nilai-progress'
 import { formatSlot } from '@/lib/schedule'
+import { groupBy } from '@/lib/group-by'
 import { PenggantiMeetings } from './dosen-meetings'
 import { useMyTeaching } from './use-my'
-
-type Item = NonNullable<ReturnType<typeof useMyTeaching>['data']>['items'][number]
 
 // The running semester's classes, then those of a semester closed less than 14 days ago, whose nilai the dosen can still
 // fill (owner ruling R5); each under its own semester's name, in the API's order
@@ -19,8 +18,7 @@ export function TeachingPage() {
         <p className="text-muted-foreground">Belum ada semester aktif</p>
       </div>
     )
-  const groups = new Map<string, Item[]>()
-  for (const o of data.items) groups.set(o.term.id, [...(groups.get(o.term.id) ?? []), o])
+  const groups = groupBy(data.items, (o) => o.term.id)
   return (
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold">Kelas kuliah saya</h1>

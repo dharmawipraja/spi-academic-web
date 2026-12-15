@@ -12,7 +12,11 @@ export type LuluskanResult = components['schemas']['LuluskanResult']
 export const MAGANG_LISTS = MAGANG_STATES.map((key) => ({ key, label: MAGANG_LIST_LABELS[key] }))
 export type MagangList = (typeof MAGANG_STATES)[number]
 
-const parts = (d: string) => d.split('-').map(Number)
+// A YYYY-MM-DD day's year, month and day; a missing part is NaN, as Number(undefined) is
+const parts = (day: string): [number, number, number] => {
+  const [y = NaN, m = NaN, d = NaN] = day.split('-').map(Number)
+  return [y, m, d]
+}
 
 /** How long since a WITA day: "< 1 mgg", "3 mgg", then whole calendar months ("8 bln"); a dash when unknown. */
 export function lamaText(startedOn: string | null, today: string = todayWita()): string {

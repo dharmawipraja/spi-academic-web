@@ -73,11 +73,12 @@ export const wisudaBody = (action: WisudaAction, ids: string[], reason?: string)
  */
 export function wisudaAsk(action: WisudaAction, names: string[], dropped = 0): { step: 'reason' | 'confirm' | 'run'; title: string; description: string; confirmLabel: string } {
   const title = WISUDA_ACTION_LABELS[action]
-  const one = names.length === 1
+  const [first, ...rest] = names
+  const one = first !== undefined && rest.length === 0
   const notFit = dropped ? ` ${dropped} tidak cocok untuk tindakan ini.` : ''
   const confirmLabel = one ? title : `${title} untuk ${names.length} mahasiswa`
   const reason = REASON_TEXT[action]
-  if (reason) return { step: 'reason', title, description: reason(one ? names[0] : `${names.length} mahasiswa (${namesLine(names)})`) + notFit, confirmLabel }
+  if (reason) return { step: 'reason', title, description: reason(one ? first : `${names.length} mahasiswa (${namesLine(names)})`) + notFit, confirmLabel }
   return { step: one && !dropped ? 'run' : 'confirm', title, description: `${names.length} mahasiswa: ${namesLine(names)}. ${EFFECT[action] ?? ''}${notFit}`, confirmLabel }
 }
 

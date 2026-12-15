@@ -62,7 +62,7 @@ export function KelasAbsensi({ cohortId, termId }: { cohortId: string; termId: s
                     {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>
                     {r.left && <span className="block text-xs">berhenti ikut</span>}
                   </th>
-                  {r.cells.map((c, i) => <Cells key={data.classes[i].offeringId} counts={c} />)}
+                  {r.cells.map((c, i) => <Cells key={data.classes[i]?.offeringId ?? i} counts={c} />)}
                   <Cells counts={r.total} />
                   <td className={`${num} ${r.total.empty > 0 ? 'text-amber-700 dark:text-amber-400' : ''}`}>{r.total.empty}</td>
                 </tr>

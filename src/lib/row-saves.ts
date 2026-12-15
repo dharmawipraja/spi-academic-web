@@ -10,24 +10,24 @@ export function rowSaver(o: {
   // Every save of the row has settled, failed or not
   idle: (id: string) => void
 }) {
-  const inflight: Record<string, number> = {}
-  const queue: Record<string, Promise<void>> = {}
-  const latest: Record<string, string[]> = {}
-  const base: Record<string, string[]> = {}
+  const rows = new Map<string, { inflight: number; latest: string[]; base: string[]; queue: Promise<void> }>()
   return (id: string, userIds: string[], server: string[]): Promise<void> => {
-    if (!inflight[id]) base[id] = server
-    inflight[id] = (inflight[id] ?? 0) + 1
-    latest[id] = userIds
-    return (queue[id] = (queue[id] ?? Promise.resolve()).then(async () => {
+    let row = rows.get(id)
+    if (!row) rows.set(id, (row = { inflight: 0, latest: userIds, base: server, queue: Promise.resolve() }))
+    if (!row.inflight) row.base = server
+    row.inflight++
+    row.latest = userIds
+    const r = row
+    return (r.queue = r.queue.then(async () => {
       try {
-        const sent = latest[id]
-        await o.put(id, sent, base[id])
-        base[id] = sent
+        const sent = r.latest
+        await o.put(id, sent, r.base)
+        r.base = sent
       } catch (e) {
         o.onError(e)
       } finally {
         await o.settled()
-        if (--inflight[id] === 0) o.idle(id)
+        if (--r.inflight === 0) o.idle(id)
       }
     }))
   }
