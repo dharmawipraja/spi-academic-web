@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, endMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, termDatesError, endMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -321,5 +321,15 @@ describe('atSemester (Buat kelas kuliah, a semester other than the proposed one)
   it('the proposed semester, or one the plan has no line for, stays as it is', () => {
     expect(atSemester(mixed, 2)).toBe(mixed)
     expect(atSemester(mixed, 9)).toBe(mixed)
+  })
+})
+
+describe('termDatesError', () => {
+  it('a semester ends after it starts; a missing day is the form\'s to require', () => {
+    expect(termDatesError('2026-08-01', '2027-01-31')).toBeUndefined()
+    expect(termDatesError('2026-08-01', '2026-08-01')).toBe('Tanggal selesai harus setelah tanggal mulai')
+    expect(termDatesError('2026-08-01', '2026-07-31')).toBe('Tanggal selesai harus setelah tanggal mulai')
+    expect(termDatesError('', '2026-07-31')).toBeUndefined()
+    expect(termDatesError('2026-08-01', '')).toBeUndefined()
   })
 })

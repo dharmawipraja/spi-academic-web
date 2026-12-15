@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { todayWita } from '@/lib/format'
-import { endMeetingsWarning, pastMeetingsWarning } from '@/lib/semester-setup'
+import { endMeetingsWarning, pastMeetingsWarning, termDatesError } from '@/lib/semester-setup'
 
 type Term = components['schemas']['Term']
 
@@ -30,7 +30,8 @@ export function DatesDialog({ term, onClose }: { term: Term; onClose: () => void
   const warnings = [pastMeetingsWarning(term, startsOn, todayWita()), endMeetingsWarning(term, endsOn)].filter((w) => w !== null)
   const submit = () => {
     if (!startsOn || !endsOn) return setError('Tanggal mulai dan selesai wajib diisi')
-    if (endsOn <= startsOn) return setError('Tanggal selesai harus setelah tanggal mulai')
+    const order = termDatesError(startsOn, endsOn)
+    if (order) return setError(order)
     setError(undefined)
     save.mutate()
   }

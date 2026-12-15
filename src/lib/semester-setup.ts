@@ -267,3 +267,7 @@ export function startSummary(plan: ClassPlanRow[], offerings: ClassOffering[]): 
     { label: 'Dosen', value: new Set(live.flatMap((o) => o.lecturers.map((l) => l.id))).size },
   ]
 }
+
+// A semester ends after it starts, as the API checks; a day not filled yet is the form's to ask for
+export const termDatesError = (startsOn: string, endsOn: string): string | undefined =>
+  startsOn && endsOn && endsOn <= startsOn ? 'Tanggal selesai harus setelah tanggal mulai' : undefined

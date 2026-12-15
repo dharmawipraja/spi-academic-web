@@ -21,7 +21,7 @@ import { currentYearWita, formatTanggal, todayWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/hooks/use-list-search'
 import { canChangeData } from '@/lib/portals'
-import { nextTermCard, setupSteps } from '@/lib/semester-setup'
+import { nextTermCard, setupSteps, termDatesError } from '@/lib/semester-setup'
 import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MoreHorizontal } from 'lucide-react'
@@ -36,7 +36,10 @@ const schema = z.object({
   kind: z.enum(['ganjil', 'genap']),
   startsOn: z.string().min(1, 'Tanggal mulai wajib diisi'),
   endsOn: z.string().min(1, 'Tanggal selesai wajib diisi'),
-}).refine((v) => !v.startsOn || !v.endsOn || v.endsOn > v.startsOn, { message: 'Tanggal selesai harus setelah tanggal mulai', path: ['endsOn'] })
+}).superRefine((v, ctx) => {
+  const message = termDatesError(v.startsOn, v.endsOn)
+  if (message) ctx.addIssue({ code: 'custom', path: ['endsOn'], message })
+})
 
 // SPI's usual days, which the form fills in: Ganjil August to January, Genap February to July (as the API's usualTermDates)
 const usualDates = (year: number, kind: Kind) => kind === 'ganjil'
