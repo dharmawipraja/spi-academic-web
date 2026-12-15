@@ -4,7 +4,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { components } from '@/lib/api/schema'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { lulusRow, rowMark, rowStatus } from '@/lib/nilai'
-import { sortAria, useRowSort } from '@/lib/sort-rows'
+import { sortAria } from '@/lib/sort-rows'
+import { useRowSort } from '@/hooks/use-row-sort'
 
 // Read-only when `onRemove` is omitted. `kelas`: the class's kelas name.
 export function StudentList({

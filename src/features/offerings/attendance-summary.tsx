@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { SortButton } from '@/components/data-table'
 import { api, unwrap } from '@/lib/api/client'
-import { sortAria, useRowSort } from '@/lib/sort-rows'
+import { sortAria } from '@/lib/sort-rows'
+import { useRowSort } from '@/hooks/use-row-sort'
 
 type Key = 'name' | 'hadir' | 'izin' | 'sakit' | 'alpa' | 'empty'
 const COLUMNS: { key: Key; label: string }[] = [
