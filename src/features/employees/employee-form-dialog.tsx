@@ -26,10 +26,13 @@ import { EMPLOYEE_ROLES, ROLE_LABELS, statusLocked } from '@/lib/roles'
 export type Employee = components['schemas']['EmployeeSummary']
 export type Created = { email: string; temporaryPassword: string; emailStatus: components['schemas']['EmployeeCreated']['emailStatus'] }
 
+// The email as typed, within the API's length; what makes it valid differs below
+const emailText = z.string().trim().max(200, 'Email maksimal 200 karakter')
+
 const schema = z.object({
   // The API's limits (fields.ts, employees/routes.ts), so a refusal marks the field instead of a bare toast
   name: z.string().trim().min(1, 'Nama wajib diisi').max(200, 'Nama maksimal 200 karakter'),
-  email: z.string().trim().max(200, 'Email maksimal 200 karakter').pipe(z.email('Email tidak valid')),
+  email: emailText.pipe(z.email('Email tidak valid')),
   phone: phoneField,
   employeeNumber: z.string().trim().max(50, 'NIP maksimal 50 karakter'),
   position: z.string().trim().max(200, 'Jabatan maksimal 200 karakter'),
@@ -39,7 +42,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 // An account stored without an email may be saved without one; a stored email can be changed but not blanked
-const noEmailSchema = schema.extend({ email: z.string().trim().max(200, 'Email maksimal 200 karakter').refine((v) => v === '' || z.email().safeParse(v).success, 'Email tidak valid') })
+const noEmailSchema = schema.extend({ email: emailText.refine((v) => v === '' || z.email().safeParse(v).success, 'Email tidak valid') })
 
 const valuesOf = (e?: Employee): Values => ({
   name: e?.name ?? '',

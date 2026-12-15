@@ -55,12 +55,12 @@ const studentFields = z.object({
   // Its range is checked with the status below (sinceRule)
   statusSince: z.string(),
   statusReason: z.string().trim().max(300, 'Alasan maksimal 300 karakter'),
-  intakeYear: z.string().min(1, 'Wajib dipilih'),
+  intakeYear: required,
   intakeWave: z.enum(INTAKE_WAVES).default('reguler'),
   level: required.pipe(z.enum(LEVELS)),
   // 'baru' or the program the student came from
   cameFromLevel: z.string().default('baru'),
-  jurusanId: z.string().min(1, 'Wajib dipilih'),
+  jurusanId: required,
   email: z.union([z.literal(''), z.email('Email tidak valid')]),
   // Alamat is optional for now (SAK-63); the API stores a blank one as none
   address: z.string().trim().max(500, 'Alamat paling panjang 500 karakter').default(''),
@@ -150,8 +150,8 @@ export const statusOptions = (s: { status: string }) => MANUAL_STATUSES.filter((
 // Lanjut program: only what the next program needs; the person, NIM and NIK carry over
 export const continueFormSchema = z.object({
   level: required.pipe(z.enum(LEVELS)),
-  jurusanId: z.string().min(1, 'Wajib dipilih'),
-  intakeYear: z.string().min(1, 'Wajib dipilih'),
+  jurusanId: required,
+  intakeYear: required,
   intakeWave: z.enum(INTAKE_WAVES),
   angkatan,
   cohortId: z.string(),
