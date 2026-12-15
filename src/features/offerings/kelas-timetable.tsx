@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, jamRange } from '@/lib/schedule'
-import { EntryTitle } from './week-view'
+import { EntryLines, EntryTitle } from './week-view'
 import type { WeekEntry } from './week-view'
 
 type Offering = components['schemas']['ClassOffering']
@@ -64,13 +64,7 @@ export function KelasTimetable({ offerings, entries, dates, onPickKelas }: { off
                             <span className="block wrap-break-word">
                               <EntryTitle e={e} cover />
                             </span>
-                            {e.room && <span className="block truncate text-muted-foreground">{e.room}</span>}
-                            {e.subtitle && <span className="block truncate text-muted-foreground">{e.subtitle}</span>}
-                            {e.badges?.map((b) => (
-                              <span key={b} className="block truncate text-muted-foreground">
-                                {b}
-                              </span>
-                            ))}
+                            <EntryLines e={e} />
                           </li>
                         ))}
                     </ul>

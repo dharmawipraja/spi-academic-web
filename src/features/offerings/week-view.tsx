@@ -34,6 +34,21 @@ export function EntryTitle({ e, cover }: { e: WeekEntry; cover?: boolean }) {
   return <>{title}</>
 }
 
+/** Under a block's title in the grids: its room, subtitle and badges, a line each, cut to the block's width. */
+export function EntryLines({ e }: { e: WeekEntry }) {
+  return (
+    <>
+      {e.room && <span className="block truncate text-muted-foreground">{e.room}</span>}
+      {e.subtitle && <span className="block truncate text-muted-foreground">{e.subtitle}</span>}
+      {e.badges?.map((b) => (
+        <span key={b} className="block truncate text-muted-foreground">
+          {b}
+        </span>
+      ))}
+    </>
+  )
+}
+
 // One stacked card per day so it fits a 360px screen.
 export function WeekView({ entries, dates }: { entries: WeekEntry[]; dates?: Record<number, string> }) {
   const id = useId()
