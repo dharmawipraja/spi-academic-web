@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { RoomSelect } from '@/features/rooms/room-select'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
@@ -38,7 +39,6 @@ type Offering = components['schemas']['ClassOffering']
 export type PanelTarget = { day: number; block: number | null; offeringId?: string; index?: number }
 
 const MAX_SLOTS = 14
-const NO_ROOM = 'none'
 
 // toClash: the page's useClashClass, so the panel's warnings match the grid's
 export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { target: PanelTarget; kelasClasses: Offering[]; live: Offering[]; toClash: (o: Offering) => ClashClass; onClose: () => void }) {
@@ -148,21 +148,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
 
         <Field>
           <FieldLabel htmlFor="panel-ruang">Ruang</FieldLabel>
-          <Select value={roomId || NO_ROOM} onValueChange={(v) => setRoomId(v === NO_ROOM ? '' : v)}>
-            <SelectTrigger id="panel-ruang" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_ROOM}>Tanpa ruang</SelectItem>
-              {roomList.map((r) => (
-                <SelectItem key={r.id} value={r.id}>
-                  {r.name}
-                  {r.inactive && <span className="text-muted-foreground"> · sudah dinonaktifkan</span>}
-                  {busy.has(r.id) && <span className="text-muted-foreground"> · sudah dipakai di jam ini</span>}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <RoomSelect id="panel-ruang" className="w-full" rooms={roomList} busy={busy} value={roomId} onChange={setRoomId} />
         </Field>
 
         {custom ? (

@@ -9,12 +9,12 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, clashLine, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
+import { RoomSelect } from '@/features/rooms/room-select'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { useClashClass, useTermOfferings } from './use-term-offerings'
 
 // roomId '' = no room yet
 type Row = { day: number; startsAt: string; endsAt: string; roomId: string }
-const NO_ROOM = 'none'
 
 const MAX_SLOTS = 14
 type Slots = components['schemas']['ClassOfferingDetail']['slots']
@@ -103,20 +103,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
               </Select>
               <Input type="time" className="w-32" aria-label={`Jam mulai jadwal ${i + 1}`} disabled={busy} aria-invalid={!!error} value={r.startsAt} onChange={(e) => patch(i, { startsAt: e.target.value })} />
               <Input type="time" className="w-32" aria-label={`Jam selesai jadwal ${i + 1}`} disabled={busy} aria-invalid={!!error} value={r.endsAt} onChange={(e) => patch(i, { endsAt: e.target.value })} />
-              <Select disabled={busy} value={r.roomId || NO_ROOM} onValueChange={(v) => patch(i, { roomId: v === NO_ROOM ? '' : v })}>
-                <SelectTrigger className="w-48" aria-label={`Ruang jadwal ${i + 1}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_ROOM}>Tanpa ruang</SelectItem>
-                  {roomList.map((room) => (
-                    <SelectItem key={room.id} value={room.id}>
-                      {room.name}
-                      {room.inactive && <span className="text-muted-foreground"> · sudah dinonaktifkan</span>}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <RoomSelect disabled={busy} className="w-48" aria-label={`Ruang jadwal ${i + 1}`} rooms={roomList} value={r.roomId} onChange={(roomId) => patch(i, { roomId })} />
               <Button variant="outline" size="sm" disabled={busy} aria-label={`Hapus jadwal ${i + 1}${r.startsAt ? ` (${DAY_LABELS[r.day]} ${r.startsAt})` : ''}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
                 Hapus
               </Button>

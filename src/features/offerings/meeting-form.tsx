@@ -6,9 +6,9 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { DosenPicker } from '@/features/semester-setup/dosen-picker'
+import { RoomSelect } from '@/features/rooms/room-select'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { todayWita } from '@/lib/format'
@@ -18,7 +18,6 @@ import { useClashClass, useMeetingsBetween, useTermOfferings } from './use-term-
 import { JAM_KULIAH, clashLine, findClashes, pickerRooms, slotTimeError, weekError, jamRange } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
 
-const NO_ROOM = 'none'
 
 type MeetingOffering = { id: string; termId: string; courseId: string; title: string; cohort: { id: string; name: string } }
 
@@ -181,20 +180,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="meeting-room">Ruang</Label>
-            <Select value={roomId || NO_ROOM} onValueChange={(v) => setRoomId(v === NO_ROOM ? '' : v)}>
-              <SelectTrigger id="meeting-room" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_ROOM}>Tanpa ruang</SelectItem>
-                {roomList.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.name}
-                    {r.inactive && <span className="text-muted-foreground"> · sudah dinonaktifkan</span>}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <RoomSelect id="meeting-room" className="w-full" rooms={roomList} value={roomId} onChange={setRoomId} />
           </div>
           <div className="flex flex-col gap-1">
             <Label>Dosen</Label>
