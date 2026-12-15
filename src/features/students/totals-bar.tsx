@@ -4,7 +4,7 @@ import type { components } from '@/lib/api/schema'
 import { formatRupiah } from '@/lib/format'
 import { type StudentSearch, paymentTab } from '@/lib/student-filter'
 
-type Totals = components['schemas']['StudentPage']['totals']
+type Totals = components['schemas']['StudentFacets']['totals']
 type Payment = NonNullable<StudentSearch['payment']>
 
 // The payment tabs over the table (SAK-62, asked for by Staf Akademik so more rows fit). They are the Pembayaran filter

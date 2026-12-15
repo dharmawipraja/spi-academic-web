@@ -49,7 +49,9 @@ export function StaffDashboard() {
   const staf = me.roles.includes('staf_akademik')
   const one = { params: { query: { pageSize: 1 } } }
 
-  const students = useQuery({ queryKey: ['students', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/students', one)) })
+  const students = useStudentTotal('all', {}, staf)
+  // The Status and Magang counts and the Lunas tiles, for every student
+  const studentCounts = useQuery({ queryKey: ['students', 'facets', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/students/facets')) })
   const jurusan = useQuery({ queryKey: ['jurusan', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/jurusan', one)) })
   const packages = useQuery({ queryKey: ['curriculum-packages', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/curriculum-packages', one)) })
   const cohorts = useQuery({ queryKey: ['cohorts', 'dashboard'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/cohorts', one)) })
@@ -88,9 +90,9 @@ export function StaffDashboard() {
   )
   if (!staf) return <div className="flex flex-col gap-6">{greeting}</div>
 
-  const counts = Object.fromEntries((students.data?.facets.status ?? []).map((f) => [f.value, f.count]))
-  const magang = Object.fromEntries((students.data?.facets.magang ?? []).map((f) => [f.value, f.count]))
-  const totals = students.data?.totals
+  const counts = Object.fromEntries((studentCounts.data?.facets.status ?? []).map((f) => [f.value, f.count]))
+  const magang = Object.fromEntries((studentCounts.data?.facets.magang ?? []).map((f) => [f.value, f.count]))
+  const totals = studentCounts.data?.totals
   const live = (termClasses.data ?? []).filter((o) => !o.cancelled)
   const noDosen = live.filter((o) => !o.lecturers.length).length
   const noJadwal = live.filter((o) => !o.slots.length).length
@@ -101,12 +103,12 @@ export function StaffDashboard() {
     { label: 'Jurusan', to: '/manajemen/jurusan', done: total(jurusan) > 0 },
     { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0 },
     { label: 'Kelas', to: '/manajemen/kelas', done: total(cohorts) > 0 },
-    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: total(students) > 0 },
+    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: (students.data ?? 0) > 0 },
     { label: 'Dosen', to: '/manajemen/pegawai', done: total(dosen) > 0 },
     { label: 'Ruang', to: '/manajemen/ruang', done: total(rooms) > 0 },
   ] as const
   const doneSteps = upcoming && setup.plan && setup.offerings ? setupSteps({ term: upcoming, plan: setup.plan, offerings: setup.offerings, anyActiveTerm: setup.anyActiveTerm }).filter((x) => x.done).length : undefined
-  const loading = [students, jurusan, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)
+  const loading = [students, studentCounts, jurusan, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)
 
   // Each line is a link to the list where it is done; its text and arrow go inside
   const inner = (text: string) => (
@@ -149,7 +151,7 @@ export function StaffDashboard() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {/* The same number as the Mahasiswa list's Semua */}
           <Link to="/manajemen/mahasiswa" className={statClass}>
-            <StatBody label="Mahasiswa" value={students.data?.total ?? 0} />
+            <StatBody label="Mahasiswa" value={students.data ?? 0} />
           </Link>
           <Link to="/manajemen/mahasiswa" search={{ status: ['in_house'] }} className={statClass}>
             <StatBody label="In house" value={counts.in_house ?? 0} />

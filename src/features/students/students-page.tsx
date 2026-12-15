@@ -43,6 +43,12 @@ export function StudentsPage() {
     queryFn: async () => unwrap(await api.GET('/api/students', { params: { query } })),
     placeholderData: keepPreviousData,
   })
+  // The filter counts and the Lunas tiles follow the search and filters only, so a page turn or a sort doesn't ask again
+  const counts = useQuery({
+    queryKey: ['students', 'facets', filterQuery],
+    queryFn: async () => unwrap(await api.GET('/api/students/facets', { params: { query: filterQuery } })),
+    placeholderData: keepPreviousData,
+  })
 
   const download = useExcelDownload('database-mahasiswa.xlsx', () => api.GET('/api/students/export', { params: { query: { ...filterQuery, search: list.flush(), sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
 
@@ -84,10 +90,10 @@ export function StudentsPage() {
         <Input className="w-full sm:w-64" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
         <div className="flex flex-col gap-2">
           {/* A single Pembayaran pick shows as the active tab, so it gets no chip; two or more (from Filter lain) match no tab and keep theirs */}
-          <FilterBar facets={FACETS} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} chipless={paymentTab(search.payment) ? ['payment'] : []} />
+          <FilterBar facets={FACETS} counts={counts.data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} chipless={paymentTab(search.payment) ? ['payment'] : []} />
         </div>
       </div>
-      {data && <TotalsBar totals={data.totals} payment={search.payment ?? []} onPayment={(payment) => list.set({ payment })} />}
+      {counts.data && <TotalsBar totals={counts.data.totals} payment={search.payment ?? []} onPayment={(payment) => list.set({ payment })} />}
       {/* While another filter or page loads, the rows shown are the old one's: a tick there would be filed under the new
           filter and could change a student who isn't in the list being looked at (as the Magang page) */}
       <div className="relative flex min-h-0 flex-col md:flex-1" inert={isPlaceholderData}>
@@ -167,7 +173,10 @@ export function StudentsPage() {
           count={selection.all ? (data?.total ?? 0) : selection.ids.size}
           notLulus={
             selection.all
-              ? notLulus({ total: data?.total ?? 0, statusFilter: search.status, statusCounts: data?.facets.status ?? [] })
+              ? // Only this filter's counts: while they load the dialog warns of nobody, and the result still names who was skipped
+                counts.data && !counts.isPlaceholderData
+                ? notLulus({ total: data?.total ?? 0, statusFilter: search.status, statusCounts: counts.data.facets.status })
+                : undefined
               : // oxlint-disable-next-line react/refs -- reads the cache this same render filled above
                 notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id) ?? '') })
           }

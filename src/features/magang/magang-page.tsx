@@ -64,6 +64,12 @@ export function MagangPage() {
     queryFn: async () => unwrap(await api.GET('/api/students', { params: { query } })),
     placeholderData: keepPreviousData,
   })
+  // The tab and filter counts follow the list and filters only, so a page turn or a sort doesn't ask again
+  const counts = useQuery({
+    queryKey: ['students', 'facets', filterQuery],
+    queryFn: async () => unwrap(await api.GET('/api/students/facets', { params: { query: filterQuery } })),
+    placeholderData: keepPreviousData,
+  })
   const items = data?.items ?? []
   // Ticked rows can sit on other pages: remember every name seen, for the bulk confirm
   const seen = useRef(new Map<string, string>())
@@ -165,7 +171,7 @@ export function MagangPage() {
         <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto">
           {MAGANG_LISTS.map((l) => {
             // The magang counts ignore the list filter, so every tab gets its count from whichever list is shown
-            const n = data && (data.facets.magang.find((f) => f.value === l.key)?.count ?? 0)
+            const n = counts.data && (counts.data.facets.magang.find((f) => f.value === l.key)?.count ?? 0)
             return (
               <TabsTrigger key={l.key} value={l.key} className="h-auto">
                 {l.label}
@@ -180,7 +186,7 @@ export function MagangPage() {
       <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
       <div className="flex flex-wrap items-start gap-2">
         <div className="flex-1">
-          <FilterBar facets={facets} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={clearFilters} />
+          <FilterBar facets={facets} counts={counts.data?.facets} selected={search} onToggle={list.toggle} onClear={clearFilters} />
         </div>
         {current === 'sedang' && (
           <Button variant={search.lama6 ? 'secondary' : 'outline'} size="sm" aria-pressed={!!search.lama6} className={search.lama6 ? 'border-primary text-primary' : undefined} onClick={() => list.set({ lama6: search.lama6 ? undefined : true })}>

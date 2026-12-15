@@ -9886,7 +9886,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Daftar mahasiswa dengan jumlah per filter dan total */
+                /** @description Satu halaman daftar mahasiswa dan totalnya. Jumlah per filter ada di /students/facets */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -10035,6 +10035,89 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    intakeYear?: string[];
+                    intakeWave?: ("reguler" | "non_reguler")[];
+                    level?: ("d1" | "d2" | "d3")[];
+                    jurusan?: string[];
+                    status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program")[];
+                    payment?: ("lunas" | "belum" | "belum_diisi")[];
+                    gender?: ("l" | "p")[];
+                    supervisor?: (string | "none")[];
+                    wisuda?: ("belum_bayar" | "belum_lunas" | "terdaftar" | "tidak_ikut" | "menunggu" | "sudah_diwisuda" | "batal")[];
+                    alumni?: ("alumni" | "landbase" | "on_board")[];
+                    origin?: ("baru" | "lanjut")[];
+                    login?: ("belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif")[];
+                    magang?: components["schemas"]["MagangState"][];
+                    nilai?: components["schemas"]["NilaiState"][];
+                    partner?: string[];
+                    kelas?: (string | "none")[];
+                    angkatan?: string[];
+                    lama6?: "true" | "false";
+                    notInOffering?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Jumlah per pilihan tiap filter, dan kotak Lunas / Belum lunas, untuk pencarian dan filter ini */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudentFacets"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14805,31 +14888,6 @@ export interface components {
             page: number;
             pageSize: number;
             total: number;
-            totals: {
-                lunas: number;
-                belumLunas: number;
-                belumDiisi: number;
-                outstanding: number;
-            };
-            facets: {
-                intakeYear: components["schemas"]["FacetCount"][];
-                intakeWave: components["schemas"]["FacetCount"][];
-                level: components["schemas"]["FacetCount"][];
-                jurusan: components["schemas"]["FacetCount"][];
-                status: components["schemas"]["FacetCount"][];
-                payment: components["schemas"]["FacetCount"][];
-                gender: components["schemas"]["FacetCount"][];
-                supervisor: components["schemas"]["FacetCount"][];
-                wisuda: components["schemas"]["FacetCount"][];
-                alumni: components["schemas"]["FacetCount"][];
-                origin: components["schemas"]["FacetCount"][];
-                login: components["schemas"]["FacetCount"][];
-                magang: components["schemas"]["FacetCount"][];
-                nilai: components["schemas"]["FacetCount"][];
-                partner: components["schemas"]["FacetCount"][];
-                kelas: components["schemas"]["FacetCount"][];
-                angkatan: components["schemas"]["FacetCount"][];
-            };
         };
         StudentSummary: {
             id: string;
@@ -15004,6 +15062,33 @@ export interface components {
                 receivedOn: string;
             } | null;
             nilai: components["schemas"]["ExamNilai"] | null;
+        };
+        StudentFacets: {
+            totals: {
+                lunas: number;
+                belumLunas: number;
+                belumDiisi: number;
+                outstanding: number;
+            };
+            facets: {
+                intakeYear: components["schemas"]["FacetCount"][];
+                intakeWave: components["schemas"]["FacetCount"][];
+                level: components["schemas"]["FacetCount"][];
+                jurusan: components["schemas"]["FacetCount"][];
+                status: components["schemas"]["FacetCount"][];
+                payment: components["schemas"]["FacetCount"][];
+                gender: components["schemas"]["FacetCount"][];
+                supervisor: components["schemas"]["FacetCount"][];
+                wisuda: components["schemas"]["FacetCount"][];
+                alumni: components["schemas"]["FacetCount"][];
+                origin: components["schemas"]["FacetCount"][];
+                login: components["schemas"]["FacetCount"][];
+                magang: components["schemas"]["FacetCount"][];
+                nilai: components["schemas"]["FacetCount"][];
+                partner: components["schemas"]["FacetCount"][];
+                kelas: components["schemas"]["FacetCount"][];
+                angkatan: components["schemas"]["FacetCount"][];
+            };
         };
         StudentCount: {
             total: number;
