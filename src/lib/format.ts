@@ -15,13 +15,16 @@ export const currentYearWita = (now = new Date()): number =>
 /** Today as a WITA calendar date (YYYY-MM-DD); the en-CA format is ISO-shaped */
 export const todayWita = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(now)
 
+// The earliest day a date field takes; an earlier year is a typo like 0202
+export const MIN_DAY = '2000-01-01'
+
 /**
  * Why a day typed for something that already happened is refused, or undefined: from 1 Januari 2000 on (a year like 0202
  * is a typo) and not after today WITA, as the API checks. `label` names the day; an empty day is the caller's to require.
  */
 export function pastDayError(day: string, label: string, today = todayWita()): string | undefined {
   if (!day) return undefined
-  if (day < '2000-01-01') return `${label} paling awal 1 Januari 2000; periksa tahunnya`
+  if (day < MIN_DAY) return `${label} paling awal 1 Januari 2000; periksa tahunnya`
   if (day > today) return `${label} tidak boleh melewati hari ini`
 }
 

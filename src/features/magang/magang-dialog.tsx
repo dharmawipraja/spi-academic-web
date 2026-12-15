@@ -12,7 +12,7 @@ import { usePartnerOptions } from '@/features/partners/use-partner-options'
 import { useActionOutcome } from '@/hooks/use-action-outcome'
 import { api, unwrap } from '@/lib/api/client'
 import type { ActionWords } from '@/lib/bulk-result'
-import { formatTanggal, todayWita } from '@/lib/format'
+import { MIN_DAY, formatTanggal, todayWita } from '@/lib/format'
 import { dateError, kasirText, type LuluskanResult, type MagangBulkResult, type MagangTarget, namesLine } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
 
@@ -128,7 +128,7 @@ export function DateField({ id, label, value, min, note, unchangedBlank, onChang
   return (
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input id={id} type="date" className="w-48" min={min ?? '2000-01-01'} max={todayWita()} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
+      <Input id={id} type="date" className="w-48" min={min ?? MIN_DAY} max={todayWita()} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
       {/* The error as a FieldError, so the invalid input points at it and a screen reader says why */}
       {error ? <FieldError>{error}</FieldError> : note && <FieldDescription>{note}</FieldDescription>}
     </Field>

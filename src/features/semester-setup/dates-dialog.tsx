@@ -6,7 +6,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { todayWita } from '@/lib/format'
+import { MIN_DAY, todayWita } from '@/lib/format'
 import { endMeetingsWarning, pastMeetingsWarning, termDatesError } from '@/lib/semester-setup'
 
 type Term = components['schemas']['Term']
@@ -46,11 +46,11 @@ export function DatesDialog({ term, onClose }: { term: Term; onClose: () => void
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="startsOn">Tanggal mulai</FieldLabel>
-                <Input id="startsOn" type="date" min="2000-01-01" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+                <Input id="startsOn" type="date" min={MIN_DAY} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
               </Field>
               <Field>
                 <FieldLabel htmlFor="endsOn">Tanggal selesai</FieldLabel>
-                <Input id="endsOn" type="date" min="2000-01-01" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+                <Input id="endsOn" type="date" min={MIN_DAY} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
               </Field>
             </div>
             {warnings.map((w) => <p key={w} role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{w}</p>)}

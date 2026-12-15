@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { pastDayError, todayWita } from '@/lib/format'
+import { MIN_DAY, pastDayError, todayWita } from '@/lib/format'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useDebouncedJson } from '@/hooks/use-debounced'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
@@ -119,7 +119,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
           )}
           <Field>
             <FieldLabel htmlFor="bulk-since">Sejak</FieldLabel>
-            <Input id="bulk-since" type="date" className="w-48" min="2000-01-01" max={todayWita()} value={since} onChange={(e) => setSince(e.target.value)} aria-invalid={!sinceOk} />
+            <Input id="bulk-since" type="date" className="w-48" min={MIN_DAY} max={todayWita()} value={since} onChange={(e) => setSince(e.target.value)} aria-invalid={!sinceOk} />
             {sinceError && <FieldDescription className="text-destructive">{sinceError}</FieldDescription>}
           </Field>
           {data && (

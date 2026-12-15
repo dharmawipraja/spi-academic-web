@@ -12,7 +12,7 @@ import { type AlumniFormInput, type AlumniFormValues, alumniBody, alumniFormSche
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import type { ActionWords } from '@/lib/bulk-result'
-import { todayWita } from '@/lib/format'
+import { MIN_DAY, todayWita } from '@/lib/format'
 import { ALUMNI_STATUSES, ALUMNI_STATUS_LABELS } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
@@ -123,7 +123,7 @@ export function AlumniDialog({ target, count, notLulus = 0, student, onDone, onC
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="since">Sejak</FieldLabel>
-                  <Input {...field} id="since" type="date" min="2000-01-01" max={todayWita()} aria-invalid={fieldState.invalid} />
+                  <Input {...field} id="since" type="date" min={MIN_DAY} max={todayWita()} aria-invalid={fieldState.invalid} />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}

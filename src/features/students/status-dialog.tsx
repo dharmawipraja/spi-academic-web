@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FieldGroup } from '@/components/ui/field'
 import { magangActions } from '@/lib/entry-actions'
 import type { StudentHistory } from '@/lib/magang'
-import { formatTanggal, todayWita } from '@/lib/format'
+import { MIN_DAY, formatTanggal, todayWita } from '@/lib/format'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS, isAway } from '@/lib/labels'
 import { type StatusInput, type StatusValues, statusBody, statusOptions, statusSchema } from '@/lib/student-form'
 import { SelectField } from './select-field'
@@ -99,7 +99,7 @@ export function StatusDialog({ student, magangUndo, period, onDone, onClose }: {
                   <p className="text-muted-foreground">Ubah lewat Perbaiki di bagian Magang.</p>
                 </div>
               ) : (
-                <TextField name="statusSince" label="Sejak" type="date" min="2000-01-01" max={todayWita()} hint="Hari ini atau sebelumnya: status dicatat pada hari mulainya" />
+                <TextField name="statusSince" label="Sejak" type="date" min={MIN_DAY} max={todayWita()} hint="Hari ini atau sebelumnya: status dicatat pada hari mulainya" />
               )}
               {NOTES[status] && (status !== 'in_house' || student.status !== 'in_house') && <p className="text-sm text-muted-foreground">{NOTES[status]}</p>}
             </FieldGroup>

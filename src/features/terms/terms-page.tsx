@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
-import { currentYearWita, formatTanggal, todayWita } from '@/lib/format'
+import { MIN_DAY, currentYearWita, formatTanggal, todayWita } from '@/lib/format'
 import { TERM_KIND_LABELS } from '@/lib/labels'
 import { useListSearch } from '@/hooks/use-list-search'
 import { canChangeData } from '@/lib/portals'
@@ -138,7 +138,7 @@ function TermFormDialog({ onClose, initial, onSaved }: { onClose: () => void; in
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor={name}>{name === 'startsOn' ? 'Tanggal mulai' : 'Tanggal selesai'}</FieldLabel>
-                      <Input id={name} type="date" min="2000-01-01" {...field} aria-invalid={fieldState.invalid} />
+                      <Input id={name} type="date" min={MIN_DAY} {...field} aria-invalid={fieldState.invalid} />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
                   )}

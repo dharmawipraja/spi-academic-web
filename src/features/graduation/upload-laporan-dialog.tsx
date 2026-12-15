@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap, formData } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
-import { todayWita } from '@/lib/format'
+import { MIN_DAY, todayWita } from '@/lib/format'
 import { laporanButton, laporanErrorField, laporanPreviewLine } from '@/lib/graduation'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { dateError } from '@/lib/magang'
@@ -124,7 +124,7 @@ export function UploadLaporanDialog({ student: fixed, onClose, onUploaded }: { s
             <Input
               id="returnedOn"
               type="date"
-              min="2000-01-01"
+              min={MIN_DAY}
               max={today}
               value={returnedOn}
               disabled={upload.isPending}
