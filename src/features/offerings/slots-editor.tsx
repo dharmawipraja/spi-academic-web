@@ -8,9 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS, clashLine, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
+import { DAY_LABELS, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
 import { MAX_SLOTS } from '@/lib/labels'
 import { RoomSelect } from '@/features/rooms/room-select'
+import { ClashWarning } from './clash-warning'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { useClashClass, useTermOfferings } from './use-term-offerings'
 
@@ -122,16 +123,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
           .
         </p>
       )}
-      {clashes.length > 0 && (
-        <div className="rounded-md border border-amber-500/50 bg-amber-500/5 p-3 text-sm" role="status">
-          <p className="font-medium">Jadwal ini bentrok (tetap bisa disimpan):</p>
-          <ul className="mt-1 list-disc pl-5">
-            {clashes.map((c, i) => (
-              <li key={i}>{clashLine(c)}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <ClashWarning title="Jadwal ini bentrok (tetap bisa disimpan):" clashes={clashes} />
       {rows.length >= MAX_SLOTS && <p className="text-sm text-muted-foreground">Paling banyak {MAX_SLOTS} jadwal per kelas kuliah.</p>}
       <div className="flex gap-2">
         <Button variant="outline" disabled={busy || rows.length >= MAX_SLOTS} onClick={() => setRows([...rows, { day: 1, startsAt: '', endsAt: '', roomId: '' }])}>

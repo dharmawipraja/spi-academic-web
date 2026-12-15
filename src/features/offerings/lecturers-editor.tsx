@@ -11,7 +11,7 @@ import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { dosenClashes } from '@/lib/schedule'
 import { useDebounced } from '@/hooks/use-debounced'
-import { DosenClashes } from './dosen-clashes'
+import { DosenClashes } from './clash-warning'
 import { toClashClass, useTermOfferings } from './use-term-offerings'
 
 type Lecturer = components['schemas']['ClassOffering']['lecturers'][number]

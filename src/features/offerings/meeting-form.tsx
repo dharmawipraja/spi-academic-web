@@ -9,13 +9,14 @@ import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { DosenPicker } from '@/features/semester-setup/dosen-picker'
 import { RoomSelect } from '@/features/rooms/room-select'
+import { ClashWarning } from './clash-warning'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { todayWita } from '@/lib/format'
 import { HAS_ABSENSI, canReset, fillState, formatHariTanggal, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, weekdayOf } from '@/lib/meetings'
 import type { Meeting } from '@/lib/meetings'
 import { useClashClass, useMeetingsBetween, useTermOfferings } from './use-term-offerings'
-import { JAM_KULIAH, clashLine, findClashes, pickerRooms, slotTimeError, weekError, jamRange } from '@/lib/schedule'
+import { JAM_KULIAH, findClashes, pickerRooms, slotTimeError, weekError, jamRange } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
 
 
@@ -186,16 +187,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
             <Label>Dosen</Label>
             <DosenPicker courseId={offering.courseId} label="Dosen pertemuan ini" value={lecturers} onChange={(_, next) => setLecturers(next)} />
           </div>
-          {clashes.length > 0 && (
-            <div className="rounded-md border border-amber-500/50 bg-amber-500/5 p-3 text-sm" role="status">
-              <p className="font-medium">Bentrok pada {formatHariTanggal(date)} (tetap bisa disimpan):</p>
-              <ul className="mt-1 list-disc pl-5">
-                {clashes.map((c, i) => (
-                  <li key={i}>{clashLine(c)}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <ClashWarning title={`Bentrok pada ${formatHariTanggal(date)} (tetap bisa disimpan):`} clashes={clashes} />
           <Button disabled={pending || !!timeError || !!dateError || !!overlap} onClick={() => save.mutate()}>
             Simpan
           </Button>
