@@ -11,7 +11,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatWita } from '@/lib/format'
 import { useListSearch } from '@/lib/list-search'
-import { AUDIT_ACTION_LABELS } from './audit-labels'
+import { AUDIT_ACTION_LABELS } from '@/lib/audit-labels'
 
 type Entry = components['schemas']['AuditLogEntry']
 const label = (action: string) => AUDIT_ACTION_LABELS[action] ?? action

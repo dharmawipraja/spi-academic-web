@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { AUDIT_ACTION_LABELS } from '@/features/audit/audit-labels'
+import { AUDIT_ACTION_LABELS } from '@/lib/audit-labels'
 import { changeLines, stepOnly } from './student-changes'
 
 test('changeLines words each known field as the page does, and leaves out the rest', () => {
