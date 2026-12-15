@@ -2,11 +2,14 @@ import type { components } from '@/lib/api/schema'
 
 export type Skip = components['schemas']['Skip']
 
-/** "8 berhasil · 2 dilewati" and one "NIM · Nama: message" line per skip; the message is the API's own words. A skip with no NIM and name (the record is gone) shows only the message. */
+/** A skipped student as one line, "NIM · Nama: message" in the API's own words; a skip with no NIM and name (the record is gone) is only the message. */
+export const skipLine = (s: Skip): string => (s.nim || s.name ? `${s.nim} · ${s.name}: ${s.message}` : s.message)
+
+/** "8 berhasil · 2 dilewati" and one skipLine per skip. */
 export function summarizeBulk(r: { changed: number; skipped: Skip[] }): { title: string; lines: string[] } {
   return {
     title: r.skipped.length ? `${r.changed} berhasil · ${r.skipped.length} dilewati` : `${r.changed} berhasil`,
-    lines: r.skipped.map((s) => (s.nim || s.name ? `${s.nim} · ${s.name}: ${s.message}` : s.message)),
+    lines: r.skipped.map(skipLine),
   }
 }
 

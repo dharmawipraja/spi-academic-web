@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { outcomeOf, type Skip, selectionAfter, summarizeBulk } from './bulk-result'
+import { outcomeOf, type Skip, selectionAfter, skipLine, summarizeBulk } from './bulk-result'
 
 const skip = (id: string, nim: string, name: string, message: string) => ({ id, nim, name, reason: 'X', message })
 const two = [skip('a', '24A1', 'Ayu', 'Sudah magang di Hotel A.'), skip('b', '24B2', 'Budi', 'Catat Kembali dulu.')]
@@ -55,4 +55,9 @@ test('when kasir was read goes with the toast, the refusal and the result', () =
   expect(outcomeOf({ changed: 1, skipped: [refusal('1')] }, luluskan, { note }).result?.summary.title).toBe('1 berhasil · 1 dilewati · Data kasir 14.05')
   // No note when kasir was never read
   expect(outcomeOf({ changed: 1, skipped: [] }, luluskan, { name: 'Kadek Sari', note: '' })).toEqual({ done: 'Kadek Sari diluluskan' })
+})
+
+test('skipLine: "NIM · Nama: message" for a skipped student, the message alone when the record is gone', () => {
+  expect(skipLine(skip('1', '24A1', 'Ayu', 'Sudah magang di Hotel A.'))).toBe('24A1 · Ayu: Sudah magang di Hotel A.')
+  expect(skipLine(skip('2', '', '', 'Mahasiswa tidak ditemukan.'))).toBe('Mahasiswa tidak ditemukan.')
 })

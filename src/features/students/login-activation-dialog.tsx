@@ -12,6 +12,7 @@ import type { summarizeBulk } from '@/lib/bulk-result'
 import { activationErrorMessage, activationSummary } from '@/lib/login-activation'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useDebounced } from '@/hooks/use-debounced'
+import { SkippedList } from './skipped-list'
 
 type Body = components['schemas']['LoginActivationBody']
 
@@ -75,18 +76,7 @@ export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }
           {data && (
             <>
               <p className="text-sm">{data.sending} mahasiswa akan menerima email</p>
-              {data.skipped.length > 0 && (
-                <div className="text-sm">
-                  <p>{data.skipped.length} mahasiswa dilewati:</p>
-                  <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto text-muted-foreground">
-                    {data.skipped.map((s) => (
-                      <li key={s.id} className="wrap-break-word">
-                        {s.nim} · {s.name}: {s.message}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <SkippedList skipped={data.skipped} />
               {data.tooMany && (
                 <p role="alert" className="text-sm text-destructive">
                   Paling banyak {data.limit} mahasiswa sekali kirim. Pilih lebih sedikit, misalnya per kelas.

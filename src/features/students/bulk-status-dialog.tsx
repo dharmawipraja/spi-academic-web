@@ -15,6 +15,7 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { selectionAfter, summarizeBulk } from '@/lib/bulk-result'
 import { STATUS_TONES, MANUAL_STATUSES, STUDENT_STATUS_LABELS, isAway } from '@/lib/labels'
+import { SkippedList } from './skipped-list'
 
 type Body = components['schemas']['BulkStatusBody']
 
@@ -137,18 +138,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
                   {data.changing} mahasiswa akan berubah menjadi {STUDENT_STATUS_LABELS[status]}
                 </p>
               )}
-              {data.skipped.length > 0 && (
-                <div className="text-sm">
-                  <p>{data.skipped.length} mahasiswa dilewati:</p>
-                  <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto text-muted-foreground">
-                    {data.skipped.map((s) => (
-                      <li key={s.id} className="wrap-break-word">
-                        {s.nim} · {s.name}: {s.message}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <SkippedList skipped={data.skipped} />
               {/* Only the status changes here; a reason or day of someone already in it is changed on their own record */}
               {picked && data.byStatus.some((b) => b.status === status) && (
                 <p className="text-sm text-muted-foreground">
