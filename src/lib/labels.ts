@@ -9,6 +9,8 @@ export const INTAKE_WAVES = ['reguler', 'non_reguler'] as const
 export type IntakeWave = (typeof INTAKE_WAVES)[number]
 export const INTAKE_WAVE_LABELS: Record<IntakeWave, string> = { reguler: 'Reguler', non_reguler: 'Non-reguler' }
 export const LEVEL_SEMESTERS: Record<Level, number> = { d1: 2, d2: 4, d3: 6 }
+// The most jadwal rows a kelas kuliah has in a week: the API refuses more (ClassWeek in its offerings service)
+export const MAX_SLOTS = 14
 // No kuliah in a magang or tugas akhir semester, so its kurikulum stays empty (SPI, 2026-12-01; the API's SEMESTER_KINDS)
 type SemesterKind = 'kuliah' | 'magang' | 'tugas_akhir'
 export const SEMESTER_KINDS: Record<Level, readonly SemesterKind[]> = {

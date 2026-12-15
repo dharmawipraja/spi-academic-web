@@ -32,13 +32,12 @@ import {
   weekError,
 } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
+import { MAX_SLOTS } from '@/lib/labels'
 
 type Offering = components['schemas']['ClassOffering']
 // The box clicked: a day and block, and the slot already there (class id and its row index) when it is filled.
 // block is null for a slot listed under the grid.
 export type PanelTarget = { day: number; block: number | null; offeringId?: string; index?: number }
-
-const MAX_SLOTS = 14
 
 // toClash: the page's useClashClass, so the panel's warnings match the grid's
 export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { target: PanelTarget; kelasClasses: Offering[]; live: Offering[]; toClash: (o: Offering) => ClashClass; onClose: () => void }) {

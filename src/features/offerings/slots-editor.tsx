@@ -9,6 +9,7 @@ import { api, ApiError, unwrap } from '@/lib/api/client'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import type { components } from '@/lib/api/schema'
 import { DAY_LABELS, clashLine, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
+import { MAX_SLOTS } from '@/lib/labels'
 import { RoomSelect } from '@/features/rooms/room-select'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { useClashClass, useTermOfferings } from './use-term-offerings'
@@ -16,7 +17,6 @@ import { useClashClass, useTermOfferings } from './use-term-offerings'
 // roomId '' = no room yet
 type Row = { day: number; startsAt: string; endsAt: string; roomId: string }
 
-const MAX_SLOTS = 14
 type Slots = components['schemas']['ClassOfferingDetail']['slots']
 const toRows = (slots: Slots): Row[] => slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' }))
 
