@@ -62,6 +62,8 @@ export function StudentsPage() {
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, data?.total ?? 0)
   // Status alumni's result: the ticks become the skipped entries, with the result dialog when there are any (spec §8)
   const outcome = useActionOutcome(selection.pick)
+  // What a bulk action reaches: every row the filters match when all are ticked, else the ticked rows
+  const target = selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }
 
   return (
     // From md up the page fills the window (5rem = the shell's top bar and padding) and only the table scrolls.
@@ -170,7 +172,7 @@ export function StudentsPage() {
       )}
       {dialog?.kind === 'alumni' && (
         <AlumniDialog
-          target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
+          target={target}
           count={selection.all ? (data?.total ?? 0) : selection.ids.size}
           notLulus={
             selection.all
@@ -191,7 +193,7 @@ export function StudentsPage() {
       {outcome.dialog}
       {dialog?.kind === 'login' && (
         <LoginActivationDialog
-          target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
+          target={target}
           onPickSkipped={selection.pick}
           onDone={() => {
             selection.clear()
@@ -202,7 +204,7 @@ export function StudentsPage() {
       )}
       {dialog?.kind === 'bulk' && (
         <BulkStatusDialog
-          target={selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }}
+          target={target}
           onPickSkipped={selection.pick}
           onDone={() => {
             selection.clear()
