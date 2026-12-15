@@ -37,7 +37,7 @@ const client = api as unknown as LooseClient
 // Two steps, since an import can't be undone: the file is checked first and nothing is saved until staff confirm the count
 export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, successNoun = 'data', onImported, onClose }: Props) {
   const [file, setFile] = useState<File | null>(null)
-  // The bytes that were checked, kept so the import sends exactly those even if the file on disk is edited meanwhile
+  // The file that was checked. FileInput holds its bytes in memory, so the import sends exactly those even if the file on disk is edited meanwhile
   const [checked, setChecked] = useState<{ file: File; count: number; preview?: string[]; warnings?: string[] } | null>(null)
   const [inputKey, setInputKey] = useState(0)
   const [accounts, setAccounts] = useState<Blob | null>(null)
@@ -65,9 +65,8 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
 
   const check = useMutation({
     mutationFn: async (f: File) => {
-      const copy = new File([await f.arrayBuffer()], f.name, { type: f.type })
-      const { imported, preview, warnings } = unwrap(await send<ImportSummary>(copy, { params: { query: { dryRun: '1' } } }))
-      return { file: copy, count: imported, preview, warnings }
+      const { imported, preview, warnings } = unwrap(await send<ImportSummary>(f, { params: { query: { dryRun: '1' } } }))
+      return { file: f, count: imported, preview, warnings }
     },
     onSuccess: setChecked,
     onError: failed,

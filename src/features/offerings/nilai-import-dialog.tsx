@@ -41,8 +41,7 @@ export function NilaiImportDialog({ offeringId, onImported, onClose }: { offerin
 
   const check = useMutation({
     mutationFn: async (f: File) => {
-      const copy = new File([await f.arrayBuffer()], f.name, { type: f.type })
-      return { file: copy, count: unwrap(await send(copy, true)).imported }
+      return { file: f, count: unwrap(await send(f, true)).imported }
     },
     onSuccess: setChecked,
     onError: failed,
