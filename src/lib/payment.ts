@@ -1,6 +1,6 @@
 import { formatWita } from './format'
 
-export type PaymentState = 'tidak_tersedia' | 'belum_diisi' | 'lunas' | 'belum_lunas' | 'dikonfirmasi'
+type PaymentState = 'tidak_tersedia' | 'belum_diisi' | 'lunas' | 'belum_lunas' | 'dikonfirmasi'
 
 // The one Lunas rule: kasir has the NIM, has a Total bayar, and nothing is owed (paying more than the total counts). While
 // kasir has no Total bayar, Staf Akademik's tick Lunas, dikonfirmasi keuangan on the entry makes it lunas: dikonfirmasi

@@ -4,7 +4,7 @@ import { z } from 'zod'
 // A list page's search box, filters, sort and page live in the URL, so a refresh, the back button and a shared link keep them.
 
 export type Dir = 'asc' | 'desc'
-export type ListSearch = { q?: string; page?: number; sort?: string; dir?: Dir }
+type ListSearch = { q?: string; page?: number; sort?: string; dir?: Dir }
 // One list filter: its key in the URL and the API, its button label, and how to name each option value
 export type Facet<K extends string = string> = { key: K; label: string; name: (value: string) => string }
 

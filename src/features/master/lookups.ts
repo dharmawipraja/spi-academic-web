@@ -27,7 +27,7 @@ export const usePartnerOptions = (search: string) => {
   })
 }
 
-export type CohortFilter = { jurusanId?: string }
+type CohortFilter = { jurusanId?: string }
 
 export const useCohorts = (filter?: CohortFilter) =>
   useQuery({

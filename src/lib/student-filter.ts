@@ -33,7 +33,7 @@ type Payment = NonNullable<StudentSearch['payment']>[number]
 /** The payment tab that shows the Pembayaran filter: Semua with none picked, the one picked, or none of them when two or more are (SAK-62) */
 export const paymentTab = (payment: readonly Payment[] | undefined): 'semua' | Payment | null =>
   !payment?.length ? 'semua' : payment.length === 1 ? payment[0] : null
-export type StudentFacetKey = FacetKeys<StudentSearch>
+type StudentFacetKey = FacetKeys<StudentSearch>
 
 const lookup = (map: Record<string, string>) => (v: string) => map[v] ?? v
 
@@ -86,7 +86,7 @@ export const magangSearch = studentSearch
     // "Lebih dari 6 bulan": a running magang begun over six months ago, or with no known Mulai
     lama6: z.literal(true).optional().catch(undefined),
   })
-export type MagangSearch = z.infer<typeof magangSearch>
+type MagangSearch = z.infer<typeof magangSearch>
 type MagangFacetKey = FacetKeys<MagangSearch>
 // The order of the filter buttons: Jurusan, Angkatan, Kelas, Tempat magang, Dosen pembimbing (spec 5.3); the page shows Dosen pembimbing on Sedang magang only (R21)
 const MAGANG_FACET_DEFS: Facet<MagangFacetKey>[] = [

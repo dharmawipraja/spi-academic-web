@@ -70,7 +70,7 @@ export function aheadLabels(m: AheadMeeting): string[] {
   return out
 }
 
-export type MyMagangItem = components['schemas']['MyMagang']['items'][number]
+type MyMagangItem = components['schemas']['MyMagang']['items'][number]
 
 /**
  * The Magang card on Beranda (SAK-109, owner 2026-12-13), from GET /api/me/magang: Sedang magang (where, since when) or

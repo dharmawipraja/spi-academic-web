@@ -13,7 +13,7 @@ export const employeeSearch = z.object({
   role: facetParam(z.enum(EMPLOYEE_ROLES)),
   status: facetParam(z.enum(['aktif', 'nonaktif'])),
 })
-export type EmployeeSearch = z.infer<typeof employeeSearch>
+type EmployeeSearch = z.infer<typeof employeeSearch>
 
 // Facet order is the order of the filter buttons and chips.
 export const EMPLOYEE_FACETS: Facet<FacetKeys<EmployeeSearch>>[] = [

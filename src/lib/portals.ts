@@ -25,8 +25,8 @@ export function homePathForRoles(roles: Role[]): string {
   return first ? PORTALS[first].path : '/tidak-ada-akses'
 }
 
-export type NavGroup = 'Setiap semester' | 'Data dasar' | 'Kemahasiswaan' | 'Kemitraan' | 'Pengaturan'
-export type NavItem = { label: string; to: string; roles?: Role[]; group?: NavGroup }
+type NavGroup = 'Setiap semester' | 'Data dasar' | 'Kemahasiswaan' | 'Kemitraan' | 'Pengaturan'
+type NavItem = { label: string; to: string; roles?: Role[]; group?: NavGroup }
 
 // Keeps item order; groups appear in the order of their first item.
 export function navGroups(items: NavItem[]): { group: string | null; items: NavItem[] }[] {

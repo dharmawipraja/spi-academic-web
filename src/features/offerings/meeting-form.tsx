@@ -20,7 +20,7 @@ import type { ClashClass } from '@/lib/schedule'
 
 const NO_ROOM = 'none'
 
-export type MeetingOffering = { id: string; termId: string; courseId: string; title: string; cohort: { id: string; name: string } }
+type MeetingOffering = { id: string; termId: string; courseId: string; title: string; cohort: { id: string; name: string } }
 
 /** Ubah pertemuan: one meeting's date, time, room and dosen, or cancel it, without touching the weekly jadwal. */
 // linkToOffering: from the Kalender, a link to the mata kuliah's own page

@@ -10,7 +10,7 @@ export type IntakeWave = (typeof INTAKE_WAVES)[number]
 export const INTAKE_WAVE_LABELS: Record<IntakeWave, string> = { reguler: 'Reguler', non_reguler: 'Non-reguler' }
 export const LEVEL_SEMESTERS: Record<Level, number> = { d1: 2, d2: 4, d3: 6 }
 // No kuliah in a magang or tugas akhir semester, so its kurikulum stays empty (SPI, 2026-12-01; the API's SEMESTER_KINDS)
-export type SemesterKind = 'kuliah' | 'magang' | 'tugas_akhir'
+type SemesterKind = 'kuliah' | 'magang' | 'tugas_akhir'
 export const SEMESTER_KINDS: Record<Level, readonly SemesterKind[]> = {
   d1: ['kuliah', 'magang'],
   d2: ['kuliah', 'kuliah', 'magang', 'magang'],
@@ -67,7 +67,7 @@ export const STATUS_TONES: Record<StudentStatus, string> = {
 
 // The wisuda word the API works out (spec §6.2); shown with a dot and the word, never colour alone
 export const WISUDA_WORDS = ['belum_bayar', 'belum_lunas', 'terdaftar', 'tidak_ikut', 'menunggu', 'sudah_diwisuda', 'batal'] as const
-export type WisudaWord = (typeof WISUDA_WORDS)[number]
+type WisudaWord = (typeof WISUDA_WORDS)[number]
 export const WISUDA_WORD_LABELS: Record<WisudaWord, string> = {
   belum_bayar: 'Belum bayar',
   belum_lunas: 'Biaya kuliah belum lunas',
@@ -135,7 +135,7 @@ export const GENDER_LABELS = { l: 'Laki-laki', p: 'Perempuan' } as const
 export const PARTNER_TYPE_LABELS = { restaurant: 'Restoran', hotel: 'Hotel' } as const
 // Akun login, from the account's password (Aktifkan akun login on the Mahasiswa list)
 export const LOGIN_STATES = ['belum_aktif', 'menunggu', 'kedaluwarsa', 'aktif'] as const
-export type LoginState = (typeof LOGIN_STATES)[number]
+type LoginState = (typeof LOGIN_STATES)[number]
 export const LOGIN_STATE_LABELS: Record<LoginState, string> = { belum_aktif: 'Belum aktif', menunggu: 'Menunggu login', kedaluwarsa: 'Kedaluwarsa', aktif: 'Aktif' }
 // Text colours (a line under the NIM): Kedaluwarsa needs Kirim ulang, so it stands out; Belum aktif is the usual start, so it stays quiet
 export const LOGIN_STATE_TONES: Record<LoginState, string> = {

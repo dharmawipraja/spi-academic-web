@@ -17,7 +17,7 @@ export type Column<T, K extends string = never> = {
 }
 
 // Rows ticked for a bulk action. `locked` means the whole filter result is picked, so single rows can't be unticked.
-export type Selection<T> = { ids: Set<string>; locked: boolean; label: (row: T) => string; onToggle: (id: string) => void; onTogglePage: (checked: boolean) => void }
+type Selection<T> = { ids: Set<string>; locked: boolean; label: (row: T) => string; onToggle: (id: string) => void; onTogglePage: (checked: boolean) => void }
 
 // The list's query, for the row shown instead of rows: Memuat..., a failed load with Coba lagi, or `empty`
 type ListState = { data?: unknown; isLoading: boolean; isError: boolean; error: Error | null; isFetching: boolean; refetch: () => unknown }

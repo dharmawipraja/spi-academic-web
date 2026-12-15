@@ -134,7 +134,7 @@ export function DateField({ id, label, value, min, note, unchangedBlank, onChang
   )
 }
 
-export type MagangAction = 'start' | 'finish' | 'move' | 'supervisor'
+type MagangAction = 'start' | 'finish' | 'move' | 'supervisor'
 type Reported = MagangAction | 'luluskan'
 
 type UndoStep = 'mulai' | 'kembali' | 'lulus'

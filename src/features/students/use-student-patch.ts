@@ -6,7 +6,7 @@ import type { paths } from '@/lib/api/schema'
 import { errorField } from '@/lib/student-form'
 import { refreshStudentViews } from '@/lib/student-views'
 
-export type StudentPatch = Omit<paths['/api/students/{id}']['patch']['requestBody']['content']['application/json'], 'version'>
+type StudentPatch = Omit<paths['/api/students/{id}']['patch']['requestBody']['content']['application/json'], 'version'>
 
 // Saves part of one entry. onSuccess returns the refetch, so mutateAsync resolves once the page shows what was saved.
 // The version is the one the form or dialog opened with (it mounts on Ubah), so a save over a colleague's newer change to

@@ -15,7 +15,7 @@ export const selectionAfter = (r: { skipped: Skip[] }): string[] => r.skipped.ma
 
 // An action's name (the result dialog's heading) and what its toast says it did; `who` is a name or "3 mahasiswa"
 export type ActionWords = { title: string; done: (who: string) => string }
-export type Outcome = { done?: string; refused?: string; result?: { heading: string; summary: ReturnType<typeof summarizeBulk> }; nothing?: true }
+type Outcome = { done?: string; refused?: string; result?: { heading: string; summary: ReturnType<typeof summarizeBulk> }; nothing?: true }
 
 /**
  * What a student action's answer shows. One student (`name`): a toast that names them, or the refusal in the API's own

@@ -8,7 +8,6 @@ import { WISUDA_ACTION_LABELS, type WisudaAction, wisudaActions } from '@/lib/en
 export type Candidate = components['schemas']['GraduationCandidate']
 export type Round = components['schemas']['RoundSummary']
 export type AttendanceRow = components['schemas']['AttendanceRow']
-export type AttendanceSheet = components['schemas']['AttendanceSheet']
 export type MyGraduation = NonNullable<components['schemas']['MyGraduation']>
 
 // en-CA formats as YYYY-MM-DD, so the WITA calendar date compares as text against the API's date
@@ -142,7 +141,7 @@ export const CLOSED_CHIPS = [
   { word: 'tidak_hadir', label: 'Tidak hadir' },
   { word: 'tidak_ikut', label: 'Tidak ikut' },
 ] as const
-export type ClosedWord = (typeof CLOSED_CHIPS)[number]['word']
+type ClosedWord = (typeof CLOSED_CHIPS)[number]['word']
 const closedWordOf = (c: Pick<Candidate, 'outcome'>): ClosedWord | undefined => (c.outcome === 'hadir' ? 'sudah_diwisuda' : c.outcome ?? undefined)
 export function closedOutcomeText(c: Pick<Candidate, 'outcome' | 'tidakIkutReason'>): string {
   if (c.outcome === 'hadir') return 'Diwisuda'
@@ -151,7 +150,7 @@ export function closedOutcomeText(c: Pick<Candidate, 'outcome' | 'tidakIkutReaso
   return '–'
 }
 
-export type LaporanPreview = components['schemas']['LaporanPreview']
+type LaporanPreview = components['schemas']['LaporanPreview']
 type LaporanOutcome = LaporanPreview['outcome']
 
 /** The one line saying what the upload will do, read from the API's preview. The upload never makes Lulus (the owner, 2026-11-28); D3 also needs its tugas akhir (SPI, 2026-12-01). */
@@ -311,7 +310,7 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
  * What the gelombang wisuda ask of staff now, for the Beranda: a ceremony that has passed needs its kehadiran recorded and
  * the gelombang closed; a registration closing within `soonDays` with students still unpaid needs a reminder.
  */
-export type RoundFollowUp = { kind: 'tutup' | 'bayar'; round: Round; text: string }
+type RoundFollowUp = { kind: 'tutup' | 'bayar'; round: Round; text: string }
 export function roundFollowUps(rounds: Round[], today: string, soonDays = 14): RoundFollowUp[] {
   const soon = new Date(`${today}T00:00:00Z`)
   soon.setUTCDate(soon.getUTCDate() + soonDays)
