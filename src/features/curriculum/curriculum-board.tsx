@@ -20,7 +20,7 @@ import { useExcelDownload } from '@/hooks/use-excel-download'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { type Level, LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS, moveTargets, semesterNote } from '@/lib/labels'
-import { useJurusan } from '../master/lookups'
+import { useJurusan } from '@/features/jurusan/use-jurusan'
 import { AddCoursePopover } from './add-course-popover'
 import { loadAllPackages } from './all-packages'
 

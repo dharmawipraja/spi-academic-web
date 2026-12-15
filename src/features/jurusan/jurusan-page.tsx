@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
-import { useJurusan } from '../master/lookups'
+import { useJurusan } from './use-jurusan'
 
 type Jurusan = components['schemas']['Jurusan']
 type OpenDialog = { kind: 'form'; jurusan?: Jurusan } | { kind: 'delete'; jurusan: Jurusan }
