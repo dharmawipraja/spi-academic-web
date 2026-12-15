@@ -10041,6 +10041,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/students/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    intakeYear?: string[];
+                    intakeWave?: ("reguler" | "non_reguler")[];
+                    level?: ("d1" | "d2" | "d3")[];
+                    jurusan?: string[];
+                    status?: ("in_house" | "training" | "cuti" | "keluar" | "lulus" | "naik_program")[];
+                    payment?: ("lunas" | "belum" | "belum_diisi")[];
+                    gender?: ("l" | "p")[];
+                    supervisor?: (string | "none")[];
+                    wisuda?: ("belum_bayar" | "belum_lunas" | "terdaftar" | "tidak_ikut" | "menunggu" | "sudah_diwisuda" | "batal")[];
+                    alumni?: ("alumni" | "landbase" | "on_board")[];
+                    origin?: ("baru" | "lanjut")[];
+                    login?: ("belum_aktif" | "menunggu" | "kedaluwarsa" | "aktif")[];
+                    magang?: components["schemas"]["MagangState"][];
+                    nilai?: components["schemas"]["NilaiState"][];
+                    partner?: string[];
+                    kelas?: (string | "none")[];
+                    angkatan?: string[];
+                    lama6?: "true" | "false";
+                    notInOffering?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Jumlah mahasiswa yang cocok dengan pencarian dan filter, sama dengan total daftarnya */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudentCount"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/students/export": {
         parameters: {
             query?: never;
@@ -14921,6 +15004,9 @@ export interface components {
                 receivedOn: string;
             } | null;
             nilai: components["schemas"]["ExamNilai"] | null;
+        };
+        StudentCount: {
+            total: number;
         };
         BulkStatusPreview: {
             total: number;

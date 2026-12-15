@@ -28,9 +28,10 @@ type StatProps = { label: string; value: number; danger?: boolean; extra?: React
 const statClass = 'flex flex-col rounded-md border px-4 py-3 transition-colors hover:bg-muted/50'
 const followClass = 'flex items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/50'
 
-// How many students match a list filter (one row fetched: only the total is read), for a Perlu ditindaklanjuti line
-function useStudentTotal(key: string, query: NonNullable<paths['/api/students']['get']['parameters']['query']>, enabled: boolean) {
-  return useQuery({ queryKey: ['students', 'dashboard', key], enabled, queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { ...query, pageSize: 1 } } })).total })
+// How many students match a list filter, for a Perlu ditindaklanjuti line. Only the number: the list would also work out
+// every filter's counts, and five lists at once kept the API's other requests waiting
+function useStudentTotal(key: string, query: NonNullable<paths['/api/students/count']['get']['parameters']['query']>, enabled: boolean) {
+  return useQuery({ queryKey: ['students', 'dashboard', key], enabled, queryFn: async () => unwrap(await api.GET('/api/students/count', { params: { query } })).total })
 }
 function StatBody({ label, value, danger, extra }: StatProps) {
   return (

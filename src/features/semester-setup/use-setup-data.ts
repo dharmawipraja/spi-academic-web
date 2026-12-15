@@ -27,6 +27,6 @@ export function useStudentsWithoutKelas(enabled = true) {
   return useQuery({
     queryKey: ['students', 'without-kelas'],
     enabled,
-    queryFn: async () => unwrap(await api.GET('/api/students', { params: { query: { status: ['in_house'], kelas: ['none'], pageSize: 1 } } })).total,
+    queryFn: async () => unwrap(await api.GET('/api/students/count', { params: { query: { status: ['in_house'], kelas: ['none'] } } })).total,
   })
 }
