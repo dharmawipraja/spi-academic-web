@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
+import { COURSE_FIELD_LABELS, courseFields } from '@/lib/course-form'
 import type { components } from '@/lib/api/schema'
 
 export type Course = components['schemas']['Course']
@@ -21,11 +22,7 @@ const WEIGHTS = [
 ] as const
 
 const weight = z.coerce.number().int('Harus bilangan bulat').min(0, 'Minimal 0').max(100, 'Maksimal 100')
-const schema = z.object({
-  code: z.string().trim().min(1, 'Kode mata kuliah wajib diisi'),
-  name: z.string().trim().min(1, 'Nama bahasa Inggris wajib diisi'),
-  nameIndonesian: z.string().trim().min(1, 'Nama bahasa Indonesia wajib diisi'),
-  sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS harus angka 1 sampai 20').max(20, 'SKS harus angka 1 sampai 20'),
+const schema = courseFields.extend({
   kehadiran: weight,
   tugas: weight,
   sikap: weight,
@@ -93,10 +90,10 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
         </DialogHeader>
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
-            {text('code', 'Kode mata kuliah')}
-            {text('name', 'Nama (bahasa Inggris)')}
-            {text('nameIndonesian', 'Nama (bahasa Indonesia)')}
-            {text('sks', 'SKS', 'number')}
+            {text('code', COURSE_FIELD_LABELS.code)}
+            {text('name', COURSE_FIELD_LABELS.name)}
+            {text('nameIndonesian', COURSE_FIELD_LABELS.nameIndonesian)}
+            {text('sks', COURSE_FIELD_LABELS.sks, 'number')}
             <div className="grid grid-cols-2 gap-3">{WEIGHTS.map(([n, label]) => text(n, `Bobot ${label} (%)`, 'number'))}</div>
             <p className={total === 100 ? 'text-sm' : 'text-sm text-destructive'}>Jumlah bobot: {total}{total !== 100 && ' (harus 100)'}</p>
             {course && <p className="text-sm text-muted-foreground">Kelas kuliah yang sudah dibuat tetap memakai SKS dan bobot lamanya; perubahan SKS dan bobot berlaku untuk kelas kuliah yang dibuat sesudahnya.</p>}

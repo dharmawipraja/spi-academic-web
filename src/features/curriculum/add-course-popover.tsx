@@ -10,6 +10,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, ApiError, unwrap } from '@/lib/api/client'
+import { COURSE_FIELD_LABELS, courseFields } from '@/lib/course-form'
 import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 
@@ -18,12 +19,7 @@ type Course = components['schemas']['Course']
 // Every mata kuliah, loaded once and filtered in the browser as staff type
 const loadAllCourses = () => loadAll(async (page) => unwrap(await api.GET('/api/courses', { params: { query: { page, pageSize: 100 } } })))
 
-const schema = z.object({
-  code: z.string().trim().min(1, 'Kode mata kuliah wajib diisi'),
-  name: z.string().trim().min(1, 'Nama bahasa Inggris wajib diisi'),
-  nameIndonesian: z.string().trim().min(1, 'Nama bahasa Indonesia wajib diisi'),
-  sks: z.coerce.number().int('SKS harus bilangan bulat').min(1, 'SKS harus angka 1 sampai 20').max(20, 'SKS harus angka 1 sampai 20'),
-})
+const schema = courseFields
 type Values = z.input<typeof schema>
 
 type Props = {
@@ -109,7 +105,7 @@ export function AddCoursePopover({ semester, disabled, whereIs, inColumn, onAdd 
                   control={form.control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor={`new-${name}`}>{{ code: 'Kode mata kuliah', name: 'Nama (bahasa Inggris)', nameIndonesian: 'Nama (bahasa Indonesia)', sks: 'SKS' }[name]}</FieldLabel>
+                      <FieldLabel htmlFor={`new-${name}`}>{COURSE_FIELD_LABELS[name]}</FieldLabel>
                       <Input {...field} value={field.value as string | number} id={`new-${name}`} type={name === 'sks' ? 'number' : 'text'} aria-invalid={fieldState.invalid} />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
