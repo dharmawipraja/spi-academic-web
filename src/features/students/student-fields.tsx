@@ -7,7 +7,7 @@ import { useCohorts } from '@/features/cohorts/use-cohorts'
 import { useJurusan } from '@/features/jurusan/use-jurusan'
 import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVELS, LEVEL_LABELS, type IntakeWave, type Level } from '@/lib/labels'
 import { INTAKE_YEARS, NO_COHORT, NO_ORIGIN, type ProgramInput, kelasMove, levelsBelow } from '@/lib/student-form'
-import { SelectField } from './select-field'
+import { SelectField } from '@/components/select-field'
 import type { Student } from './student-table'
 
 // One labelled text input of the surrounding form; its id is its name. multiline makes it a textarea (Alamat); tel opens the

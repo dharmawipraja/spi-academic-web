@@ -16,7 +16,7 @@ import { NO_COHORT, NO_ORIGIN, type NewStudentInput, type NewStudentValues, newS
 import { refreshStudentViews } from '@/lib/student-views'
 import { KasirNimCheck } from './kasir-nim-check'
 import { ProgramFields, TextField } from './student-fields'
-import { SelectField } from './select-field'
+import { SelectField } from '@/components/select-field'
 import { placeError } from './use-student-patch'
 
 // Today's defaults for a new student

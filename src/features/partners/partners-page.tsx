@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { FileInput } from '@/components/file-input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SelectField } from '@/components/select-field'
 import { ApiError, api, unwrap, formData } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal, formatTanggalWita } from '@/lib/format'
@@ -67,28 +67,7 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <FieldGroup>
             {input('name', 'Nama mitra')}
-            <Controller
-              name="type"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="type">Jenis</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="type" aria-invalid={fieldState.invalid}>
-                      <SelectValue placeholder="Pilih jenis" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(PARTNER_TYPE_LABELS).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
+            <SelectField control={form.control} name="type" label="Jenis" placeholder="Pilih jenis" options={Object.entries(PARTNER_TYPE_LABELS).map(([value, label]) => ({ value, label }))} />
             <div className="grid grid-cols-2 gap-4">
               {input('startDate', 'Tanggal mulai', 'date')}
               {input('endDate', 'Tanggal berakhir', 'date')}

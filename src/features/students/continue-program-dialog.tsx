@@ -12,7 +12,7 @@ import { currentYearWita } from '@/lib/format'
 import { INTAKE_WAVE_LABELS, INTAKE_WAVES, LEVEL_LABELS } from '@/lib/labels'
 import { type ContinueFormInput, type ContinueFormValues, INTAKE_YEARS, NO_COHORT, continueFormSchema, levelsAbove } from '@/lib/student-form'
 import { refreshStudentViews } from '@/lib/student-views'
-import { SelectField } from './select-field'
+import { SelectField } from '@/components/select-field'
 import type { Student } from './student-table'
 
 // Lanjut program: a student starts the next program, before or after Lulus. The person keeps the account, the NIM and
