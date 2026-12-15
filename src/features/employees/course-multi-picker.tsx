@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { api, unwrap } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 
 export type CourseRef = components['schemas']['EmployeeSummary']['courses'][number]
 

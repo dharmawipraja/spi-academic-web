@@ -14,7 +14,7 @@ import { todayWita } from '@/lib/format'
 import { laporanButton, laporanErrorField, laporanPreviewLine } from '@/lib/graduation'
 import { LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { dateError } from '@/lib/magang'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 
 type Student = components['schemas']['StudentSummary']
 type Errors = Partial<Record<'student' | 'file' | 'returnedOn' | 'general', string>>

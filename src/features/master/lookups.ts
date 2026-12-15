@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 
 export const useJurusan = () =>
   useQuery({

@@ -10,7 +10,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
 import type { components } from '@/lib/api/schema'
 import { dosenClashes } from '@/lib/schedule'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 import { DosenClashes } from './dosen-clashes'
 import { toClashClass, useTermOfferings } from './use-term-offerings'
 

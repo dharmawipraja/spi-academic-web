@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 
 // Stays open for adding several; students already in the class (also on an earlier program's row) aren't offered: the
 // API leaves them out (notInOffering), so a page of results is never all of them

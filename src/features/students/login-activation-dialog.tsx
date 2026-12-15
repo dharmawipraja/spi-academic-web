@@ -11,7 +11,7 @@ import type { components } from '@/lib/api/schema'
 import type { summarizeBulk } from '@/lib/bulk-result'
 import { activationErrorMessage, activationSummary } from '@/lib/login-activation'
 import { refreshStudentViews } from '@/lib/student-views'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 
 type Body = components['schemas']['LoginActivationBody']
 

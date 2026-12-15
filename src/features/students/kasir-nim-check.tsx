@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { api, unwrap } from '@/lib/api/client'
 import { kasirNimNote, sameNim } from '@/lib/kasir-nim'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 
 // The same shape the API accepts for a NIM; anything else is not worth asking kasir about
 const NIM_SHAPE = /^[A-Za-z0-9][A-Za-z0-9./-]{2,19}$/

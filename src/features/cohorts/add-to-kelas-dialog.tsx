@@ -14,7 +14,7 @@ import type { components } from '@/lib/api/schema'
 import { INTAKE_WAVE_LABELS, LEVEL_LABELS, STUDENT_STATUS_LABELS } from '@/lib/labels'
 import { kelasMoves } from '@/lib/student-form'
 import { refreshStudentViews } from '@/lib/student-views'
-import { useDebounced } from '@/lib/use-debounced'
+import { useDebounced } from '@/hooks/use-debounced'
 
 type Kelas = components['schemas']['Cohort']
 type Student = components['schemas']['StudentSummary']
