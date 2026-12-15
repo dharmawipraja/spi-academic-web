@@ -62,7 +62,7 @@ function FilterTrigger({ label, ticked }: { label: string; ticked: number }) {
   )
 }
 
-export function FilterButton({
+function FilterButton({
   facet,
   counts,
   selected,

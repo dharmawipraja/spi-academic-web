@@ -143,7 +143,7 @@ export const CLOSED_CHIPS = [
   { word: 'tidak_ikut', label: 'Tidak ikut' },
 ] as const
 export type ClosedWord = (typeof CLOSED_CHIPS)[number]['word']
-export const closedWordOf = (c: Pick<Candidate, 'outcome'>): ClosedWord | undefined => (c.outcome === 'hadir' ? 'sudah_diwisuda' : c.outcome ?? undefined)
+const closedWordOf = (c: Pick<Candidate, 'outcome'>): ClosedWord | undefined => (c.outcome === 'hadir' ? 'sudah_diwisuda' : c.outcome ?? undefined)
 export function closedOutcomeText(c: Pick<Candidate, 'outcome' | 'tidakIkutReason'>): string {
   if (c.outcome === 'hadir') return 'Diwisuda'
   if (c.outcome === 'tidak_hadir') return 'Tidak hadir'
