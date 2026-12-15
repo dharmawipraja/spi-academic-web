@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import type { components } from '@/lib/api/schema'
 import type { summarizeBulk } from '@/lib/bulk-result'
 import { activationErrorMessage, activationSummary } from '@/lib/login-activation'
 import { refreshStudentViews } from '@/lib/student-views'
-import { useDebounced } from '@/hooks/use-debounced'
+import { useDebouncedJson } from '@/hooks/use-debounced'
 import { SkippedList } from './skipped-list'
 
 type Body = components['schemas']['LoginActivationBody']
@@ -23,9 +23,7 @@ export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }
   const [resend, setResend] = useState(false)
   const [result, setResult] = useState<ReturnType<typeof summarizeBulk> | null>(null)
   const body: Body = { target, resend }
-  // Debounced by its text, as Ubah status does: the object is new on every render
-  const countedText = useDebounced(JSON.stringify(body))
-  const counted = useMemo(() => JSON.parse(countedText) as Body, [countedText])
+  const counted = useDebouncedJson(body)
 
   const preview = useQuery({
     queryKey: ['students-login-preview', counted],

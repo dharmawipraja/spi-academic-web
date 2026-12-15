@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { pastDayError, todayWita } from '@/lib/format'
 import { refreshStudentViews } from '@/lib/student-views'
-import { useDebounced } from '@/hooks/use-debounced'
+import { useDebouncedJson } from '@/hooks/use-debounced'
 import { BulkResultDialog } from '@/components/bulk-result-dialog'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
@@ -42,9 +42,7 @@ export function BulkStatusDialog({ target, onDone, onPickSkipped, onClose }: { t
   const sinceOk = !sinceError
   // The preview gets exactly what the apply will get, so its count and its skipped list are the apply's
   const body: Body = { target, status, ...(away && reason.trim() ? { reason: reason.trim() } : {}), ...(since ? { since } : {}) }
-  // Debounced by its text: the object is new on every render, and a new value restarted the timer (and re-rendered) forever
-  const countedText = useDebounced(JSON.stringify(body))
-  const counted = useMemo(() => JSON.parse(countedText) as Body, [countedText])
+  const counted = useDebouncedJson(body)
 
   const preview = useQuery({
     queryKey: ['students-bulk-preview', counted],
