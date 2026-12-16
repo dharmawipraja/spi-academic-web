@@ -24,6 +24,7 @@ import { useRowSort } from '@/hooks/use-row-sort'
 import { refreshStudentViews } from '@/lib/student-views'
 import { keluarkanNote } from '@/lib/student-form'
 import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, coursePrograms, editable, generateSummary, intakeNote, kuliahSemesters, lockedNote, needsActiveTerm, noClassesReason, offProposalWarning } from '@/lib/semester-setup'
+import { useAllTerms } from '@/features/terms/use-all-terms'
 
 type Offering = components['schemas']['ClassOffering']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -49,10 +50,7 @@ export function KelasPage({ id }: { id: string }) {
     queryFn: async () => unwrap(await api.GET('/api/cohorts', { params: { query: { page: 1, pageSize: 100 } } })),
   })
   // shortcut: terms come from the first 100 of the list, newest first
-  const terms = useQuery({
-    queryKey: ['terms', 'all'],
-    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
-  })
+  const terms = useAllTerms()
   const termList = terms.data?.items
   const term = termList?.find((t) => t.id === search.termId) ?? termList?.find((t) => t.isActive) ?? termList?.[0]
   const termId = term?.id

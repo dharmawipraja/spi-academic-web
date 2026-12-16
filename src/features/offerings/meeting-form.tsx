@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -18,6 +18,7 @@ import type { Meeting } from '@/lib/meetings'
 import { useClashClass, useMeetingsBetween, useTermOfferings } from './use-term-offerings'
 import { JAM_KULIAH, findClashes, pickerRooms, slotTimeError, weekError, jamRange } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
+import { useAllTerms } from '@/features/terms/use-all-terms'
 
 
 type MeetingOffering = { id: string; termId: string; courseId: string; title: string; cohort: { id: string; name: string } }
@@ -29,7 +30,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
   const rooms = useRooms(true)
   // A meeting keeps its room after the room is switched off; it can't be chosen for another meeting
   const roomList = pickerRooms(rooms.data?.items, meeting.room ? [{ roomId: meeting.room.id, room: meeting.room.name }] : [])
-  const terms = useQuery({ queryKey: ['terms', 'all'], queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })) })
+  const terms = useAllTerms()
   const term = terms.data?.items.find((t) => t.id === offering.termId)
   const [date, setDate] = useState(meeting.date)
   const [startsAt, setStartsAt] = useState(meeting.startsAt)

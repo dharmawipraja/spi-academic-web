@@ -19,6 +19,7 @@ import { formatSlot } from '@/lib/schedule'
 import { NilaiProgress } from './nilai-progress'
 import { MeetingsCalendar } from './meetings-calendar'
 import { useTermOfferings } from './use-term-offerings'
+import { useAllTerms } from '@/features/terms/use-all-terms'
 
 const PAGE_SIZE = 20
 const route = getRouteApi('/_auth/manajemen/jadwal/')
@@ -26,10 +27,7 @@ const route = getRouteApi('/_auth/manajemen/jadwal/')
 export function OfferingsPage() {
   const canChange = useCanChange()
   const cohorts = useCohorts()
-  const terms = useQuery({
-    queryKey: ['terms', 'all'],
-    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
-  })
+  const terms = useAllTerms()
   // Semester, kelas, sort and page live in the URL, so a refresh or Back keeps them; with no sort the list goes by kelas then mata kuliah
   const navigate = route.useNavigate()
   const search = route.useSearch()

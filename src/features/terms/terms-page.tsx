@@ -25,6 +25,7 @@ import { nextTermCard, setupSteps, termDatesError } from '@/lib/semester-setup'
 import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MoreHorizontal } from 'lucide-react'
+import { useAllTerms } from './use-all-terms'
 
 type Term = components['schemas']['Term']
 type Kind = Term['kind']
@@ -182,10 +183,7 @@ export function TermsPage() {
   })
   const { data } = query
   // The latest term across all pages (same query as the Siapkan page), not just the page on screen
-  const all = useQuery({
-    queryKey: ['terms', 'all'],
-    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
-  })
+  const all = useAllTerms()
   // Beranda's "Siapkan" lands here with ?baru to open the new-term dialog, once
   const baru = route.useSearch().baru
   // The dialog opens while rendering; the effect then drops ?baru from the URL so it doesn't open again

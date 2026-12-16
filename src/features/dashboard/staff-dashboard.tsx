@@ -12,6 +12,7 @@ import { findClashes } from '@/lib/schedule'
 import { luluskanFollowUp, roundFollowUps } from '@/lib/graduation'
 import { nextTermCard, setupSteps } from '@/lib/semester-setup'
 import { PimpinanOverview } from './pimpinan-overview'
+import { useAllTerms } from '@/features/terms/use-all-terms'
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -66,11 +67,7 @@ export function StaffDashboard() {
   const longMagang = useStudentTotal('long-magang', { magang: ['sedang'], lama6: 'true' }, staf)
   const noKelas = useStudentTotal('no-kelas', { status: ['in_house'], kelas: ['none'] }, staf)
   const rounds = useQuery({ queryKey: ['graduation', 'rounds'], enabled: staf, queryFn: async () => unwrap(await api.GET('/api/graduation-rounds')) })
-  const terms = useQuery({
-    queryKey: ['terms', 'all'],
-    enabled: staf,
-    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
-  })
+  const terms = useAllTerms(staf)
   const active = terms.data?.items.find((t) => t.isActive)
   // The active term's classes, to say which still need a dosen or a jadwal, and which clash
   const termClasses = useTermOfferings(active?.id, staf)

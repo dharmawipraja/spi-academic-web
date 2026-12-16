@@ -1,14 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { usePlan, useTermOfferings } from '@/features/offerings/use-term-offerings'
 import { api, unwrap } from '@/lib/api/client'
+import { useAllTerms } from '@/features/terms/use-all-terms'
 
 export function useSetupData(termId: string | undefined, enabled = true) {
-  // shortcut: terms come from the list, add GET /terms/{id} if the list ever pages
-  const terms = useQuery({
-    queryKey: ['terms', 'all'],
-    enabled,
-    queryFn: async () => unwrap(await api.GET('/api/terms', { params: { query: { pageSize: 100 } } })),
-  })
+  const terms = useAllTerms(enabled)
   const plan = usePlan(termId, enabled)
   const offerings = useTermOfferings(termId, enabled)
   return {
