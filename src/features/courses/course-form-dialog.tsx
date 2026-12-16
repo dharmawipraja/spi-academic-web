@@ -3,10 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { SaveFooter } from '@/components/save-footer'
 import { api, unwrap } from '@/lib/api/client'
 import { COURSE_FIELD_LABELS, courseFields } from '@/lib/course-form'
 import type { components } from '@/lib/api/schema'
@@ -98,14 +98,7 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
             <p className={total === 100 ? 'text-sm' : 'text-sm text-destructive'}>Jumlah bobot: {total}{total !== 100 && ' (harus 100)'}</p>
             {course && <p className="text-sm text-muted-foreground">Kelas kuliah yang sudah dibuat tetap memakai SKS dan bobot lamanya; perubahan SKS dan bobot berlaku untuk kelas kuliah yang dibuat sesudahnya.</p>}
           </FieldGroup>
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={save.isPending || total !== 100}>
-              Simpan
-            </Button>
-          </DialogFooter>
+          <SaveFooter onCancel={onClose} disabled={save.isPending || total !== 100} />
         </form>
       </DialogContent>
     </Dialog>

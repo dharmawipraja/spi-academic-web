@@ -4,12 +4,12 @@ import { useRouteContext, useRouter } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { SaveFooter } from '@/components/save-footer'
 import { api, unwrap } from '@/lib/api/client'
 import { refreshMe } from '@/lib/auth'
 import type { components } from '@/lib/api/schema'
@@ -123,14 +123,7 @@ export function UserFormDialog({
               />
             )}
           </FieldGroup>
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={pending}>
-              Simpan
-            </Button>
-          </DialogFooter>
+          <SaveFooter onCancel={onClose} disabled={pending} />
         </form>
       </DialogContent>
     </Dialog>

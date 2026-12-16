@@ -9,9 +9,10 @@ import { DataTable } from '@/components/data-table'
 import { useRowSort } from '@/hooks/use-row-sort'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { SaveFooter } from '@/components/save-footer'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS, LEVEL_SEMESTERS, LEVELS } from '@/lib/labels'
@@ -66,14 +67,7 @@ function JurusanFormDialog({ jurusan, onClose }: { jurusan?: Jurusan; onClose: (
               />
             ))}
           </FieldGroup>
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              Simpan
-            </Button>
-          </DialogFooter>
+          <SaveFooter onCancel={onClose} disabled={save.isPending} />
         </form>
       </DialogContent>
     </Dialog>

@@ -9,9 +9,10 @@ import { DataTable } from '@/components/data-table'
 import { useRowSort } from '@/hooks/use-row-sort'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { SaveFooter } from '@/components/save-footer'
 import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { useRooms } from './use-rooms'
@@ -55,14 +56,7 @@ function RoomFormDialog({ room, onClose }: { room?: Room; onClose: () => void })
               </Field>
             )}
           />
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              Simpan
-            </Button>
-          </DialogFooter>
+          <SaveFooter onCancel={onClose} disabled={save.isPending} />
         </form>
       </DialogContent>
     </Dialog>
