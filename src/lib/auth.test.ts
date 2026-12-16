@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { ApiError, api } from '@/lib/api/client'
 import type { Me } from '@/lib/roles'
-import { asksWhoAmI, followWhoChanges, isSessionExpired, meQueryOptions, queryClient, recheckWho, shouldRetry, logoutErrorIsSafe, queryErrorToast, whoChanged } from './auth'
+import { asksWhoAmI, followWhoChanges, guardOpenPage, isSessionExpired, meQueryOptions, queryClient, recheckWho, shouldRetry, logoutErrorIsSafe, queryErrorToast, whoChanged } from './auth'
 
 test('only a 401 from an ordinary call counts as an expired session', () => {
   const e = (s: number) => new ApiError(s, 'X', 'x')
@@ -80,4 +80,15 @@ test('a recheck reloads who the user is once for several 403s, and re-runs the g
   expect(invalidate).toHaveBeenCalledTimes(1)
   get.mockRestore()
   queryClient.clear()
+})
+
+test('guardOpenPage sends a signed-in user from Masuk to their home, and lets a guest stay', async () => {
+  const at = (me: Me | null, pathname: string) => {
+    const queryClient = { ensureQueryData: async () => me } as unknown as typeof import('./auth').queryClient
+    return guardOpenPage({ context: { queryClient }, location: { pathname } })
+  }
+  const dosen: Me = { id: '1', name: 'A', email: 'a@spi.test', roles: ['dosen'], mustChangePassword: false }
+  await expect(at(dosen, '/login')).rejects.toMatchObject({ options: { href: '/dosen' } })
+  await expect(at(null, '/login')).resolves.toBeUndefined()
+  await expect(at(dosen, '/ganti-password')).resolves.toBeUndefined()
 })

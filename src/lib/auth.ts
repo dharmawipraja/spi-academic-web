@@ -1,6 +1,8 @@
 import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query'
+import { redirect } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ApiError, api, unwrap } from '@/lib/api/client'
+import { resolveAccess } from '@/lib/guards'
 import type { Me } from '@/lib/roles'
 
 // A 401 from any call except `me` (maps 401 to null) means the session is gone. login() calls the API outside the caches.
@@ -101,6 +103,13 @@ export const meQueryOptions = queryOptions({
   },
   staleTime: Infinity,
 })
+
+// beforeLoad of a page outside the portals (Masuk, Ganti kata sandi, Tidak ada akses): resolveAccess sends away whoever
+// does not belong there, as /_auth does for the portals
+export async function guardOpenPage({ context, location }: { context: { queryClient: QueryClient }; location: { pathname: string } }): Promise<void> {
+  const r = resolveAccess(await context.queryClient.ensureQueryData(meQueryOptions), location.pathname)
+  if (r) throw redirect({ href: r.redirect })
+}
 
 // `me` never goes stale by itself (staleTime Infinity) and the sidebar reads it from route context, so an edit to one's own
 // account refetches it and re-runs the routes' guards; a role taken away then leads home instead of to 403s

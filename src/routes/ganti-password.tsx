@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -7,8 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { LogoutButton } from '@/components/logout-button'
 import { PasswordInput } from '@/components/password-input'
-import { changePassword, meQueryOptions } from '@/lib/auth'
-import { resolveAccess } from '@/lib/guards'
+import { changePassword, guardOpenPage, meQueryOptions } from '@/lib/auth'
 import { homePathForRoles } from '@/lib/portals'
 
 const schema = z
@@ -26,10 +25,7 @@ const fields = [
 ] as const
 
 export const Route = createFileRoute('/ganti-password')({
-  beforeLoad: async ({ context, location }) => {
-    const r = resolveAccess(await context.queryClient.ensureQueryData(meQueryOptions), location.pathname)
-    if (r) throw redirect({ href: r.redirect })
-  },
+  beforeLoad: guardOpenPage,
   component: ChangePasswordPage,
 })
 

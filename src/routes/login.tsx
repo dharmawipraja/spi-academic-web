@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
-import { login, meQueryOptions } from '@/lib/auth'
+import { guardOpenPage, login } from '@/lib/auth'
 import { resolveAccess, safeRedirect } from '@/lib/guards'
 
 const schema = z.object({
@@ -17,10 +17,7 @@ const schema = z.object({
 
 export const Route = createFileRoute('/login')({
   validateSearch: (s: Record<string, unknown>) => ({ redirect: safeRedirect(s.redirect) ?? undefined }),
-  beforeLoad: async ({ context, location }) => {
-    const r = resolveAccess(await context.queryClient.ensureQueryData(meQueryOptions), location.pathname)
-    if (r) throw redirect({ href: r.redirect })
-  },
+  beforeLoad: guardOpenPage,
   component: LoginPage,
 })
 
