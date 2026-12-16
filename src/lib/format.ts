@@ -15,7 +15,8 @@ export const currentYearWita = (now = new Date()): number =>
 /** Today as a WITA calendar date (YYYY-MM-DD); the en-CA format is ISO-shaped */
 export const todayWita = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(now)
 
-// The earliest day a date field takes; an earlier year is a typo like 0202
+// The earliest day for a date of the school's records (Sejak, magang, semester, laporan); an earlier year is a typo like
+// 0202. A birth date has its own floor
 export const MIN_DAY = '2000-01-01'
 
 /**
