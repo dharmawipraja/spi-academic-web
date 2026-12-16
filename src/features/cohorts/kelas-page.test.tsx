@@ -1,7 +1,8 @@
 // Pins what the Kelas page shows and sends, so its refactor keeps it. The page renders to static HTML (react-dom/server):
 // the test has no DOM, so the router, React Query, the shadcn Tabs, Select and menu, sonner and the sibling screens are
 // stand-ins that print what they were given. A dialog that opens on a click (Keluarkan, the off-proposal question) needs
-// state a static render can't reach; lib/kelas-plan.test.ts covers the choices behind them.
+// state a static render can't reach: lib/kelas-plan.test.ts covers when the page asks and what the question says, and
+// Keluarkan's request and toasts are checked here through its mutation.
 import { isValidElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
