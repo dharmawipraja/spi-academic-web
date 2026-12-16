@@ -1,16 +1,12 @@
-import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { LEVEL_LABELS } from '@/lib/labels'
-import { restoredMessage } from '@/lib/restored-message'
 import { formatSlot } from '@/lib/schedule'
 import { coursePrograms } from '@/lib/semester-setup'
-import { refreshKelasClasses } from './use-kelas-data'
 
 type Offering = components['schemas']['ClassOffering']
 type Packages = Parameters<typeof coursePrograms>[0]
@@ -25,23 +21,17 @@ export function KelasOfferingList({
   termsFailed,
   programs,
   packages,
+  restorePending,
+  onRestore,
 }: {
   offerings: UseQueryResult<Offering[]>
   term: { name: string } | undefined
   termsFailed: boolean
   programs: string[]
   packages: Packages | undefined
+  restorePending: boolean
+  onRestore: (offeringId: string) => void
 }) {
-  const qc = useQueryClient()
-  // Pulihkan only: Batalkan opens the class page, which says when a Lulus student's nilai keeps it (SAK-33)
-  const restore = useMutation({
-    mutationFn: async (offeringId: string) => unwrap(await api.POST('/api/class-offerings/{id}/restore', { params: { path: { id: offeringId } } })),
-    onSuccess: (r) => {
-      toast.success(restoredMessage(r))
-      refreshKelasClasses(qc)
-    },
-    onError: (e) => toast.error(e.message),
-  })
   const items = offerings.data ?? []
 
   if (offerings.isLoading) return <p className="text-sm text-muted-foreground">Memuat...</p>
@@ -65,7 +55,7 @@ export function KelasOfferingList({
               <span>{o.lecturers.length ? o.lecturers.map((l) => l.name).join(', ') : <span className="text-destructive">Belum ada dosen</span>}</span>
               <span>{o.slots.length ? o.slots.map(formatSlot).join('; ') : <span className="text-destructive">Belum ada jadwal</span>}</span>
             </div>
-            <OfferingMenu o={o} pending={restore.isPending} onRestore={() => restore.mutate(o.id)} />
+            <OfferingMenu o={o} pending={restorePending} onRestore={() => onRestore(o.id)} />
           </li>
         )
       })}

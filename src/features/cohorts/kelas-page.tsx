@@ -14,7 +14,7 @@ import { KelasAbsensi } from './kelas-absensi'
 import { KelasOfferingList } from './kelas-offerings'
 import { KelasPlanPanel } from './kelas-plan-panel'
 import { KelasStudentsTab } from './kelas-students'
-import { useGenerateClasses, useKelasData } from './use-kelas-data'
+import { useGenerateClasses, useKelasData, useRestoreOffering } from './use-kelas-data'
 
 type Term = components['schemas']['Term']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -32,12 +32,14 @@ export function KelasPage({ id }: { id: string }) {
   const readsRekap = authRoute.useRouteContext().me.roles.includes('staf_akademik')
   const tab = search.tab === 'rekap-absensi' && !readsRekap ? 'mata-kuliah' : (search.tab ?? 'mata-kuliah')
   const [adding, setAdding] = useState(false)
-  // Kept here, above the tabs, so a tab switch keeps them. A kelas whose classes this term were all cancelled is made
-  // again for another semester (as on Buat kelas kuliah)
+  // Kept here, above the tabs (Radix unmounts the tab not shown), so a tab switch keeps them and a running Buat kelas
+  // kuliah or Pulihkan stays pending. A kelas whose classes this term were all cancelled is made again for another
+  // semester (as on Buat kelas kuliah)
   const [pick, setPick] = useState<string | null>(null)
   const [askOff, setAskOff] = useState(false)
   const { cohorts, kelas: cohort, terms, termList, term, plan: planQuery, planRow, offerings, packages, students } = useKelasData(id, search.termId)
   const generate = useGenerateClasses(term?.id, id)
+  const restore = useRestoreOffering()
 
   if (cohorts.isLoading || terms.isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!cohort) {
@@ -79,7 +81,7 @@ export function KelasPage({ id }: { id: string }) {
         <TabsContent value="mata-kuliah" className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{AUTO_JOIN}</p>
           {term && <KelasPlanPanel plan={plan} termId={term.id} generate={generate} onPick={setPick} onAsk={() => setAskOff(true)} />}
-          <KelasOfferingList offerings={offerings} term={term} termsFailed={terms.isError} programs={cohort.programs} packages={packages.data} />
+          <KelasOfferingList offerings={offerings} term={term} termsFailed={terms.isError} programs={cohort.programs} packages={packages.data} restorePending={restore.isPending} onRestore={(o) => restore.mutate(o)} />
         </TabsContent>
 
         <TabsContent value="mahasiswa" className="flex flex-col gap-3">

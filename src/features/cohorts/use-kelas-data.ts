@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { toast } from 'sonner'
 import { api, unwrap } from '@/lib/api/client'
 import { useAllTerms } from '@/features/terms/use-all-terms'
+import { restoredMessage } from '@/lib/restored-message'
 import { generateSummary } from '@/lib/semester-setup'
 
 /**
@@ -69,6 +70,19 @@ export function useGenerateClasses(termId: string | undefined, cohortId: string)
       const { summary, skips } = generateSummary(items)
       if (summary) toast.success(summary)
       if (skips.length) toast.error(skips.join('\n'), { className: 'whitespace-pre-line' })
+    },
+    onError: (e) => toast.error(e.message),
+  })
+}
+
+// Pulihkan only: Batalkan opens the class page, which says when a Lulus student's nilai keeps it (SAK-33)
+export function useRestoreOffering() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (offeringId: string) => unwrap(await api.POST('/api/class-offerings/{id}/restore', { params: { path: { id: offeringId } } })),
+    onSuccess: (r) => {
+      toast.success(restoredMessage(r))
+      refreshKelasClasses(qc)
     },
     onError: (e) => toast.error(e.message),
   })
