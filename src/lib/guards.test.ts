@@ -42,4 +42,8 @@ test('safeRedirect only allows local paths', () => {
   expect(safeRedirect('/\\evil.test')).toBeNull()
   expect(safeRedirect('/')).toBe('/')
   expect(safeRedirect('https://evil.test')).toBeNull()
+  // A URL parser drops tab, CR and LF, so these read as //evil.test
+  for (const v of ['/\t/evil.test', '/\n/evil.test', '/\r/evil.test', '/\t\\evil.test']) expect(safeRedirect(v)).toBeNull()
+  // Encoded, they are a plain path on this site
+  expect(safeRedirect('/%09/x')).toBe('/%09/x')
 })
