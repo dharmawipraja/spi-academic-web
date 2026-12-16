@@ -51,6 +51,7 @@ There is one API process and one database. There are no queues, no caches and no
 | pnpm | 12 | Pinned with `packageManager` in each `package.json`. |
 | Caddy | 2 | `caddy:2-alpine` image, the base of the web image (`academic-web/Dockerfile`). |
 | Coolify | 4 | Runs production on the VPS: builds a release (a tagged commit on GitHub's `main`) when GitHub Actions deploys it, HTTPS, database and volume backups. Hostinger installs it with the VPS. |
+| gitleaks | 8 | Finds committed secrets. The pre-commit hook (`.githooks/pre-commit`) scans staged changes; `pnpm scan:secrets` and CI scan the whole history. Its rules are in `.gitleaks.toml`. Install it with `brew install gitleaks`. A fresh `pnpm install` points git at the hook; in a checkout that already has `node_modules`, run `pnpm run prepare` once. |
 
 Library versions are whatever is latest stable when a repo is scaffolded, and `pnpm-lock.yaml` is the record. Major upgrades are their own commit with the tests passing.
 
@@ -189,6 +190,7 @@ Motion in academic-web only shows where something came from or where it went. St
 
 - The API reads the client's address from the first entry of `X-Forwarded-For`. Caddy replaces that header with the client address it reads from Coolify's proxy, right to left and trusting only private addresses (`Caddyfile`), so a client can't fake it. Caddy also sends `PROXY_SECRET`, and the API trusts the header only on requests that carry it. A CDN proxy in front (Cloudflare's orange cloud) would make every visitor share its addresses, so the DNS record stays DNS-only. The rest of the login limits are in `academic-api/ARCHITECTURE.md` §7.
 - Caddy sends a Content-Security-Policy (`academic-web/Caddyfile`). Only our own scripts run: no inline scripts and no `eval`. The browser only talks to our own origin (`connect-src 'self'`), even for Sentry, and no other site can frame the app. `worker-src 'self' blob:` lets Sentry's session replay compress its recording in a worker. Styles allow inline because sonner and Radix's scroll lock add `<style>` tags at runtime. Loading anything from another site (a script, font, image or API) means adding it to the policy and walking the app in a browser to check for violations.
+- gitleaks checks that no secret is committed (§7.1). The pre-commit hook scans what is staged and stops the commit when it finds one, or when gitleaks isn't installed. `.gitleaks.toml` adds two rules to gitleaks' own: a URL with a password in it, and any `.env` file other than an example. On a push to `main` and on every pull request, CI scans every commit of every branch again, so a commit made with `--no-verify` is caught there. A false alarm goes in `.gitleaksignore` by its fingerprint, in the same commit. A real secret that reached a commit is rotated first: GitHub and every clone keep the old commits, so rewriting history doesn't make it safe.
 
 ## 8. Infrastructure and operations
 
