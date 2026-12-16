@@ -500,6 +500,8 @@ describe('Kelas kuliah list', () => {
       [{ offerings: [] }, 'Belum ada kelas kuliah di 2026/2027 Ganjil.'],
       [{ terms: [] }, 'Belum ada semester.'],
       [{ terms: { isError: true } }, 'Gagal memuat semester.'],
+      // A failed refetch keeps the classes it had
+      [{ offerings: { data: [offering('o1')], isError: true } }, 'Batalkan kelas kuliah ini…'],
     ]
     for (const [g, last] of states) {
       given(g)
