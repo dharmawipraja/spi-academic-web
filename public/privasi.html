@@ -10,7 +10,7 @@
       @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #30363d; } }
       body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
       main { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
-      img { height: 48px; }
+      img { height: 48px; width: auto; }
       h1 { font-size: 1.6rem; margin: 1rem 0 0.25rem; }
       h2 { font-size: 1.15rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
       .muted { color: var(--muted); }
@@ -19,7 +19,10 @@
   </head>
   <body>
     <main>
-      <img src="/spi-logo.webp" alt="SPI Bali" />
+      <picture>
+        <source type="image/avif" srcset="/spi-logo.avif" />
+        <img src="/spi-logo.webp" alt="SPI Bali" width="92" height="48" />
+      </picture>
       <h1>Kebijakan Privasi SPI Portal</h1>
       <p class="muted">Berlaku sejak 17 November 2026, diperbarui 13 Desember 2026</p>
 

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
+import { SpiLogo } from '@/components/spi-logo'
 import { guardOpenPage, login } from '@/lib/auth'
 import { resolveAccess, safeRedirect } from '@/lib/guards'
 
@@ -39,7 +40,7 @@ function LoginPage() {
 
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
-      <img src="/spi-logo-full.webp" alt="SPI Portal, Sekolah Perhotelan Internasional" className="h-20 w-auto" />
+      <SpiLogo variant="full" height={80} alt="SPI Portal, Sekolah Perhotelan Internasional" className="h-20 w-auto" />
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Masuk</CardTitle>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { SpiLogo } from '@/components/spi-logo'
 
 /**
  * A whole-page answer when there's nothing to show: page not found, an account with no role, a crash. Built like the login
@@ -8,7 +9,7 @@ import type { ReactNode } from 'react'
 export function StatusPage({ plate, title, children, actions }: { plate: ReactNode; title: string; children: ReactNode; actions: ReactNode }) {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-10 bg-muted/40 px-4 py-10 text-center">
-      <img src="/spi-logo-full.webp" alt="SPI Portal, Sekolah Perhotelan Internasional" className="h-14 w-auto" />
+      <SpiLogo variant="full" height={56} alt="SPI Portal, Sekolah Perhotelan Internasional" className="h-14 w-auto" />
       <div className="flex w-full max-w-md flex-col items-center gap-5">
         <DoorPlate>{plate}</DoorPlate>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight text-balance">{title}</h1>

@@ -54,6 +54,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { SpiLogo } from '@/components/spi-logo'
 import { logout } from '@/lib/auth'
 import { isNavActive, navGroups, navItems, PORTALS, portalsForRoles, type PortalKey } from '@/lib/portals'
 
@@ -136,7 +137,7 @@ function NavIcon({ to }: { to: string }) {
 function Identity({ portal }: { portal: PortalKey }) {
   return (
     <>
-      <img src="/spi-logo.webp" alt="" className="h-8 w-auto shrink-0 object-contain group-data-[collapsible=icon]:w-8" />
+      <SpiLogo variant="mark" height={32} alt="" className="h-8 w-auto shrink-0 object-contain group-data-[collapsible=icon]:w-8" />
       <span className="grid flex-1 text-left leading-tight">
         <span className="truncate font-medium">SPI Portal</span>
         <span className="truncate text-xs text-sidebar-foreground/70">{PORTALS[portal].label}</span>
