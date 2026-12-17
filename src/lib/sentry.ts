@@ -1,4 +1,6 @@
-import type { Breadcrumb, Event } from '@sentry/react'
+import * as Sentry from '@sentry/react'
+import type { Breadcrumb, BreadcrumbHint, Event } from '@sentry/react'
+import { ApiError } from './api/client'
 
 // Same stripping as the API's scrubEvent, plus the query string and fragment of the page URL.
 export function beforeSend<T extends Pick<Event, 'request' | 'extra' | 'exception'>>(event: T): T {
@@ -18,9 +20,33 @@ export function beforeSend<T extends Pick<Event, 'request' | 'extra' | 'exceptio
 }
 
 // Click and input breadcrumbs describe the element, aria-label included ("Kirim WhatsApp ke 0812…", "Pilih <name>"), so a
-// student's phone number or name would reach Sentry with any error that follows; navigation and fetch ones stay.
-export function beforeBreadcrumb<T extends Pick<Breadcrumb, 'category'>>(breadcrumb: T): T | null {
-  return breadcrumb.category?.startsWith('ui.') ? null : breadcrumb
+// student's phone number or name would reach Sentry with any error that follows; navigation and fetch ones stay, without
+// their query strings (a list search holds names and NIKs). A fetch one also names the API's request id, so an error
+// in the browser leads to the log lines and trace of each request before it.
+export function beforeBreadcrumb<T extends Pick<Breadcrumb, 'category' | 'data'>>(breadcrumb: T, hint?: BreadcrumbHint): T | null {
+  if (breadcrumb.category?.startsWith('ui.')) return null
+  const data = breadcrumb.data
+  if (data) for (const key of ['url', 'from', 'to']) if (typeof data[key] === 'string') data[key] = stripQuery(data[key])
+  const response: unknown = hint?.response
+  const requestId = response instanceof Response ? response.headers.get('x-request-id') : null
+  if (breadcrumb.category === 'fetch' && requestId) breadcrumb.data = { ...data, request_id: requestId }
+  return breadcrumb
+}
+
+/**
+ * A server fault (5xx, or no answer from the API behind the proxy) reaches Sentry from the browser too: its issue then
+ * has the session replay and the steps before it, and joins the API's trace of the same request, whose requestId it
+ * carries. A refusal (4xx) explains itself to the user, and a dropped connection (status 0) is the user's network.
+ * Grouped by status, code and endpoint, since each message ends with its own request code.
+ */
+const reported = new WeakSet<object>()
+export function reportServerError(e: unknown): void {
+  if (!(e instanceof ApiError) || e.status < 500 || reported.has(e)) return
+  reported.add(e)
+  Sentry.captureException(e, {
+    tags: { status: String(e.status), code: e.code, ...(e.requestId ? { requestId: e.requestId } : {}), ...(e.endpoint ? { endpoint: e.endpoint } : {}) },
+    fingerprint: ['api-error', String(e.status), e.code, e.endpoint ?? 'unknown'],
+  })
 }
 
 const stripQuery = (url: string) => url.replace(/[?#].*$/s, '')
@@ -65,4 +91,10 @@ export function scrubReplayEvent<T extends Pick<Event, 'type' | 'request' | 'ext
   if (event.type !== 'replay_event') return event
   if (event.urls) event.urls = event.urls.map(stripQuery)
   return beforeSend(event)
+}
+
+/** A page that failed to load (the root error boundary): reported unless reportServerError already sent the same error */
+export function reportPageError(e: unknown): void {
+  if (e instanceof ApiError && e.status >= 500) reportServerError(e)
+  else Sentry.captureException(e)
 }

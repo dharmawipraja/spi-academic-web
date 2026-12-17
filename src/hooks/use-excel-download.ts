@@ -9,9 +9,8 @@ type BlobResult = { data?: Blob; error?: Parameters<typeof unwrap>[0]['error']; 
 export function useExcelDownload(fallback: string, get: () => Promise<BlobResult>, onDone?: () => void) {
   return useMutation({
     mutationFn: async () => {
-      const { data, error, response } = await get()
-      const blob = unwrap<Blob>({ data, error, response })
-      return { blob, name: fileNameOf(response, fallback) }
+      const r = await get()
+      return { blob: unwrap<Blob>(r), name: fileNameOf(r.response, fallback) }
     },
     onSuccess: ({ blob, name }) => {
       downloadBlob(blob, name)

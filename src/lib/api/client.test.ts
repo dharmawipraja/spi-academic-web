@@ -1,7 +1,7 @@
 import createClient from 'openapi-fetch'
 import { expect, test } from 'vitest'
 import type { paths } from './schema'
-import { ApiError, NETWORK_MESSAGE, SERVER_DOWN_MESSAGE, TOO_LARGE_MESSAGE, formData, networkError, unwrap } from './client'
+import { ApiError, NETWORK_MESSAGE, SERVER_DOWN_MESSAGE, TOO_LARGE_MESSAGE, endpointOf, formData, networkError, rememberEndpoint, unwrap } from './client'
 
 type OnError = (o: { error: unknown }) => unknown
 const onError = networkError.onError as unknown as OnError
@@ -67,4 +67,31 @@ test('formData sends a multipart body as its fields, in order, leaving out the o
 
   await client.POST('/api/magang/laporan', { body: { studentProfileId: 's1', file: file as unknown as string, returnedOn: '2026-12-01' }, bodySerializer: formData })
   expect((await fieldsOf(sent!)).map(([k]) => k)).toEqual(['studentProfileId', 'file', 'returnedOn'])
+})
+
+test('a server error names its request: the message ends with the code staff read out, the error keeps the id and the endpoint', async () => {
+  const id = '3f2a9c1b-0000-4000-8000-000000000001'
+  const answer = (status: number, body: unknown, headers: Record<string, string> = { 'X-Request-Id': id }) => answering(() => Response.json(body, { status, headers }))
+  const client = answer(500, { error: { code: 'INTERNAL_ERROR', message: 'Terjadi kesalahan pada server' } })
+  client.use(rememberEndpoint)
+  const failed = await client
+    .GET('/api/students/{id}', { params: { path: { id: '9b7d2c4e-1111-4222-8333-444455556666' } } })
+    .then(unwrap)
+    .catch((e: unknown) => e)
+  expect(failed).toMatchObject({ status: 500, code: 'INTERNAL_ERROR', requestId: id, endpoint: 'GET /api/students/:id' })
+  expect((failed as Error).message).toBe('Terjadi kesalahan pada server (kode 3f2a9c1b)')
+  // A refusal explains itself: no code on its message, though the error still knows its request
+  const refused = await answer(409, { error: { code: 'EMAIL_TAKEN', message: 'Email sudah dipakai' } }).GET('/api/terms', { params: { query: {} } }).then(unwrap).catch((e: unknown) => e)
+  expect(refused).toMatchObject({ requestId: id })
+  expect((refused as Error).message).toBe('Email sudah dipakai')
+  // Caddy's own 502 while the API restarts has no request id, so no code
+  const down = await answering(() => new Response(null, { status: 502 })).GET('/api/terms', { params: { query: {} } }).then(unwrap).catch((e: unknown) => e)
+  expect(down).toMatchObject({ requestId: undefined })
+  expect((down as Error).message).toBe(SERVER_DOWN_MESSAGE)
+})
+
+test('endpointOf keeps the method and path, with ids as :id and never the query string', () => {
+  expect(endpointOf(new Request('http://localhost/api/students?q=Budi&page=2'))).toBe('GET /api/students')
+  expect(endpointOf(new Request('http://localhost/api/class-offerings/9b7d2c4e-1111-4222-8333-444455556666/nilai', { method: 'PUT' }))).toBe('PUT /api/class-offerings/:id/nilai')
+  expect(endpointOf(undefined)).toBeUndefined()
 })

@@ -1,5 +1,10 @@
-import { expect, test } from 'vitest'
-import { beforeBreadcrumb, beforeSend, beforeSendSpan, scrubRecording, scrubReplayEvent } from './sentry'
+import * as Sentry from '@sentry/react'
+import { expect, test, vi } from 'vitest'
+import { ApiError } from './api/client'
+import { beforeBreadcrumb, beforeSend, beforeSendSpan, reportPageError, reportServerError, scrubRecording, scrubReplayEvent } from './sentry'
+
+// ESM namespaces can't be spied on, so mock the module
+vi.mock('@sentry/react', async (importOriginal) => ({ ...(await importOriginal<typeof import('@sentry/react')>()), captureException: vi.fn() }))
 
 test('beforeSend strips request data, cookies, query strings and extra headers', () => {
   const event = beforeSend({
@@ -108,4 +113,32 @@ test("URL queries go whole: ' ( ) and spaces in the query, URLs inside text and 
     href: '/manajemen/mahasiswa',
     text: 'to https://spi.test/x ok',
   })
+})
+
+test('fetch and navigation breadcrumbs lose their query strings, and a fetch one names the API request', () => {
+  const fetchCrumb = { category: 'fetch', data: { method: 'GET', url: '/api/students?q=Budi&page=2', status_code: 500 } }
+  const response = new Response(null, { status: 500, headers: { 'X-Request-Id': 'req-1' } })
+  expect(beforeBreadcrumb(fetchCrumb, { response })?.data).toEqual({ method: 'GET', url: '/api/students', status_code: 500, request_id: 'req-1' })
+  const nav = { category: 'navigation', data: { from: '/manajemen/mahasiswa?q=Budi', to: '/manajemen/mahasiswa/1' } }
+  expect(beforeBreadcrumb(nav)?.data).toEqual({ from: '/manajemen/mahasiswa', to: '/manajemen/mahasiswa/1' })
+})
+
+test('a server error reaches Sentry once with its request, a refusal or a dropped connection never', () => {
+  const capture = vi.mocked(Sentry.captureException)
+  capture.mockClear()
+  const fault = new ApiError(500, 'INTERNAL_ERROR', 'Terjadi kesalahan pada server (kode 3f2a9c1b)', undefined, { requestId: '3f2a9c1b-x', endpoint: 'GET /api/students/:id' })
+  reportServerError(fault)
+  reportServerError(new ApiError(409, 'EMAIL_TAKEN', 'Email sudah dipakai'))
+  reportServerError(new ApiError(0, 'NETWORK_ERROR', 'Tidak dapat terhubung'))
+  reportServerError(new Error('not from the API'))
+  expect(capture).toHaveBeenCalledOnce()
+  expect(capture.mock.calls[0]?.[1]).toEqual({
+    tags: { status: '500', code: 'INTERNAL_ERROR', requestId: '3f2a9c1b-x', endpoint: 'GET /api/students/:id' },
+    fingerprint: ['api-error', '500', 'INTERNAL_ERROR', 'GET /api/students/:id'],
+  })
+  // The page's error boundary sees the same error the query cache already reported
+  reportPageError(fault)
+  expect(capture).toHaveBeenCalledOnce()
+  reportPageError(new Error('render broke'))
+  expect(capture).toHaveBeenCalledTimes(2)
 })

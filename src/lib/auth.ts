@@ -3,6 +3,7 @@ import { redirect } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { resolveAccess } from '@/lib/guards'
+import { reportServerError } from '@/lib/sentry'
 import type { Me } from '@/lib/roles'
 
 // A 401 from any call except `me` (maps 401 to null) means the session is gone. login() calls the API outside the caches.
@@ -80,6 +81,7 @@ export const queryClient: QueryClient = new QueryClient({
     onError: (e, q) => {
       if (isSessionExpired(e, q.queryKey)) onSessionExpired()
       if (asksWhoAmI(e)) void recheckWho()
+      reportServerError(e)
       const message = queryErrorToast(e, q.queryKey, q.meta)
       // One toast per message: error toasts stay until closed, and every refetch of a failing query (each window focus
       // while the server is down) would otherwise stack another
@@ -90,6 +92,7 @@ export const queryClient: QueryClient = new QueryClient({
     onError: (e, _v, _c, m) => {
       if (isSessionExpired(e, m.options.mutationKey)) onSessionExpired()
       if (asksWhoAmI(e)) void recheckWho()
+      reportServerError(e)
     },
   }),
 })
