@@ -123,7 +123,7 @@ test('fetch and navigation breadcrumbs lose their query strings, and a fetch one
   expect(beforeBreadcrumb(nav)?.data).toEqual({ from: '/manajemen/mahasiswa', to: '/manajemen/mahasiswa/1' })
 })
 
-test('a server error reaches Sentry once with its request, a refusal or a dropped connection never', () => {
+test('an unexpected server error reaches Sentry once with its request; a refusal, a dropped connection or a known 5xx never', () => {
   const capture = vi.mocked(Sentry.captureException)
   capture.mockClear()
   const fault = new ApiError(500, 'INTERNAL_ERROR', 'Terjadi kesalahan pada server (kode 3f2a9c1b)', undefined, { requestId: '3f2a9c1b-x', endpoint: 'GET /api/students/:id' })
@@ -131,6 +131,8 @@ test('a server error reaches Sentry once with its request, a refusal or a droppe
   reportServerError(new ApiError(409, 'EMAIL_TAKEN', 'Email sudah dipakai'))
   reportServerError(new ApiError(0, 'NETWORK_ERROR', 'Tidak dapat terhubung'))
   reportServerError(new Error('not from the API'))
+  // A 5xx the API answered on purpose: it logged it itself, and the message says what to do
+  reportServerError(new ApiError(502, 'DRIVE_UNAVAILABLE', 'Google Drive tidak bisa dihubungi (kode 3f2a9c1b)', undefined, { requestId: '3f2a9c1b-y' }))
   expect(capture).toHaveBeenCalledOnce()
   expect(capture.mock.calls[0]?.[1]).toEqual({
     tags: { status: '500', code: 'INTERNAL_ERROR', requestId: '3f2a9c1b-x', endpoint: 'GET /api/students/:id' },

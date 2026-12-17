@@ -34,14 +34,17 @@ export function beforeBreadcrumb<T extends Pick<Breadcrumb, 'category' | 'data'>
 }
 
 /**
- * A server fault (5xx, or no answer from the API behind the proxy) reaches Sentry from the browser too: its issue then
- * has the session replay and the steps before it, and joins the API's trace of the same request, whose requestId it
- * carries. A refusal (4xx) explains itself to the user, and a dropped connection (status 0) is the user's network.
+ * An unexpected server fault (the API's 500, or a proxy answer with no API body, such as Caddy's 502 while the API is
+ * down) reaches Sentry from the browser too: its issue then has the session replay and the steps before it, and joins
+ * the API's trace of the same request, whose requestId it carries. Not sent: a refusal (4xx), which explains itself; a
+ * dropped connection (status 0), which is the user's network; and a 5xx the API answered on purpose (Google Drive or
+ * Gmail out of reach, Drive full), which the API logs itself and whose message says what to do.
  * Grouped by status, code and endpoint, since each message ends with its own request code.
  */
+const UNEXPECTED = new Set(['INTERNAL_ERROR', 'UNKNOWN'])
 const reported = new WeakSet<object>()
 export function reportServerError(e: unknown): void {
-  if (!(e instanceof ApiError) || e.status < 500 || reported.has(e)) return
+  if (!(e instanceof ApiError) || e.status < 500 || !UNEXPECTED.has(e.code) || reported.has(e)) return
   reported.add(e)
   Sentry.captureException(e, {
     tags: { status: String(e.status), code: e.code, ...(e.requestId ? { requestId: e.requestId } : {}), ...(e.endpoint ? { endpoint: e.endpoint } : {}) },
