@@ -3,7 +3,8 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 RUN corepack enable
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml holds the dependency overrides; without it the frozen install refuses the lockfile
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 # Read by Vite at build time; unset leaves Sentry off in the browser

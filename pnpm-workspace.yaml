@@ -1,0 +1,5 @@
+# shadcn's CLI (a dev dependency, never in the bundle) pulls cross-spawn 7.0.x through @dotenvx/dotenvx > execa, which
+# has command and argument injection advisories on Windows (GHSA-3xgq-45jj-v275 and later). 7.1.1 fixes them and keeps
+# the 7.x API. Drop this once shadcn takes a fixed cross-spawn (security review 2026-12-17).
+overrides:
+  cross-spawn: ^7.1.1
