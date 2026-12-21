@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { FileInput } from '@/components/file-input'
 import { SelectField } from '@/components/select-field'
 import { ApiError, api, unwrap, formData } from '@/lib/api/client'
@@ -30,7 +31,7 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
   const qc = useQueryClient()
   const form = useForm<PartnerFormInput, unknown, PartnerFormValues>({
     resolver: zodResolver(partnerFormSchema),
-    defaultValues: { name: partner?.name ?? '', type: partner?.type ?? '', startDate: partner?.startDate ?? '', endDate: partner?.endDate ?? '' },
+    defaultValues: { name: partner?.name ?? '', type: partner?.type ?? '', startDate: partner?.startDate ?? '', endDate: partner?.endDate ?? '', address: partner?.address ?? '', picName: partner?.picName ?? '' },
   })
   const save = useMutation({
     mutationFn: async (body: PartnerFormValues) =>
@@ -43,14 +44,20 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
     // A duplicate name says which Mitra already has it, next to the name field
     onError: (e) => (e instanceof ApiError && e.code === 'PARTNER_NAME_TAKEN' ? form.setError('name', { message: e.message }) : toast.error(e.message)),
   })
-  const input = (name: 'name' | 'startDate' | 'endDate', label: string, type = 'text') => (
+  // type 'multiline' is a textarea (Alamat); a hint goes under the box
+  const input = (name: 'name' | 'startDate' | 'endDate' | 'address' | 'picName', label: string, type = 'text', hint?: string) => (
     <Controller
       name={name}
       control={form.control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
-          <Input {...field} id={name} type={type} aria-invalid={fieldState.invalid} />
+          {type === 'multiline' ? (
+            <Textarea {...field} id={name} rows={3} aria-invalid={fieldState.invalid} />
+          ) : (
+            <Input {...field} id={name} type={type} aria-invalid={fieldState.invalid} />
+          )}
+          {hint && <FieldDescription>{hint}</FieldDescription>}
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}
@@ -68,6 +75,8 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
           <FieldGroup>
             {input('name', 'Nama mitra')}
             <SelectField control={form.control} name="type" label="Jenis" placeholder="Pilih jenis" options={Object.entries(PARTNER_TYPE_LABELS).map(([value, label]) => ({ value, label }))} />
+            {input('address', 'Alamat', 'multiline', 'Boleh kosong')}
+            {input('picName', 'Nama PIC', 'text', 'Orang yang dihubungi di mitra ini. Boleh kosong')}
             <div className="grid grid-cols-2 gap-4">
               {input('startDate', 'Tanggal mulai', 'date')}
               {input('endDate', 'Tanggal berakhir', 'date')}
@@ -186,6 +195,8 @@ export function PartnersPage() {
         columns={[
           { key: 'name', label: 'Nama mitra', className: 'whitespace-normal wrap-break-word', cell: (p) => p.name },
           { key: 'type', label: 'Jenis', cell: (p) => PARTNER_TYPE_LABELS[p.type] },
+          { label: 'Alamat', className: 'min-w-48 whitespace-pre-line wrap-break-word', cell: (p) => p.address ?? <Empty /> },
+          { label: 'PIC', className: 'min-w-36 whitespace-normal wrap-break-word', cell: (p) => p.picName ?? <Empty /> },
           { key: 'startDate', label: 'Tanggal mulai', cell: (p) => formatTanggal(p.startDate) },
           { key: 'endDate', label: 'Tanggal berakhir', cell: (p) => formatTanggal(p.endDate) },
           { key: 'activeMagang', label: 'Sedang magang di sini', cell: (p) => (p.activeMagang > 0 ? <span className="tabular-nums">{p.activeMagang} mahasiswa</span> : <Empty />) },

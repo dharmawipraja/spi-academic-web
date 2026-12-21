@@ -9205,6 +9205,8 @@ export interface paths {
                         startDate: string;
                         /** Format: date */
                         endDate: string;
+                        address?: string;
+                        picName?: string;
                     };
                 };
             };
@@ -9569,6 +9571,8 @@ export interface paths {
                         startDate?: string;
                         /** Format: date */
                         endDate?: string;
+                        address?: string;
+                        picName?: string;
                     };
                 };
             };
@@ -14823,6 +14827,8 @@ export interface components {
              * @example 2026-08-01
              */
             endDate: string;
+            address: string | null;
+            picName: string | null;
             mou: {
                 name: string;
                 url: string;
