@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -116,14 +116,17 @@ export function DataTable<T, K extends string = never>({
 }
 
 /**
- * A column header's label as a button that sorts by it, with an arrow on the sorted one. Put `aria-sort` on its header
- * cell (sortAria). DataTable uses it; a plain table's header can too.
+ * A column header's label as a button that sorts by it: an arrow on the sorted one, a faint double arrow on the others so
+ * they show they can be clicked (the owner, 2026-12-24). The arrow lies in the gap to the next column, or to the one before
+ * in a text-right header, and takes no width: inline, the arrows pushed the Mahasiswa list 80px past 1280. Put `aria-sort`
+ * on its header cell (sortAria). DataTable uses it; a plain table's header can too.
  */
 export function SortButton({ label, sorted, dir, onSort }: { label: ReactNode; sorted: boolean; dir?: Dir; onSort: () => void }) {
+  const Icon = !sorted ? ChevronsUpDownIcon : dir === 'desc' ? ArrowDownIcon : ArrowUpIcon
   return (
-    <button type="button" className="inline-flex items-center gap-1 font-medium" onClick={onSort}>
+    <button type="button" className="group/sort relative font-medium" onClick={onSort}>
       {label}
-      {sorted && (dir === 'desc' ? <ArrowDownIcon className="size-3.5" /> : <ArrowUpIcon className="size-3.5" />)}
+      <Icon className={`absolute top-1/2 left-full ml-0.5 size-3 -translate-y-1/2 in-[.text-right]:right-full in-[.text-right]:left-auto in-[.text-right]:mr-0.5 in-[.text-right]:ml-0 ${sorted ? '' : 'opacity-40 group-hover/sort:opacity-100'}`} />
     </button>
   )
 }
