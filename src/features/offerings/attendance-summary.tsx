@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { SortButton } from '@/components/data-table'
 import { api, unwrap } from '@/lib/api/client'
-import { sortAria, sortRows } from '@/lib/sort-rows'
+import { sortAria } from '@/lib/sort-rows'
 import { useRowSort } from '@/hooks/use-row-sort'
 
 type Key = 'name' | 'hadir' | 'izin' | 'sakit' | 'alpa' | 'empty'
@@ -15,8 +15,8 @@ export function AttendanceSummary({ offeringId }: { offeringId: string }) {
     queryKey: ['class-offerings', offeringId, 'attendance-summary'],
     queryFn: async () => unwrap(await api.GET('/api/class-offerings/{id}/attendance-summary', { params: { path: { id: offeringId } } })),
   })
-  // By NIM until a column header is clicked, like the Mahasiswa list; the API sends them by name
-  const items = sortRows(data?.items ?? [], (r) => r.nim, 'asc')
+  // In NIM order, as the API sends them, until a column header is clicked
+  const items = data?.items ?? []
   const sorted = useRowSort(items, { name: (r) => r.name, hadir: (r) => r.hadir, izin: (r) => r.izin, sakit: (r) => r.sakit, alpa: (r) => r.alpa, empty: (r) => r.empty })
   if (!data && isError) {
     return (
