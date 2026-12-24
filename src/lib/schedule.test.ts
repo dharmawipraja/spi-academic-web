@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { formatSlot, jamRange, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, jamBlock, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
+import { JAM_ISTIRAHAT, jamOf, openParts, textPart, formatSlot, jamRange, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, jamBlock, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
 import { defined } from './test-support'
 
 test('jamRange writes a time range as every screen does: dots, and an en dash with no spaces', () => {
@@ -218,4 +218,32 @@ test('jamBlock: the four jam kuliah blocks by index; any other index is a bug an
   expect(() => jamBlock(4)).toThrow(RangeError)
   expect(() => jamBlock(-1)).toThrow(RangeError)
   expect(() => slotFor(1, 3, 2)).toThrow(RangeError)
+})
+
+test('textPart puts a class\'s text in a part of it no break covers', () => {
+  const at = (startsAt: string, endsAt: string) => textPart(openParts({ startsAt, endsAt }, JAM_ISTIRAHAT))
+  // Minutes from midnight. No break inside: the whole class; the Kalender writes its times with a dot
+  expect(at('09:00', '10:30')).toEqual([540, 630])
+  expect(at('09.00', '10.30')).toEqual([540, 630])
+  // The first part of an hour or more
+  expect(at('09:00', '12:30')).toEqual([540, 630])
+  expect(at('13:30', '17:00')).toEqual([810, 900])
+  // Half an hour before the break is too little; one starting in a break starts its text after it
+  expect(at('10:00', '12:00')).toEqual([660, 720])
+  expect(at('13:00', '15:00')).toEqual([810, 900])
+  // No part of an hour: the longest
+  expect(at('10:15', '11:45')).toEqual([660, 705])
+  // Wholly inside a break: none
+  expect(at('12:30', '13:30')).toBeUndefined()
+  expect(textPart(openParts({ startsAt: '10:00', endsAt: '12:00' }, []))).toEqual([600, 720])
+})
+
+test('openParts cuts a class at the breaks', () => {
+  expect(openParts({ startsAt: '09:00', endsAt: '17:00' }, JAM_ISTIRAHAT)).toEqual([[540, 630], [660, 750], [810, 900], [930, 1020]])
+  expect(openParts({ startsAt: '10:45', endsAt: '12:45' }, JAM_ISTIRAHAT)).toEqual([[660, 750]])
+  expect(openParts({ startsAt: '12:30', endsAt: '13:30' }, JAM_ISTIRAHAT)).toEqual([])
+})
+
+test('jamOf writes minutes from midnight with a dot', () => {
+  expect([540, 630, 1020].map(jamOf)).toEqual(['09.00', '10.30', '17.00'])
 })

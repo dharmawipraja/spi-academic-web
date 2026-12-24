@@ -137,6 +137,35 @@ export const JAM_KULIAH: readonly { startsAt: string; endsAt: string }[] = [
   { startsAt: '15:00', endsAt: '17:00' },
 ]
 
+// SPI's fixed breaks, the same every class day, Senin to Sabtu (the owner, 2026-12-24)
+// shortcut: fixed in code like JAM_KULIAH, make it a setting if SPI's hours change
+export type Istirahat = { name: string; startsAt: string; endsAt: string }
+export const JAM_ISTIRAHAT: readonly Istirahat[] = [
+  { name: 'Istirahat pagi', startsAt: '10:30', endsAt: '11:00' },
+  { name: 'Istirahat pergantian kelas', startsAt: '12:30', endsAt: '13:30' },
+  { name: 'Istirahat kelas siang', startsAt: '15:00', endsAt: '15:30' },
+]
+
+/** The parts of a class no break covers, in minutes from midnight; none when a break covers it all. */
+export function openParts(e: { startsAt: string; endsAt: string }, breaks: readonly Istirahat[]): [number, number][] {
+  const end = minutes(e.endsAt)
+  let from = minutes(e.startsAt)
+  const parts: [number, number][] = []
+  for (const b of [...breaks].sort((x, y) => minutes(x.startsAt) - minutes(y.startsAt))) {
+    const until = Math.min(end, minutes(b.startsAt))
+    if (until > from) parts.push([from, until])
+    from = Math.max(from, minutes(b.endsAt))
+  }
+  if (end > from) parts.push([from, end])
+  return parts
+}
+
+/** Which of them holds the class's text on the Kalender: the first of an hour or more, else the longest. */
+export function textPart(parts: [number, number][]): [number, number] | undefined {
+  const length = (p: [number, number]) => p[1] - p[0]
+  return parts.find((p) => length(p) >= 60) ?? [...parts].sort((x, y) => length(y) - length(x))[0]
+}
+
 // Blocks a time touches; half-open, so a slot ending at 10:00 does not touch 10:00-12:00
 export const blocksOverlapped = (s: { startsAt: string; endsAt: string }): number[] =>
   JAM_KULIAH.flatMap((b, i) => (minutes(s.startsAt) < minutes(b.endsAt) && minutes(b.startsAt) < minutes(s.endsAt) ? [i] : []))
@@ -161,6 +190,9 @@ export const isBlockSlot = (s: { startsAt: string; endsAt: string }) =>
 export const jam = (hhmm: string) => hhmm.replace(':', '.')
 /** A time range as every screen writes it: 08.00–10.00 */
 export const jamRange = (from: string, to: string) => `${jam(from)}–${jam(to)}`
+
+/** Minutes from midnight as the jadwal screens write a time: 660 -> "11.00" */
+export const jamOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}.${String(min % 60).padStart(2, '0')}`
 
 export const cellKey = (day: number, block: number) => `${day}-${block}`
 

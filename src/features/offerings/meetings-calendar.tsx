@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { components } from '@/lib/api/schema'
 import { addDays, formatHariTanggal, meetingLabels, usualRoomOf, weekEntries, weekOf, weekdayOf } from '@/lib/meetings'
-import { clashLine, findClashes, jam } from '@/lib/schedule'
+import { JAM_ISTIRAHAT, clashLine, findClashes, jam, jamRange } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
 import type { KelasEntry } from './kelas-timetable'
 import { MeetingForm } from './meeting-form'
@@ -75,7 +75,7 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
   const calendar = (items: KelasEntry[]) => (
     <div className="@container">
       <div className="hidden @xl:block">
-        <WeekGrid entries={items} dates={dates} />
+        <WeekGrid entries={items} dates={dates} breaks={JAM_ISTIRAHAT} />
       </div>
       <div className="@xl:hidden">
         <WeekView entries={items} dates={dates} />
@@ -114,6 +114,18 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
                 ))}
               </ul>
             </details>
+          )}
+          {/* The grid's strips say these where there is room for it; for a screen reader this line always does */}
+          {entries.length > 0 && (
+            <div className="@container">
+              <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground @xl:sr-only">
+                {JAM_ISTIRAHAT.map((b) => (
+                  <li key={b.name}>
+                    {b.name} <span className="tabular-nums">{jamRange(b.startsAt, b.endsAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {!entries.length && <p className="text-sm text-muted-foreground">Tidak ada pertemuan minggu ini.</p>}
           {entries.length > 0 &&
