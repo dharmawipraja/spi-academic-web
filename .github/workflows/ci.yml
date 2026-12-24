@@ -1,6 +1,7 @@
 # The checks `pnpm check` runs on the laptop (tests, build, dependency audit) and the lint, plus a secret scan of the
-# history, actionlint on the workflows and a build of the production image, on every push and pull request, and before
-# every release (release.yml runs them). They never deploy: deploy.yml does (academic-api/deploy/README.md, Releasing).
+# history, actionlint on the workflows and a build of the production image, on every push and pull request.
+# release.yml tags only a commit that passed them. They never deploy: deploy.yml does (academic-api/deploy/README.md,
+# Releasing).
 name: CI
 
 on:
