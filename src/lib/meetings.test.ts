@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Meeting } from './meetings'
-import { asPengganti, addDays, canReset, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsensi, meetingDateError, meetingLabels, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
+import { asPengganti, addDays, canReset, fillState, formatHariTanggal, HAS_ABSENSI, hasAbsensi, meetingDateError, meetingLabels, newMeeting, sameClassOverlap, startWeek, usualRoomOf, weekEntries, weekOf } from './meetings'
 
 const base: Meeting = {
   id: 'm', offeringId: 'o', number: 3, originalDate: '2027-03-15', originalStartsAt: '08:00', date: '2027-03-15', startsAt: '08:00', endsAt: '10:00',
@@ -106,4 +106,19 @@ test('a meeting counts as dosen pengganti teaching only when its dosen were set 
   expect(asPengganti({ edited: true }, false)).toBe(true)
   expect(asPengganti({ edited: false }, false)).toBe(false)
   expect(asPengganti({ edited: true }, true)).toBe(false)
+})
+
+test('a meeting outside the weekly jadwal says Tambahan, unless it is still to check', () => {
+  const extra = { ...base, edited: true, paired: false }
+  expect(meetingLabels(extra)).toEqual(['Tambahan'])
+  expect(meetingLabels({ ...extra, needsCheck: true })).toEqual(['Perlu dicek'])
+  // One held before its jadwal row went was never changed by hand
+  expect(meetingLabels({ ...base, paired: false })).toEqual([])
+})
+
+test('Tambah pertemuan opens with the class dosen and its first jadwal row, or empty without a jadwal', () => {
+  const lecturers = [{ id: 'd1', name: 'Bu Sari' }]
+  const slot = { day: 1, startsAt: '09:00', endsAt: '12:30', room: 'Ruang Kelas A', roomId: 'r1' }
+  expect(newMeeting({ id: 'o1', lecturers, slots: [slot] })).toMatchObject({ id: '', date: '', startsAt: '09:00', endsAt: '12:30', room: { id: 'r1', name: 'Ruang Kelas A' }, lecturers })
+  expect(newMeeting({ id: 'o1', lecturers: [], slots: [] })).toMatchObject({ startsAt: '', endsAt: '', room: null, lecturers: [] })
 })

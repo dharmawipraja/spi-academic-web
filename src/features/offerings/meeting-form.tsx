@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { DosenPicker } from '@/features/semester-setup/dosen-picker'
 import { RoomSelect } from '@/features/rooms/room-select'
 import { ClashWarning } from './clash-warning'
+import { DeleteMeetingDialog } from './delete-meeting-dialog'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { todayWita } from '@/lib/format'
@@ -23,10 +23,14 @@ import { useAllTerms } from '@/features/terms/use-all-terms'
 
 type MeetingOffering = { id: string; termId: string; courseId: string; title: string; cohort: { id: string; name: string } }
 
-/** Ubah pertemuan: one meeting's date, time, room and dosen, or cancel it, without touching the weekly jadwal. */
+/**
+ * Ubah pertemuan: one meeting's date, time, room and dosen, or cancel it, without touching the weekly jadwal. For a
+ * `newMeeting` (no id yet) it is Tambah pertemuan.
+ */
 // linkToOffering: from the Kalender, a link to the mata kuliah's own page
 export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onClose }: { meeting: Meeting; offering: MeetingOffering; usualRoom?: string | null; linkToOffering?: boolean; onClose: () => void }) {
   const qc = useQueryClient()
+  const isNew = !meeting.id
   const rooms = useRooms(true)
   // A meeting keeps its room after the room is switched off; it can't be chosen for another meeting
   const roomList = pickerRooms(rooms.data?.items, meeting.room ? [{ roomId: meeting.room.id, room: meeting.room.name }] : [])
@@ -66,6 +70,15 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
       void qc.invalidateQueries({ queryKey: ['lecturers'] })
     },
   })
+  const add = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/class-offerings/{id}/meetings', { params: { path: { id: offering.id } }, body: { date, startsAt, endsAt, roomId: roomId || null, lecturerIds: lecturers.map((l) => l.id) } })),
+    onSuccess: () => done('Pertemuan ditambahkan'),
+    onError: (e) => {
+      toast.error(e.message)
+      void qc.invalidateQueries({ queryKey: ['rooms'] })
+      void qc.invalidateQueries({ queryKey: ['lecturers'] })
+    },
+  })
   const cancel = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-meetings/{id}/cancel', { ...path, body: { reason: reason.trim() } })),
     onSuccess: () => done('Pertemuan dibatalkan'),
@@ -81,12 +94,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
     onSuccess: () => done('Pertemuan kembali mengikuti jadwal mingguan'),
     onError: (e) => toast.error(e.message),
   })
-  const remove = useMutation({
-    mutationFn: async () => unwrap(await api.DELETE('/api/class-meetings/{id}', path)),
-    onSuccess: () => done('Pertemuan dihapus'),
-    onError: (e) => toast.error(e.message),
-  })
-  const pending = save.isPending || cancel.isPending || restore.isPending || reset.isPending || remove.isPending
+  const pending = save.isPending || add.isPending || cancel.isPending || restore.isPending || reset.isPending
 
   // Clashes on the chosen date with the term's other meetings: warned about, saving still works (the owner, 2026-11-20)
   const sameDay = useMeetingsBetween(offering.termId, date, date, /^\d{4}-\d{2}-\d{2}$/.test(date))
@@ -106,7 +114,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
 
   // The day's hours are the weekly jadwal's (06.00 to 22.00)
   const timeError = startsAt && endsAt ? (slotTimeError({ startsAt, endsAt }) ?? weekError([{ day: 1, startsAt, endsAt }])) : 'Isi jam mulai dan selesai'
-  const dateError = meetingDateError(meeting, date, term, todayWita())
+  const dateError = isNew && !date ? null : meetingDateError(meeting, date, term, todayWita())
   const held = hasAbsensi(meeting)
   const labels = meetingLabels(meeting, usualRoom)
 
@@ -115,7 +123,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
       <SheetContent className="gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader className="border-b pr-12">
           <SheetTitle>
-            {meeting.number ? `Pertemuan ${meeting.number}` : 'Pertemuan'} · {formatHariTanggal(meeting.date)}
+            {isNew ? 'Tambah pertemuan' : `${meeting.number ? `Pertemuan ${meeting.number}` : 'Pertemuan'} · ${formatHariTanggal(meeting.date)}`}
           </SheetTitle>
           <SheetDescription>
             {linkToOffering ? (
@@ -141,11 +149,11 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               </Button>
             </div>
           )}
-          <p className="text-sm text-muted-foreground">Hanya pertemuan ini yang berubah; jadwal mingguan tetap.</p>
+          <p className="text-sm text-muted-foreground">{isNew ? 'Satu pertemuan di luar jadwal mingguan. Tetap ada saat jadwal disimpan lagi.' : 'Hanya pertemuan ini yang berubah; jadwal mingguan tetap.'}</p>
           <div className="flex flex-col gap-1">
             <Label htmlFor="meeting-date">Tanggal</Label>
             <Input id="meeting-date" type="date" value={date} min={term?.startsOn ?? undefined} max={term?.endsOn ?? undefined} aria-invalid={!!dateError} onChange={(e) => setDate(e.target.value)} />
-            {date !== meeting.originalDate && <p className="text-xs text-muted-foreground">Jadwal asalnya {formatHariTanggal(meeting.originalDate)}</p>}
+            {!isNew && date !== meeting.originalDate && <p className="text-xs text-muted-foreground">Jadwal asalnya {formatHariTanggal(meeting.originalDate)}</p>}
             {dateError && <p className="text-sm text-destructive">{dateError}</p>}
           </div>
           <div className="flex flex-col gap-1">
@@ -173,7 +181,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               <span>–</span>
               <Input type="time" className="w-32" aria-label="Jam selesai" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
             </div>
-            {timeError && <p className="text-sm text-destructive">{timeError}</p>}
+            {timeError && !(isNew && !startsAt && !endsAt) && <p className="text-sm text-destructive">{timeError}</p>}
             {!timeError && overlap && (
               <p className="text-sm text-destructive">
                 Bertumpuk dengan pertemuan lain kelas kuliah ini pada tanggal itu ({jamRange(overlap.startsAt, overlap.endsAt)}). Pilih jam lain.
@@ -188,12 +196,12 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
             <Label>Dosen</Label>
             <DosenPicker courseId={offering.courseId} label="Dosen pertemuan ini" value={lecturers} onChange={(_, next) => setLecturers(next)} />
           </div>
-          <ClashWarning title={`Bentrok pada ${formatHariTanggal(date)} (tetap bisa disimpan):`} clashes={clashes} />
-          <Button disabled={pending || !!timeError || !!dateError || !!overlap} onClick={() => save.mutate()}>
-            Simpan
+          <ClashWarning title={`Bentrok pada ${date && formatHariTanggal(date)} (tetap bisa disimpan):`} clashes={clashes} />
+          <Button disabled={pending || !date || !!timeError || !!dateError || !!overlap} onClick={() => (isNew ? add : save).mutate()}>
+            {isNew ? 'Tambah' : 'Simpan'}
           </Button>
 
-          <div className="flex flex-col gap-2 border-t pt-4">
+          {!isNew && <div className="flex flex-col gap-2 border-t pt-4">
             {meeting.cancelledReason ? (
               <>
                 <p className="text-sm">Dibatalkan: {meeting.cancelledReason}</p>
@@ -214,7 +222,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
                 </div>
               </>
             )}
-          </div>
+          </div>}
         </div>
         <SheetFooter className="flex-row flex-wrap border-t">
           {meeting.edited && !meeting.needsCheck && canReset(meeting, todayWita()) && (
@@ -222,7 +230,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
               Kembalikan ke jadwal
             </Button>
           )}
-          {meeting.needsCheck && !held && (
+          {!isNew && !held && (
             <Button variant="outline" className="mr-auto text-destructive" disabled={pending} onClick={() => setAsking(true)}>
               Hapus pertemuan
             </Button>
@@ -233,14 +241,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
         </SheetFooter>
       </SheetContent>
       {asking && (
-        <ConfirmDialog
-          title={`Hapus pertemuan ${formatHariTanggal(meeting.date)}?`}
-          description="Pertemuan ini sudah tidak ada di jadwal mingguan atau di luar tanggal semester. Setelah dihapus, ia hilang dari daftar pertemuan."
-          confirmLabel="Hapus"
-          pending={remove.isPending}
-          onConfirm={() => remove.mutate()}
-          onClose={() => setAsking(false)}
-        />
+        <DeleteMeetingDialog meeting={meeting} onDeleted={onClose} onClose={() => setAsking(false)} />
       )}
     </Sheet>
   )

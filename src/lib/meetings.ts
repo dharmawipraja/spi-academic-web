@@ -21,12 +21,27 @@ export function usualRoomOf(m: Pick<Meeting, 'originalDate' | 'originalStartsAt'
 export function meetingLabels(m: Meeting, usualRoom?: string | null): string[] {
   const out: string[] = []
   if (m.needsCheck) out.push('Perlu dicek')
+  // Kept outside the weekly jadwal: added with Tambah pertemuan, or saved with Ubah after its jadwal row went
+  else if (m.edited && !m.paired) out.push('Tambahan')
   if (m.cancelledReason) out.push(`Batal · ${m.cancelledReason}`)
   if (m.changes.includes('tanggal')) out.push(`Pengganti dari ${formatHariTanggal(m.originalDate)}${m.makeUpReason ? ` (${m.makeUpReason})` : ''}`)
   if (m.changes.includes('jam')) out.push('Jam diubah')
   if (m.changes.includes('ruang')) out.push(usualRoom ? `Ruang diganti (biasanya ${usualRoom})` : 'Ruang diganti')
   if (m.changes.includes('dosen')) out.push('Dosen pengganti')
   return out
+}
+
+/**
+ * What Tambah pertemuan opens with, no id yet: the class's dosen, and the hours and room of its first weekly jadwal row, so
+ * usually only the date is left to choose.
+ */
+export function newMeeting(o: { id: string; lecturers: { id: string; name: string }[]; slots: { startsAt: string; endsAt: string; room: string | null; roomId: string | null }[] }): Meeting {
+  const s = o.slots[0]
+  return {
+    id: '', offeringId: o.id, number: null, originalDate: '', originalStartsAt: '', date: '', startsAt: s?.startsAt ?? '', endsAt: s?.endsAt ?? '',
+    room: s?.roomId && s.room ? { id: s.roomId, name: s.room } : null, lecturers: o.lecturers.map(({ id, name }) => ({ id, name })),
+    edited: false, cancelledReason: null, needsCheck: false, paired: false, makeUpReason: null, changes: [], attendance: null,
+  }
 }
 
 /** The Senin to Minggu around a day. */

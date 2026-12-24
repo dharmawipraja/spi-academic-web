@@ -35,6 +35,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'student.classes_followed': 'Kelas kuliah mahasiswa mengikuti status',
   'class_offering.restored': 'Kelas kuliah dipulihkan',
   'class_offering.meetings_synced': 'Pertemuan disesuaikan dengan jadwal',
+  'class_meeting.added': 'Pertemuan ditambahkan',
   'class_meeting.changed': 'Pertemuan diubah',
   'class_meeting.cancelled': 'Pertemuan dibatalkan',
   'class_meeting.restored': 'Pertemuan tidak jadi dibatalkan',

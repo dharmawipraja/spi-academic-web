@@ -2001,7 +2001,86 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewMeeting"];
+                };
+            };
+            responses: {
+                /** @description Pertemuan tambahan di luar jadwal mingguan; tetap ada saat jadwal disimpan lagi */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Meeting"];
+                    };
+                };
+                /** @description Di luar tanggal semester (MEETING_DATE), bertumpuk dengan pertemuan lain mata kuliah ini (MEETING_OVERLAP), ruang tidak ada (ROOM_NOT_FOUND) atau sudah dinonaktifkan (ROOM_INACTIVE), atau dosen tidak aktif (NOT_A_LECTURER) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Tidak memiliki akses (FORBIDDEN), harus ganti kata sandi dulu (PASSWORD_CHANGE_REQUIRED), atau asal permintaan tidak diizinkan (BAD_ORIGIN) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Mata kuliah tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Semester sudah lewat (TERM_CLOSED) atau mata kuliah dibatalkan (CLASS_CANCELLED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Data tidak valid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6206,7 +6285,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Pertemuan dihapus */
+                /** @description Pertemuan dihapus dan tidak dibuat lagi saat jadwal disimpan */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -6240,7 +6319,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Hanya pertemuan yang perlu dicek (MEETING_NOT_FLAGGED), semester sudah lewat atau mata kuliah dibatalkan */
+                /** @description Pertemuan sudah ada absensinya (MEETING_HAS_ATTENDANCE) atau materinya (MEETING_HAS_MATERI), semester sudah lewat atau mata kuliah dibatalkan */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -13686,6 +13765,15 @@ export interface components {
                 filled: number;
                 listed: number;
             } | null;
+        };
+        NewMeeting: {
+            /** Format: date */
+            date: string;
+            startsAt: string;
+            endsAt: string;
+            /** Format: uuid */
+            roomId: string | null;
+            lecturerIds: string[];
         };
         AttendanceSummaryRow: {
             studentProfileId: string;

@@ -4,8 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 
-/** Asks for the reason before Tidak ikut or Batal wisuda; the reason is required. The confirm button names the action (`confirmLabel`). */
-export function ReasonDialog({ title, description, confirmLabel, placeholder = 'Contoh: sudah bekerja di luar daerah', pending, onSubmit, onClose }: { title: string; description: string; confirmLabel: string; placeholder?: string; pending: boolean; onSubmit: (reason: string) => void; onClose: () => void }) {
+/** Asks for the reason before Tidak ikut, Batal wisuda or Batalkan pertemuan; the reason is required. The confirm button names the action (`confirmLabel`). */
+export function ReasonDialog({ title, description, confirmLabel, placeholder = 'Contoh: sudah bekerja di luar daerah', maxLength = 300, pending, onSubmit, onClose }: { title: string; description: string; confirmLabel: string; placeholder?: string; maxLength?: number; pending: boolean; onSubmit: (reason: string) => void; onClose: () => void }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string>()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -34,7 +34,7 @@ export function ReasonDialog({ title, description, confirmLabel, placeholder = '
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus moves into the just-opened dialog anyway; this picks the one field to type in
               autoFocus
               value={reason}
-              maxLength={300}
+              maxLength={maxLength}
               onChange={(e) => {
                 setReason(e.target.value)
                 setError(undefined)
