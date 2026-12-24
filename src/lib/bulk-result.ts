@@ -22,7 +22,7 @@ type Outcome = { done?: string; refused?: string; result?: { heading: string; su
 
 /**
  * What a student action's answer shows. One student (`name`): a toast that names them, or the refusal in the API's own
- * words (the owner, 2026-11-19). Several: a toast with the count and, when some were skipped, the result dialog (spec §8).
+ * words (the owner, 2026-11-19). Several: a toast with the count and, when some were skipped, the result dialog.
  * `note` (when kasir was read) goes with each.
  */
 export function outcomeOf(r: { changed: number; skipped: Skip[] }, words: ActionWords, o: { name?: string; note?: string } = {}): Outcome {

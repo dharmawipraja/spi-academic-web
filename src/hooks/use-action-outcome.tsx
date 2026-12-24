@@ -11,7 +11,7 @@ type Report = {
   note?: string
   // Puts Urungkan on the success toast; it reaches exactly the students changed, so it is there when some were skipped too
   undo?: () => Promise<void>
-  // Run from the ticked rows: the ticks become exactly the skipped ones, none when nobody was (spec §8)
+  // Run from the ticked rows: the ticks become exactly the skipped ones, none when nobody was
   fromTicks?: boolean
 }
 

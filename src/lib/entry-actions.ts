@@ -93,7 +93,7 @@ export const WISUDA_ACTION_LABELS: Record<WisudaAction, string> = {
   ikutkan_wisuda: 'Ikutkan wisuda lagi',
 }
 
-/** The wisuda actions that fit this student: the same rule the API applies (spec §6.3). Sudah diwisuda is changed only by Koreksi kehadiran. */
+/** The wisuda actions that fit this student: the same rule the API applies. Sudah diwisuda is changed only by Koreksi kehadiran. */
 export function wisudaActions(g: Pick<NonNullable<Student['graduation']>, 'word' | 'feePaid'>): WisudaAction[] {
   const { word, feePaid } = g
   if (word === 'sudah_diwisuda') return []

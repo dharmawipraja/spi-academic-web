@@ -62,7 +62,7 @@ test('phaseLine leaves out what is not known', () => {
   expect(phaseLine(round({ phase: 'pendaftaran_dibuka', counts: { ...round({}).counts, belum_bayar: 0 } })).text).toBe('Laporan yang masuk sampai 31 Mar ikut gelombang ini.')
 })
 
-// Spec §6.3's "Fits" column, written out per word. A tick is in the second list.
+// Which actions fit each wisuda word, written out. A tick is in the second list.
 const FITS: Record<string, { fee: string[]; noFee: string[] }> = {
   belum_bayar: { fee: ['hapus_tanda_bayar', 'tidak_ikut', 'batal'], noFee: ['tandai_bayar', 'tidak_ikut', 'batal'] },
   belum_lunas: { fee: ['hapus_tanda_bayar', 'tidak_ikut', 'batal'], noFee: ['tandai_bayar', 'tidak_ikut', 'batal'] },

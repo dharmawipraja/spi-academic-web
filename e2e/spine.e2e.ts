@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { ACCOUNTS } from '../playwright.config.ts'
 
-// The system's main path (spec 2026-11-04 §9, SAK-12), through the real screens: Staf Akademik prepares and starts the
+// The system's main path (SAK-12), through the real screens: Staf Akademik prepares and starts the
 // semester running today, makes the kelas's classes and gives E2E101 a dosen and a weekly slot; the dosen fills the newest
 // held meeting's absensi and every nilai component; the student sees both on Absensi and Nilai. The data and accounts come
 // from ../academic-api/test/e2e-server.ts.

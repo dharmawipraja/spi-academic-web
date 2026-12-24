@@ -177,7 +177,7 @@ test('the Magang card line when no magang is under way: back and waiting, lapora
   // The Cuti or Keluar that stopped it began on its last day; one on another day is not the reason
   expect(magangStatusLine(entry({ status: 'cuti' }), stopped, cuti)).toBe(`Magang berhenti (Cuti) ${day}`)
   expect(magangStatusLine(entry({ status: 'cuti' }), stopped, [{ status: 'cuti', startedOn: '2026-09-02' }] as unknown as P)).toBe(`Magang berhenti ${day}`)
-  // Back In house after a Berhenti: never "Belum magang" above a history that shows one (M-4)
+  // Back In house after a Berhenti: never "Belum magang" above a history that shows one
   expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'belum' } }), stopped, cuti)).toBe(`Magang berhenti (Cuti) ${day}`)
   expect(magangStatusLine(entry({ status: 'lulus', magang: { laporan: { receivedOn: '2026-09-05' } } }), back, [])).toBe(`Magang selesai · laporan diterima ${formatTanggal('2026-09-05')}`)
   expect(magangStatusLine(entry({ status: 'in_house', magang: { state: 'belum' } }), [], [])).toBe('Belum magang')

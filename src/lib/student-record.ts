@@ -32,10 +32,10 @@ const BIAYA_TODO: Record<ReturnType<typeof paymentState>, (s: Student) => string
   belum_lunas: (s) => `Biaya kuliah belum lunas · sisa ${formatRupiah(s.outstandingBalance ?? 0)}`,
 }
 
-/** What a student needs before Lulus, in the order it happens (spec §5.5). Magang is a running dot, not a tick, until it is back; the laporan comes last. */
+/** What a student needs before Lulus, in the order it happens. Magang is a running dot, not a tick, until it is back; the laporan comes last. */
 export function syaratLulus(s: Student): SyaratLine[] {
   const laporan = s.magang.laporan
-  // Magang counts once the laporan is in (spec §5.5); until then, also after Kembali, it is a neutral dot
+  // Magang counts once the laporan is in; until then, also after Kembali, it is a neutral dot
   const magang: SyaratLine =
     s.status === 'lulus' || laporan
       ? { key: 'magang', mark: 'done', text: 'Magang' }
@@ -136,7 +136,7 @@ function wisuda(s: Student): RecordStep {
       ? [waitingText({ waitingBecause: g.waitingBecause, lastRoundName: g.lastRoundName, tidakIkutReason: g.reason })]
       : [g.roundName, g.word === 'tidak_ikut' && g.reason && `Alasan: ${g.reason}`, g.word === 'batal' && g.batalReason && `Alasan: ${g.batalReason}`]
     ).filter((l): l is string => !!l),
-    // The three things a gelombang asks for (spec §6.6)
+    // The three things a gelombang asks for
     checklist: [laporanLine(s), { key: 'biaya_wisuda', mark: g.feePaid ? 'done' : 'todo', text: g.feePaid ? 'Biaya wisuda sudah dibayar' : 'Biaya wisuda belum dibayar' }, biayaKuliah(s)],
   }
 }
@@ -178,7 +178,7 @@ export function magangStatusLine(s: Student, history: History['magang'], periods
   if (s.magang.state === 'menunggu_laporan') return `Kembali ${dayText(latest?.endedOn ?? s.magang.endedOn)} · menunggu laporan akhir`
   // D3 waiting for its tugas akhir reads the same: the laporan is in, and what Luluskan still needs
   if (s.magang.state === 'menunggu_lunas' || s.magang.state === 'tugas_akhir') return [`Laporan diterima ${dayText(laporan?.receivedOn)}`, ...luluskanMissing(s), luluskanMissing(s).length === 0 && 'siap diluluskan'].filter(Boolean).join(' · ')
-  // Never "Belum magang" above a history that shows one (M-4). The Cuti or Keluar that stopped it began on its last day.
+  // Never "Belum magang" above a history that shows one. The Cuti or Keluar that stopped it began on its last day.
   if (latest?.endedAs === 'berhenti') {
     const why = periods.find((p) => isAway(p.status) && p.startedOn === latest.endedOn)?.status
     return `Magang berhenti${why ? ` (${STUDENT_STATUS_LABELS[why]})` : ''} ${dayText(latest.endedOn)}`

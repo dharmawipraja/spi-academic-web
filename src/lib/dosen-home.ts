@@ -15,6 +15,6 @@ export const absensiToFill = (items: WeekMeeting[], today: string, now: string):
     .filter((m) => m.attendance && m.attendance.listed > 0 && m.attendance.filled < m.attendance.listed && (m.date < today || m.startsAt <= now))
     .sort((a, b) => b.date.localeCompare(a.date) || b.startsAt.localeCompare(a.startsAt))
 
-/** Classes of a closed semester whose nilai isn't complete: only 14 days are left to fill them (R5). */
+/** Classes of a closed semester whose nilai isn't complete: only 14 days are left to fill them. */
 export const nilaiToFinish = <O extends { termClosed: boolean; nilaiComplete: number; nilaiTotal: number }>(items: O[]): O[] =>
   items.filter((o) => o.termClosed && o.nilaiComplete < o.nilaiTotal)

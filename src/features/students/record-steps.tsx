@@ -40,7 +40,7 @@ export function GuardedButton({ locked, onClick, className, ...props }: Componen
   )
 }
 
-// A running magang is a neutral dot, not a tick: it counts once the laporan is in (spec §5.5)
+// A running magang is a neutral dot, not a tick: it counts once the laporan is in
 const LOOK: Record<SyaratLine['mark'], { mark: string; tone: string; sr: string }> = {
   done: { mark: '✓', tone: 'text-green-700 dark:text-green-400', sr: ' (terpenuhi)' },
   todo: { mark: '○', tone: 'text-amber-700 dark:text-amber-400', sr: ' (belum)' },

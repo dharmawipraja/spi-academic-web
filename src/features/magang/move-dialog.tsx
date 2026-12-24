@@ -7,7 +7,7 @@ import { DateField, MagangDialog, type MagangDialogProps, PartnerField } from '.
 
 /**
  * Pindah tempat: a new Tempat magang from a day after the current place began; the dosen pembimbing stays. The current
- * place is text ("Sekarang: ..."), and "Pindah ke" starts empty (W-19). Staf Akademik only (owner, 2026-12-04).
+ * place is text ("Sekarang: ..."), and "Pindah ke" starts empty. Staf Akademik only (owner, 2026-12-04).
  */
 export function MoveDialog(p: MagangDialogProps) {
   const now = p.current?.ojtPartner ?? null

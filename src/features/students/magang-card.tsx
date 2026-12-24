@@ -81,7 +81,7 @@ export function MagangCard({ student: s, history, undo, periods, locked, open, o
   })
 
   // The same actions as this student's row on the Magang page. Luluskan waits here for both nilai and for kasir to show
-  // lunas, and the status line says what is still missing (spec §5.5). The list keeps it pressable, since Luluskan reads
+  // lunas, and the status line says what is still missing. The list keeps it pressable, since Luluskan reads
   // kasir again.
   const actions = (
     <div className="flex flex-wrap gap-2">

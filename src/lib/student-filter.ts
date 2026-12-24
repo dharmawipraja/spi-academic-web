@@ -90,7 +90,7 @@ export const magangSearch = studentSearch
   })
 type MagangSearch = z.infer<typeof magangSearch>
 type MagangFacetKey = FacetKeys<MagangSearch>
-// The order of the filter buttons: Jurusan, Angkatan, Kelas, Tempat magang, Dosen pembimbing (spec 5.3); the page shows Dosen pembimbing on Sedang magang only (R21)
+// The order of the filter buttons: Jurusan, Angkatan, Kelas, Tempat magang, Dosen pembimbing; the page shows Dosen pembimbing on Sedang magang only
 const MAGANG_FACET_DEFS: Facet<MagangFacetKey>[] = [
   { key: 'jurusan', label: 'Jurusan', name: (v) => v },
   { key: 'level', label: 'Program', name: lookup(LEVEL_LABELS) },

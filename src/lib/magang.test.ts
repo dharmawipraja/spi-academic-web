@@ -48,7 +48,7 @@ test('magangColumn: the place while Training, "Kembali · place" once it ended K
   expect(magangColumn('lulus', m('kembali'), 'Hotel A')).toBe('Kembali · Hotel A')
   expect(magangColumn('in_house', m(null), 'Hotel A')).toBeNull()
   expect(magangColumn('in_house', m('kembali'), undefined)).toBeNull()
-  // Berhenti doesn't count as a magang done (spec §4): Cuti, Keluar, or back In house from Cuti
+  // Berhenti doesn't count as a magang done: Cuti, Keluar, or back In house from Cuti
   expect(magangColumn('cuti', m('berhenti'), 'Hotel A')).toBeNull()
   expect(magangColumn('keluar', m('berhenti'), 'Hotel A')).toBeNull()
   expect(magangColumn('in_house', m('berhenti'), 'Hotel A')).toBeNull()

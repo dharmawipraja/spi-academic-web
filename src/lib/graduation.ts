@@ -16,7 +16,7 @@ export const isPastDeadline = (registrationClosesOn: string, now = new Date()): 
 
 /**
  * What the gelombang form warns before saving a new Pendaftaran tutup, or null: the API takes into an open gelombang the
- * waiting students whose laporan came in by the new day, also a day that has passed (spec §6.3). Every one of them has a
+ * waiting students whose laporan came in by the new day, also a day that has passed. Every one of them has a
  * laporan after the old day, so a day moved earlier takes nobody. A day not yet passed takes them all (SAK-45).
  */
 export function joiningWarning(round: { closedAt: string | null; registrationClosesOn: string }, deadline: string, waiting: number, now = new Date()): string | null {
@@ -34,7 +34,7 @@ export const toWitaInput = (iso: string | null): string => {
 }
 export const fromWitaInput = (v: string): string | null => (v ? `${v}:00+08:00` : null)
 
-/** One rule decides which wisuda actions fit a student, for the panel, the bulk bar and the student page: `wisudaActions` (spec §6.3). */
+/** One rule decides which wisuda actions fit a student, for the panel, the bulk bar and the student page: `wisudaActions`. */
 export const actionFits = (action: WisudaAction, c: Pick<Candidate, 'word' | 'feePaidAt'>): boolean => wisudaActions({ word: c.word, feePaid: !!c.feePaidAt }).includes(action)
 
 // What a wisuda action says it did, for the toast that carries its Urungkan; `who` is a name or "3 mahasiswa"
@@ -91,7 +91,7 @@ const clock = (iso: string) => {
   return `${p.hour}.${p.minute}`
 }
 
-/** The phase's one sentence (spec §6.3) and, once the ceremony has passed, its main button. */
+/** The phase's one sentence and, once the ceremony has passed, its main button. */
 export function phaseLine(r: Round): { text: string; action?: 'tutup' } {
   const { counts } = r
   const belumBayar = counts.belum_bayar > 0 ? ` ${counts.belum_bayar} belum bayar.` : ''
@@ -117,7 +117,7 @@ export function whatsappUrl(phone: string | null): string | undefined {
   return `https://wa.me/${digits.startsWith('62') ? digits : `62${digits.replace(/^0/, '')}`}`
 }
 
-/** Why a waiting student waits, in the API's own reasons (spec §6.2). */
+/** Why a waiting student waits, in the API's own reasons. */
 export function waitingText(c: Pick<Candidate, 'waitingBecause' | 'lastRoundName' | 'tidakIkutReason'>): string {
   switch (c.waitingBecause) {
     case 'lulus_setelah_tutup':
@@ -198,7 +198,7 @@ export function attendanceCounts(rows: AttendanceRow[], ticked: Set<string>): { 
   return n
 }
 
-/** What a row of the attendance page says besides the name (spec §6.4). */
+/** What a row of the attendance page says besides the name. */
 export function attendanceNote(r: Pick<AttendanceRow, 'note' | 'reason' | 'sisa'>): string {
   switch (r.note) {
     case 'bayar_setelah_upacara':
@@ -216,7 +216,7 @@ export function attendanceNote(r: Pick<AttendanceRow, 'note' | 'reason' | 'sisa'
   }
 }
 
-/** The confirm's sentence (spec §6.4): the no-shows by name, and the two Alumni groups counted apart. */
+/** The confirm's sentence: the no-shows by name, and the two Alumni groups counted apart. */
 export function closeSentence(o: { diwisuda: number; tidakHadir: string[]; menunggu: number; alumni: number; alumniBatal: number }): string {
   const noShow = o.tidakHadir.length ? ` Tidak hadir: ${namesLine(o.tidakHadir)} (${o.tidakHadir.length}).` : ''
   const batal = o.alumniBatal > 0 ? `, dan ${o.alumniBatal} yang Batal wisuda` : ''
@@ -239,7 +239,7 @@ export function closeBody(rows: { id: string; canAttend: boolean }[], ticked: Se
   return { hadir: tickable.filter((r) => ticked.has(r.id)).map((r) => r.id), terdaftar: tickable.map((r) => r.id) }
 }
 
-/** "Sabtu, 24 Apr 2027 · 09.00 WITA · Nusa Dua", or that the day is still to come (spec §6.7). */
+/** "Sabtu, 24 Apr 2027 · 09.00 WITA · Nusa Dua", or that the day is still to come. */
 export function ceremonyLine(r: { ceremonyAt: string | null; location: string | null }): string {
   if (!r.ceremonyAt) return 'Tanggal upacara diumumkan menyusul'
   const p = parts(r.ceremonyAt, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
@@ -248,7 +248,7 @@ export function ceremonyLine(r: { ceremonyAt: string | null; location: string | 
 
 const shortDay = (d: string) => dayMonth(`${d}T00:00:00+08:00`)
 
-/** The student portal's Wisuda card in words (spec §6.7): a headline, the steps still to do or done, and one sentence for the states without steps. */
+/** The student portal's Wisuda card in words: a headline, the steps still to do or done, and one sentence for the states without steps. */
 export function portalLines(g: MyGraduation): { headline: string | null; steps: { mark: 'done' | 'todo'; text: string; detail?: string }[]; sentence: string | null } {
   const none = { headline: null, steps: [], sentence: null }
   const paid = g.feePaidOn ? ' Biaya wisuda sudah dibayar.' : ''

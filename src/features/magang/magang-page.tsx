@@ -44,7 +44,7 @@ const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum
 // pembimbing, or upload the laporan akhir
 export function MagangPage() {
   const canChange = useCanChange()
-  // The router keeps the URL's own keys next to the validated ones, so a typed ?supervisor= must be dropped here too (R21)
+  // The router keeps the URL's own keys next to the validated ones, so a typed ?supervisor= must be dropped here too
   const raw = route.useSearch()
   const search = searchForList(raw, raw.list ?? 'sedang')
   const navigate = route.useNavigate()

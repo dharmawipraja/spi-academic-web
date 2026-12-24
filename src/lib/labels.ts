@@ -69,7 +69,7 @@ export const STATUS_TONES: Record<StudentStatus, string> = {
   naik_program: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 }
 
-// The wisuda word the API works out (spec §6.2); shown with a dot and the word, never colour alone
+// The wisuda word the API works out; shown with a dot and the word, never colour alone
 export const WISUDA_WORDS = ['belum_bayar', 'belum_lunas', 'terdaftar', 'tidak_ikut', 'menunggu', 'sudah_diwisuda', 'batal'] as const
 type WisudaWord = (typeof WISUDA_WORDS)[number]
 export const WISUDA_WORD_LABELS: Record<WisudaWord, string> = {

@@ -108,7 +108,7 @@ export const LIST_COLUMNS: Column<Student, SortKey>[] = [
       if (!text) return <Empty />
       return (
         <>
-          {/* Hotel names wrap rather than cut (W-23); 6.5rem at least, as 10rem pushed the list past 1280px (SAK-20) */}
+          {/* Hotel names wrap rather than cut; 6.5rem at least, as 10rem pushed the list past 1280px (SAK-20) */}
           <div className="wrap-anywhere whitespace-normal">{text}</div>
           {s.status === 'training' && s.supervisor && <div className={muted}>{clipped(s.supervisor.name)}</div>}
         </>

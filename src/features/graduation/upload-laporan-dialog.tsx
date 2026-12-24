@@ -22,7 +22,7 @@ type Errors = Partial<Record<'student' | 'file' | 'returnedOn' | 'general', stri
 const studentHint = (s: Student) => `${s.jurusan.code} ${LEVEL_LABELS[s.level]} · ${s.angkatan} · ${STUDENT_STATUS_LABELS[s.status]}`
 
 /**
- * Unggah laporan akhir (spec §6.8): pick the student by a server search (or `student` fixed, opened from a row), read what the
+ * Unggah laporan akhir: pick the student by a server search (or `student` fixed, opened from a row), read what the
  * upload will do from the API's preview, add the PDF and, for a Training student, Tanggal kembali. The upload never makes
  * Lulus (the owner, 2026-11-28): the student waits for the nilai and Luluskan. With a laporan already in (a revised one, or
  * a Lulus student's) it is "Ganti laporan": only the file changes. A refusal sits next to the field it is about.

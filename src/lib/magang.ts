@@ -66,7 +66,7 @@ export function magangColumn(status: string, magang: { endedAs: 'kembali' | 'ber
   if (status === 'training') return partnerName ?? null
   if (magang.state === 'menunggu_lunas') return 'Laporan diterima'
   if (magang.state === 'tugas_akhir') return 'Tugas akhir'
-  // A Berhenti magang doesn't count as done (spec §4)
+  // A Berhenti magang doesn't count as done
   return magang.endedAs === 'kembali' && partnerName ? `Kembali · ${partnerName}` : null
 }
 
@@ -82,7 +82,7 @@ export function kasirText(syncedAt: string | null | undefined): string {
   return `Data kasir ${formatJamWita(syncedAt).replace(':', '.')}`
 }
 
-/** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang and "Lebih dari 6 bulan" is about one, so both belong to Sedang magang alone (R21); Nilai is about a student back from magang, so it belongs to the two lists after Kembali. The other lists would match nothing. */
+/** The filters kept when the Magang page changes list: Dosen pembimbing means a running magang and "Lebih dari 6 bulan" is about one, so both belong to Sedang magang alone; Nilai is about a student back from magang, so it belongs to the two lists after Kembali. The other lists would match nothing. */
 export const NILAI_LISTS: readonly MagangList[] = ['menunggu_laporan', 'menunggu_lunas']
 export function searchForList<S extends { supervisor?: unknown; lama6?: unknown; nilai?: unknown }>(s: S, list: MagangList): S {
   const { supervisor, lama6, nilai, ...rest } = s

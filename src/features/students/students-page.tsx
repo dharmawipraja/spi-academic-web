@@ -60,7 +60,7 @@ export function StudentsPage() {
   for (const s of items) seen.current.set(s.id, s.status)
   const filtering = list.text !== '' || FACETS.some((f) => search[f.key]?.length)
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, data?.total ?? 0)
-  // Status alumni's result: the ticks become the skipped entries, with the result dialog when there are any (spec §8)
+  // Status alumni's result: the ticks become the skipped entries, with the result dialog when there are any
   const outcome = useActionOutcome(selection.pick)
   // What a bulk action reaches: every row the filters match when all are ticked, else the ticked rows
   const target = selection.all ? { filter: filterQuery } : { ids: [...selection.ids] }

@@ -15,7 +15,7 @@ import { type AttendanceRow, attendanceCounts, attendanceNote, closeBody, closeS
 import { kasirText } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
 
-// The whole gelombang (about 200 rows) is one page: Staf Akademik tick who came, then close (spec §6.4).
+// The whole gelombang (about 200 rows) is one page: Staf Akademik tick who came, then close.
 export function WisudaAttendancePage({ roundId }: { roundId: string }) {
   const qc = useQueryClient()
   const navigate = useNavigate()

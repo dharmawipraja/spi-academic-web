@@ -6,7 +6,7 @@ import { PenggantiMeetings } from './dosen-meetings'
 import { useMyTeaching } from './use-my'
 
 // The running semester's classes, then those of a semester closed less than 14 days ago, whose nilai the dosen can still
-// fill (owner ruling R5); each under its own semester's name, in the API's order
+// fill; each under its own semester's name, in the API's order
 export function TeachingPage() {
   const { data, isLoading } = useMyTeaching()
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
