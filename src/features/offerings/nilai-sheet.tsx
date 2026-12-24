@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { sortRows } from '@/lib/sort-rows'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { boxState, changedRows, COMPONENT_LABELS, finalText, rowMark, typeInto, visibleComponents, type Component, type TypedScores } from '@/lib/nilai'
@@ -62,6 +63,8 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   if (!data) return null
   const cols = visibleComponents(data.weights)
   const editable = data.editable
+  // By NIM, like the Mahasiswa list; the API sends them by name
+  const rows = sortRows(data.rows, (r) => r.nim, 'asc')
 
   // The state of one box, for its dot and red border; the rows to send come from changedRows
   const state = (r: Row, c: Component) => boxState(r.scores[c] ?? null, drafts[r.enrollmentId]?.[c])
@@ -155,7 +158,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
                 </tr>
               </thead>
               <tbody>
-                {data.rows.map((r) => (
+                {rows.map((r) => (
                   <tr key={r.enrollmentId} className={`border-t ${muted(r) ? 'text-muted-foreground' : ''}`}>
                     <th scope="row" className="sticky left-0 bg-background p-2 text-left font-normal">
                       {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>
@@ -172,7 +175,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
           </div>
           {/* Phones: one card per student, labelled boxes in two columns */}
           <ul className="flex flex-col gap-2 md:hidden">
-            {data.rows.map((r) => (
+            {rows.map((r) => (
               <li key={r.enrollmentId} className={`rounded-md border p-3 ${muted(r) ? 'bg-muted/40 text-muted-foreground' : ''}`}>
                 <p className="wrap-break-word font-medium">
                   {r.name} <span className="font-mono text-xs text-muted-foreground">{r.nim}</span>
