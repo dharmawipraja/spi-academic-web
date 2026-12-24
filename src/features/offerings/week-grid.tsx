@@ -1,4 +1,4 @@
-import { DAY_LABELS, hourRange, jamOf, minutes, placeInLanes, jamRange, openParts, textPart } from '@/lib/schedule'
+import { DAY_LABELS, JAM_ISTIRAHAT, hourRange, jamOf, minutes, placeInLanes, jamRange, openParts, textPart } from '@/lib/schedule'
 import type { CSSProperties } from 'react'
 import { EntryLines, EntryTitle } from './week-view'
 import type { WeekEntry } from './week-view'
@@ -12,8 +12,8 @@ const dayRem = (lanes: number) => (lanes > 1 ? lanes * 6 : 5)
 
 // A week as a calendar: one column per day, Senin to Sabtu (Minggu only when a class falls on it), time running down.
 // Needs about 36rem; below that, show WeekView instead. A day with more lanes than fit scrolls sideways, the hours staying put.
-// breaks: drawn over the classes, Senin to Sabtu, so a class running through one shows the break there (the owner, 2026-12-24); the caller says their times in text, as the bands are hidden from a screen reader.
-export function WeekGrid({ entries, dates, breaks = [] }: { entries: WeekEntry[]; dates?: Record<number, string>; breaks?: readonly Istirahat[] }) {
+// SPI's breaks are always drawn, over the classes, Senin to Sabtu, so a class running through one shows the break there (the owner, 2026-12-24). The strips are hidden from a screen reader: put IstirahatTimes above.
+export function WeekGrid({ entries, dates }: { entries: WeekEntry[]; dates?: Record<number, string> }) {
   const [from, to] = hourRange(entries)
   const days = [1, 2, 3, 4, 5, 6, ...(entries.some((e) => e.day === 7) ? [7] : [])]
   const placed = days.map((d) => ({ d, lanes: placeInLanes(entries.filter((e) => e.day === d)) }))
@@ -45,26 +45,24 @@ export function WeekGrid({ entries, dates, breaks = [] }: { entries: WeekEntry[]
           style={{ ...col(i), height, backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${HOUR_PX}px)` }}
         >
           {dayLanes.map(({ item: e, lane, lanes }, n) => (
-            <ClassBlock key={n} e={e} breaks={d <= 6 ? breaks : []} style={{ top: y(e.startsAt) + 1, height: y(e.endsAt) - y(e.startsAt) - 2, left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }} />
+            <ClassBlock key={n} e={e} breaks={d <= 6 ? JAM_ISTIRAHAT : []} style={{ top: y(e.startsAt) + 1, height: y(e.endsAt) - y(e.startsAt) - 2, left: `calc(${(lane / lanes) * 100}% + 2px)`, width: `calc(${100 / lanes}% - 4px)` }} />
           ))}
         </ul>
       ))}
-      {breaks.length > 0 && (
-        // One strip per break across Senin to Sabtu. A click goes through to the class under it
-        <div className="pointer-events-none relative row-start-2" style={{ gridColumn: '2 / span 6', height }} aria-hidden>
-          {breaks.map((b) => (
-            <div
-              key={b.name}
-              className="absolute inset-x-0 flex items-center justify-center border-y bg-muted text-muted-foreground"
-              style={{ top: y(b.startsAt), height: y(b.endsAt) - y(b.startsAt), backgroundImage: 'repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 8px)' }}
-            >
-              <span className="rounded-full bg-background px-2.5 py-0.5 font-medium">
-                {b.name} <span className="font-normal tabular-nums">{jamRange(b.startsAt, b.endsAt)}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* One strip per break across Senin to Sabtu. A click goes through to the class under it */}
+      <div className="pointer-events-none relative row-start-2" style={{ gridColumn: '2 / span 6', height }} aria-hidden>
+        {JAM_ISTIRAHAT.map((b) => (
+          <div
+            key={b.name}
+            className="absolute inset-x-0 flex items-center justify-center border-y bg-muted text-muted-foreground"
+            style={{ top: y(b.startsAt), height: y(b.endsAt) - y(b.startsAt), backgroundImage: 'repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 8px)' }}
+          >
+            <span className="rounded-full bg-background px-2.5 py-0.5 font-medium">
+              {b.name} <span className="font-normal tabular-nums">{jamRange(b.startsAt, b.endsAt)}</span>
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

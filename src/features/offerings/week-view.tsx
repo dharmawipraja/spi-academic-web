@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { groupByDay, jamRange } from '@/lib/schedule'
+import { JAM_ISTIRAHAT, groupByDay, jamRange } from '@/lib/schedule'
 import { useId } from 'react'
 
 // offeringId: the class opens its page from the entry (staff only). For a real week (the staff Kalender): onOpen opens
@@ -34,7 +34,7 @@ export function EntryTitle({ e, cover }: { e: WeekEntry; cover?: boolean }) {
   return <>{title}</>
 }
 
-/** Under a block's title in the grids: its room, subtitle and badges, a line each, cut to the block's width. */
+/** Under a block's title in the grid: its room, subtitle and badges, a line each, cut to the block's width. */
 export function EntryLines({ e }: { e: WeekEntry }) {
   return (
     <>
@@ -46,6 +46,22 @@ export function EntryLines({ e }: { e: WeekEntry }) {
         </span>
       ))}
     </>
+  )
+}
+
+/**
+ * SPI's breaks in words, above a week. WeekGrid's strips say them where there is room for it, so from there on only a
+ * screen reader gets this. Inside a @container, as wide as the week.
+ */
+export function IstirahatTimes() {
+  return (
+    <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground @xl:sr-only">
+      {JAM_ISTIRAHAT.map((b) => (
+        <li key={b.name}>
+          {b.name} <span className="tabular-nums">{jamRange(b.startsAt, b.endsAt)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 

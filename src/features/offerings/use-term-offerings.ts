@@ -4,7 +4,6 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import type { ClashClass } from '@/lib/schedule'
 import { classPrograms } from '@/lib/semester-setup'
-import type { KelasEntry } from './kelas-timetable'
 
 type Offering = components['schemas']['ClassOffering']
 
@@ -61,10 +60,3 @@ export const useMeetingsBetween = (termId: string | undefined, from: string, to:
     enabled: !!termId && !!from && !!to && enabled,
     queryFn: async () => unwrap(await api.GET('/api/class-meetings', { params: { query: { termId: termId as string, from, to } } })),
   })
-
-// The weekly jadwal (the usual week, not dates) as timetable entries: the kelas page shows its pattern this way
-export const slotEntries = (offerings: Offering[]): KelasEntry[] =>
-  offerings.flatMap((o) => o.slots.map((s) => ({
-    key: `${o.id}${s.day}${s.startsAt}`, cohortId: o.cohort.id, day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, room: s.room,
-    title: `${o.course.code} ${o.course.name}`, subtitle: o.lecturers.map((l) => l.name).join(', '), offeringId: o.id,
-  }))).sort((a, b) => a.startsAt.localeCompare(b.startsAt))

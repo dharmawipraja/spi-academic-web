@@ -99,6 +99,10 @@ test('staff makes the classes, the dosen fills absensi and nilai, the student se
     await absensi.getByText('lihat pertemuan').click()
     await expect(absensi).toContainText('Pengenalan tata hidang')
 
+    await page.goto('/mahasiswa/jadwal')
+    await expect(page.getByRole('listitem').filter({ hasText: mk.replace(`${seed.course.code} `, '') })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: /^Istirahat / })).toHaveText(['Istirahat pagi 10.30–11.00', 'Istirahat pergantian kelas 12.30–13.30', 'Istirahat kelas siang 15.00–15.30'])
+
     await page.goto('/mahasiswa/nilai')
     await expect(page.getByRole('listitem').filter({ hasText: mk })).toContainText('77,25')
   })

@@ -1,5 +1,5 @@
 import { WeekGrid } from './week-grid'
-import { WeekView } from './week-view'
+import { IstirahatTimes, WeekView } from './week-view'
 import type { WeekEntry } from './week-view'
 
 type Slot = { day: number; startsAt: string; endsAt: string; room: string | null }
@@ -18,6 +18,7 @@ export function WeekCalendar<C extends CalendarClass>({ classes, describe, offer
     <div className="@container flex flex-col gap-2">
       {entries.length > 0 && (
         <>
+          <IstirahatTimes />
           <div className="hidden @xl:block">
             <WeekGrid entries={entries} />
           </div>

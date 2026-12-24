@@ -2,18 +2,18 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { components } from '@/lib/api/schema'
 import { addDays, formatHariTanggal, meetingLabels, usualRoomOf, weekEntries, weekOf, weekdayOf } from '@/lib/meetings'
-import { JAM_ISTIRAHAT, clashLine, findClashes, jam, jamRange } from '@/lib/schedule'
+import { clashLine, findClashes, jam } from '@/lib/schedule'
 import type { ClashClass } from '@/lib/schedule'
-import type { KelasEntry } from './kelas-timetable'
 import { MeetingForm } from './meeting-form'
 import { useCanChange } from '@/hooks/use-can-change'
 import { useClashClass, useMeetingsBetween } from './use-term-offerings'
 import { WeekGrid } from './week-grid'
-import { WeekView } from './week-view'
+import { IstirahatTimes, WeekView } from './week-view'
+import type { WeekEntry } from './week-view'
 
 type Offering = components['schemas']['ClassOffering']
 type WeekMeeting = components['schemas']['WeekMeeting']
-
+type KelasEntry = WeekEntry & { cohortId: string }
 
 /**
  * The staff Kalender: a real week built from meetings (pertemuan), every kelas at once or one kelas. A changed meeting is
@@ -55,7 +55,6 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
     // The old slot of a moved meeting keeps the weekly jadwal's times
     const usualEnd = slots.find((s) => s.day === weekdayOf(m.originalDate) && s.startsAt === m.originalStartsAt)?.endsAt
     return {
-      key: `${m.id}${ghost ? '-asal' : ''}`,
       cohortId: m.offering.cohort.id,
       day: weekdayOf(date),
       startsAt: jam(ghost ? m.originalStartsAt : m.startsAt),
@@ -75,7 +74,7 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
   const calendar = (items: KelasEntry[]) => (
     <div className="@container">
       <div className="hidden @xl:block">
-        <WeekGrid entries={items} dates={dates} breaks={JAM_ISTIRAHAT} />
+        <WeekGrid entries={items} dates={dates} />
       </div>
       <div className="@xl:hidden">
         <WeekView entries={items} dates={dates} />
@@ -115,16 +114,10 @@ export function MeetingsCalendar({ termId, from, today, offerings, cohortId, rea
               </ul>
             </details>
           )}
-          {/* The grid's strips say these where there is room for it; for a screen reader this line always does */}
+          {/* Once, above every kelas's week */}
           {entries.length > 0 && (
             <div className="@container">
-              <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground @xl:sr-only">
-                {JAM_ISTIRAHAT.map((b) => (
-                  <li key={b.name}>
-                    {b.name} <span className="tabular-nums">{jamRange(b.startsAt, b.endsAt)}</span>
-                  </li>
-                ))}
-              </ul>
+              <IstirahatTimes />
             </div>
           )}
           {!entries.length && <p className="text-sm text-muted-foreground">Tidak ada pertemuan minggu ini.</p>}

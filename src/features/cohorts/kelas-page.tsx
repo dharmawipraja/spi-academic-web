@@ -4,8 +4,7 @@ import { BackArrow } from '@/components/back-arrow'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { KelasTimetable } from '@/features/offerings/kelas-timetable'
-import { slotEntries } from '@/features/offerings/use-term-offerings'
+import { WeekCalendar } from '@/features/offerings/week-calendar'
 import type { components } from '@/lib/api/schema'
 import { kelasPlan } from '@/lib/kelas-plan'
 import { programsLabel } from '@/lib/labels'
@@ -90,7 +89,9 @@ export function KelasPage({ id }: { id: string }) {
         </TabsContent>
 
         <TabsContent value="jadwal">
-          {live.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada kelas kuliah untuk dijadwalkan.</p> : <KelasTimetable offerings={live} entries={slotEntries(live)} onPickKelas={() => {}} />}
+          {live.length === 0
+            ? <p className="text-sm text-muted-foreground">Belum ada kelas kuliah untuk dijadwalkan.</p>
+            : <WeekCalendar classes={live} describe={(o) => ({ title: `${o.course.code} ${o.course.name}`, subtitle: o.lecturers.map((l) => l.name).join(', ') })} offeringIdOf={(o) => o.id} />}
         </TabsContent>
 
         {readsRekap && term && (
