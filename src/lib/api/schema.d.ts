@@ -13504,6 +13504,9 @@ export interface components {
             page: number;
             pageSize: number;
             total: number;
+            names: {
+                [key: string]: string;
+            };
         };
         AuditLogEntry: {
             id: string;

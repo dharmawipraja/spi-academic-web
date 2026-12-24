@@ -3,7 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { DataTable, OpenButton } from '@/components/data-table'
 import { Pager } from '@/components/pager'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,6 +11,7 @@ import { api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { formatWita } from '@/lib/format'
 import { useListSearch } from '@/hooks/use-list-search'
+import { auditPeople, isBlank } from '@/lib/audit-details'
 import { AUDIT_ACTION_LABELS } from '@/lib/audit-labels'
 
 type Entry = components['schemas']['AuditLogEntry']
@@ -86,21 +87,50 @@ export function AuditPage() {
       />
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
-      {selected && (
-        <Dialog open onOpenChange={(open) => !open && setSelected(null)}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{label(selected.action)}</DialogTitle>
-            </DialogHeader>
-            {(['before', 'after'] as const).map((k) => (
-              <div key={k}>
-                <h3 className="mb-1 text-sm font-medium">{k === 'before' ? 'Sebelum' : 'Sesudah'}</h3>
-                <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(selected[k] ?? null, null, 2)}</pre>
-              </div>
-            ))}
-          </DialogContent>
-        </Dialog>
-      )}
+      {selected && <EntryDialog entry={selected} names={data?.names ?? {}} onClose={() => setSelected(null)} />}
     </div>
+  )
+}
+
+function EntryDialog({ entry, names, onClose }: { entry: Entry; names: Record<string, string>; onClose: () => void }) {
+  const { people, rest } = auditPeople(entry.after, names)
+  const about = entry.entityId ? names[entry.entityId] : undefined
+  // A nilai or absensi save keeps the old value beside the new one, per mahasiswa, so an empty Sebelum says nothing there
+  const parts = [['Sebelum', entry.before], ['Sesudah', rest]].filter(([, v]) => !(people.length && isBlank(v))) as [string, unknown][]
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{label(entry.action)}</DialogTitle>
+          <DialogDescription>
+            {about && <span className="block text-foreground">{about}</span>}
+            {formatWita(entry.createdAt)} · {entry.actor?.name ?? 'Sistem'}
+          </DialogDescription>
+        </DialogHeader>
+        {people.length > 0 && (
+          <div>
+            <h3 className="mb-1 text-sm font-medium">{people.length} mahasiswa diubah</h3>
+            <ul className="max-h-96 divide-y overflow-auto rounded-md border text-sm">
+              {people.map((p) => (
+                <li key={p.id} className="flex flex-col gap-x-4 gap-y-1 p-2 sm:flex-row">
+                  <span className="wrap-break-word sm:w-1/2">{p.who}</span>
+                  <span className="flex flex-col tabular-nums">{p.lines.map((l) => <span key={l}>{l}</span>)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {parts.map(([title, v]) => (
+          <div key={title}>
+            <h3 className="mb-1 text-sm font-medium">{title}</h3>
+            {isBlank(v) ? (
+              <p className="text-sm text-muted-foreground">Tidak ada data yang dicatat.</p>
+            ) : (
+              <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs wrap-break-word whitespace-pre-wrap">{JSON.stringify(v, null, 2)}</pre>
+            )}
+          </div>
+        ))}
+      </DialogContent>
+    </Dialog>
   )
 }
