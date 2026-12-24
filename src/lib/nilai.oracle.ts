@@ -58,7 +58,7 @@ import { defined } from './test-support'
 
 const DECISION = 'Decision by dharmawipraja (GitHub dharmawipraja), 2026-12-11.'
 // The sheet's fixed column order (visibleComponents: "in the fixed order")
-const COMPONENTS: Component[] = ['kehadiran', 'tugas', 'sikap', 'praktik', 'ujian']
+const COMPONENTS: Component[] = ['kehadiran', 'tugas', 'sikap', 'ujian', 'praktik']
 
 const seen = (trace: ReadonlyArray<Observation>, checkpoint: string) => trace.find((o) => o.checkpoint === checkpoint)?.value
 function run(observe: (checkpoint: string, value: unknown) => void, checkpoint: string, f: () => unknown) {

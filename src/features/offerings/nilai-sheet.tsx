@@ -79,7 +79,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
         <Input
           inputMode="decimal"
           enterKeyHint="next"
-          className="h-9 w-20 text-right tabular-nums"
+          className="h-9 w-20 text-center tabular-nums"
           aria-label={`${COMPONENT_LABELS[c]} ${r.name}`}
           aria-invalid={s.bad || undefined}
           value={s.value}
@@ -152,9 +152,9 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
                 <tr>
                   <th scope="col" className="sticky left-0 bg-muted p-2">Mahasiswa</th>
                   {cols.map((c) => (
-                    <th key={c} scope="col" className="p-2 text-right">{COMPONENT_LABELS[c]}</th>
+                    <th key={c} scope="col" className="p-2 text-center">{COMPONENT_LABELS[c]}</th>
                   ))}
-                  <th scope="col" className="sticky right-0 bg-muted p-2 text-right">Nilai akhir</th>
+                  <th scope="col" className="sticky right-0 bg-muted p-2 text-center">Nilai akhir</th>
                 </tr>
               </thead>
               <tbody>
@@ -165,9 +165,9 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
                       {leftBadge(r)}
                     </th>
                     {cols.map((c) => (
-                      <td key={c} className="p-2 text-right">{box(r, c)}</td>
+                      <td key={c} className="p-2 text-center">{box(r, c)}</td>
                     ))}
-                    <td className="sticky right-0 bg-background p-2 text-right tabular-nums">{finalText(r.final)}</td>
+                    <td className="sticky right-0 bg-background p-2 text-center tabular-nums">{finalText(r.final)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -83,7 +83,7 @@ test('staff makes the classes, the dosen fills absensi and nilai, the student se
     await expect(page.getByText('Absensi disimpan')).toBeVisible()
     await page.getByRole('link', { name: new RegExp(seed.course.code) }).click()
     // Weights 20, 10, 10, 35, 25: 16 + 9 + 8.5 + 26.25 + 17.5
-    for (const [component, score] of [['Kehadiran', '80'], ['Tugas', '90'], ['Sikap', '85'], ['Praktik', '75'], ['Ujian', '70']] as const)
+    for (const [component, score] of [['Kehadiran', '80'], ['Tugas', '90'], ['Sikap', '85'], ['Praktik', '75'], ['UAS', '70']] as const)
       await page.getByRole('textbox', { name: `${component} ${seed.mahasiswa.name}` }).fill(score)
     await page.getByRole('button', { name: 'Simpan nilai' }).click()
     await expect(page.getByText('Belum ada perubahan')).toBeVisible()

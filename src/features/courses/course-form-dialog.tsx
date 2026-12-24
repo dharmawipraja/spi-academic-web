@@ -17,8 +17,8 @@ const WEIGHTS = [
   ['kehadiran', 'Kehadiran'],
   ['tugas', 'Tugas'],
   ['sikap', 'Sikap'],
+  ['ujian', 'UAS'],
   ['praktik', 'Praktik'],
-  ['ujian', 'Ujian'],
 ] as const
 
 const weight = z.coerce.number().int('Harus bilangan bulat').min(0, 'Minimal 0').max(100, 'Maksimal 100')

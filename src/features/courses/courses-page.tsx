@@ -75,11 +75,11 @@ export function CoursesPage() {
             ),
           },
           { key: 'sks', label: 'SKS', cell: (c) => c.sks },
-          // K = Kehadiran, T = Tugas, S = Sikap, P = Praktik, U = Ujian, each in percent
+          // K = Kehadiran, T = Tugas, S = Sikap, U = UAS, P = Praktik, each in percent
           {
             label: 'Bobot nilai',
-            title: 'Kehadiran · Tugas · Sikap · Praktik · Ujian (%)',
-            cell: (c) => <span className="tabular-nums">{`K ${c.weights.kehadiran} · T ${c.weights.tugas} · S ${c.weights.sikap} · P ${c.weights.praktik} · U ${c.weights.ujian}`}</span>,
+            title: 'Kehadiran · Tugas · Sikap · UAS · Praktik (%)',
+            cell: (c) => <span className="tabular-nums">{`K ${c.weights.kehadiran} · T ${c.weights.tugas} · S ${c.weights.sikap} · U ${c.weights.ujian} · P ${c.weights.praktik}`}</span>,
           },
           {
             label: 'Aksi',

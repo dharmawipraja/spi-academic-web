@@ -100,7 +100,7 @@ const at = (kind: number, box: number, text: number, value: number): Step => ({ 
 const constructed = [
   // Tugas 50: 8 typed, a colleague's 70 refetched, 85 typed: the base stays 50
   { name: 'refetch between keystrokes', enters: ['typed again after a refetch'], build: (): History => ({ saved: [0, 2, 0], steps: [at(0, 1, 1, 0), at(1, 1, 0, 3), at(0, 1, 2, 0)] }) },
-  // Ujian empty: 8 typed, a 0 refetched, 85,5 typed: the base stays empty
+  // UAS empty: 8 typed, a 0 refetched, 85,5 typed: the base stays empty
   { name: 'began empty', enters: ['began empty, saved since'], build: (): History => ({ saved: [2, 2, 0], steps: [at(0, 2, 1, 2), at(1, 2, 0, 1), at(0, 2, 3, 3)] }) },
   // Kehadiran then tugas, each typed twice, with no refetch
   { name: 'two boxes', enters: ['two boxes', 'typed again'], build: (): History => ({ saved: [3, 1, 2], steps: [at(0, 0, 1, 0), at(0, 1, 4, 0), at(0, 0, 0, 0), at(0, 1, 2, 0)] }) },

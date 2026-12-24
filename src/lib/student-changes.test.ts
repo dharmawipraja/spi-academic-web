@@ -36,7 +36,7 @@ test('a field some steps use in their own sense is worded for that step', () => 
   // A laporan upload's outcome is another word, so it isn't shown as the wisuda attendance
   // Three dosen per exam (SPI, 2026-12-05): a save names its grader (role, from null), the dosen picked (by name) and the parts changed
   expect(changeLines({ action: 'magang.nilai_saved', changes: [{ field: 'role', from: null, to: 'penguji_1' }, { field: 'dosenId', from: null, to: 'Bu Sari' }, { field: 'kehadiran', from: null, to: 80 }, { field: 'ujian', from: 70, to: 40.5 }] }))
-    .toEqual(['Peran: Penguji 1', 'Dosen: Bu Sari', 'Kehadiran: 80', 'Ujian: 70 → 40,5'])
+    .toEqual(['Peran: Penguji 1', 'Dosen: Bu Sari', 'Kehadiran: 80', 'UAS: 70 → 40,5'])
   expect(changeLines({ action: 'tugas_akhir.nilai_saved', changes: [{ field: 'exam', from: null, to: 'tugas_akhir' }, { field: 'role', from: null, to: 'pembimbing' }, { field: 'tugas', from: 85.25, to: null }, { field: 'sikap', from: null, to: 0 }, { field: 'praktik', from: 60, to: 61 }] }))
     .toEqual(['Penilaian: Nilai tugas akhir', 'Peran: Pembimbing', 'Tugas: 85,25 → (kosong)', 'Sikap: 0', 'Praktik: 60 → 61'])
   // D3's tugas akhir document

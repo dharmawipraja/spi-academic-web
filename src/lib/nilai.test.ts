@@ -16,7 +16,7 @@ test('parseScoreInput reads a comma or point decimal, empty as null, and refuses
 })
 
 test('visibleComponents drops weight 0 and keeps the fixed order', () => {
-  expect(visibleComponents({ kehadiran: 0, tugas: 30, sikap: 0, praktik: 20, ujian: 50 })).toEqual(['tugas', 'praktik', 'ujian'])
+  expect(visibleComponents({ kehadiran: 0, tugas: 30, sikap: 0, praktik: 20, ujian: 50 })).toEqual(['tugas', 'ujian', 'praktik'])
   expect(COMPONENT_LABELS.kehadiran).toBe('Kehadiran')
 })
 
@@ -46,7 +46,7 @@ test('changedRows: a weight-0 component is never sent and a bad entry counts inv
 })
 
 test('changedRows: `before` is the value when typing began, so a colleague\'s save the sheet reloaded since is refused, not overwritten', () => {
-  // Typed 85 over an empty Ujian; a refetch then brought the colleague's 70
+  // Typed 85 over an empty UAS; a refetch then brought the colleague's 70
   const reloaded = [{ enrollmentId: 'a', scores: { ...defined(saved[0]).scores, ujian: 70 } }]
   expect(changedRows(reloaded, { a: { ujian: typed('85', null) } }, w).rows).toEqual([{ enrollmentId: 'a', scores: { ujian: 85 }, before: { ujian: null } }])
   // The colleague's value typed in: nothing to send

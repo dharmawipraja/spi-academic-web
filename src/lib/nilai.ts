@@ -3,9 +3,10 @@ import { type GraderRole, LEVEL_LABELS, type Level } from './labels'
 export type Component = 'kehadiran' | 'tugas' | 'sikap' | 'praktik' | 'ujian'
 export type Weights = Record<Component, number>
 
-const ORDER: Component[] = ['kehadiran', 'tugas', 'sikap', 'praktik', 'ujian']
+// The order staff enter nilai in (SPI, 2026-12-24), as the API's COMPONENTS and its Excel files
+const ORDER: Component[] = ['kehadiran', 'tugas', 'sikap', 'ujian', 'praktik']
 
-export const COMPONENT_LABELS: Record<Component, string> = { kehadiran: 'Kehadiran', tugas: 'Tugas', sikap: 'Sikap', praktik: 'Praktik', ujian: 'Ujian' }
+export const COMPONENT_LABELS: Record<Component, string> = { kehadiran: 'Kehadiran', tugas: 'Tugas', sikap: 'Sikap', ujian: 'UAS', praktik: 'Praktik' }
 
 /** Components with a weight above 0, in the fixed order; a weight-0 component is hidden and not needed. */
 export function visibleComponents(weights: Weights): Component[] {
