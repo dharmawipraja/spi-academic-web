@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useClashClass } from '@/features/offerings/use-term-offerings'
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, jamBlock, jamRange, slotClashes } from '@/lib/schedule'
+import { DAY_LABELS, JAM_ISTIRAHAT, JAM_KULIAH, blocksOverlapped, cellKey, clashLine, findClashes, gridCells, isBlockSlot, jam, jamBlock, jamRange, slotClashes } from '@/lib/schedule'
 import { editable, lockedNote } from '@/lib/semester-setup'
 import { groupBy } from '@/lib/group-by'
 import { BlockPanel, type PanelTarget } from './block-panel'
@@ -212,11 +212,16 @@ export function JadwalStep({ id, kelas, onKelas }: { id: string; kelas?: string;
                   {DAY_LABELS[d]}
                 </div>
               ))}
-              {row(0)}
-              {row(1)}
-              <div className="col-span-full rounded bg-muted/50 py-0.5 text-center text-xs text-muted-foreground">Istirahat 12.00–13.00</div>
-              {row(2)}
-              {row(3)}
+              {JAM_KULIAH.map((b, i) => (
+                <Fragment key={b.startsAt}>
+                  {row(i)}
+                  {JAM_ISTIRAHAT.filter((r) => r.startsAt === b.endsAt).map((r) => (
+                    <div key={r.startsAt} className="col-span-full rounded bg-muted/50 py-0.5 text-center text-xs text-muted-foreground">
+                      {r.name} {jamRange(r.startsAt, r.endsAt)}
+                    </div>
+                  ))}
+                </Fragment>
+              ))}
             </div>
           </div>
 

@@ -129,12 +129,13 @@ const CLASH_KIND = { kelas: 'Kelas', dosen: 'Dosen', ruang: 'Ruang' } as const
 export const clashLine = (c: Clash) =>
   `${CLASH_KIND[c.kind]} ${c.who}: ${c.a.title} (${c.a.kelas}) dan ${c.b.title} (${c.b.kelas}), ${typeof c.day === 'string' ? formatHariTanggal(c.day) : DAY_LABELS[c.day]} ${jamRange(c.a.startsAt, c.a.endsAt)} dan ${jamRange(c.b.startsAt, c.b.endsAt)}`
 
+// The hours between SPI's breaks below (the owner, 2026-12-24)
 // shortcut: fixed in code, make it a setting if SPI's hours change
 export const JAM_KULIAH: readonly { startsAt: string; endsAt: string }[] = [
-  { startsAt: '08:00', endsAt: '10:00' },
-  { startsAt: '10:00', endsAt: '12:00' },
-  { startsAt: '13:00', endsAt: '15:00' },
-  { startsAt: '15:00', endsAt: '17:00' },
+  { startsAt: '09:00', endsAt: '10:30' },
+  { startsAt: '11:00', endsAt: '12:30' },
+  { startsAt: '13:30', endsAt: '15:00' },
+  { startsAt: '15:30', endsAt: '17:00' },
 ]
 
 // SPI's fixed breaks, the same every class day, Senin to Sabtu (the owner, 2026-12-24)
@@ -166,7 +167,7 @@ export function textPart(parts: [number, number][]): [number, number] | undefine
   return parts.find((p) => length(p) >= 60) ?? [...parts].sort((x, y) => length(y) - length(x))[0]
 }
 
-// Blocks a time touches; half-open, so a slot ending at 10:00 does not touch 10:00-12:00
+// Blocks a time touches; half-open, so a slot ending at 11:00 does not touch 11:00-12:30
 export const blocksOverlapped = (s: { startsAt: string; endsAt: string }): number[] =>
   JAM_KULIAH.flatMap((b, i) => (minutes(s.startsAt) < minutes(b.endsAt) && minutes(b.startsAt) < minutes(s.endsAt) ? [i] : []))
 
@@ -190,6 +191,10 @@ export const isBlockSlot = (s: { startsAt: string; endsAt: string }) =>
 export const jam = (hhmm: string) => hhmm.replace(':', '.')
 /** A time range as every screen writes it: 08.00–10.00 */
 export const jamRange = (from: string, to: string) => `${jam(from)}–${jam(to)}`
+
+/** How long a choice in Lama is: "1,5 jam", or for two blocks "3,5 jam termasuk istirahat", as it runs through the break between them. */
+export const lamaText = (s: { startsAt: string; endsAt: string }, lama: 1 | 2) =>
+  `${((minutes(s.endsAt) - minutes(s.startsAt)) / 60).toLocaleString('id-ID')} jam${lama === 2 ? ' termasuk istirahat' : ''}`
 
 /** Minutes from midnight as the jadwal screens write a time: 660 -> "11.00" */
 export const jamOf = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}.${String(min % 60).padStart(2, '0')}`

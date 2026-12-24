@@ -55,7 +55,7 @@ test('staff makes the classes, the dosen fills absensi and nilai, the student se
     await expect(page.getByText('1 dari 1 sudah ada dosen')).toBeVisible()
 
     await page.getByRole('link', { name: 'Lanjut: Atur jadwal & ruang' }).click()
-    await page.getByRole('button', { name: `${pastClassDay(seed.today)} 08.00–10.00, kosong` }).click()
+    await page.getByRole('button', { name: `${pastClassDay(seed.today)} 09.00–10.30, kosong` }).click()
     await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Kelas kuliah' })).toContainText(mk)
     await page.getByRole('dialog').getByRole('button', { name: 'Simpan' }).click()
     await expect(page.getByText('Sudah dijadwalkan: 1 dari 1')).toBeVisible()

@@ -15,7 +15,7 @@ Why do a 08:00-10:00, b 09:00-11:00 and c 10:00-12:00 need only two lanes, and w
 column while 08:00 has a clash? Times are half-open: a ends where c starts, so a and c never run at once and may share
 a lane. The lanes are counted per group: classes linked by overlaps, directly or through a chain. A group needs as
 many lanes as classes running at its busiest moment, which can be fewer than its size, and a class in no overlap is a
-group of one. The same half-open rule decides the clashes, the jam kuliah blocks (08-10, 10-12, 13-15, 15-17) a slot
+group of one. The same half-open rule decides the clashes, the jam kuliah blocks (09.00-10.30, 11.00-12.30, 13.30-15.00, 15.30-17.00) a slot
 is drawn in, and the overlap `weekError` refuses.
 
 The laws. Lanes: for every day's classes, each class gets one lane, two classes that overlap never share one, every
@@ -387,8 +387,8 @@ oracleProperty<ClassHistory[], string[], ClashClass[]>({
 const GRID = 'grid'
 type GridClass = { slots: { day: number; startsAt: string; endsAt: string }[] }
 type GridView = { cells: Record<string, string[]>; outside: string[] }
-// The jam kuliah, written out again: 08-10, 10-12, 13-15, 15-17
-const BLOCKS: [number, number][] = [[8 * 60, 10 * 60], [10 * 60, 12 * 60], [13 * 60, 15 * 60], [15 * 60, 17 * 60]]
+// The jam kuliah, written out again: 09.00-10.30, 11.00-12.30, 13.30-15.00, 15.30-17.00
+const BLOCKS: [number, number][] = [[540, 630], [660, 750], [810, 900], [930, 1020]]
 const blocksOf = (s: GridClass['slots'][number]) =>
   s.day >= 1 && s.day <= 6 ? BLOCKS.flatMap(([from, to], b) => (mins(s.startsAt) < to && from < mins(s.endsAt) ? [b] : [])) : []
 const sorted = (view: GridView): GridView => ({
@@ -411,18 +411,18 @@ function expectedGrid(plan: GridClass[]): GridView {
 type GridHistory = { slots: { day: number; t: Time }[] }[]
 const gridCrafted: GridHistory = [
   // two blocks; spanning the break (blocks 1 and 2), sharing block 1 with the first; the break alone
-  { slots: [{ day: 1, t: at('09:00', '11:00') }, { day: 1, t: at('11:00', '14:00') }, { day: 3, t: at('12:00', '13:00') }] },
-  // Minggu in block time; Sabtu evening; Selasa 06:00-08:00, which only touches 08:00
-  { slots: [{ day: 7, t: at('09:00', '10:00') }, { day: 6, t: at('17:00', '19:00') }, { day: 2, t: at('06:00', '08:00') }] },
+  { slots: [{ day: 1, t: at('09:00', '12:00') }, { day: 1, t: at('11:00', '14:00') }, { day: 3, t: at('12:30', '13:30') }] },
+  // Minggu in block time; Sabtu evening; Selasa 07:00-09:00, which only touches 09:00
+  { slots: [{ day: 7, t: at('09:00', '10:00') }, { day: 6, t: at('17:00', '19:00') }, { day: 2, t: at('07:00', '09:00') }] },
 ]
 
 oracleProperty<GridHistory, GridView, GridClass[]>({
   id: 'schedule.grid',
   law: {
     statement:
-      'For every class\'s slots, gridCells puts each slot in every Senin to Sabtu jam kuliah block (08-10, 10-12, 13-15, 15-17) it overlaps (half-open), and a slot that overlaps none, or is on Minggu, once under the grid; no slot is lost or listed twice in one place.',
+      'For every class\'s slots, gridCells puts each slot in every Senin to Sabtu jam kuliah block (09.00-10.30, 11.00-12.30, 13.30-15.00, 15.30-17.00) it overlaps (half-open), and a slot that overlaps none, or is on Minggu, once under the grid; no slot is lost or listed twice in one place.',
     authority:
-      'src/lib/schedule.ts, the comments above gridCells (a slot touching no block is listed under the grid so it never vanishes) and blocksOverlapped (half-open), and JAM_KULIAH.',
+      'src/lib/schedule.ts, the comments above gridCells (a slot touching no block is listed under the grid so it never vanishes) and blocksOverlapped (half-open), and JAM_KULIAH (the owner, 2026-12-24).',
     limits: 'The order inside a cell and under the grid is free. Up to 6 classes of 3 slots, HH:MM 06:00 to 22:00.',
   },
   owns: ['src/lib/schedule.ts#gridCells'],
@@ -448,7 +448,7 @@ oracleProperty<GridHistory, GridView, GridClass[]>({
     return [
       ...(slots.some((s) => blocksOf(s).length > 1) ? ['two blocks'] : []),
       ...(slots.some((s) => blocksOf(s).includes(1) && blocksOf(s).includes(2)) ? ['across the break'] : []),
-      ...(slots.some((s) => weekday(s) && mins(s.startsAt) >= 12 * 60 && mins(s.endsAt) <= 13 * 60) ? ['break only'] : []),
+      ...(slots.some((s) => weekday(s) && mins(s.startsAt) >= 750 && mins(s.endsAt) <= 810) ? ['break only'] : []),
       ...(slots.some((s) => s.day === 7 && blocksOf({ ...s, day: 1 }).length > 0) ? ['Minggu in block time'] : []),
       ...(slots.some((s) => weekday(s) && mins(s.startsAt) >= 17 * 60) ? ['evening'] : []),
       ...(slots.some((s) => weekday(s) && (edges.includes(mins(s.startsAt)) || edges.includes(mins(s.endsAt)))) ? ['touches a block'] : []),

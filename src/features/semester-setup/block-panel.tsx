@@ -23,7 +23,7 @@ import {
   jamRange,
   pickerRooms,
   lamaOptions,
-  minutes,
+  lamaText,
   openedSlots,
   slotClashes,
   slotFor,
@@ -179,7 +179,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
                     const s = slotFor(day, block!, l)
                     return (
                       <SelectItem key={l} value={String(l)}>
-                        {(minutes(s.endsAt) - minutes(s.startsAt)) / 60} jam ({jamRange(s.startsAt, s.endsAt)})
+                        {lamaText(s, l)} ({jamRange(s.startsAt, s.endsAt)})
                       </SelectItem>
                     )
                   })}

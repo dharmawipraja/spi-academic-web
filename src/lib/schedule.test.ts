@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ClashClass } from './schedule'
-import { JAM_ISTIRAHAT, jamOf, openParts, textPart, formatSlot, jamRange, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, jamBlock, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
+import { JAM_ISTIRAHAT, lamaText, jamOf, openParts, textPart, formatSlot, jamRange, groupByDay, hourRange, placeInLanes, slotTimeError, weekError, findClashes, clashLine, blocksOverlapped, lamaOptions, slotFor, jamBlock, isBlockSlot, gridCells, cellKey, slotsWith, jam, slotClashes, pickerRooms, openedSlots, dosenClashes } from './schedule'
 import { defined } from './test-support'
 
 test('jamRange writes a time range as every screen does: dots, and an en dash with no spaces', () => {
@@ -92,13 +92,14 @@ test('findClashes: with the programs unknown, a dosen or room shared by two clas
 })
 
 test('blocksOverlapped lists the fixed blocks a time touches, half-open', () => {
-  expect(blocksOverlapped({ startsAt: '09:00', endsAt: '11:00' })).toEqual([0, 1])
+  expect(blocksOverlapped({ startsAt: '10:00', endsAt: '12:00' })).toEqual([0, 1])
+  expect(blocksOverlapped({ startsAt: '10:30', endsAt: '11:00' })).toEqual([]) // the break between them
   expect(blocksOverlapped({ startsAt: '17:00', endsAt: '19:00' })).toEqual([])
   expect(blocksOverlapped({ startsAt: '08:00', endsAt: '12:00' })).toEqual([0, 1])
-  expect(blocksOverlapped({ startsAt: '10:00', endsAt: '12:00' })).toEqual([1])
+  expect(blocksOverlapped({ startsAt: '11:00', endsAt: '12:30' })).toEqual([1])
 })
 
-test('lamaOptions offers 2 blocks only across 08-10/10-12 or 13-15/15-17 when the next is free', () => {
+test('lamaOptions offers 2 blocks only within the morning or the afternoon when the next is free', () => {
   expect(lamaOptions(1, true)).toEqual([1])
   expect(lamaOptions(0, false)).toEqual([1])
   expect(lamaOptions(0, true)).toEqual([1, 2])
@@ -107,26 +108,26 @@ test('lamaOptions offers 2 blocks only across 08-10/10-12 or 13-15/15-17 when th
 })
 
 test('slotFor builds the slot of a block and its length', () => {
-  expect(slotFor(3, 2, 2)).toEqual({ day: 3, startsAt: '13:00', endsAt: '17:00' })
-  expect(slotFor(1, 0, 1)).toEqual({ day: 1, startsAt: '08:00', endsAt: '10:00' })
+  expect(slotFor(3, 2, 2)).toEqual({ day: 3, startsAt: '13:30', endsAt: '17:00' })
+  expect(slotFor(1, 0, 1)).toEqual({ day: 1, startsAt: '09:00', endsAt: '10:30' })
 })
 
 test('isBlockSlot is true only on block edges', () => {
-  expect(isBlockSlot({ startsAt: '08:00', endsAt: '12:00' })).toBe(true)
-  expect(isBlockSlot({ startsAt: '08:30', endsAt: '10:00' })).toBe(false)
-  expect(isBlockSlot({ startsAt: '12:00', endsAt: '13:00' })).toBe(false)
-  expect(isBlockSlot({ startsAt: '10:00', endsAt: '15:00' })).toBe(false)
-  expect(isBlockSlot({ startsAt: '08:00', endsAt: '17:00' })).toBe(false)
-  expect(isBlockSlot({ startsAt: '13:00', endsAt: '17:00' })).toBe(true)
-  expect(isBlockSlot({ startsAt: '15:00', endsAt: '17:00' })).toBe(true)
-  expect(isBlockSlot({ startsAt: '10:00', endsAt: '12:00' })).toBe(true)
+  expect(isBlockSlot({ startsAt: '09:00', endsAt: '10:30' })).toBe(true)
+  expect(isBlockSlot({ startsAt: '09:00', endsAt: '12:30' })).toBe(true)
+  expect(isBlockSlot({ startsAt: '13:30', endsAt: '17:00' })).toBe(true)
+  expect(isBlockSlot({ startsAt: '15:30', endsAt: '17:00' })).toBe(true)
+  expect(isBlockSlot({ startsAt: '08:00', endsAt: '10:00' })).toBe(false)
+  expect(isBlockSlot({ startsAt: '10:30', endsAt: '11:00' })).toBe(false)
+  expect(isBlockSlot({ startsAt: '11:00', endsAt: '15:00' })).toBe(false)
+  expect(isBlockSlot({ startsAt: '09:00', endsAt: '17:00' })).toBe(false)
 })
 
 const slot = (day: number, startsAt: string, endsAt: string, roomId: string | null = null) => ({ day, startsAt, endsAt, roomId, room: roomId })
 
 test('gridCells puts a slot in every block it overlaps and the rest under the grid', () => {
-  const a = { id: 'a', slots: [slot(1, '08:00', '12:00'), slot(2, '09:00', '11:00')] }
-  const b = { id: 'b', slots: [slot(1, '08:00', '09:00'), slot(1, '17:00', '19:00'), slot(7, '08:00', '10:00'), slot(3, '12:00', '13:00')] }
+  const a = { id: 'a', slots: [slot(1, '08:00', '12:00'), slot(2, '10:00', '12:00')] }
+  const b = { id: 'b', slots: [slot(1, '09:00', '10:00'), slot(1, '17:00', '19:00'), slot(7, '08:00', '10:00'), slot(3, '12:30', '13:30')] }
   const { cells, outside } = gridCells([a, b])
   const at = (day: number, block: number) => (cells.get(cellKey(day, block)) ?? []).map((p) => `${p.item.id}${p.index}`)
   expect(at(1, 0)).toEqual(['a0', 'b0'])
@@ -214,7 +215,10 @@ test('dosenClashes: the clashes a class gets with the picked dosen', () => {
 })
 
 test('jamBlock: the four jam kuliah blocks by index; any other index is a bug and throws', () => {
-  expect([0, 1, 2, 3].map((b) => jamRange(jamBlock(b).startsAt, jamBlock(b).endsAt))).toEqual(['08.00–10.00', '10.00–12.00', '13.00–15.00', '15.00–17.00'])
+  expect([0, 1, 2, 3].map((b) => jamRange(jamBlock(b).startsAt, jamBlock(b).endsAt))).toEqual(['09.00–10.30', '11.00–12.30', '13.30–15.00', '15.30–17.00'])
+  // Each break sits right after a block, which is where the jadwal grid draws it
+  expect(JAM_ISTIRAHAT.map((r) => [0, 1, 2, 3].find((b) => jamBlock(b).endsAt === r.startsAt && jamBlock(b + 1).startsAt === r.endsAt))).toEqual([0, 1, 2])
+  expect([lamaText(slotFor(1, 0, 1), 1), lamaText(slotFor(1, 0, 2), 2)]).toEqual(['1,5 jam', '3,5 jam termasuk istirahat'])
   expect(() => jamBlock(4)).toThrow(RangeError)
   expect(() => jamBlock(-1)).toThrow(RangeError)
   expect(() => slotFor(1, 3, 2)).toThrow(RangeError)
