@@ -1,13 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { ChevronsUpDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { api, unwrap } from '@/lib/api/client'
-import { loadAll } from '@/lib/load-all'
+import { useLecturerSearch } from '@/features/employees/use-lecturers'
 import type { components } from '@/lib/api/schema'
-import { useDebounced } from '@/hooks/use-debounced'
 
 type Lecturer = components['schemas']['ClassOffering']['lecturers'][number] & { teaches?: boolean }
 
@@ -15,23 +12,14 @@ type Lecturer = components['schemas']['ClassOffering']['lecturers'][number] & { 
  * Multi-select of dosen: the button shows the first name and "+N" for the rest; a pick or removal calls onChange at once.
  * Dosen with the mata kuliah (courseId) on their list come first, marked.
  */
-export function DosenPicker({ courseId, value, onChange, disabled, label }: { courseId: string; value: Lecturer[]; onChange: (ids: string[], next: Lecturer[]) => void; disabled?: boolean; label?: string }) {
+export function DosenPicker({ courseId, value, onChange, disabled, label }: { courseId: string; value: Lecturer[]; onChange: (next: Lecturer[]) => void; disabled?: boolean; label?: string }) {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
-  const search = useDebounced(input.trim())
-  // Same query as the per-class LecturersEditor, so both share the cache
-  const { data } = useQuery({
-    queryKey: ['lecturers', 'search', courseId, search],
-    enabled: open,
-    queryFn: () => loadAll(async (page) => unwrap(await api.GET('/api/lecturers', { params: { query: { search: search || undefined, courseId, page, pageSize: 100 } } }))),
-  })
+  const { data } = useLecturerSearch(courseId, input, open)
   const chosen = new Set(value.map((l) => l.id))
   // Chosen dosen first, so one can always be unticked, then the search hits
   const options = [...value, ...(data?.items.filter((l) => !chosen.has(l.id)) ?? [])]
-  const toggle = (l: Lecturer) => {
-    const next = chosen.has(l.id) ? value.filter((c) => c.id !== l.id) : [...value, { id: l.id, name: l.name }]
-    onChange(next.map((c) => c.id), next)
-  }
+  const toggle = (l: Lecturer) => onChange(chosen.has(l.id) ? value.filter((c) => c.id !== l.id) : [...value, { id: l.id, name: l.name }])
 
   return (
     <Popover

@@ -1,8 +1,8 @@
-// Pilih dosen's saves, per row: they run one after another and each sends the row's latest pick, so an older PUT never
-// lands last. before is the row's list each save builds on: the server's when the row's queue starts, then what the last
-// save sent. After a refusal it stays behind, so the saves queued on top of it are refused too and never overwrite
-// someone else's change. `settled` (the refetch) is awaited before the row can go idle, so a pick right after a save
-// never takes the row's not-yet-refreshed server list as its before.
+// The saves of a class's dosen (use-save-lecturers.ts), a row per class: they run one after another and each sends the
+// row's latest pick, so an older PUT never lands last. before is the row's list each save builds on: the server's when the
+// row's queue starts, then what the last save sent. After a refusal it stays behind, so the saves queued on top of it are
+// refused too and never overwrite someone else's change. `settled` (the refetch) is awaited before the row can go idle, so
+// a pick right after a save never takes the row's not-yet-refreshed server list as its before.
 export function rowSaver(o: {
   put: (id: string, userIds: string[], before: string[]) => Promise<unknown>
   onError: (e: unknown) => void

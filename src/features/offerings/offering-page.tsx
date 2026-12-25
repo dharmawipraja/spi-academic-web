@@ -169,7 +169,7 @@ export function OfferingPage({ id }: { id: string }) {
       ) : (
         <>
           <div id="dosen">
-            <LecturersEditor offeringId={id} termId={data.term.id} courseId={data.course.id} initial={data.lecturers} />
+            <LecturersEditor offering={data} />
           </div>
           <div id="jadwal">
             {/* Keyed on the class, not its jadwal: a refetch would wipe a draft. The editor takes a new jadwal itself when it has none */}

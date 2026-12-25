@@ -5,10 +5,10 @@ import { toast } from 'sonner'
 import { BackArrow } from '@/components/back-arrow'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
-import { rowSaver } from '@/lib/row-saves'
 import { dosenClashes } from '@/lib/schedule'
 import { editable } from '@/lib/semester-setup'
 import { DosenClashes } from '@/features/offerings/clash-warning'
+import { useSaveLecturers } from '@/features/offerings/use-save-lecturers'
 import { toClashClass } from '@/features/offerings/use-term-offerings'
 import { groupBy } from '@/lib/group-by'
 import { DosenPicker } from './dosen-picker'
@@ -17,36 +17,12 @@ import { useSetupData } from './use-setup-data'
 export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolean; onKosong: (on: boolean) => void }) {
   const qc = useQueryClient()
   const { term, terms, plan, offerings, isLoading, error } = useSetupData(id)
-  type Lecturers = NonNullable<typeof offerings>[number]['lecturers']
-  // Optimistic list per offering, so a quick second pick builds on the first; dropped once every save of the row has settled
-  const [local, setLocal] = useState<Record<string, Lecturers>>({})
+  const { dosenOf, save } = useSaveLecturers()
   // Rows that were empty when the filter went on stay visible until it is toggled again, so a second dosen can be added
   const [keep, setKeep] = useState<Set<string> | null>(null)
   // Adjusted while rendering (React's pattern for state that follows a prop), guarded so it settles in one pass
   if (!kosong && keep) setKeep(null)
   else if (kosong && !keep && offerings) setKeep(new Set(offerings.filter((o) => !o.cancelled && o.lecturers.length === 0).map((o) => o.id)))
-  const done = () => qc.invalidateQueries({ queryKey: ['class-offerings'] })
-
-  // Each row's saves run in turn, each sending the list it builds on as before (lib/row-saves.ts)
-  const [saveRow] = useState(() => rowSaver({
-    put: async (offeringId, userIds, before) => unwrap(await api.PUT('/api/class-offerings/{id}/lecturers', { params: { path: { id: offeringId } }, body: { userIds, before } })),
-    onError: (e) => {
-      toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
-      // A dosen switched off meanwhile (NOT_A_LECTURER) must drop out of the picker list; STALE_CLASS reloads the row below
-      void qc.invalidateQueries({ queryKey: ['lecturers'] })
-    },
-    settled: done,
-    // The row shows the server list again once its last save has settled, failed or not
-    idle: (offeringId) => setLocal((l) => {
-      const rest = { ...l }
-      delete rest[offeringId]
-      return rest
-    }),
-  }))
-  const save = (offeringId: string, userIds: string[], next: Lecturers, server: string[]) => {
-    setLocal((l) => ({ ...l, [offeringId]: next }))
-    void saveRow(offeringId, userIds, server)
-  }
   const fill = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/class-offerings/fill-lecturers', { body: { termId: id } })),
     onSuccess: ({ filled, notFound, several }) => {
@@ -56,7 +32,7 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
       else if (filled === 0) toast.info(`Belum ada yang bisa diisi: ${left}. Pilih dosennya satu per satu.`)
       else toast.success(`${filled} kelas kuliah diisi.${left ? ` Masih kosong: ${left}; pilih manual.` : ''}`)
       // Pending until the fresh list lands, so a pick (disabled meanwhile) never builds on the rows from before the fill
-      return done()
+      return qc.invalidateQueries({ queryKey: ['class-offerings'] })
     },
     onError: (e) => toast.error(e.message),
   })
@@ -68,8 +44,8 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
   const canEdit = editable(term, terms)
   const live = offerings.filter((o) => !o.cancelled)
   // Every live class with the dosen as picked on screen, so a pick or Isi dosen otomatis shows its clash in the row
-  const termClasses = live.map((o) => toClashClass({ ...o, lecturers: local[o.id] ?? o.lecturers }))
-  const empty = live.filter((o) => (local[o.id] ?? o.lecturers).length === 0).length
+  const termClasses = live.map((o) => toClashClass({ ...o, lecturers: dosenOf(o) }))
+  const empty = live.filter((o) => dosenOf(o).length === 0).length
   const shown = kosong ? live.filter((o) => (keep ? keep.has(o.id) : o.lecturers.length === 0)) : live
   const cohorts = groupBy(shown, (o) => o.cohort.id)
 
@@ -121,12 +97,12 @@ export function DosenStep({ id, kosong, onKosong }: { id: string; kosong: boolea
                     <DosenPicker
                       courseId={o.course.id}
                       label={`Dosen ${o.course.name}`}
-                      value={local[o.id] ?? o.lecturers}
+                      value={dosenOf(o)}
                       disabled={!canEdit || fill.isPending}
-                      onChange={(userIds, next) => save(o.id, userIds, next, o.lecturers.map((l) => l.id))}
+                      onChange={(next) => save(o, next)}
                     />
                   </div>
-                  <DosenClashes clashes={dosenClashes(termClasses, o.id, local[o.id] ?? o.lecturers)} />
+                  <DosenClashes clashes={dosenClashes(termClasses, o.id, dosenOf(o))} />
                 </li>
               ))}
             </ul>

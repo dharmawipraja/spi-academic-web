@@ -194,7 +194,7 @@ export function MeetingForm({ meeting, offering, usualRoom, linkToOffering, onCl
           </div>
           <div className="flex flex-col gap-1">
             <Label>Dosen</Label>
-            <DosenPicker courseId={offering.courseId} label="Dosen pertemuan ini" value={lecturers} onChange={(_, next) => setLecturers(next)} />
+            <DosenPicker courseId={offering.courseId} label="Dosen pertemuan ini" value={lecturers} onChange={setLecturers} />
           </div>
           <ClashWarning title={`Bentrok pada ${date && formatHariTanggal(date)} (tetap bisa disimpan):`} clashes={clashes} />
           <Button disabled={pending || !date || !!timeError || !!dateError || !!overlap} onClick={() => (isNew ? add : save).mutate()}>
