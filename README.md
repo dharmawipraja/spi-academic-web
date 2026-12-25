@@ -50,10 +50,10 @@ Log in with the admin from `pnpm seed:admin`. From there you can create Staf Aka
 | `pnpm build` | Typecheck and production build to `dist/` |
 | `pnpm preview` | Serve the production build locally |
 | `pnpm test` | Vitest unit tests for `src/lib/`, run in UTC |
-| `pnpm lint` | oxlint with its accessibility rules. Any warning fails it, locally and in CI |
+| `pnpm lint` | oxlint with its accessibility rules. Any warning fails it |
 | `pnpm gen:api` | Regenerate `src/lib/api/schema.d.ts` from `../academic-api/openapi.json` |
 | `pnpm check:api` | Fails if `schema.d.ts` no longer matches `../academic-api/openapi.json`. Without that folder next to this one (as in CI) it prints a note and skips |
-| `pnpm check` | `check:api`, tests, build and the dependency audit: run it before pushing |
+| `pnpm check` | `lint`, `check:rules`, `check:api`, tests, the oracles, build and the dependency audit: run it before pushing |
 
 A task is done when `pnpm test` and `pnpm build` both pass. Student and lecturer screens also need a check in the browser at 360px wide.
 
