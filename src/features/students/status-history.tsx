@@ -7,7 +7,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { DateField } from '@/features/magang/magang-dialog'
 import { api, unwrap } from '@/lib/api/client'
-import { dateError, type StudentHistory } from '@/lib/magang'
+import { periodFix, type StudentHistory } from '@/lib/magang'
 import { periodLine } from '@/lib/student-record'
 import { isAway } from '@/lib/labels'
 import { refreshStudentViews } from '@/lib/student-views'
@@ -47,15 +47,9 @@ function FixPeriodDialog({ student, period, onClose }: { student: Pick<Student, 
   const [startedOn, setStartedOn] = useState(period.startedOn ?? '')
   const [reason, setReason] = useState(period.reason ?? '')
   const [error, setError] = useState<string>()
-  const body = {
-    ...(startedOn !== (period.startedOn ?? '') && { startedOn }),
-    ...(away && reason.trim() !== (period.reason ?? '') && { reason: reason.trim() }),
-  }
-  const changed = Object.keys(body).length > 0
-  const bad = !startedOn || !!dateError(startedOn) || (away && !reason.trim())
+  const fix = periodFix(period, startedOn, reason)
   const save = useMutation({
-    // Only what changed: the other field stays as a colleague may have left it since the dialog opened (SAK-80)
-    mutationFn: async () => unwrap(await api.PATCH('/api/students/{id}/periods/{periodId}', { params: { path: { id: student.id, periodId: period.id } }, body })),
+    mutationFn: async () => unwrap(await api.PATCH('/api/students/{id}/periods/{periodId}', { params: { path: { id: student.id, periodId: period.id } }, body: fix.body })),
     onSuccess: () => {
       refreshStudentViews(qc)
       toast.success(`Riwayat status ${student.name} diperbaiki`)
@@ -96,7 +90,7 @@ function FixPeriodDialog({ student, period, onClose }: { student: Pick<Student, 
             <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
               Batal
             </Button>
-            <Button type="submit" disabled={!changed || bad || save.isPending}>
+            <Button type="submit" disabled={!fix.ok || save.isPending}>
               Perbaiki riwayat status
             </Button>
           </DialogFooter>

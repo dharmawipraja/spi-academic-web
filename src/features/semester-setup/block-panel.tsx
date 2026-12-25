@@ -10,6 +10,7 @@ import { RoomSelect } from '@/features/rooms/room-select'
 import { useRooms } from '@/features/rooms/use-rooms'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { freeText } from '@/lib/semester-setup'
 import {
   DAY_LABELS,
   JAM_KULIAH,
@@ -204,7 +205,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
         {cls && !timeError && (
           <div role="status" className="text-sm">
             {clashes.length === 0 ? (
-              <p className="text-green-700 dark:text-green-400">✓ Ruang dan dosen kosong di jam ini</p>
+              <p className="text-green-700 dark:text-green-400">{freeText({ room: !!roomId, dosen: cls.lecturers.length > 0 })}</p>
             ) : (
               <ul className="flex flex-col gap-1 text-orange-800 dark:text-orange-300">
                 {clashes.map((c, i) => (

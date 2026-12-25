@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, examNilaiText, afterUndoTugasAkhir, nilaiPassed, kasirText, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
+import { dateError, examNilaiText, afterUndoTugasAkhir, nilaiPassed, kasirText, periodFix, placeFirst, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
   expect(lamaText(null, '2026-11-17')).toBe('–')
@@ -104,4 +104,26 @@ test('examNilaiText: the average of the three dosen, else how many are in; no tu
 test('afterUndoTugasAkhir says where the student goes: Tugas akhir once the ujian laporan magang passed, else Laporan diterima (SAK-37)', () => {
   expect(afterUndoTugasAkhir('Ayu', 78)).toBe('Ayu kembali ke daftar Tugas akhir.')
   for (const average of [null, 0]) expect(afterUndoTugasAkhir('Ayu', average)).toBe('Ayu tetap di daftar Laporan diterima sampai nilai ujian laporan magangnya lulus, lalu masuk daftar Tugas akhir.')
+})
+
+// An imported first period may have no Sejak: its Alasan can be corrected without making the day up
+test('periodFix: sends only what changed, and checks the day only when it changed', () => {
+  const cuti = { status: 'cuti', startedOn: null, reason: 'Sakit' } as const
+  expect(periodFix(cuti, '', 'Kerja')).toEqual({ body: { reason: 'Kerja' }, ok: true })
+  expect(periodFix(cuti, '', ' Sakit ')).toEqual({ body: {}, ok: false })
+  expect(periodFix(cuti, '', ' ')).toMatchObject({ ok: false })
+  expect(periodFix(cuti, '2026-11-01', 'Sakit')).toEqual({ body: { startedOn: '2026-11-01' }, ok: true })
+  const dated = { status: 'cuti', startedOn: '2026-10-01', reason: 'Sakit' } as const
+  expect(periodFix(dated, '', 'Kerja')).toMatchObject({ ok: false })
+  expect(periodFix(dated, '1999-01-01', 'Sakit')).toMatchObject({ ok: false })
+  expect(periodFix({ status: 'in_house', startedOn: '2026-10-01', reason: null }, '2026-10-02', '')).toEqual({ body: { startedOn: '2026-10-02' }, ok: true })
+})
+
+// Two requests, and the API refuses a place that begins after the magang ended: which goes first depends on the way both move
+test('placeFirst: the place goes first when the new end is before the day the place still has', () => {
+  expect(placeFirst('2026-10-10', '2026-09-20')).toBe(true) // both earlier: 10-10..10-20 to 09-10..09-20
+  expect(placeFirst('2026-10-10', '2026-11-20')).toBe(false) // both later: the end makes room first
+  expect(placeFirst('2026-10-10', '2026-10-10')).toBe(false)
+  expect(placeFirst(null, '2026-09-20')).toBe(false) // an imported place with no day blocks nothing
+  expect(placeFirst('2026-10-10', undefined)).toBe(false) // only the dosen changes
 })

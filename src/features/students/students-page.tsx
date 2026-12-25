@@ -181,7 +181,7 @@ export function StudentsPage() {
                 ? notLulus({ total: data?.total ?? 0, statusFilter: search.status, statusCounts: counts.data.facets.status })
                 : undefined
               : // oxlint-disable-next-line react/refs -- reads the cache this same render filled above
-                notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id) ?? '') })
+                notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id)) })
           }
           onDone={(r, words) => {
             setDialog(null)

@@ -7,13 +7,13 @@ import { FieldGroup } from '@/components/ui/field'
 import { DateField, PartnerField, SupervisorField } from '@/features/magang/magang-dialog'
 import { api, unwrap } from '@/lib/api/client'
 import { STUDENT_STATUS_LABELS } from '@/lib/labels'
-import { type StudentHistory, dateError } from '@/lib/magang'
+import { type StudentHistory, dateError, placeFirst } from '@/lib/magang'
 import { refreshStudentViews } from '@/lib/student-views'
 import type { Student } from './student-table'
 
 type Magang = StudentHistory['magang'][number]
 
-// What the magang's own request saved, for the message when the place's request fails after it
+// What the magang's own request holds, for the message when only one of the two requests saved
 const saved = (body: { supervisorId?: string; endedOn?: string }) => (body.endedOn && body.supervisorId ? 'Tanggal kembali dan dosen pembimbing' : body.endedOn ? 'Tanggal kembali' : 'Dosen pembimbing')
 
 // Perbaiki: corrects one place line of a magang (typo in Tempat magang, a wrong day). The API checks the order of the dates.
@@ -47,15 +47,18 @@ export function FixMagangDialog({ student, place, magang, isFirst, isLast, isLat
   const bad = ('startedOn' in placeBody && !!dateError(from)) || ('endedOn' in magangBody && !!dateError(endedOn))
   const save = useMutation({
     mutationFn: async () => {
-      // The end first: a place day may only move up to it
-      const first = Object.keys(magangBody).length > 0
-      if (first) unwrap(await api.PATCH('/api/magang/{id}', { params: { path: { id: magang.id } }, body: magangBody }))
-      if (Object.keys(placeBody).length) {
+      const steps = [
+        ...(Object.keys(magangBody).length ? [{ name: saved(magangBody), send: async () => unwrap(await api.PATCH('/api/magang/{id}', { params: { path: { id: magang.id } }, body: magangBody })) }] : []),
+        ...(Object.keys(placeBody).length ? [{ name: 'Tempat', send: async () => unwrap(await api.PATCH('/api/magang/places/{id}', { params: { path: { id: place.id } }, body: placeBody })) }] : []),
+      ]
+      if (placeFirst(place.from, magangBody.endedOn)) steps.reverse()
+      for (const [i, step] of steps.entries()) {
         try {
-          unwrap(await api.PATCH('/api/magang/places/{id}', { params: { path: { id: place.id } }, body: placeBody }))
+          await step.send()
         } catch (e) {
           // Two requests: when the second fails the first is already saved, and the screen must not look unchanged
-          if (first && e instanceof Error) throw new Error(`${saved(magangBody)} sudah disimpan; tempat belum. ${e.message}`)
+          const before = steps[i - 1]
+          if (before && e instanceof Error) throw new Error(`${before.name} sudah disimpan; ${step.name.toLowerCase()} belum. ${e.message}`)
           throw e
         }
       }

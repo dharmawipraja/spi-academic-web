@@ -20,7 +20,7 @@ type Errors = Partial<Record<'student' | 'file' | 'returnedOn' | 'general', stri
  * PDF goes to Google Drive and the student moves to Laporan diterima. There is no preview: the API's refusal (magang not
  * passed yet, not In house) sits next to the field it is about.
  */
-export function TugasAkhirDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
+export function TugasAkhirDialog({ student: s, onSaved, onClose }: { student: Student; onSaved?: () => void; onClose: () => void }) {
   const qc = useQueryClient()
   // Magang page rows carry no tugasAkhir; a D3 at Laporan diterima has its tugas akhir in (entry-actions' hasTa)
   const replacing = !!s.tugasAkhir?.document || s.magang.state === 'menunggu_lunas'
@@ -37,6 +37,7 @@ export function TugasAkhirDialog({ student: s, onClose }: { student: Student; on
     onSuccess: (r) => {
       toast.success(r.outcome === 'ganti_file' ? `Tugas akhir ${s.name} diganti` : `Tugas akhir ${s.name} diterima`)
       refreshStudentViews(qc)
+      onSaved?.()
       onClose()
     },
     onError: (e) => setErrors({ [laporanErrorField(e instanceof ApiError ? e.code : '')]: e.message }),
@@ -97,13 +98,14 @@ export function TugasAkhirDialog({ student: s, onClose }: { student: Student; on
 }
 
 /** Urungkan unggah tugas akhir: the document goes to the Drive bin, the dosen picked to grade it stay. The API refuses while a nilai tugas akhir stands and says so. */
-export function UndoTugasAkhirDialog({ student: s, onClose }: { student: Student; onClose: () => void }) {
+export function UndoTugasAkhirDialog({ student: s, onSaved, onClose }: { student: Student; onSaved?: () => void; onClose: () => void }) {
   const qc = useQueryClient()
   const undo = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/magang/tugas-akhir/undo', { body: { studentProfileId: s.id } })),
     onSuccess: () => {
       toast.success(`Unggah tugas akhir ${s.name} diurungkan`)
       refreshStudentViews(qc)
+      onSaved?.()
       onClose()
     },
   })

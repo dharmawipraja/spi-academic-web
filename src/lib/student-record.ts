@@ -102,6 +102,11 @@ export function luluskanMissing(s: Student): string[] {
   ].filter((x): x is string => !!x)
 }
 
+// A finished program's own biaya kuliah was lunas for its Lulus. Once the student went on, kasir's one account per student
+// shows the next program's total, which doesn't hold back this wisuda (the API's tuitionLunas)
+const biayaKuliahWisuda = (s: Student): SyaratLine =>
+  s.hasLaterProgram && !isLunas(paymentState(s)) ? { key: 'biaya_kuliah', mark: 'done', text: 'Biaya kuliah lunas · sudah Lanjut program' } : biayaKuliah(s)
+
 const biayaKuliah = (s: Student): SyaratLine => ({ key: 'biaya_kuliah', mark: isLunas(paymentState(s)) ? 'done' : 'todo', text: BIAYA_TODO[paymentState(s)](s) })
 const laporanLine = (s: Student): SyaratLine =>
   s.magang.laporan ? { key: 'laporan', mark: 'done', text: `Laporan akhir diterima ${formatTanggal(s.magang.laporan.receivedOn)}` } : { key: 'laporan', mark: 'todo', text: 'Laporan akhir belum diunggah' }
@@ -137,7 +142,7 @@ function wisuda(s: Student): RecordStep {
       : [g.roundName, g.word === 'tidak_ikut' && g.reason && `Alasan: ${g.reason}`, g.word === 'batal' && g.batalReason && `Alasan: ${g.batalReason}`]
     ).filter((l): l is string => !!l),
     // The three things a gelombang asks for
-    checklist: [laporanLine(s), { key: 'biaya_wisuda', mark: g.feePaid ? 'done' : 'todo', text: g.feePaid ? 'Biaya wisuda sudah dibayar' : 'Biaya wisuda belum dibayar' }, biayaKuliah(s)],
+    checklist: [laporanLine(s), { key: 'biaya_wisuda', mark: g.feePaid ? 'done' : 'todo', text: g.feePaid ? 'Biaya wisuda sudah dibayar' : 'Biaya wisuda belum dibayar' }, biayaKuliahWisuda(s)],
   }
 }
 

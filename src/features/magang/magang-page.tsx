@@ -90,6 +90,8 @@ export function MagangPage() {
   const dialog = () => {
     if (!open) return null
     const s = open.student
+    // A student acted on alone may move to another list, so their tick goes
+    const onSaved = () => s && selection.drop(s.id)
     if (open.action === 'upload')
       return (
         s && (
@@ -103,9 +105,9 @@ export function MagangPage() {
           />
         )
       )
-    if (open.action === 'nilai') return s && <NilaiDialog student={s} onClose={() => setOpen(null)} />
-    if (open.action === 'upload_tugas_akhir') return s && <TugasAkhirDialog student={s} onClose={() => setOpen(null)} />
-    if (open.action === 'undo_tugas_akhir') return s && <UndoTugasAkhirDialog student={s} onClose={() => setOpen(null)} />
+    if (open.action === 'nilai') return s && <NilaiDialog student={s} onSaved={onSaved} onClose={() => setOpen(null)} />
+    if (open.action === 'upload_tugas_akhir') return s && <TugasAkhirDialog student={s} onSaved={onSaved} onClose={() => setOpen(null)} />
+    if (open.action === 'undo_tugas_akhir') return s && <UndoTugasAkhirDialog student={s} onSaved={onSaved} onClose={() => setOpen(null)} />
     const action = open.action
     const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: bulkFilter } : { ids: [...selection.ids] }
     const names = selection.all ? items.map((i) => i.name) : [...selection.ids].flatMap((id) => seen.current.get(id) ?? [])

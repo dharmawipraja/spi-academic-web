@@ -191,3 +191,11 @@ test('summaryLine says the student in one sentence for each status', () => {
   expect(summaryLine({ ...base, status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit' } as unknown as Student, [], [])).toBe(`Cuti sejak ${formatTanggal('2026-10-01')} (Sakit).`)
   expect(summaryLine({ ...base, status: 'lulus', statusSince: '2026-11-01', graduation: { word: 'terdaftar', roundName: 'Gelombang 1 · 2027' } } as unknown as Student, [], [])).toBe(`Lulus ${formatTanggal('2026-11-01')} · wisuda: Terdaftar (Gelombang 1 · 2027).`)
 })
+
+// The API counts a program the student went on from as lunas (tuitionLunas): one payment account per student, so a total
+// raised for the next program shows there as owing
+test('Wisuda: the biaya kuliah of a program the student went on from is met, whatever kasir says for the next one', () => {
+  const biaya = (o: object) => recordSteps({ ...base, status: 'lulus', totalFee: 40_000_000, outstandingBalance: 20_000_000, graduation: { word: 'terdaftar', feePaid: true }, ...o } as unknown as Student)[1].checklist?.at(-1)
+  expect(biaya({ hasLaterProgram: true })).toEqual({ key: 'biaya_kuliah', mark: 'done', text: 'Biaya kuliah lunas · sudah Lanjut program' })
+  expect(biaya({ hasLaterProgram: false })).toMatchObject({ mark: 'todo' })
+})

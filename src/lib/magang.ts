@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import { formatJamWita, formatTanggal, pastDayError, todayWita } from '@/lib/format'
-import { MAGANG_LIST_LABELS, MAGANG_STATES } from '@/lib/labels'
+import { MAGANG_LIST_LABELS, MAGANG_STATES, isAway } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
 export type StudentHistory = components['schemas']['StudentHistory']
@@ -35,6 +35,18 @@ export function dateError(date: string, today = todayWita(), min?: string): stri
   const past = pastDayError(date, 'Tanggal', today)
   if (past) return `${past}.`
   if (min && date < min) return `Tanggal paling awal ${formatTanggal(min)}.`
+}
+
+/**
+ * What Perbaiki riwayat status sends for one period: only what changed, so the other field stays as a colleague may have left
+ * it since the dialog opened (SAK-80). The day is checked only when it changed, as an imported period may have none.
+ */
+export function periodFix(p: Pick<StudentHistory['periods'][number], 'status' | 'startedOn' | 'reason'>, startedOn: string, reason: string): { body: { startedOn?: string; reason?: string }; ok: boolean } {
+  const away = isAway(p.status)
+  const newDay = startedOn !== (p.startedOn ?? '')
+  const body = { ...(newDay && { startedOn }), ...(away && reason.trim() !== (p.reason ?? '') && { reason: reason.trim() }) }
+  const bad = (newDay && !!dateError(startedOn)) || (away && !reason.trim())
+  return { body, ok: Object.keys(body).length > 0 && !bad }
 }
 
 /** The first day Pindah tempat takes: the day after the current place began (Mulai for the first); none when unknown. */
@@ -88,3 +100,10 @@ export function searchForList<S extends { supervisor?: unknown; lama6?: unknown;
   const { supervisor, lama6, nilai, ...rest } = s
   return { ...rest, ...(list === 'sedang' ? { supervisor, lama6 } : {}), ...(NILAI_LISTS.includes(list) ? { nilai } : {}) } as S
 }
+
+/**
+ * Perbaiki magang moves a place's day and the end in two requests, and the API keeps the place on or before the end after
+ * each one. Moved earlier past the day the place still has, the end is refused until the place has moved; else the end
+ * goes first and makes room.
+ */
+export const placeFirst = (placeFrom: string | null, newEnd: string | undefined): boolean => !!placeFrom && !!newEnd && newEnd < placeFrom

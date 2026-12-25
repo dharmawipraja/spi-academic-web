@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { components } from '@/lib/api/schema'
 import { formatTanggal } from '@/lib/format'
-import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, termDatesError, endMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary } from './semester-setup'
+import { allCancelled, atSemester, beforeIntakeNote, canGetClasses, canPickSemester, intakeNote, classPrograms, coursePrograms, editable, generateSummary, kuliahSemesters, lockedNote, needsActiveTerm, needsClasses, nextTermCard, pastMeetingsWarning, termDatesError, endMeetingsWarning, startWarnings, noClassesReason, noKuliahKinds, offProposalWarning, setupSteps, startSummary, freeText } from './semester-setup'
 
 type Term = components['schemas']['Term']
 type Row = components['schemas']['ClassPlanRow']
@@ -332,4 +332,11 @@ describe('termDatesError', () => {
     expect(termDatesError('', '2026-07-31')).toBeUndefined()
     expect(termDatesError('2026-08-01', '')).toBeUndefined()
   })
+})
+
+describe('freeText: a slot with no clash says only what was checked', () => {
+  it('room and dosen', () => expect(freeText({ room: true, dosen: true })).toBe('✓ Ruang dan dosen kosong di jam ini'))
+  it('no room picked yet', () => expect(freeText({ room: false, dosen: true })).toBe('✓ Dosen kosong di jam ini. Ruang belum dipilih.'))
+  it('no dosen yet', () => expect(freeText({ room: true, dosen: false })).toBe('✓ Ruang kosong di jam ini. Dosen belum dipilih.'))
+  it('neither: only the kelas itself was checked', () => expect(freeText({ room: false, dosen: false })).toBe('✓ Kelas ini kosong di jam ini. Ruang dan dosen belum dipilih.'))
 })

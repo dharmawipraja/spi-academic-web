@@ -271,3 +271,11 @@ export function startSummary(plan: ClassPlanRow[], offerings: ClassOffering[]): 
 // A semester ends after it starts, as the API checks; a day not filled yet is the form's to ask for
 export const termDatesError = (startsOn: string, endsOn: string): string | undefined =>
   startsOn && endsOn && endsOn <= startsOn ? 'Tanggal selesai harus setelah tanggal mulai' : undefined
+
+/** Atur jadwal's line for a slot with no clash: names only what was checked, as a room or dosen not picked yet can't be */
+export function freeText(picked: { room: boolean; dosen: boolean }): string {
+  if (picked.room && picked.dosen) return '✓ Ruang dan dosen kosong di jam ini'
+  if (picked.dosen) return '✓ Dosen kosong di jam ini. Ruang belum dipilih.'
+  if (picked.room) return '✓ Ruang kosong di jam ini. Dosen belum dipilih.'
+  return '✓ Kelas ini kosong di jam ini. Ruang dan dosen belum dipilih.'
+}

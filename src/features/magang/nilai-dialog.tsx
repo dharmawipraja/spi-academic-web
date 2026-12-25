@@ -31,7 +31,8 @@ const nilaiKey = (id: string) => ['students', id, 'nilai']
  * Pembimbing table (3 aspects) and a Penguji table (Penguji 1 and 2, 5 aspects under Laporan and Seminar), each dosen with their
  * result, and the exam's nilai (the average of the three) under them. Each row saves on its own, as a dosen's scorecard does on Grain or Workable.
  */
-export function NilaiDialog({ student: s, readOnly = false, onClose }: { student: Student; readOnly?: boolean; onClose: () => void }) {
+// onSaved: after each save, for a list whose rows a nilai can move to another list
+export function NilaiDialog({ student: s, readOnly = false, onSaved, onClose }: { student: Student; readOnly?: boolean; onSaved?: () => void; onClose: () => void }) {
   const nilai = useQuery({
     queryKey: nilaiKey(s.id),
     // Never a cached copy on reopen: a dosen may have saved parts since, and the diff is against what is shown
@@ -78,7 +79,7 @@ export function NilaiDialog({ student: s, readOnly = false, onClose }: { student
                   <p className="text-sm text-muted-foreground">{nilai.data.ujianLaporanLocked}</p>
                 </div>
               ) : nilai.data.ujianLaporan ? (
-                <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={examBlocked(s, 'ujian_laporan')} onDirty={onDirty} />
+                <ExamTable student={s} exam="ujian_laporan" nilai={nilai.data.ujianLaporan} blocked={examBlocked(s, 'ujian_laporan')} onDirty={onDirty} onSaved={onSaved} />
               ) : (
                 <section>
                   <h3 className="font-medium">{EXAM_LABELS.ujian_laporan}</h3>
@@ -86,7 +87,7 @@ export function NilaiDialog({ student: s, readOnly = false, onClose }: { student
                 </section>
               )}
               {/* Parts held until the tugas akhir is uploaded, as the API refuses them (TUGAS_AKHIR_BELUM_ADA); dosen pickable ahead */}
-              {hasTugasAkhir(s.level) && <ExamTable student={s} exam="tugas_akhir" nilai={nilai.data.tugasAkhir ?? NOTHING_YET} blocked={examBlocked(s, 'tugas_akhir')} onDirty={onDirty} />}
+              {hasTugasAkhir(s.level) && <ExamTable student={s} exam="tugas_akhir" nilai={nilai.data.tugasAkhir ?? NOTHING_YET} blocked={examBlocked(s, 'tugas_akhir')} onDirty={onDirty} onSaved={onSaved} />}
             </>
           )}
           <DialogFooter>
@@ -126,7 +127,7 @@ function ExamView({ exam, nilai }: { exam: Exam; nilai: ExamNilai }) {
 
 type OnDirty = (key: string, dirty: boolean) => void
 
-function ExamTable({ student, exam, nilai, blocked, onDirty }: { student: Student; exam: Exam; nilai: ExamNilai; blocked: string | null; onDirty: OnDirty }) {
+function ExamTable({ student, exam, nilai, blocked, onDirty, onSaved }: { student: Student; exam: Exam; nilai: ExamNilai; blocked: string | null; onDirty: OnDirty; onSaved?: () => void }) {
   // A group's roles share one form (aspectsOf), so its first role names the aspects
   const group = (title: string, roles: [GraderRole, ...GraderRole[]], weights: Partial<Record<Aspect, number>>) => (
     <GraderTable
@@ -140,6 +141,7 @@ function ExamTable({ student, exam, nilai, blocked, onDirty }: { student: Studen
       exam={exam}
       blocked={!!blocked}
       onDirty={onDirty}
+      onSaved={onSaved}
     />
   )
   return (
@@ -155,7 +157,7 @@ function ExamTable({ student, exam, nilai, blocked, onDirty }: { student: Studen
   )
 }
 
-function GraderTable({ title, aspects, weights, graders, all, student, exam, blocked, onDirty }: { title: string; aspects: readonly Aspect[]; weights: Partial<Record<Aspect, number>>; graders: Grader[]; all: Grader[]; student: Student; exam: Exam; blocked: boolean; onDirty: OnDirty }) {
+function GraderTable({ title, aspects, weights, graders, all, student, exam, blocked, onDirty, onSaved }: { title: string; aspects: readonly Aspect[]; weights: Partial<Record<Aspect, number>>; graders: Grader[]; all: Grader[]; student: Student; exam: Exam; blocked: boolean; onDirty: OnDirty; onSaved?: () => void }) {
   return (
     <div className="flex flex-col gap-1">
       <h4 className="text-muted-foreground">{title}</h4>
@@ -191,6 +193,7 @@ function GraderTable({ title, aspects, weights, graders, all, student, exam, blo
                 g={g}
                 blocked={blocked}
                 onDirty={onDirty}
+                onSaved={onSaved}
                 // The three dosen of an exam are different people (the API's DOSEN_SAMA); the ujian laporan's pembimbing row holds the magang's own
                 taken={all.flatMap((o) => (o.role !== g.role && o.dosen ? [o.dosen.id] : []))}
               />
@@ -202,7 +205,7 @@ function GraderTable({ title, aspects, weights, graders, all, student, exam, blo
   )
 }
 
-function GraderRow({ student: s, exam, g, blocked, taken, onDirty }: { student: Student; exam: Exam; g: Grader; blocked: boolean; taken: string[]; onDirty: OnDirty }) {
+function GraderRow({ student: s, exam, g, blocked, taken, onDirty, onSaved }: { student: Student; exam: Exam; g: Grader; blocked: boolean; taken: string[]; onDirty: OnDirty; onSaved?: () => void }) {
   const cols = aspectsOf(g.role)
   const qc = useQueryClient()
   const lecturers = useLecturers()
@@ -224,6 +227,7 @@ function GraderRow({ student: s, exam, g, blocked, taken, onDirty }: { student: 
     onSuccess: (data) => {
       qc.setQueryData(nilaiKey(s.id), data)
       refreshStudentViews(qc)
+      onSaved?.()
       setDosen(undefined)
       setTyped({})
       toast.success(`${EXAM_LABELS[exam]}: ${role} disimpan`)
