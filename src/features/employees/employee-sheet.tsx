@@ -34,6 +34,9 @@ export function EmployeeSheet({
         // A click outside would drop unsaved changes without a word; the page asks when that click opens another row
         // A confirm dialog takes focus outside the panel, which would otherwise close it (and the dialog with it)
         onInteractOutside={(e) => (dirty || confirming) && e.preventDefault()}
+        // Only a click closes it, never focus moving out: the page's own question hands focus back to the list as it closes,
+        // which would shut the panel it just opened
+        onFocusOutside={(e) => e.preventDefault()}
         // Without a description the explicit undefined tells Radix that's intended
         {...(description ? {} : { 'aria-describedby': undefined })}
         onOpenAutoFocus={(e) => {
