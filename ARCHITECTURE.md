@@ -257,7 +257,7 @@ In `academic-api/ARCHITECTURE.md`.
 
 - Work test-first, as the plans lay out: write the failing test, watch it fail, implement, then watch it pass.
 - No snapshot tests.
-- Usability sessions with staff run on a practice copy: `pnpm latihan:reset` and `pnpm latihan:api` (API), `pnpm dev:latihan` (web); the kit is `docs/usability/kit.md`.
+- Usability sessions with staff run on a practice copy: `pnpm latihan:reset` and `pnpm latihan:api` (API), `pnpm dev:latihan` (web); the reset writes the kit for that day's semester to `academic-api/.tmp/latihan/kit.md`, from `docs/usability/kit.md`.
 - A task is done when `pnpm test` and `pnpm typecheck` (API), or `pnpm test` and `pnpm build` (web), pass.
 
 ### 9.2 academic-web
