@@ -126,7 +126,6 @@ function laporanBlocked(s: Student): string | null {
 
 // Why a Lulus can't be taken back, in the order lulusUndoRefusal refuses (graduation/join.ts of the API), or null
 function lulusBlocked(s: Student, g: NonNullable<Student['graduation']>): string | null {
-  if (g.lulusVia === 'unggah' && s.magang.laporanLock === 'lulus') return laporanBlocked(s)
   if (g.lastRoundName) return `ia sudah tercatat di ${g.lastRoundName}, yang sudah ditutup`
   if (s.hasLaterProgram) return 'ia sudah Lanjut program: urungkan dulu lanjut programnya dari data program yang baru'
   if (s.alumni) return 'status alumninya sudah diisi: hapus dulu status alumninya'
@@ -145,7 +144,7 @@ function lulusBlocked(s: Student, g: NonNullable<Student['graduation']>): string
  */
 export function undoLulus(s: Student): { label: 'Urungkan lulus' | 'Urungkan unggah laporan'; blocked: string | null } | null {
   const g = s.graduation
-  if (s.status === 'lulus') return g && { label: g.lulusVia === 'luluskan' ? 'Urungkan lulus' : 'Urungkan unggah laporan', blocked: lulusBlocked(s, g) }
+  if (s.status === 'lulus') return g && { label: 'Urungkan lulus', blocked: lulusBlocked(s, g) }
   // Cuti or Keluar since the laporan came in: no list has the student, and the laporan stays until they are back
   return laporanIn(s) || (isAway(s.status) && s.magang.laporan) ? { label: 'Urungkan unggah laporan', blocked: laporanBlocked(s) } : null
 }

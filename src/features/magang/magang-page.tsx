@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
 import { Pager } from '@/components/pager'
@@ -72,10 +72,6 @@ export function MagangPage() {
     placeholderData: keepPreviousData,
   })
   const items = data?.items ?? []
-  // Ticked rows can sit on other pages: remember every name seen, for the bulk confirm
-  const seen = useRef(new Map<string, string>())
-  // oxlint-disable-next-line react/refs -- a cache of fetched rows, written the same way by any render (a discarded one included)
-  for (const s of items) seen.current.set(s.id, s.name)
   const total = data?.total ?? 0
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, total)
   const outcome = useMagangOutcome((ids) => selection.pick(ids))
@@ -110,7 +106,7 @@ export function MagangPage() {
     if (open.action === 'undo_tugas_akhir') return s && <UndoTugasAkhirDialog student={s} onSaved={onSaved} onClose={() => setOpen(null)} />
     const action = open.action
     const target: MagangTarget = s ? { ids: [s.id] } : selection.all ? { filter: bulkFilter } : { ids: [...selection.ids] }
-    const names = selection.all ? items.map((i) => i.name) : [...selection.ids].flatMap((id) => seen.current.get(id) ?? [])
+    const names = (selection.all ? items : selection.known).map((i) => i.name)
     const Dialog = MAGANG_DIALOGS[action]
     return (
       <Dialog
@@ -241,7 +237,6 @@ export function MagangPage() {
         </SelectionBar>
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
-      {/* oxlint-disable-next-line react/refs -- the dialog names ticked students from the cache this same render filled above */}
       {dialog()}
       {outcome.dialog}
     </div>

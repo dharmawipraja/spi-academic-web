@@ -62,15 +62,15 @@ export const FACETS: Facet<StudentFacetKey>[] = [
 export const MORE_FACETS: readonly StudentFacetKey[] = ['intakeWave', 'origin', 'login', 'wisuda', 'alumni', 'payment', 'gender', 'supervisor', 'kelas']
 
 type NotLulusInput =
-  | { statuses: readonly (string | undefined)[] }
+  | { statuses: readonly string[] }
   | { total: number; statusFilter?: readonly string[]; statusCounts: readonly { value: string; count: number }[] }
 
 /**
- * How many of the rows are not Lulus, so a bulk alumni action can say how many it skips. A ticked row whose status the page
- * never saw (undefined) isn't counted: the result names whoever was skipped.
+ * How many of the rows are not Lulus, so a bulk alumni action can say how many it skips. A ticked row the page never showed
+ * isn't among the statuses, so it isn't counted: the result names whoever was skipped.
  */
 export function notLulus(p: NotLulusInput): number {
-  if ('statuses' in p) return p.statuses.filter((s) => s !== undefined && s !== 'lulus').length
+  if ('statuses' in p) return p.statuses.filter((s) => s !== 'lulus').length
   // The status counts ignore the status filter, so a filter without 'lulus' leaves no Lulus rows in the result
   const lulus = !p.statusFilter?.length || p.statusFilter.includes('lulus') ? (p.statusCounts.find((c) => c.value === 'lulus')?.count ?? 0) : 0
   return p.total - lulus

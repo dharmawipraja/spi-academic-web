@@ -110,7 +110,7 @@ test('Perkuliahan: Ubah status until Lulus or Naik program, Lanjut program towar
   expect(ids(recordActions(entry({ status: 'training', magang: { state: 'sedang' } })).perkuliahan.main)).toEqual(['status'])
   expect(ids(recordActions(entry({ level: 'd3' })).perkuliahan.main)).toEqual(['status'])
   expect(ids(recordActions(entry({ hasLaterProgram: true })).perkuliahan.main)).toEqual(['status'])
-  const lulus = (word: string) => entry({ status: 'lulus', magang: { state: null }, graduation: { word, feePaid: false, lulusVia: 'luluskan' } })
+  const lulus = (word: string) => entry({ status: 'lulus', magang: { state: null }, graduation: { word, feePaid: false } })
   expect(recordActions(lulus('menunggu')).perkuliahan.main).toEqual([
     { action: 'upload', label: 'Ganti laporan' },
     { action: 'continue', label: 'Lanjut program' },
@@ -125,7 +125,7 @@ test('Perkuliahan: Ubah status until Lulus or Naik program, Lanjut program towar
 })
 
 test('a Lulus D3 with its tugas akhir in gets Ganti tugas akhir next to Ganti laporan, not with a Batal wisuda (SAK-76)', () => {
-  const d3 = (word: string, ta = true) => entry({ level: 'd3', status: 'lulus', magang: { state: null, ...(ta && { tugasAkhir: { receivedOn: '2027-01-10' } }) }, graduation: { word, feePaid: false, lulusVia: 'luluskan' } })
+  const d3 = (word: string, ta = true) => entry({ level: 'd3', status: 'lulus', magang: { state: null, ...(ta && { tugasAkhir: { receivedOn: '2027-01-10' } }) }, graduation: { word, feePaid: false } })
   expect(recordActions(d3('menunggu')).perkuliahan.main).toEqual([
     { action: 'upload', label: 'Ganti laporan' },
     { action: 'upload_tugas_akhir', label: 'Ganti tugas akhir' },
@@ -134,11 +134,9 @@ test('a Lulus D3 with its tugas akhir in gets Ganti tugas akhir next to Ganti la
   expect(ids(recordActions(d3('menunggu', false)).perkuliahan.main)).toEqual(['upload'])
 })
 
-test('Urungkan lulus only while nothing downstream has happened; its words follow how the student became Lulus', () => {
-  const lulus = (g: object = {}, o: object = {}) => entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'menunggu', feePaid: false, lulusVia: 'luluskan', ...g }, ...o })
+test('Urungkan lulus only while nothing downstream has happened; before Lulus the laporan is undone by itself', () => {
+  const lulus = (g: object = {}, o: object = {}) => entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'menunggu', feePaid: false, ...g }, ...o })
   expect(recordActions(lulus()).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan lulus…' }])
-  expect(recordActions(lulus({ lulusVia: 'unggah' })).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan unggah laporan…' }])
-  // Before Lulus, a laporan in is undone by itself: every upload lands there since 2026-11-28
   expect(recordActions(entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' } } })).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan unggah laporan…' }])
   expect(recordActions(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } })).perkuliahan.undo).toEqual([])
   for (const word of ['belum_bayar', 'belum_lunas']) expect(ids(recordActions(lulus({ word })).perkuliahan.undo), word).toEqual(['undo_lulus'])
@@ -153,7 +151,7 @@ test('Urungkan lulus only while nothing downstream has happened; its words follo
 
 // The page's link and Perbaiki kesalahan both ask undoLulus, so they can't disagree
 test('undoLulus: what is in the way of Urungkan lulus, in the order the API refuses (lulusUndoRefusal)', () => {
-  const lulus = (g: object = {}, o: object = {}) => entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'menunggu', feePaid: false, lulusVia: 'luluskan', roundName: null, lastRoundName: null, ...g }, ...o })
+  const lulus = (g: object = {}, o: object = {}) => entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'menunggu', feePaid: false, roundName: null, lastRoundName: null, ...g }, ...o })
   expect(undoLulus(lulus())).toEqual({ label: 'Urungkan lulus', blocked: null })
   // Tidak hadir or Tidak ikut in a gelombang since closed, and waiting again: too late, whatever else stands
   const attended = lulus({ lastRoundName: 'Gelombang 1 · 2026', feePaid: true }, { hasLaterProgram: true })
@@ -191,7 +189,7 @@ test('Urungkan lanjut program on a continued entry nobody has worked on yet', ()
 
 test('the Wisuda step offers the actions its word fits; the Alumni step opens once Lulus', () => {
   expect(recordActions(entry()).wisuda.main).toEqual([])
-  expect(recordActions(entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'belum_bayar', feePaid: false, lulusVia: 'luluskan' } })).wisuda.main).toEqual([
+  expect(recordActions(entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'belum_bayar', feePaid: false } })).wisuda.main).toEqual([
     { action: 'tandai_bayar', label: 'Tandai sudah bayar' },
     { action: 'tidak_ikut', label: 'Tidak ikut' },
     { action: 'batal', label: 'Batal wisuda' },
@@ -223,9 +221,10 @@ test('a carried laporan locked to the earlier entry offers no Ganti laporan or U
   // The D2 is Lulus on it: changed only on the D2's page
   expect(ids(recordActions(d3('lulus')).perkuliahan.main)).not.toContain('upload')
   expect(ids(recordActions(d3('lulus')).perkuliahan.undo)).toEqual([])
-  const lulus = d3('lulus', { status: 'lulus', graduation: { word: 'menunggu', feePaid: false, lulusVia: 'unggah' } })
+  // Lulus itself on that laporan: the file stays the D2's, while Urungkan lulus leaves it alone and so is offered
+  const lulus = d3('lulus', { status: 'lulus', graduation: { word: 'menunggu', feePaid: false } })
   expect(ids(recordActions(lulus).perkuliahan.main)).not.toContain('upload')
-  expect(ids(recordActions(lulus).perkuliahan.undo)).toEqual([])
+  expect(recordActions(lulus).perkuliahan.undo).toEqual([{ action: 'undo_lulus', label: 'Urungkan lulus…' }])
 })
 
 // SAK-84: Isi nilai blocks an exam's parts until its document is in, with why, as the API refuses them (dosen still pickable)

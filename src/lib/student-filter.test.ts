@@ -46,10 +46,6 @@ describe('notLulus', () => {
   it('counts ticked rows that are not Lulus', () => {
     expect(notLulus({ statuses: ['lulus', 'in_house', 'training'] })).toBe(2)
   })
-  it('leaves out a ticked row whose status this page never saw', () => {
-    // After a bulk action the ticks become the skipped rows, some from pages never opened
-    expect(notLulus({ statuses: ['lulus', undefined, 'cuti', undefined] })).toBe(1)
-  })
   it('works out the rest of a whole filter result from the status counts, which ignore their own filter', () => {
     const statusCounts = [{ value: 'in_house', count: 5 }, { value: 'lulus', count: 4 }]
     expect(notLulus({ total: 10, statusCounts })).toBe(6)

@@ -66,7 +66,7 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
   if (undo) {
     const lulus = s.status === 'lulus'
     const what = { key: lulus ? 'lulus' : 'laporan', problem: lulus ? 'Lulus keliru' : 'Laporan salah diunggah' }
-    const done = !lulus ? 'laporannya dibuang, lalu bisa diunggah lagi' : undo.label === 'Urungkan lulus' ? 'Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada' : 'laporan, Lulus dan data wisudanya dibatalkan'
+    const done = lulus ? 'Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada' : 'laporannya dibuang, lalu bisa diunggah lagi'
     out.push(undo.blocked ? { ...what, ok: false, how: `${undo.label} tidak bisa: ${undo.blocked}.` } : { ...what, ok: true, how: `${undo.label}: ${done}.`, target: 'undo_lulus', button: `${undo.label}…` })
   }
 

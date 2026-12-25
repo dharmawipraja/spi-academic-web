@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
 import { ImportDialog } from '@/components/import-dialog'
@@ -14,7 +14,6 @@ import { useActionOutcome } from '@/hooks/use-action-outcome'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { useExcelDownload } from '@/hooks/use-excel-download'
-import type { StudentStatus } from '@/lib/labels'
 import { apiFilter } from '@/lib/list-search'
 import { useListSearch } from '@/hooks/use-list-search'
 import { FACETS, MORE_FACETS, notLulus, paymentTab } from '@/lib/student-filter'
@@ -54,10 +53,6 @@ export function StudentsPage() {
   const download = useExcelDownload('database-mahasiswa.xlsx', () => api.GET('/api/students/export', { params: { query: { ...filterQuery, search: list.flush(), sort: list.sort, dir: list.dir } }, parseAs: 'blob' }))
 
   const items = data?.items ?? []
-  // Ticked rows can sit on other pages, so remember every status seen
-  const seen = useRef(new Map<string, StudentStatus>())
-  // oxlint-disable-next-line react/refs -- a cache of fetched rows, written the same way by any render (a discarded one included)
-  for (const s of items) seen.current.set(s.id, s.status)
   const filtering = list.text !== '' || FACETS.some((f) => search[f.key]?.length)
   const selection = useRowSelection(JSON.stringify(filterQuery), items, (s) => s.id, data?.total ?? 0)
   // Status alumni's result: the ticks become the skipped entries, with the result dialog when there are any
@@ -180,8 +175,7 @@ export function StudentsPage() {
                 counts.data && !counts.isPlaceholderData
                 ? notLulus({ total: data?.total ?? 0, statusFilter: search.status, statusCounts: counts.data.facets.status })
                 : undefined
-              : // oxlint-disable-next-line react/refs -- reads the cache this same render filled above
-                notLulus({ statuses: [...selection.ids].map((id) => seen.current.get(id)) })
+              : notLulus({ statuses: selection.known.map((s) => s.status) })
           }
           onDone={(r, words) => {
             setDialog(null)
