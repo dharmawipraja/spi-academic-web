@@ -38,7 +38,7 @@ function RoomFormDialog({ room, onClose }: { room?: Room; onClose: () => void })
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { name: room?.name ?? '' } })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{room ? 'Ubah Ruang' : 'Tambah Ruang'}</DialogTitle>
@@ -56,7 +56,7 @@ function RoomFormDialog({ room, onClose }: { room?: Room; onClose: () => void })
               </Field>
             )}
           />
-          <SaveFooter onCancel={onClose} disabled={save.isPending} />
+          <SaveFooter onCancel={onClose} saving={save.isPending} />
         </form>
       </DialogContent>
     </Dialog>

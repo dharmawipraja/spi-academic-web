@@ -65,7 +65,7 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
   )
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{partner ? 'Ubah Mitra' : 'Tambah Mitra'}</DialogTitle>
@@ -83,7 +83,7 @@ function PartnerFormDialog({ partner, onClose }: { partner?: Partner; onClose: (
             </div>
           </FieldGroup>
           <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
               Batal
             </Button>
             <Button type="submit" disabled={save.isPending}>

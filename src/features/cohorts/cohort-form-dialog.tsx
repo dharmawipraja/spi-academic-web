@@ -66,7 +66,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{cohort ? 'Ubah Kelas' : 'Tambah Kelas'}</DialogTitle>
@@ -179,7 +179,7 @@ export function CohortFormDialog({ cohort, onClose }: { cohort?: Cohort; onClose
             />
             )}
           </FieldGroup>
-          <SaveFooter onCancel={onClose} disabled={save.isPending} />
+          <SaveFooter onCancel={onClose} saving={save.isPending} />
         </form>
       </DialogContent>
     </Dialog>

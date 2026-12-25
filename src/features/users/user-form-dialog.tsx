@@ -71,7 +71,7 @@ export function UserFormDialog({
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{user ? 'Ubah Pengguna' : 'Tambah Pengguna'}</DialogTitle>
@@ -123,7 +123,7 @@ export function UserFormDialog({
               />
             )}
           </FieldGroup>
-          <SaveFooter onCancel={onClose} disabled={pending} />
+          <SaveFooter onCancel={onClose} saving={pending} />
         </form>
       </DialogContent>
     </Dialog>

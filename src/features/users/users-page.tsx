@@ -3,19 +3,10 @@ import { getRouteApi } from '@tanstack/react-router'
 import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -154,28 +145,14 @@ export function UsersPage() {
       {dialog?.kind === 'edit' && <UserFormDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'roles' && <RolesDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'reset' && (
-        <AlertDialog open onOpenChange={(open) => !open && setDialog(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Reset kata sandi?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Kata sandi {dialog.user.name} akan diganti dengan kata sandi sementara, dan semua sesi masuknya berakhir.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Batal</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={reset.isPending}
-                onClick={(e) => {
-                  e.preventDefault()
-                  reset.mutate(dialog.user.id)
-                }}
-              >
-                Reset
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          title="Reset kata sandi?"
+          description={`Kata sandi ${dialog.user.name} akan diganti dengan kata sandi sementara, dan semua sesi masuknya berakhir.`}
+          confirmLabel="Reset"
+          pending={reset.isPending}
+          onConfirm={() => reset.mutate(dialog.user.id)}
+          onClose={() => setDialog(null)}
+        />
       )}
       {password && <TemporaryPasswordDialog password={password} onClose={() => setPassword(null)} />}
     </div>

@@ -28,7 +28,7 @@ export function RolesDialog({ user, onClose }: { user: UserSummary; onClose: () 
   const empty = roles.length === 0
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Atur Peran: {user.name}</DialogTitle>
@@ -37,7 +37,7 @@ export function RolesDialog({ user, onClose }: { user: UserSummary; onClose: () 
           <RoleChecklist value={roles} onChange={setRoles} error={empty ? { message: 'Pilih minimal satu peran' } : undefined} options={roleOptions(user.roles)} />
         </FieldGroup>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={save.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button disabled={empty || save.isPending} onClick={() => save.mutate()}>

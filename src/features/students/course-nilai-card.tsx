@@ -1,17 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Empty } from '@/components/detail-sections'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { api, unwrap } from '@/lib/api/client'
 import { LEVEL_LABELS, type Level } from '@/lib/labels'
@@ -104,30 +95,18 @@ export function CourseNilaiCard({ profileId, level, canEdit }: { profileId: stri
         </div>
       )}
       {deleting && (
-        <AlertDialog open onOpenChange={(open) => !open && setDeleting(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Hapus nilai sebelum sistem?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {deleting.used
-                  ? `Nilai ${deleting.label} dihapus dari transkrip. Nilainya bisa dimasukkan lagi lewat impor.`
-                  : `Nilai ${deleting.label} tidak dipakai di transkrip, jadi transkrip tidak berubah. Nilainya bisa dimasukkan lagi lewat impor.`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Batal</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={remove.isPending}
-                onClick={(e) => {
-                  e.preventDefault()
-                  remove.mutate(deleting.id)
-                }}
-              >
-                Hapus
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          title="Hapus nilai sebelum sistem?"
+          description={
+            deleting.used
+              ? `Nilai ${deleting.label} dihapus dari transkrip. Nilainya bisa dimasukkan lagi lewat impor.`
+              : `Nilai ${deleting.label} tidak dipakai di transkrip, jadi transkrip tidak berubah. Nilainya bisa dimasukkan lagi lewat impor.`
+          }
+          confirmLabel="Hapus"
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate(deleting.id)}
+          onClose={() => setDeleting(null)}
+        />
       )}
     </section>
   )

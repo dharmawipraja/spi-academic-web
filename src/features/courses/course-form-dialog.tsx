@@ -83,7 +83,7 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
   )
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{course ? 'Ubah Mata Kuliah' : 'Tambah Mata Kuliah'}</DialogTitle>
@@ -98,7 +98,7 @@ export function CourseFormDialog({ course, onClose }: { course?: Course; onClose
             <p className={total === 100 ? 'text-sm' : 'text-sm text-destructive'}>Jumlah bobot: {total}{total !== 100 && ' (harus 100)'}</p>
             {course && <p className="text-sm text-muted-foreground">Kelas kuliah yang sudah dibuat tetap memakai SKS dan bobot lamanya; perubahan SKS dan bobot berlaku untuk kelas kuliah yang dibuat sesudahnya.</p>}
           </FieldGroup>
-          <SaveFooter onCancel={onClose} disabled={save.isPending || total !== 100} />
+          <SaveFooter onCancel={onClose} saving={save.isPending} invalid={total !== 100} />
         </form>
       </DialogContent>
     </Dialog>

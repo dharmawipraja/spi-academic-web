@@ -44,7 +44,7 @@ function JurusanFormDialog({ jurusan, onClose }: { jurusan?: Jurusan; onClose: (
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { code: jurusan?.code ?? '', name: jurusan?.name ?? '', nameIndonesian: jurusan?.nameIndonesian ?? '' } })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{jurusan ? 'Ubah Jurusan' : 'Tambah Jurusan'}</DialogTitle>
@@ -67,7 +67,7 @@ function JurusanFormDialog({ jurusan, onClose }: { jurusan?: Jurusan; onClose: (
               />
             ))}
           </FieldGroup>
-          <SaveFooter onCancel={onClose} disabled={save.isPending} />
+          <SaveFooter onCancel={onClose} saving={save.isPending} />
         </form>
       </DialogContent>
     </Dialog>
