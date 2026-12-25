@@ -11,4 +11,4 @@ export const useMyAbsensi = (termId?: string) =>
 export const useMyNilai = () => useQuery({ queryKey: ['my-nilai'], queryFn: async () => unwrap(await api.GET('/api/me/nilai-saya')) })
 export const useMyMeetingsAhead = () => useQuery({ queryKey: ['my-meetings-ahead'], queryFn: async () => unwrap(await api.GET('/api/me/meetings-ahead')) })
 export const useMyMagang = () => useQuery({ queryKey: ['my-magang'], queryFn: async () => unwrap(await api.GET('/api/me/magang')) })
-export const useMyDataDiri = () => useQuery({ queryKey: ['my-data-diri'], queryFn: async () => unwrap(await api.GET('/api/me/data-diri')) })
+export const useMyDataDiri = (opts: { refetchOnWindowFocus?: false; refetchOnReconnect?: false } = {}) => useQuery({ ...opts, queryKey: ['my-data-diri'], queryFn: async () => unwrap(await api.GET('/api/me/data-diri')) })

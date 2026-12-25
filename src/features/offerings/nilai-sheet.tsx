@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, ApiError, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { loadError } from '@/lib/query-state'
 import { refreshStudentViews } from '@/lib/student-views'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { boxState, changedRows, COMPONENT_LABELS, finalText, rowMark, typeInto, visibleComponents, type Component, type TypedScores } from '@/lib/nilai'
@@ -58,7 +59,8 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   // The API's own message on a refusal, like every other download
   const template = useExcelDownload('nilai.xlsx', () => api.GET('/api/class-offerings/{id}/nilai/template', { params: { path: { id: offeringId } }, parseAs: 'blob' }))
 
-  if (error) return <p className="text-sm text-destructive">{error.message}</p>
+  const failed = loadError({ data, error })
+  if (failed) return <p className="text-sm text-destructive">{failed.message}</p>
   if (!data) return null
   const cols = visibleComponents(data.weights)
   const editable = data.editable
@@ -67,6 +69,8 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
   const state = (r: Row, c: Component) => boxState(r.scores[c] ?? null, drafts[r.enrollmentId]?.[c])
   const { rows: changes, invalid } = changedRows(data.rows, drafts, data.weights)
   const cells = changes.reduce((n, r) => n + Object.keys(r.scores).length, 0)
+  // Typed but not saved, an entry that can't be saved as it stands included
+  const unsaved = cells + invalid > 0
 
   const setCell = (r: Row, c: Component, text: string) => setDrafts((d) => ({ ...d, [r.enrollmentId]: typeInto(d[r.enrollmentId] ?? {}, c, text, r.scores[c]) }))
   const box = (r: Row, c: Component) => {
@@ -108,7 +112,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
 
   return (
     <section id="nilai" className="flex flex-col gap-2">
-      <UnsavedChangesGuard when={cells > 0} saving={save.isPending} />
+      <UnsavedChangesGuard when={unsaved} saving={save.isPending} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">Nilai</h2>
         <div className="flex gap-2">
@@ -118,7 +122,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
             </Button>
           )}
           {editable && (
-            <Button variant="outline" size="sm" disabled={cells > 0} title={cells > 0 ? 'Simpan atau buang perubahan dulu' : undefined} onClick={() => setImporting(true)}>
+            <Button variant="outline" size="sm" disabled={unsaved} title={unsaved ? 'Simpan atau buang perubahan dulu' : undefined} onClick={() => setImporting(true)}>
               Unggah nilai
             </Button>
           )}
@@ -198,7 +202,7 @@ export function NilaiSheet({ offeringId, reader = false }: { offeringId: string;
                 {invalid > 0 ? `${invalid} isian tidak valid (0 sampai 100, paling banyak 2 desimal)` : cells > 0 ? `${cells} nilai berubah` : 'Belum ada perubahan'}
               </span>
               <div className="flex gap-2">
-                {cells > 0 && (
+                {unsaved && (
                   <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setDiscarding(true)}>
                     Buang
                   </Button>

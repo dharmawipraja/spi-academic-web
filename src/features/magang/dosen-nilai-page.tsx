@@ -35,13 +35,14 @@ const resultText = (n: number | null) => (n === null ? 'belum lengkap' : nilaiTe
 export function DosenNilaiPage() {
   const [page, setPage] = useState(1)
   const [open, setOpen] = useState<Row | null>(null)
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['nilai-students', page],
     queryFn: async () => unwrap(await api.GET('/api/me/nilai-students', { params: { query: { page, pageSize: PAGE_SIZE } } })),
     placeholderData: keepPreviousData,
   })
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
-  if (isError || !data) return <p className="text-sm text-destructive">Gagal memuat mahasiswa yang Anda nilai.</p>
+  // A failed reload keeps the cards, and the dialog open over them with what was typed
+  if (!data) return <p className="text-sm text-destructive">Gagal memuat mahasiswa yang Anda nilai.</p>
   // The owner, 2026-12-05: what a dosen grades as pembimbing apart from what they grade as penguji (1 or 2)
   const asPembimbing = data.items.filter((r) => r.role === 'pembimbing')
   const asPenguji = data.items.filter((r) => r.role !== 'pembimbing')

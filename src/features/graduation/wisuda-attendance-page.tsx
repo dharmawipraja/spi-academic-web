@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { type AttendanceRow, attendanceCounts, attendanceNote, closeBody, closeSentence, withoutRefused } from '@/lib/graduation'
 import { kasirText } from '@/lib/magang'
+import { loadError } from '@/lib/query-state'
 import { refreshStudentViews } from '@/lib/student-views'
 
 // The whole gelombang (about 200 rows) is one page: Staf Akademik tick who came, then close.
@@ -82,12 +83,14 @@ export function WisudaAttendancePage({ roundId }: { roundId: string }) {
       </Link>
     </Button>
   )
-  if (sheet.isError)
+  // Not when the reload after KEHADIRAN_BERUBAH fails: the ticks stay, and the next try to close reloads again
+  const failed = loadError(sheet)
+  if (failed)
     return (
       <div className="flex flex-col gap-3">
         {back}
         <p className="text-sm text-destructive" role="alert">
-          {sheet.error.message}
+          {failed.message}
         </p>
       </div>
     )

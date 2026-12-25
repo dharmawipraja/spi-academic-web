@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { usePlan, useTermOfferings } from '@/features/offerings/use-term-offerings'
 import { api, unwrap } from '@/lib/api/client'
+import { loadError } from '@/lib/query-state'
 import { useAllTerms } from '@/features/terms/use-all-terms'
 
 export function useSetupData(termId: string | undefined, enabled = true) {
@@ -14,7 +15,8 @@ export function useSetupData(termId: string | undefined, enabled = true) {
     offerings: offerings.data,
     anyActiveTerm: !!terms.data?.items.some((t) => t.isActive),
     isLoading: terms.isLoading || plan.isLoading || offerings.isLoading,
-    error: terms.error ?? plan.error ?? offerings.error,
+    // Not a failed reload: the steps stay with what they hold (an open panel, a semester picked)
+    error: loadError(terms, plan, offerings),
   }
 }
 

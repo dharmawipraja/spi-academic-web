@@ -34,7 +34,7 @@ const num = 'text-right tabular-nums'
 export function PimpinanOverview() {
   const q = useQuery({ queryKey: ['overview'], queryFn: async () => unwrap(await api.GET('/api/overview')) })
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Memuat ringkasan…</p>
-  if (q.isError) return <p className="text-sm text-destructive">{q.error.message}</p>
+  if (q.isError && !q.data) return <p className="text-sm text-destructive">{q.error.message}</p>
   const o = q.data!
   const s = o.students
   const term = o.term

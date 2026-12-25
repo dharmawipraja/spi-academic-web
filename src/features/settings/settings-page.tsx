@@ -11,6 +11,7 @@ import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { TextField } from '@/features/students/student-fields'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
+import { freshState } from '@/lib/query-state'
 import { refreshStudentViews } from '@/lib/student-views'
 
 // Pengaturan dokumen: the values printed on the dokumen kelulusan, and the running No Sertifikat (template SPI, 2026-12-06)
@@ -53,9 +54,11 @@ const toInput = (s: Settings): Input => ({ ...Object.fromEntries(TEXT_FIELDS.map
 
 export function SettingsPage() {
   const query = useQuery({ queryKey: SETTINGS_KEY, queryFn: async () => unwrap(await api.GET('/api/settings')) })
-  if (query.isError) return <p className="text-sm text-destructive">Gagal memuat Pengaturan dokumen.</p>
+  const [openedAt] = useState(() => Date.now())
   // Wait for a fresh read: the form starts from it, and a cached count may already be used
-  if (!query.data || !query.isFetchedAfterMount) return <p className="text-muted-foreground">Memuat...</p>
+  const state = freshState(query, openedAt)
+  if (state === 'failed') return <p className="text-sm text-destructive">Gagal memuat Pengaturan dokumen.</p>
+  if (!query.data || state === 'loading') return <p className="text-muted-foreground">Memuat...</p>
   return <SettingsForm settings={query.data} />
 }
 
@@ -98,16 +101,18 @@ function SettingsForm({ settings }: { settings: Settings }) {
     } catch (e) {
       if (e instanceof ApiError && e.code === 'NOMOR_SERTIFIKAT_TERPAKAI') {
         // The page is stale: show the current count in the field, keeping what else was typed
+        let refreshed = false
         try {
           const fresh = await api.GET('/api/settings')
           if (fresh.data) {
             qc.setQueryData(SETTINGS_KEY, fresh.data)
             form.setValue('nextCertificateNumber', String(fresh.data.nextCertificateNumber), { shouldDirty: true })
+            refreshed = true
           }
         } catch {
-          // The message below still says to check the count
+          // The message below says so
         }
-        form.setError('nextCertificateNumber', { message: 'Nomor ini sudah terpakai sejak halaman dibuka. Nomor berikutnya sudah diperbarui, periksa lalu simpan lagi.' }, { shouldFocus: true })
+        form.setError('nextCertificateNumber', { message: `Nomor ini sudah terpakai sejak halaman dibuka. ${refreshed ? 'Nomor berikutnya sudah diperbarui, periksa lalu simpan lagi.' : 'Nomor yang baru gagal dimuat. Simpan lagi untuk memuatnya.'}` }, { shouldFocus: true })
       } else setError(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.')
     } finally {
       setConfirmCount(undefined)

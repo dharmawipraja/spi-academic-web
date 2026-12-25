@@ -1,7 +1,7 @@
 import { api, unwrap } from '@/lib/api/client'
 import { Button } from '@/components/ui/button'
 import { formatRupiah, todayWita } from '@/lib/format'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { paths } from '@/lib/api/schema'
 import { Link, useRouteContext } from '@tanstack/react-router'
@@ -10,6 +10,7 @@ import { useClashClass, useTermOfferings } from '@/features/offerings/use-term-o
 import { useSetupData } from '@/features/semester-setup/use-setup-data'
 import { findClashes } from '@/lib/schedule'
 import { luluskanFollowUp, roundFollowUps } from '@/lib/graduation'
+import { loadError } from '@/lib/query-state'
 import { nextTermCard, setupSteps } from '@/lib/semester-setup'
 import { PimpinanOverview } from './pimpinan-overview'
 import { useAllTerms } from '@/features/terms/use-all-terms'
@@ -23,9 +24,10 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   )
 }
 
-const total = (q: { data?: { total: number } }) => q.data?.total ?? 0
+// A count that failed to load is unknown (undefined), never 0
+const some = (total: number | undefined) => (total === undefined ? undefined : total > 0)
 
-type StatProps = { label: string; value: number; danger?: boolean; extra?: React.ReactNode }
+type StatProps = { label: string; value: number | string; danger?: boolean; extra?: React.ReactNode }
 const statClass = 'flex flex-col rounded-md border px-4 py-3 transition-colors hover:bg-muted/50'
 const followClass = 'flex items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/50'
 
@@ -47,6 +49,7 @@ function StatBody({ label, value, danger, extra }: StatProps) {
 // Staf Akademik's home: the student numbers, then the setup steps class generation depends on, in the order they're needed.
 export function StaffDashboard() {
   const { me } = useRouteContext({ from: '/_auth' })
+  const qc = useQueryClient()
   const staf = me.roles.includes('staf_akademik')
   const one = { params: { query: { pageSize: 1 } } }
 
@@ -97,12 +100,12 @@ export function StaffDashboard() {
   const clashes = new Set(findClashes(live.map(toClash)).flatMap((c) => [c.a.id, c.b.id])).size
   const todo = [noDosen && `${noDosen} kelas kuliah belum ada dosen`, noJadwal && `${noJadwal} kelas kuliah belum ada jadwal`, clashes && `${clashes} kelas kuliah jadwalnya bentrok`].filter(Boolean).join(', ')
   const items = [
-    { label: 'Jurusan', to: '/manajemen/jurusan', done: total(jurusan) > 0 },
-    { label: 'Kurikulum', to: '/manajemen/kurikulum', done: total(packages) > 0 },
-    { label: 'Kelas', to: '/manajemen/kelas', done: total(cohorts) > 0 },
-    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: (students.data ?? 0) > 0 },
-    { label: 'Dosen', to: '/manajemen/pegawai', done: total(dosen) > 0 },
-    { label: 'Ruang', to: '/manajemen/ruang', done: total(rooms) > 0 },
+    { label: 'Jurusan', to: '/manajemen/jurusan', done: some(jurusan.data?.total) },
+    { label: 'Kurikulum', to: '/manajemen/kurikulum', done: some(packages.data?.total) },
+    { label: 'Kelas', to: '/manajemen/kelas', done: some(cohorts.data?.total) },
+    { label: 'Mahasiswa', to: '/manajemen/mahasiswa', done: some(students.data) },
+    { label: 'Dosen', to: '/manajemen/pegawai', done: some(dosen.data?.total) },
+    { label: 'Ruang', to: '/manajemen/ruang', done: some(rooms.data?.total) },
   ] as const
   const doneSteps = upcoming && setup.plan && setup.offerings ? setupSteps({ term: upcoming, plan: setup.plan, offerings: setup.offerings, anyActiveTerm: setup.anyActiveTerm }).filter((x) => x.done).length : undefined
   const loading = [students, studentCounts, jurusan, packages, cohorts, terms, dosen, rooms].some((q) => q.isLoading)
@@ -125,16 +128,27 @@ export function StaffDashboard() {
         : <Link to="/manajemen/wisuda" search={{ round: f.round.id }} className={followClass}>{inner(f.text)}</Link>,
     })),
   ]
-  const followLoading = [lunasWaiting, passedWaiting, longMagang, noKelas, rounds].some((q) => q.isLoading)
+  const followReads = [lunasWaiting, passedWaiting, longMagang, noKelas, rounds]
+  const followLoading = followReads.some((q) => q.isLoading)
+  const failed = !!loadError(students, studentCounts, jurusan, packages, cohorts, dosen, rooms, terms, termClasses, ...followReads) || !!setup.error
 
   return (
     <div className="flex flex-col gap-6">
       {greeting}
+      {/* Said once for the whole page: what failed is left out or shown as –, never as 0 or as nothing to do */}
+      {failed && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm">
+          <p className="text-destructive">Sebagian data Beranda gagal dimuat, jadi daftar dan angka di bawah belum lengkap.</p>
+          <Button variant="outline" size="sm" onClick={() => void qc.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' })}>
+            Coba lagi
+          </Button>
+        </div>
+      )}
       {!followLoading && (
         <section aria-labelledby="tindak-lanjut" className="flex flex-col gap-2">
           <h2 id="tindak-lanjut" className="font-medium">Perlu ditindaklanjuti</h2>
           {followUps.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Tidak ada yang perlu ditindaklanjuti sekarang.</p>
+            <p className="text-sm text-muted-foreground">{loadError(...followReads) ? 'Gagal dimuat, jadi belum diketahui.' : 'Tidak ada yang perlu ditindaklanjuti sekarang.'}</p>
           ) : (
             <ul className="divide-y rounded-md border">
               {followUps.map((f) => (
@@ -148,7 +162,7 @@ export function StaffDashboard() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {/* The same number as the Mahasiswa list's Semua */}
           <Link to="/manajemen/mahasiswa" className={statClass}>
-            <StatBody label="Mahasiswa" value={students.data ?? 0} />
+            <StatBody label="Mahasiswa" value={students.data ?? '–'} />
           </Link>
           <Link to="/manajemen/mahasiswa" search={{ status: ['in_house'] }} className={statClass}>
             <StatBody label="In house" value={counts.in_house ?? 0} />
@@ -178,14 +192,17 @@ export function StaffDashboard() {
       )}
       {!loading && (
         <div className="grid gap-4 md:grid-cols-3">
-          {items.some((i) => !i.done) && (
+          {items.some((i) => i.done === false) && (
             <Card title="Data dasar">
               <ul className="divide-y rounded-md border">
                 {items.map((i) => (
                   <li key={i.label}>
                     <Link to={i.to} className="flex items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/50">
                       {i.done ? <CheckCircle2Icon aria-label="Selesai" className="size-4 shrink-0 text-green-700 dark:text-green-400" /> : <span className="size-4 shrink-0 rounded-full border" />}
-                      <span className={`flex-1 ${i.done ? 'text-muted-foreground' : 'font-medium'}`}>{i.label}</span>
+                      <span className={`flex-1 ${i.done === false ? 'font-medium' : 'text-muted-foreground'}`}>
+                        {i.label}
+                        {i.done === undefined && ' · gagal dimuat'}
+                      </span>
                       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
                     </Link>
                   </li>
@@ -195,7 +212,7 @@ export function StaffDashboard() {
           )}
           {card?.kind === 'siapkan' && (
             <Card title={`Siapkan ${card.term.name}`}>
-              <p className="text-sm text-muted-foreground">{doneSteps === undefined ? 'Memuat langkah' : `${doneSteps} dari 4 langkah`}</p>
+              <p className="text-sm text-muted-foreground">{doneSteps === undefined ? (setup.error ? 'Langkahnya gagal dimuat' : 'Memuat langkah') : `${doneSteps} dari 4 langkah`}</p>
               <Button asChild className="mt-3 self-start">
                 <Link to="/manajemen/semester/$id" params={{ id: card.term.id }}>Lanjutkan</Link>
               </Button>

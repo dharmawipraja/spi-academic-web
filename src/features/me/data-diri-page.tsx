@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { TextField } from '@/features/students/student-fields'
 import { placeError } from '@/features/students/use-student-patch'
 import { api, unwrap } from '@/lib/api/client'
@@ -21,7 +22,9 @@ const FIELDS = Object.keys(myDataDiriSchema.shape)
  * Bagian Akademik changes it (SAK-9).
  */
 export function DataDiriPage() {
-  const { data, isLoading } = useMyDataDiri()
+  // Not reloaded on focus or reconnect: a new version starts the form afresh, over what was typed. The save checks the
+  // version, so a change made meanwhile is still found
+  const { data, isLoading } = useMyDataDiri({ refetchOnWindowFocus: false, refetchOnReconnect: false })
   // Kept here, as the form remounts with the reloaded record after a refused save
   const [conflict, setConflict] = useState<string>()
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
@@ -98,6 +101,7 @@ function DataDiriForm({ data, onConflict }: { data: MyDataDiri; onConflict: (mes
   }
   return (
     <FormProvider {...form}>
+      <UnsavedChangesGuard when={form.formState.isDirty} saving={save.isPending} />
       <form onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
         <TextField name="phone" label="No HP" required tel />
         <TextField name="address" label="Alamat" multiline hint="Boleh kosong" />
