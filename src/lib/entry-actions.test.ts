@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { components } from '@/lib/api/schema'
-import { type Act, bulkMagangActions, canFixMagang, dialogStart, examBlocked, magangActions, recordActions, wisudaActions } from './entry-actions'
+import { type Act, bulkMagangActions, canFixMagang, dialogStart, examBlocked, magangActions, recordActions, undoLulus, wisudaActions } from './entry-actions'
 
 type Student = components['schemas']['StudentSummary']
 // An In house D1 entry with no magang yet, nothing downstream; each test changes what it is about
@@ -40,10 +40,11 @@ test('D3 tugas akhir: Unggah tugas akhir and Isi nilai on its list, Urungkan ung
   expect(magangActions(d3('tugas_akhir', null))).toEqual([{ action: 'nilai', label: 'Isi nilai' }])
   expect(ids(magangActions(d3('tugas_akhir', 0)))).toEqual(['nilai'])
   // A D3 waits in Laporan diterima until the ujian laporan magang passes (the API's magangStateSql), with no tugas akhir yet:
-  // nothing to take back, and its laporan can still be taken back
+  // nothing to take back
   for (const average of [null, 0]) {
     expect(ids(magangActions(d3('menunggu_lunas', average, null))), String(average)).toEqual(['nilai', 'luluskan'])
-    expect(ids(recordActions(d3('menunggu_lunas', average, null)).perkuliahan.undo), String(average)).toEqual(['undo_lulus'])
+    // Two or three dosen are done, and a 0 is a nilai too: the API takes the laporan back only once they are emptied (NILAI_ADA)
+    expect(ids(recordActions(d3('menunggu_lunas', average, null)).perkuliahan.undo), String(average)).toEqual([])
   }
   // The row says whether the tugas akhir is in (SAK-37): one whose ujian laporan was later changed to 0, or had an aspect
   // emptied to re-grade it, keeps its Urungkan, and its laporan can't be taken back first
@@ -55,9 +56,10 @@ test('D3 tugas akhir: Unggah tugas akhir and Isi nilai on its list, Urungkan ung
   // D1 and D2 have no tugas akhir to replace or take back
   expect(ids(magangActions(entry({ level: 'd2', magang: { state: 'menunggu_lunas', endedAs: 'kembali' } })))).toEqual(['nilai', 'luluskan'])
   expect(bulkMagangActions('tugas_akhir')).toEqual([])
-  // The Syarat lulus line of the tugas akhir links to its upload; a laporan is taken back only before the tugas akhir is in
+  // The Syarat lulus line of the tugas akhir links to its upload. That list comes after a passed ujian laporan, so its laporan
+  // can't be taken back there: the nilai stands on it (NILAI_ADA), then the tugas akhir too (TUGAS_AKHIR_ADA)
   expect(recordActions(d3('tugas_akhir')).syarat).toEqual({ tugasAkhir: { action: 'upload_tugas_akhir', label: 'Unggah tugas akhir' }, nilai: { action: 'nilai', label: 'Isi nilai' } })
-  expect(ids(recordActions(d3('tugas_akhir')).perkuliahan.undo)).toEqual(['undo_lulus'])
+  expect(ids(recordActions(d3('tugas_akhir')).perkuliahan.undo)).toEqual([])
   expect(recordActions(d3('menunggu_lunas')).perkuliahan.undo).toEqual([])
 })
 
@@ -147,6 +149,37 @@ test('Urungkan lulus only while nothing downstream has happened; its words follo
   expect(recordActions(lulus({}, { hasLaterProgram: true })).perkuliahan.undo).toEqual([])
   // SAK-54: a transkrip download gave the No Sertifikat, which the API refuses to undo until Admin Sistem takes it back
   expect(recordActions(lulus({}, { certificateGiven: true })).perkuliahan.undo).toEqual([])
+})
+
+// The page's link and Perbaiki kesalahan both ask undoLulus, so they can't disagree
+test('undoLulus: what is in the way of Urungkan lulus, in the order the API refuses (lulusUndoRefusal)', () => {
+  const lulus = (g: object = {}, o: object = {}) => entry({ status: 'lulus', magang: { state: null }, graduation: { word: 'menunggu', feePaid: false, lulusVia: 'luluskan', roundName: null, lastRoundName: null, ...g }, ...o })
+  expect(undoLulus(lulus())).toEqual({ label: 'Urungkan lulus', blocked: null })
+  // Tidak hadir or Tidak ikut in a gelombang since closed, and waiting again: too late, whatever else stands
+  const attended = lulus({ lastRoundName: 'Gelombang 1 · 2026', feePaid: true }, { hasLaterProgram: true })
+  expect(undoLulus(attended)?.blocked).toBe('ia sudah tercatat di Gelombang 1 · 2026, yang sudah ditutup')
+  expect(recordActions(lulus({ lastRoundName: 'Gelombang 1 · 2026' })).perkuliahan.undo).toEqual([])
+  const all = { alumni: { status: 'landbase' }, hasLaterProgram: true, certificateGiven: true }
+  expect(undoLulus(lulus({ feePaid: true }, all))?.blocked).toContain('Lanjut program')
+  expect(undoLulus(lulus({ feePaid: true }, { ...all, hasLaterProgram: false }))?.blocked).toContain('status alumninya')
+  expect(undoLulus(lulus({ feePaid: true }, { certificateGiven: true }))?.blocked).toContain('biaya wisudanya')
+  expect(undoLulus(lulus({ word: 'tidak_ikut', roundName: 'Gelombang 2 · 2027' }, { certificateGiven: true }))?.blocked).toBe('ia sedang Tidak ikut di Gelombang 2 · 2027: pilih Ikutkan gelombang ini dulu di halaman Wisuda')
+  expect(undoLulus(lulus({ word: 'batal' }))?.blocked).toBe('wisudanya Batal: pilih Ikutkan wisuda lagi dulu di halaman Wisuda')
+  expect(undoLulus(lulus({}, { certificateGiven: true }))?.blocked).toContain('No Sertifikatnya')
+})
+
+test('undoLulus before Lulus: Urungkan unggah laporan once the laporan is in, and what is in its way', () => {
+  const label = 'Urungkan unggah laporan'
+  const back = (magang: object = {}, o: object = {}) => entry({ magang: { state: 'menunggu_lunas', endedAs: 'kembali', laporan: { receivedOn: '2026-11-10' }, laporanLock: null, ...magang }, ...o })
+  expect(undoLulus(entry())).toBeNull()
+  expect(undoLulus(entry({ magang: { state: 'menunggu_laporan', endedAs: 'kembali' } }))).toBeNull()
+  expect(undoLulus(entry({ status: 'naik_program', magang: { state: null, laporan: { receivedOn: '2026-11-10' } } }))).toBeNull()
+  expect(undoLulus(back())).toEqual({ label, blocked: null })
+  expect(undoLulus(back({ ujianLaporan: { average: null, done: 1 } }))?.blocked).toBe('nilai ujian laporan magangnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai')
+  expect(undoLulus(back({ tugasAkhir: { average: null, done: 0 } }, { level: 'd3' }))?.blocked).toBe('tugas akhirnya sudah diunggah: urungkan dulu unggah tugas akhirnya')
+  expect(undoLulus(back({ laporanLock: 'lulus' }))?.blocked).toBe('laporan ini milik program sebelumnya yang sudah Lulus')
+  expect(undoLulus(back({ laporanLock: 'lanjut' }))?.blocked).toBe('laporan ini masuk sebelum Lanjut program: urungkan dulu lanjut programnya')
+  expect(undoLulus(back({ state: null }, { status: 'cuti' }))?.blocked).toBe('statusnya Cuti')
 })
 
 test('Urungkan lanjut program on a continued entry nobody has worked on yet', () => {

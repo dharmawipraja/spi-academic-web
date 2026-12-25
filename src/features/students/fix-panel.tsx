@@ -11,9 +11,8 @@ type Student = components['schemas']['StudentSummary']
 type History = components['schemas']['StudentHistory']
 
 // Each fix's button names what it opens, as the same button elsewhere on the page does
-const BUTTON: Record<FixTarget, string> = {
+const BUTTON: Record<Exclude<FixTarget, 'undo_lulus'>, string> = {
   status: 'Ubah status perkuliahan',
-  undo_lulus: 'Urungkan lulus…',
   cancel_continue: 'Urungkan lanjut program…',
   edit_program: 'Ubah program',
   edit_data: 'Ubah data diri',
@@ -57,7 +56,7 @@ export function FixPanel({ student, history, locked, onAction, onEdit }: { stude
                 <Link to="/manajemen/wisuda" className="self-start text-sm underline underline-offset-4">Buka halaman Wisuda</Link>
               ) : f.target && (f.ok || f.target === 'edit_program') ? (
                 <Button variant="outline" size="sm" className="self-start" disabled={locked} onClick={() => go(f)}>
-                  {BUTTON[f.target]}
+                  {f.target === 'undo_lulus' ? f.button : BUTTON[f.target]}
                 </Button>
               ) : null}
             </li>

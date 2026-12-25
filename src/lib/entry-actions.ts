@@ -1,5 +1,5 @@
 import type { components } from '@/lib/api/schema'
-import { type Exam, type MagangState, type StudentStatus, hasTugasAkhir } from './labels'
+import { type Exam, type MagangState, STUDENT_STATUS_LABELS, type StudentStatus, WISUDA_WORD_LABELS, hasTugasAkhir, isAway } from './labels'
 import { nilaiPassed } from './magang'
 import { canCancelContinue, canContinue } from './student-form'
 
@@ -114,12 +114,46 @@ type Step = { main: Act[]; undo: Act[] }
 // In house with the laporan in, before Lulus: the Tugas akhir and Laporan diterima lists
 const laporanIn = (s: Student) => s.status === 'in_house' && (s.magang.state === 'tugas_akhir' || s.magang.state === 'menunggu_lunas')
 
+// Why a laporan that is in can't be taken back, in the order undoLaporan refuses (magang/laporan.ts of the API), or null
+function laporanBlocked(s: Student): string | null {
+  if (s.magang.laporanLock === 'lulus') return 'laporan ini milik program sebelumnya yang sudah Lulus'
+  if (s.magang.laporanLock === 'lanjut') return 'laporan ini masuk sebelum Lanjut program: urungkan dulu lanjut programnya'
+  if (s.status !== 'in_house') return `statusnya ${STUDENT_STATUS_LABELS[s.status]}`
+  if (tugasAkhirIn(s)) return 'tugas akhirnya sudah diunggah: urungkan dulu unggah tugas akhirnya'
+  // done counts the dosen whose nilai is complete; one only partly filled is refused by the API, in its own words
+  return s.magang.ujianLaporan.done > 0 ? 'nilai ujian laporan magangnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai' : null
+}
+
+// Why a Lulus can't be taken back, in the order lulusUndoRefusal refuses (graduation/join.ts of the API), or null
+function lulusBlocked(s: Student, g: NonNullable<Student['graduation']>): string | null {
+  if (g.lulusVia === 'unggah' && s.magang.laporanLock === 'lulus') return laporanBlocked(s)
+  if (g.lastRoundName) return `ia sudah tercatat di ${g.lastRoundName}, yang sudah ditutup`
+  if (s.hasLaterProgram) return 'ia sudah Lanjut program: urungkan dulu lanjut programnya dari data program yang baru'
+  if (s.alumni) return 'status alumninya sudah diisi: hapus dulu status alumninya'
+  if (g.feePaid) return 'biaya wisudanya sudah ditandai bayar: hapus tanda bayarnya dulu di halaman Wisuda'
+  if (g.word === 'tidak_ikut') return `ia sedang Tidak ikut di ${g.roundName ?? 'gelombang ini'}: pilih Ikutkan gelombang ini dulu di halaman Wisuda`
+  // The API would take this one; the page asks for the wisuda step to be taken back first, as for the ones above
+  if (g.word === 'batal') return 'wisudanya Batal: pilih Ikutkan wisuda lagi dulu di halaman Wisuda'
+  if (!['belum_bayar', 'belum_lunas', 'menunggu'].includes(g.word)) return `ia sudah tercatat ${WISUDA_WORD_LABELS[g.word]} di gelombang wisuda`
+  // UNDO_NOMOR_SERTIFIKAT (SAK-54)
+  return s.certificateGiven ? 'No Sertifikatnya sudah diberikan saat transkripnya diunduh. Minta Admin Sistem menarik nomor itu lewat Tarik kembali nomor di Pengaturan dokumen dulu' : null
+}
+
+/**
+ * The Urungkan that takes back a Lulus, or a laporan still waiting for one, with what is in its way (null: nothing the page
+ * knows of). Null when there is neither. The page's link and Perbaiki kesalahan both ask here, so they never disagree.
+ */
+export function undoLulus(s: Student): { label: 'Urungkan lulus' | 'Urungkan unggah laporan'; blocked: string | null } | null {
+  const g = s.graduation
+  if (s.status === 'lulus') return g && { label: g.lulusVia === 'luluskan' ? 'Urungkan lulus' : 'Urungkan unggah laporan', blocked: lulusBlocked(s, g) }
+  // Cuti or Keluar since the laporan came in: no list has the student, and the laporan stays until they are back
+  return laporanIn(s) || (isAway(s.status) && s.magang.laporan) ? { label: 'Urungkan unggah laporan', blocked: laporanBlocked(s) } : null
+}
+
 /** The student page's steps: each step's buttons and quiet undo links, and the action each unmet Syarat lulus line links to. */
 export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; alumni: Step; syarat: Partial<Record<'magang' | 'laporan' | 'nilai' | 'tugasAkhir', Act<MagangAct>>> } {
   const g = s.graduation
-  // Urungkan only while nothing downstream has happened: not in a gelombang's result, fee unpaid, no Status alumni, no later
-  // program, no No Sertifikat given (SAK-54)
-  const undoable = s.status === 'lulus' && ['belum_bayar', 'belum_lunas', 'menunggu'].includes(g?.word ?? '') && !g?.feePaid && !s.alumni && !s.hasLaterProgram && !s.certificateGiven
+  const undo = undoLulus(s)
   const magang = magangActions(s)
   const start = magang.find((a) => a.action === 'start')
   const upload = magang.find((a) => a.action === 'upload')
@@ -141,11 +175,8 @@ export function recordActions(s: Student): { perkuliahan: Step; wisuda: Step; al
       undo: only([
         // cancelContinueBlocked: the API would refuse (CONTINUE_IN_USE); Perbaiki kesalahan says why
         canCancelContinue(s) && !s.cancelContinueBlocked && act('cancel_continue', 'Urungkan lanjut program…'),
-        g && undoable && (g.lulusVia === 'luluskan' ? act('undo_lulus', 'Urungkan lulus…') : s.magang.laporanLock !== 'lulus' && act('undo_lulus', 'Urungkan unggah laporan…')),
-        // The laporan on the wrong student, before any Lulus: since 2026-11-28 every upload lands here (the API refuses
-        // while a nilai stands, and says to empty it first). A D3's only until its tugas akhir is in (TUGAS_AKHIR_ADA).
-        // Nor one carried in from the earlier entry (laporanLock): Urungkan lanjut program comes first, or the D2 is Lulus on it
-        laporanIn(s) && !tugasAkhirIn(s) && !s.magang.laporanLock && act('undo_lulus', 'Urungkan unggah laporan…'),
+        // Only while nothing is in its way; Perbaiki kesalahan says what is
+        undo && !undo.blocked && act('undo_lulus', `${undo.label}…`),
       ]),
     },
     wisuda: { main: g ? wisudaActions(g).map((a) => act(a, WISUDA_ACTION_LABELS[a])) : [], undo: [] },

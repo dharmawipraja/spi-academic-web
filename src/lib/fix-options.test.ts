@@ -7,7 +7,8 @@ type Student = components['schemas']['StudentSummary']
 type History = Parameters<typeof fixOptions>[1]
 
 const student = (o: Partial<Student> = {}) =>
-  ({ id: 'p1', status: 'in_house', origin: { kind: 'baru' }, graduation: null, alumni: null, hasLaterProgram: false, ojtPartner: null, supervisor: null, ...o }) as unknown as Student
+  ({ id: 'p1', status: 'in_house', origin: { kind: 'baru' }, graduation: null, alumni: null, hasLaterProgram: false, ojtPartner: null, supervisor: null, level: 'd1', ...o,
+    magang: { state: null, laporan: null, laporanLock: null, ujianLaporan: { average: null, done: 0 }, tugasAkhir: null, ...o.magang } }) as unknown as Student
 const history = (o: Partial<History> = {}): History => ({ magang: [], magangUndo: null, periods: [], classes: [], ...o }) as History
 const by = (s: Student, h = history()) => Object.fromEntries(fixOptions(s, h).map((f) => [f.key, f]))
 
@@ -25,13 +26,22 @@ test('magang: the latest step names its Urungkan; without one, says why', () => 
 
 test('Lulus keliru: offered while nothing came after; otherwise names what is in the way, first things first', () => {
   const lulus = (g: object, o: Partial<Student> = {}) => by(student({ status: 'lulus', graduation: { word: 'belum_bayar', feePaid: false, lulusVia: 'unggah', ...g } as unknown as Student['graduation'], ...o }), history({ magang: [{}] as History['magang'] })).lulus
-  expect(lulus({})).toMatchObject({ ok: true, target: 'undo_lulus', how: 'Urungkan unggah laporan: laporan, Lulus dan data wisudanya dibatalkan.' })
-  expect(lulus({ lulusVia: 'luluskan' })).toMatchObject({ ok: true, target: 'undo_lulus', how: 'Urungkan lulus: Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada.' })
+  expect(lulus({})).toMatchObject({ ok: true, target: 'undo_lulus', button: 'Urungkan unggah laporan…', how: 'Urungkan unggah laporan: laporan, Lulus dan data wisudanya dibatalkan.' })
+  expect(lulus({ lulusVia: 'luluskan' })).toMatchObject({ ok: true, target: 'undo_lulus', button: 'Urungkan lulus…', how: 'Urungkan lulus: Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada.' })
   expect(lulus({ feePaid: true })).toMatchObject({ ok: false, how: 'Urungkan unggah laporan tidak bisa: biaya wisudanya sudah ditandai bayar: hapus tanda bayarnya dulu di halaman Wisuda.' })
   expect(lulus({ word: 'sudah_diwisuda', lulusVia: 'luluskan' })).toMatchObject({ ok: false, how: 'Urungkan lulus tidak bisa: ia sudah tercatat Sudah diwisuda di gelombang wisuda.' })
   // SAK-54: the API's UNDO_NOMOR_SERTIFIKAT, said before the button is pressed
   expect(lulus({ lulusVia: 'luluskan' }, { certificateGiven: true })).toMatchObject({ ok: false, how: 'Urungkan lulus tidak bisa: No Sertifikatnya sudah diberikan saat transkripnya diunduh. Minta Admin Sistem menarik nomor itu lewat Tarik kembali nomor di Pengaturan dokumen dulu.' })
   expect(by(student({ status: 'lulus' })).status).toMatchObject({ ok: false })
+})
+
+test('Laporan salah diunggah: offered once the laporan is in, and named as the last magang step', () => {
+  const magang = [{}] as History['magang']
+  const back = (m: object = {}) => by(student({ magang: { state: 'menunggu_lunas', laporan: { name: 'l.pdf', url: 'u', receivedOn: '2026-11-10' }, ...m } as unknown as Student['magang'] }), history({ magang }))
+  expect(back().laporan).toMatchObject({ ok: true, target: 'undo_lulus', button: 'Urungkan unggah laporan…', how: 'Urungkan unggah laporan: laporannya dibuang, lalu bisa diunggah lagi.' })
+  expect(back().magang_step).toMatchObject({ ok: false, how: 'Langkah terakhirnya unggah laporan akhir: lihat "Laporan salah diunggah" di bawah.' })
+  expect(back({ ujianLaporan: { average: 80, done: 3 } }).laporan).toMatchObject({ ok: false, how: 'Urungkan unggah laporan tidak bisa: nilai ujian laporan magangnya sudah diisi. Kosongkan dulu nilainya lewat Isi nilai.' })
+  expect(by(student(), history({ magang })).laporan).toBeUndefined()
 })
 
 test('Lanjut program keliru: only on a continued entry; its classes alone do not stop it (the API drops the ones it joined itself)', () => {

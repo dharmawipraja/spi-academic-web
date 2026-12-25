@@ -1,5 +1,6 @@
 import type { components } from '@/lib/api/schema'
-import { STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, hasTugasAkhir } from './labels'
+import { undoLulus } from './entry-actions'
+import { STUDENT_STATUS_LABELS, hasTugasAkhir } from './labels'
 import { canCancelContinue } from './student-form'
 
 type Student = components['schemas']['StudentSummary']
@@ -10,7 +11,8 @@ export type FixTarget = 'status' | 'undo_lulus' | 'cancel_continue' | 'edit_prog
 // The boxes further down the student page a fix points to, by element id
 export const FIX_ANCHORS = { magang: 'kotak-magang', riwayat_status: 'kotak-riwayat-status' } as const
 
-export type FixOption = { key: string; problem: string; ok: boolean; how: string; target?: FixTarget }
+// button: the words on its button, when the target alone doesn't say which action it opens
+export type FixOption = { key: string; problem: string; ok: boolean; how: string; target?: FixTarget; button?: string }
 
 // The Urungkan link of each magang step, as the kotak Magang names it
 export const MAGANG_UNDO_TITLES: Record<NonNullable<History['magangUndo']>, string> = {
@@ -29,6 +31,7 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
   const final = s.status === 'lulus' || s.status === 'naik_program'
   const hasClasses = h.classes.some((c) => c.profileId === s.id)
   const g = s.graduation
+  const undo = undoLulus(s)
   const out: FixOption[] = []
 
   out.push(
@@ -44,7 +47,7 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
     out.push(
       h.magangUndo
         ? { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: true, how: `Pakai ${MAGANG_UNDO_TITLES[h.magangUndo]} di kotak Magang.`, target: 'magang' }
-        : { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: false, how: final ? 'Magangnya sudah selesai dengan status ini; urungkan dulu Lulus atau lanjut programnya.' : 'Langkah terakhirnya sudah tidak bisa diurungkan (sudah ada langkah sesudahnya).' },
+        : { key: 'magang_step', problem: 'Langkah magang terakhir keliru', ok: false, how: final ? 'Magangnya sudah selesai dengan status ini; urungkan dulu Lulus atau lanjut programnya.' : undo ? 'Langkah terakhirnya unggah laporan akhir: lihat "Laporan salah diunggah" di bawah.' : 'Langkah terakhirnya sudah tidak bisa diurungkan (sudah ada langkah sesudahnya).' },
     )
     out.push(
       final
@@ -60,16 +63,11 @@ export function fixOptions(s: Student, h: Pick<History, 'magang' | 'magangUndo' 
     out.push(why ? { key: 'tugas_akhir', problem: 'Tugas akhir salah diunggah', ok: false, how: `Urungkan unggah tugas akhir tidak bisa: ${why}.` } : { key: 'tugas_akhir', problem: 'Tugas akhir salah diunggah', ok: true, how: 'Pakai Urungkan unggah tugas akhir di kotak Magang.', target: 'magang' })
   }
 
-  if (s.status === 'lulus' && g) {
-    const via = g.lulusVia === 'luluskan' ? 'Urungkan lulus' : 'Urungkan unggah laporan'
-    const why = g.feePaid ? 'biaya wisudanya sudah ditandai bayar: hapus tanda bayarnya dulu di halaman Wisuda'
-      : s.alumni ? 'status alumninya sudah diisi: hapus dulu status alumninya'
-      : s.hasLaterProgram ? 'ia sudah Lanjut program: urungkan dulu lanjut programnya dari data program yang baru'
-      : !['belum_bayar', 'belum_lunas', 'menunggu'].includes(g.word) ? `ia sudah tercatat ${WISUDA_WORD_LABELS[g.word]} di gelombang wisuda`
-      // The API's UNDO_NOMOR_SERTIFIKAT (SAK-54)
-      : s.certificateGiven ? 'No Sertifikatnya sudah diberikan saat transkripnya diunduh. Minta Admin Sistem menarik nomor itu lewat Tarik kembali nomor di Pengaturan dokumen dulu'
-      : null
-    out.push(why ? { key: 'lulus', problem: 'Lulus keliru', ok: false, how: `${via} tidak bisa: ${why}.` } : { key: 'lulus', problem: 'Lulus keliru', ok: true, how: g.lulusVia === 'luluskan' ? `${via}: Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada.` : `${via}: laporan, Lulus dan data wisudanya dibatalkan.`, target: 'undo_lulus' })
+  if (undo) {
+    const lulus = s.status === 'lulus'
+    const what = { key: lulus ? 'lulus' : 'laporan', problem: lulus ? 'Lulus keliru' : 'Laporan salah diunggah' }
+    const done = !lulus ? 'laporannya dibuang, lalu bisa diunggah lagi' : undo.label === 'Urungkan lulus' ? 'Lulus dan data wisudanya dihapus; laporan akhirnya tetap ada' : 'laporan, Lulus dan data wisudanya dibatalkan'
+    out.push(undo.blocked ? { ...what, ok: false, how: `${undo.label} tidak bisa: ${undo.blocked}.` } : { ...what, ok: true, how: `${undo.label}: ${done}.`, target: 'undo_lulus', button: `${undo.label}…` })
   }
 
   if (s.origin.kind === 'lanjut') {
