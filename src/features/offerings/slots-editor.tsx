@@ -1,28 +1,25 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { api, ApiError, unwrap } from '@/lib/api/client'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import type { components } from '@/lib/api/schema'
-import { DAY_LABELS, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
+import { DAY_LABELS, type SlotRow, findClashes, pickerRooms, slotTimeError, weekError } from '@/lib/schedule'
 import { MAX_SLOTS } from '@/lib/labels'
 import { RoomSelect } from '@/features/rooms/room-select'
 import { ClashWarning } from './clash-warning'
 import { useRooms } from '@/features/rooms/use-rooms'
+import { isStaleClass, useSaveSlots } from './use-save-slots'
 import { useClashClass, useTermOfferings } from './use-term-offerings'
 
 // roomId '' = no room yet
 type Row = { day: number; startsAt: string; endsAt: string; roomId: string }
 
 type Slots = components['schemas']['ClassOfferingDetail']['slots']
-const toRows = (slots: Slots): Row[] => slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' }))
+const toRows = (slots: SlotRow[]): Row[] => slots.map((s) => ({ day: s.day, startsAt: s.startsAt, endsAt: s.endsAt, roomId: s.roomId ?? '' }))
 
 export function SlotsEditor({ offering }: { offering: components['schemas']['ClassOfferingDetail'] }) {
-  const qc = useQueryClient()
   const offeringId = offering.id
   const rooms = useRooms(true)
   const roomList = pickerRooms(rooms.data?.items, offering.slots)
@@ -45,30 +42,10 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
   }
   const patch = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
 
-  const save = useMutation({
-    mutationFn: async (sent: Row[]) =>
-      unwrap(
-        await api.PUT('/api/class-offerings/{id}/slots', {
-          params: { path: { id: offeringId } },
-          // before: the jadwal this editor opened with, so a change someone saved since is refused (STALE_CLASS)
-          body: { slots: sent.map((r) => ({ ...r, roomId: r.roomId || null })), before: base },
-        }),
-      ),
-    // Only what was sent counts as saved; the boxes stay locked until the refetch lands and becomes the new base
-    onSuccess: (_, sent) => {
-      setSaved(sent)
-      toast.success('Jadwal disimpan')
-      return qc.invalidateQueries({ queryKey: ['class-offerings'] })
-    },
-    // A refusal reloads the class: on STALE_CLASS the editor opens again with the jadwal saved meanwhile; a room switched
-    // off meanwhile (ROOM_INACTIVE) drops out of the picker
-    onError: (e) => {
-      toast.error(e.message)
-      if (e instanceof ApiError && e.code === 'STALE_CLASS') setStale(true)
-      void qc.invalidateQueries({ queryKey: ['class-offerings'] })
-      void qc.invalidateQueries({ queryKey: ['rooms'] })
-    },
-  })
+  // What was sent counts as saved at once; the boxes stay locked until the refetch lands and becomes the new base
+  const save = useSaveSlots((sent) => setSaved(toRows(sent)))
+  const submit = () =>
+    save.mutate({ id: offeringId, slots: rows.map((r) => ({ ...r, roomId: r.roomId || null })), before: base }, { onError: (e) => isStaleClass(e) && setStale(true) })
   const busy = save.isPending
   const week = weekError(rows)
   const invalid = rows.some((r) => !r.startsAt || !r.endsAt || slotTimeError(r)) || !!week
@@ -129,7 +106,7 @@ export function SlotsEditor({ offering }: { offering: components['schemas']['Cla
         <Button variant="outline" disabled={busy || rows.length >= MAX_SLOTS} onClick={() => setRows([...rows, { day: 1, startsAt: '', endsAt: '', roomId: '' }])}>
           Tambah jadwal
         </Button>
-        <Button disabled={!dirty || invalid || busy} onClick={() => save.mutate(rows)}>
+        <Button disabled={!dirty || invalid || busy} onClick={submit}>
           Simpan
         </Button>
       </div>

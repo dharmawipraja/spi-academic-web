@@ -1,14 +1,12 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { isStaleClass, useSaveSlots } from '@/features/offerings/use-save-slots'
 import { RoomSelect } from '@/features/rooms/room-select'
 import { useRooms } from '@/features/rooms/use-rooms'
-import { ApiError, api, unwrap } from '@/lib/api/client'
 import type { components } from '@/lib/api/schema'
 import { freeText } from '@/lib/semester-setup'
 import {
@@ -32,7 +30,7 @@ import {
   slotsWith,
   weekError,
 } from '@/lib/schedule'
-import type { ClashClass } from '@/lib/schedule'
+import type { ClashClass, SlotRow } from '@/lib/schedule'
 import { MAX_SLOTS } from '@/lib/labels'
 
 type Offering = components['schemas']['ClassOffering']
@@ -42,7 +40,6 @@ export type PanelTarget = { day: number; block: number | null; offeringId?: stri
 
 // toClash: the page's useClashClass, so the panel's warnings match the grid's
 export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { target: PanelTarget; kelasClasses: Offering[]; live: Offering[]; toClash: (o: Offering) => ClashClass; onClose: () => void }) {
-  const qc = useQueryClient()
   const rooms = useRooms(true)
   const { day } = target
   // Each class's slots as the panel opened: a refetch meanwhile (window focus) must not shift target.index or before,
@@ -95,27 +92,10 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
         )
       : []
 
-  const save = useMutation({
-    // before: the class's jadwal as the panel opened, so a change someone saved since is refused (STALE_CLASS)
-    mutationFn: async (v: { slots: typeof slots; done: string }) =>
-      unwrap(await api.PUT('/api/class-offerings/{id}/slots', { params: { path: { id: cls!.id } }, body: { slots: v.slots, before: own(cls!) } })),
-    // Waits for the fresh list, so the next box opened never builds on this class's old slots (a PUT replaces them all)
-    onSuccess: async (_d, v) => {
-      await qc.invalidateQueries({ queryKey: ['class-offerings'] })
-      toast.success(v.done)
-      onClose()
-    },
-    // A stale panel closes once the fresh list is in: its box may now hold another slot
-    onError: async (e) => {
-      toast.error(e.message)
-      // A room switched off meanwhile (ROOM_INACTIVE) drops out of the picker
-      void qc.invalidateQueries({ queryKey: ['rooms'] })
-      if (e instanceof ApiError && e.code === 'STALE_CLASS') {
-        await qc.invalidateQueries({ queryKey: ['class-offerings'] })
-        onClose()
-      }
-    },
-  })
+  const save = useSaveSlots()
+  // Closes once the fresh list is in. After someone else's change too: the box may now hold another slot
+  const submit = (o: Offering, slots: SlotRow[], done?: string) =>
+    save.mutate({ id: o.id, slots, before: own(o), done }, { onSuccess: onClose, onError: (e) => isStaleClass(e) && onClose() })
 
   const title = old ?? jamBlock(target.block ?? 0)
   // Not closable mid-save: a panel reopened before the fresh list lands would build on stale slots
@@ -222,7 +202,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
               variant="outline"
               className="text-destructive"
               disabled={save.isPending}
-              onClick={() => save.mutate({ slots: slotsWith(own(editing), target.index!, null), done: 'Dihapus dari jadwal' })}
+              onClick={() => submit(editing, slotsWith(own(editing), target.index!, null), 'Dihapus dari jadwal')}
             >
               Hapus dari jadwal
             </Button>
@@ -233,7 +213,7 @@ export function BlockPanel({ target, kelasClasses, live, toClash, onClose }: { t
             <Button variant="outline" disabled={save.isPending} onClick={onClose}>
               Batal
             </Button>
-            <Button disabled={!cls || !!error || save.isPending} onClick={() => save.mutate({ slots, done: 'Jadwal disimpan' })}>
+            <Button disabled={!cls || !!error || save.isPending} onClick={() => cls && submit(cls, slots)}>
               Simpan
             </Button>
           </div>

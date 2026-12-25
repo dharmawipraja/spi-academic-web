@@ -215,7 +215,7 @@ export function gridCells<T extends { slots: { day: number; startsAt: string; en
   return { cells, outside }
 }
 
-type SlotRow = { day: number; startsAt: string; endsAt: string; roomId: string | null }
+export type SlotRow = { day: number; startsAt: string; endsAt: string; roomId: string | null }
 // A class's whole slot list for PUT /slots with one row added (index null), replaced, or removed (next null)
 export function slotsWith(slots: SlotRow[], index: number | null, next: SlotRow | null): SlotRow[] {
   const rows = slots.map(({ day, startsAt, endsAt, roomId }) => ({ day, startsAt, endsAt, roomId }))
