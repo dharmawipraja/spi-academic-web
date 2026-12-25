@@ -184,9 +184,6 @@ export function visibleCandidates(rows: Candidate[], o: { q?: string; word?: str
   })
 }
 
-/** The reason the API writes when closing turns a biaya wisuda belum bayar student into Tidak ikut; the Koreksi dialog names what that one needs. Which rows Koreksi takes is the API's `correctable`. */
-export const BELUM_BAYAR_REASON = 'belum bayar biaya wisuda'
-
 /** The live numbers of the attendance page: Terdaftar rows are Hadir when ticked and Tidak hadir when not; every row that cannot attend is Tidak ikut. */
 export function attendanceCounts(rows: AttendanceRow[], ticked: Set<string>): { hadir: number; tidakHadir: number; tidakIkut: number } {
   const n = { hadir: 0, tidakHadir: 0, tidakIkut: 0 }
