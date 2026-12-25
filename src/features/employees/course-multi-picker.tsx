@@ -7,10 +7,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, unwrap } from '@/lib/api/client'
 import { loadAll } from '@/lib/load-all'
-import type { components } from '@/lib/api/schema'
+import type { CourseRef } from '@/lib/employee-form'
 import { useDebounced } from '@/hooks/use-debounced'
-
-export type CourseRef = components['schemas']['EmployeeSummary']['courses'][number]
 
 // The mata kuliah a dosen teaches: chips to remove, and a search to add more
 export function CourseMultiPicker({ id, value, onChange, disabled }: { id?: string; value: CourseRef[]; onChange: (next: CourseRef[]) => void; disabled?: boolean }) {

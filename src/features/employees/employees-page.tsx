@@ -13,11 +13,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
+import type { Employee } from '@/lib/employee-form'
 import { EMPLOYEE_FACETS, type EMPLOYEE_SORTS } from '@/lib/employee-filter'
 import { apiFilter } from '@/lib/list-search'
 import { useListSearch } from '@/hooks/use-list-search'
 import { employeesLabel } from '@/lib/roles'
-import { type Created, type Employee, EmployeeFormDialog, RoleBadges, StatusBadge } from './employee-form-dialog'
+import { RoleBadges, StatusBadge } from './employee-badges'
+import { EmployeePanel } from './employee-panel'
+import { type Created, NewEmployeePanel } from './new-employee-panel'
 
 const PAGE_SIZE = 50
 const route = getRouteApi('/_auth/manajemen/pegawai')
@@ -133,19 +136,20 @@ export function EmployeesPage() {
       </div>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={list.setPage} />}
 
-      {dialog?.kind === 'form' && (
-        <EmployeeFormDialog
-          key={dialog.employee?.userId ?? 'new'}
-          employee={dialog.employee}
-          canManage={canManage}
-          onDirtyChange={setDirty}
-          onClose={() => setDialog(null)}
-          onCreated={(r) => {
-            setDialog(null)
-            setCreated(r)
-          }}
-        />
-      )}
+      {dialog?.kind === 'form' &&
+        (dialog.employee ? (
+          <EmployeePanel key={dialog.employee.userId} employee={dialog.employee} dirty={dirty} onDirtyChange={setDirty} onClose={() => setDialog(null)} />
+        ) : (
+          <NewEmployeePanel
+            dirty={dirty}
+            onDirtyChange={setDirty}
+            onClose={() => setDialog(null)}
+            onCreated={(r) => {
+              setDialog(null)
+              setCreated(r)
+            }}
+          />
+        ))}
       {dialog?.kind === 'import' && (
         <ImportDialog
           title="Impor Pegawai"
@@ -166,7 +170,7 @@ export function EmployeesPage() {
           onClose={() => setReplacing(null)}
         />
       )}
-      {created && <TemporaryPasswordDialog password={created.temporaryPassword} login={created.email} emailStatus={created.emailStatus} onClose={() => setCreated(null)} />}
+      {created && <TemporaryPasswordDialog password={created.temporaryPassword} login={created.employee.email ?? undefined} emailStatus={created.emailStatus} onClose={() => setCreated(null)} />}
     </div>
   )
 }
