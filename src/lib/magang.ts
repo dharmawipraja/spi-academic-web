@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema'
 import { formatJamWita, formatTanggal, pastDayError, todayWita } from '@/lib/format'
-import { MAGANG_LIST_LABELS, MAGANG_STATES, isAway } from '@/lib/labels'
+import { type Level, MAGANG_LIST_LABELS, MAGANG_STATES, hasTugasAkhir, isAway } from '@/lib/labels'
 
 export type MagangTarget = components['schemas']['MagangStartBody']['target']
 export type StudentHistory = components['schemas']['StudentHistory']
@@ -66,6 +66,24 @@ export const nilaiText = (score: number | null): string => (score === null ? 'â€
 export type ExamProgress = { average: number | null; done: number }
 /** An exam's nilai as staff read it: the average, else how many of the three dosen are in; a tugas akhir with no row yet has none */
 export const examNilaiText = (n: ExamProgress | null): string => (n && n.average !== null ? nilaiText(n.average) : `${n?.done ?? 0} dari 3 dosen`)
+
+// What Luluskan asks once the laporan is in, in the order the API checks it (academic-api magang/laporan.ts, luluskanSkip),
+// worded for staff and for the student. The texts that list the conditions are built from this, so a change to the rule is
+// made here once.
+const LULUSKAN_ASKS: { d3Only?: true; staff: string; student: string }[] = [
+  { staff: `nilai ujian laporan magangnya (rata-rata ketiga dosen) ${PASS_RULE_TEXT}`, student: 'nilai ujian laporan magang Anda dari ketiga dosen lulus' },
+  { d3Only: true, staff: `tugas akhirnya diterima dengan nilai ${PASS_RULE_TEXT}`, student: 'tugas akhir Anda diterima dan nilainya lulus' },
+  { staff: 'setiap semester kurikulumnya sudah diikuti', student: 'kuliah di semua semester kurikulum Anda sudah diikuti' },
+  { staff: `setiap mata kuliah yang pernah diambilnya punya nilai ${PASS_RULE_TEXT}`, student: 'semua mata kuliah Anda lulus' },
+  { staff: 'biaya kuliahnya lunas', student: 'biaya kuliah lunas' },
+]
+/** The conditions for one student's program, or for several programs at once (no level), where D3's own says it is D3's */
+export const luluskanAsks = (reader: 'staff' | 'student', level?: Level): string[] =>
+  LULUSKAN_ASKS.filter((a) => !a.d3Only || !level || hasTugasAkhir(level)).map((a) => (a.d3Only && !level ? `untuk D3 juga ${a[reader]}` : a[reader]))
+/** The same in short, the laporan included, for the one line under a student's name */
+export const LULUSKAN_ASKS_SHORT = 'laporan akhirnya diterima, semua nilainya lulus, semua semester kurikulumnya diikuti, dan biaya kuliahnya lunas'
+/** Clauses in a sentence: "a, b, dan c" */
+export const joinClauses = (clauses: string[]): string => `${clauses.slice(0, -1).join(', ')}, dan ${clauses.at(-1)}`
 
 /** Where a D3 goes after Urungkan unggah tugas akhir: the API's magangStateSql lists it under Tugas akhir only once its ujian laporan magang passed (SAK-37). */
 export const afterUndoTugasAkhir = (name: string, ujianLaporanAverage: number | null): string =>

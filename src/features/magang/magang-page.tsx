@@ -20,7 +20,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { bulkMagangActions, dialogStart, type MagangAct } from '@/lib/entry-actions'
 import { apiFilter } from '@/lib/list-search'
 import { useListSearch } from '@/hooks/use-list-search'
-import { MAGANG_LISTS, type MagangList, type MagangTarget, NILAI_LISTS, searchForList } from '@/lib/magang'
+import { MAGANG_LISTS, type MagangList, type MagangTarget, NILAI_LISTS, joinClauses, luluskanAsks, searchForList } from '@/lib/magang'
 import { MAGANG_FACETS, type STUDENT_SORTS } from '@/lib/student-filter'
 import { refreshStudentViews } from '@/lib/student-views'
 import { magangColumns } from './magang-columns'
@@ -35,7 +35,7 @@ const route = getRouteApi('/_auth/manajemen/magang')
 const LIST_NOTES: Partial<Record<MagangList, string>> = {
   menunggu_laporan: 'Sudah kembali dari tempat magang. Penguji ujian laporan magangnya bisa dipilih sekarang lewat Isi nilai di ⋯ barisnya; nilainya diisi setelah laporan akhirnya masuk. Unggah laporannya di sana juga; ia pindah ke Laporan diterima.',
   tugas_akhir: 'D3 yang laporan magangnya sudah diterima dan nilai ujian laporan magangnya dari ketiga dosen lulus. Unggah tugas akhirnya lewat ⋯ di barisnya; ia kembali ke Laporan diterima.',
-  menunggu_lunas: 'Laporan akhirnya sudah diterima. D3 pindah ke Tugas akhir setelah nilai ujian laporan magangnya lulus, dan kembali ke sini setelah tugas akhirnya diterima. Ia Lulus lewat Luluskan, setelah nilai ujian laporan magangnya (rata-rata pembimbing, penguji 1 dan penguji 2) lengkap dan lebih dari 0, untuk D3 juga nilai tugas akhirnya, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.',
+  menunggu_lunas: `Laporan akhirnya sudah diterima. D3 pindah ke Tugas akhir setelah nilai ujian laporan magangnya lulus, dan kembali ke sini setelah tugas akhirnya diterima. Ia Lulus lewat Luluskan, setelah ${joinClauses(luluskanAsks('staff'))}. Pembayaran dicatat di kasir dan terbaca di sini paling lambat 15 menit.`,
 }
 
 const DEFAULT_SORT: Record<MagangList, (typeof STUDENT_SORTS)[number]> = { belum: 'angkatan', sedang: 'magangStartedOn', menunggu_laporan: 'magangEndedOn', tugas_akhir: 'magangEndedOn', menunggu_lunas: 'magangEndedOn' }

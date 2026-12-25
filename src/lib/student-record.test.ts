@@ -186,7 +186,7 @@ test('the Magang card line when no magang is under way: back and waiting, lapora
 
 test('summaryLine says the student in one sentence for each status', () => {
   const t = summaryLine({ ...base, ojtPartner: { id: 'h', name: 'Hotel A' }, supervisor: { id: 'd', name: 'Bu Sari' }, magang: { state: 'sedang', placeSince: '2026-09-01' } } as unknown as Student, [], [])
-  expect(t).toBe(`Sedang magang di Hotel A sejak ${formatTanggal('2026-09-01')}, pembimbing Bu Sari. Lulus lewat Luluskan, setelah laporan akhir, nilai dan mata kuliahnya lengkap dan biaya kuliah lunas.`)
+  expect(t).toBe(`Sedang magang di Hotel A sejak ${formatTanggal('2026-09-01')}, pembimbing Bu Sari. Lulus lewat Luluskan, setelah laporan akhirnya diterima, semua nilainya lulus, semua semester kurikulumnya diikuti, dan biaya kuliahnya lunas.`)
   expect(summaryLine({ ...base, status: 'in_house', statusSince: '2026-08-01', cohort: { id: 'k', name: 'FBS1-26A' }, magang: { state: 'belum' } } as unknown as Student, [], [])).toBe(`In house sejak ${formatTanggal('2026-08-01')} · kelas FBS1-26A · Belum magang.`)
   expect(summaryLine({ ...base, status: 'cuti', statusSince: '2026-10-01', statusReason: 'Sakit' } as unknown as Student, [], [])).toBe(`Cuti sejak ${formatTanggal('2026-10-01')} (Sakit).`)
   expect(summaryLine({ ...base, status: 'lulus', statusSince: '2026-11-01', graduation: { word: 'terdaftar', roundName: 'Gelombang 1 · 2027' } } as unknown as Student, [], [])).toBe(`Lulus ${formatTanggal('2026-11-01')} · wisuda: Terdaftar (Gelombang 1 · 2027).`)

@@ -1,7 +1,7 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal } from './format'
 import { waitingText } from './graduation'
-import { type ExamProgress, examNilaiText, nilaiPassed, nilaiText } from './magang'
+import { type ExamProgress, LULUSKAN_ASKS_SHORT, examNilaiText, nilaiPassed, nilaiText } from './magang'
 import { isLunas, paymentState } from './payment'
 import { ALUMNI_STATUS_LABELS, ALUMNI_TONES, LEVEL_LABELS, STATUS_TONES, STUDENT_STATUS_LABELS, WISUDA_WORD_LABELS, WISUDA_WORD_TONES, type Level, hasTugasAkhir, isAway } from './labels'
 
@@ -202,7 +202,7 @@ export function summaryLine(s: Student, history: History['magang'], periods: His
   const since = dayText(s.statusSince)
   switch (s.status) {
     case 'training':
-      return `Sedang magang di ${s.ojtPartner?.name ?? 'tempat magang'} sejak ${dayText(s.magang.placeSince ?? s.magang.startedOn)}${s.supervisor ? `, pembimbing ${s.supervisor.name}` : ''}. Lulus lewat Luluskan, setelah laporan akhir, nilai dan mata kuliahnya lengkap dan biaya kuliah lunas.`
+      return `Sedang magang di ${s.ojtPartner?.name ?? 'tempat magang'} sejak ${dayText(s.magang.placeSince ?? s.magang.startedOn)}${s.supervisor ? `, pembimbing ${s.supervisor.name}` : ''}. Lulus lewat Luluskan, setelah ${LULUSKAN_ASKS_SHORT}.`
     case 'in_house':
       return `In house sejak ${since} · ${s.cohort ? `kelas ${s.cohort.name}` : 'belum punya kelas'} · ${magangStatusLine(s, history, periods)}.`
     case 'cuti':

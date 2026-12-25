@@ -1,8 +1,8 @@
 import type { components } from '@/lib/api/schema'
 import { formatRupiah, formatTanggal, todayWita } from '@/lib/format'
-import { type Level, WISUDA_WORDS, hasTugasAkhir } from '@/lib/labels'
+import { type Level, WISUDA_WORDS } from '@/lib/labels'
 import type { ActionWords } from '@/lib/bulk-result'
-import { namesLine } from '@/lib/magang'
+import { joinClauses, luluskanAsks, namesLine } from '@/lib/magang'
 import { WISUDA_ACTION_LABELS, type WisudaAction, wisudaActions } from '@/lib/entry-actions'
 
 export type Candidate = components['schemas']['GraduationCandidate']
@@ -152,10 +152,10 @@ type LaporanPreview = components['schemas']['LaporanPreview']
 type LaporanOutcome = LaporanPreview['outcome']
 
 /** The one line saying what the upload will do, read from the API's preview. The upload never makes Lulus (the owner, 2026-11-28); D3 also needs its tugas akhir (SPI, 2026-12-01). */
-export const laporanPreviewLine = (name: string, p: Pick<LaporanPreview, 'outcome'>, level?: Level): string =>
+export const laporanPreviewLine = (name: string, p: Pick<LaporanPreview, 'outcome'>, level: Level): string =>
   p.outcome === 'ganti_file'
     ? `Laporan diganti. Status ${name} dan nilainya tidak berubah.`
-    : `Laporan diterima. ${name} lulus lewat Luluskan, setelah nilai ujian laporan magangnya dari ketiga dosen lengkap${level && hasTugasAkhir(level) ? ', tugas akhirnya diterima dan dinilai, dan' : ' dan'} biaya kuliahnya lunas.`
+    : `Laporan diterima. ${name} lulus lewat Luluskan, setelah ${joinClauses(luluskanAsks('staff', level))}.`
 
 export const laporanButton = (outcome: LaporanOutcome): string => (outcome === 'ganti_file' ? 'Ganti laporan' : 'Unggah laporan')
 
@@ -258,9 +258,9 @@ export function portalLines(g: MyGraduation): { headline: string | null; steps: 
   if (g.word === null) {
     // Luluskan refuses a Cuti student, so waiting for lunas would not help
     if (g.status === 'cuti') return { ...none, sentence: 'Laporan Anda sudah diterima. Anda sedang Cuti; hubungi Bagian Akademik untuk melanjutkan.' }
-    // Every Luluskan condition, a D3's nilai tugas akhir too: a failed mata kuliah is not waiting for lunas (SAK-87)
-    const nilai = g.level === 'd3' ? 'nilai ujian laporan magang Anda dari ketiga dosen dan nilai tugas akhir Anda lengkap' : 'nilai ujian laporan magang Anda dari ketiga dosen lengkap'
-    return { ...none, sentence: `Laporan Anda sudah diterima. Anda Lulus setelah semua mata kuliah Anda lulus, ${nilai}, biaya kuliah lunas${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}, dan Bagian Akademik meluluskan Anda.` }
+    // Every Luluskan condition: a failed mata kuliah is not waiting for lunas (SAK-87). Biaya kuliah is the last, so the sisa follows it.
+    const asks = `${luluskanAsks('student', g.level).join(', ')}${g.sisa ? ` (sisa ${formatRupiah(g.sisa)})` : ''}`
+    return { ...none, sentence: `Laporan Anda sudah diterima. Anda Lulus setelah ${asks}, dan Bagian Akademik meluluskan Anda.` }
   }
   if (g.word === 'batal') return { ...none, sentence: 'Anda tidak terdaftar untuk wisuda. Hubungi Bagian Akademik bila ini keliru.' }
   const headline = `Selamat, Anda sudah Lulus${g.lulusOn ? ` (${formatTanggal(g.lulusOn)})` : ''}.`
@@ -323,15 +323,14 @@ export function roundFollowUps(rounds: Round[], today: string, soonDays = 14): R
 }
 
 /**
- * The dashboard's Luluskan line (SAK-61): `passed` students have the laporan in and every nilai passed, the rows its link
+ * The dashboard's Luluskan line (SAK-61): `passed` students have met every Luluskan condition but lunas, the rows its link
  * opens (Laporan diterima, nilai Lulus; the Magang page has no payment filter); `lunas` of them are also lunas, the ones
  * Luluskan takes. Null while none can be made Lulus yet.
  */
 export function luluskanFollowUp(passed: number, lunas: number): string | null {
   if (!lunas) return null
-  const what = 'nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus'
   // passed below lunas: its count failed or is behind, so only the lunas count is trusted
   return passed <= lunas
-    ? `${lunas} mahasiswa siap diluluskan: laporan diterima, ${what}, dan lunas di kasir. Luluskan mereka.`
-    : `${passed} mahasiswa laporan diterima dengan ${what}; ${lunas} di antaranya sudah lunas di kasir dan siap diluluskan. Luluskan melewati yang belum lunas.`
+    ? `${lunas} mahasiswa siap diluluskan: semua syarat lulusnya sudah terpenuhi. Luluskan mereka.`
+    : `${passed} mahasiswa sudah memenuhi semua syarat lulus selain biaya kuliah; ${lunas} di antaranya juga sudah lunas dan siap diluluskan. Luluskan melewati yang belum lunas.`
 }

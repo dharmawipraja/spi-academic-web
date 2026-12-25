@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, examNilaiText, afterUndoTugasAkhir, nilaiPassed, kasirText, periodFix, placeFirst, lamaText, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
+import { dateError, examNilaiText, afterUndoTugasAkhir, nilaiPassed, kasirText, periodFix, placeFirst, joinClauses, lamaText, luluskanAsks, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
   expect(lamaText(null, '2026-11-17')).toBe('–')
@@ -126,4 +126,16 @@ test('placeFirst: the place goes first when the new end is before the day the pl
   expect(placeFirst('2026-10-10', '2026-10-10')).toBe(false)
   expect(placeFirst(null, '2026-09-20')).toBe(false) // an imported place with no day blocks nothing
   expect(placeFirst('2026-10-10', undefined)).toBe(false) // only the dosen changes
+})
+
+test('luluskanAsks: every condition of the API\'s Luluskan, in its order; the tugas akhir only for D3', () => {
+  // A list of several programs: D3's own condition says whose it is
+  expect(joinClauses(luluskanAsks('staff'))).toBe(
+    'nilai ujian laporan magangnya (rata-rata ketiga dosen) lebih dari 0, untuk D3 juga tugas akhirnya diterima dengan nilai lebih dari 0, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas',
+  )
+  for (const reader of ['staff', 'student'] as const) {
+    expect(luluskanAsks(reader, 'd3')).toHaveLength(5)
+    expect(luluskanAsks(reader, 'd1')).toEqual(luluskanAsks(reader, 'd3').filter((a) => !a.includes('tugas akhir')))
+    expect(luluskanAsks(reader, 'd2')).toEqual(luluskanAsks(reader, 'd1'))
+  }
 })

@@ -87,10 +87,10 @@ test('the WhatsApp link turns a stored No HP starting 0 or 62 into wa.me/62…',
 })
 
 test('the laporan dialog reads what will happen from the preview, and names its button: the upload never makes Lulus', () => {
-  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' })).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai ujian laporan magangnya dari ketiga dosen lengkap dan biaya kuliahnya lunas.')
+  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' }, 'd1')).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai ujian laporan magangnya (rata-rata ketiga dosen) lebih dari 0, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas.')
   // D3 goes on to its tugas akhir first
-  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' }, 'd3')).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai ujian laporan magangnya dari ketiga dosen lengkap, tugas akhirnya diterima dan dinilai, dan biaya kuliahnya lunas.')
-  expect(laporanPreviewLine('Fajar', { outcome: 'ganti_file' })).toBe('Laporan diganti. Status Fajar dan nilainya tidak berubah.')
+  expect(laporanPreviewLine('Fajar', { outcome: 'diterima' }, 'd3')).toBe('Laporan diterima. Fajar lulus lewat Luluskan, setelah nilai ujian laporan magangnya (rata-rata ketiga dosen) lebih dari 0, tugas akhirnya diterima dengan nilai lebih dari 0, setiap semester kurikulumnya sudah diikuti, setiap mata kuliah yang pernah diambilnya punya nilai lebih dari 0, dan biaya kuliahnya lunas.')
+  expect(laporanPreviewLine('Fajar', { outcome: 'ganti_file' }, 'd1')).toBe('Laporan diganti. Status Fajar dan nilainya tidak berubah.')
   expect(laporanButton('diterima')).toBe('Unggah laporan')
   expect(laporanButton('ganti_file')).toBe('Ganti laporan')
 })
@@ -172,11 +172,11 @@ test('portalLines: laporan in but not lunas says what Lulus waits for', () => {
   expect(portalLines(mine({ status: 'in_house', word: null as never, lulusOn: null, sisa: 2500000, round: null }))).toEqual({
     headline: null,
     steps: [],
-    sentence: 'Laporan Anda sudah diterima. Anda Lulus setelah semua mata kuliah Anda lulus, nilai ujian laporan magang Anda dari ketiga dosen lengkap, biaya kuliah lunas (sisa Rp 2.500.000), dan Bagian Akademik meluluskan Anda.',
+    sentence: 'Laporan Anda sudah diterima. Anda Lulus setelah nilai ujian laporan magang Anda dari ketiga dosen lulus, kuliah di semua semester kurikulum Anda sudah diikuti, semua mata kuliah Anda lulus, biaya kuliah lunas (sisa Rp 2.500.000), dan Bagian Akademik meluluskan Anda.',
   })
   // SAK-87: Luluskan also needs every mata kuliah passed, and a D3's nilai tugas akhir
   expect(portalLines(mine({ status: 'in_house', level: 'd3', word: null as never, lulusOn: null, sisa: null, round: null })).sentence).toBe(
-    'Laporan Anda sudah diterima. Anda Lulus setelah semua mata kuliah Anda lulus, nilai ujian laporan magang Anda dari ketiga dosen dan nilai tugas akhir Anda lengkap, biaya kuliah lunas, dan Bagian Akademik meluluskan Anda.',
+    'Laporan Anda sudah diterima. Anda Lulus setelah nilai ujian laporan magang Anda dari ketiga dosen lulus, tugas akhir Anda diterima dan nilainya lulus, kuliah di semua semester kurikulum Anda sudah diikuti, semua mata kuliah Anda lulus, biaya kuliah lunas, dan Bagian Akademik meluluskan Anda.',
   )
 })
 
@@ -290,6 +290,6 @@ test('luluskanFollowUp: the count the Magang list shows, and how many are lunas'
   expect(luluskanFollowUp(4, 0)).toBeNull()
   // The count without the payment filter failed or is behind: never "0 mahasiswa ...; 3 di antaranya"
   expect(luluskanFollowUp(0, 3)).toBe(luluskanFollowUp(3, 3))
-  expect(luluskanFollowUp(3, 3)).toBe('3 mahasiswa siap diluluskan: laporan diterima, nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus, dan lunas di kasir. Luluskan mereka.')
-  expect(luluskanFollowUp(8, 3)).toBe('8 mahasiswa laporan diterima dengan nilai ujian laporan magang, tugas akhir (D3) dan semua mata kuliah lulus; 3 di antaranya sudah lunas di kasir dan siap diluluskan. Luluskan melewati yang belum lunas.')
+  expect(luluskanFollowUp(3, 3)).toBe('3 mahasiswa siap diluluskan: semua syarat lulusnya sudah terpenuhi. Luluskan mereka.')
+  expect(luluskanFollowUp(8, 3)).toBe('8 mahasiswa sudah memenuhi semua syarat lulus selain biaya kuliah; 3 di antaranya juga sudah lunas dan siap diluluskan. Luluskan melewati yang belum lunas.')
 })
