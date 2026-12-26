@@ -18,7 +18,7 @@ type Body = components['schemas']['LoginActivationBody']
 
 // Aktifkan akun login: a temporary password, emailed to each picked student's own address. onPickSkipped: the failed and
 // skipped students become the page's selection, so Kirim ulang reaches them next.
-export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }: { target: Body['target']; onDone: () => void; onPickSkipped?: (ids: string[]) => void; onClose: () => void }) {
+export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }: { target: Body['target']; onDone: () => void; onPickSkipped: (ids: string[]) => void; onClose: () => void }) {
   const qc = useQueryClient()
   const [resend, setResend] = useState(false)
   const [result, setResult] = useState<ReturnType<typeof summarizeBulk> | null>(null)
@@ -36,7 +36,7 @@ export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }
       refreshStudentViews(qc)
       if (r.failed.length || r.skipped.length) {
         const { summary, pick } = activationSummary(r)
-        onPickSkipped?.(pick)
+        onPickSkipped(pick)
         return setResult(summary)
       }
       toast.success(`${r.sent} email terkirim`)
@@ -50,7 +50,7 @@ export function LoginActivationDialog({ target, onDone, onPickSkipped, onClose }
   })
 
   const data = preview.data
-  if (result) return <BulkResultDialog heading="Aktifkan akun login" summary={result} onClose={onPickSkipped ? onClose : onDone} />
+  if (result) return <BulkResultDialog heading="Aktifkan akun login" summary={result} onClose={onClose} />
   const stale = JSON.stringify(counted) !== JSON.stringify(body)
   const blocked = !data || stale || data.sending === 0 || data.tooMany || !data.mailConfigured
   return (
