@@ -4,6 +4,7 @@ import { api, unwrap } from '@/lib/api/client'
 import { refreshKelasClasses } from '@/features/offerings/use-generate-classes'
 import { useAllTerms } from '@/features/terms/use-all-terms'
 import { restoredMessage } from '@/lib/restored-message'
+import { useCohorts } from './use-cohorts'
 
 /**
  * Everything the Kelas page reads for kelas `id`: the kelas, the terms and the one shown (?termId, else the running one,
@@ -11,11 +12,7 @@ import { restoredMessage } from '@/lib/restored-message'
  * query keys are the ones other pages invalidate; below it, the writes that change them.
  */
 export function useKelasData(id: string, termIdParam: string | undefined) {
-  // shortcut: finds the kelas in the first 100 of the list, add GET /cohorts/{id} if there are ever more kelas
-  const cohorts = useQuery({
-    queryKey: ['cohorts', 'kelas-page'],
-    queryFn: async () => unwrap(await api.GET('/api/cohorts', { params: { query: { page: 1, pageSize: 100 } } })),
-  })
+  const cohorts = useCohorts()
   const kelas = cohorts.data?.items.find((c) => c.id === id)
   // shortcut: terms come from the first 100 of the list, newest first
   const terms = useAllTerms()
