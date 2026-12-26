@@ -10,29 +10,27 @@ import type { components, paths } from '@/lib/api/schema'
 import { downloadBlob } from '@/lib/download'
 import { importErrors } from '@/lib/import-errors'
 
-// Only the API's real import routes: a renamed or removed one fails the build instead of a click
-type ImportPath = Extract<keyof paths, `/api/${string}/import`>
-type TemplatePath = Extract<keyof paths, `/api/${string}/import-template`>
+// Impor Pegawai alone answers with a file: the accounts it made and their first kata sandi, shown nowhere else
+const ACCOUNTS_IMPORT = '/api/employees/import'
+// Only the API's real import routes, those of one kelas kuliah ({id}) aside: a renamed or removed one fails the build instead of a click
+type ImportPath = Exclude<Extract<keyof paths, `/api/${string}/import`>, `${string}{${string}`>
+type TemplatePath = Exclude<Extract<keyof paths, `/api/${string}/import-template`>, `${string}{${string}`>
 type ImportSummary = components['schemas']['ImportSummary']
 
 type Props = {
   title: string
   templatePath: TemplatePath
-  importPath: ImportPath
   templateFilename: string
-  accountsFilename?: string
   successNoun?: string
   onImported: () => void
   onClose: () => void
-}
+} & (
+  | { importPath: typeof ACCOUNTS_IMPORT; accountsFilename: string }
+  | { importPath: Exclude<ImportPath, typeof ACCOUNTS_IMPORT>; accountsFilename?: undefined }
+)
 
-// The path is one of several, so the typed client is called through a loose signature; the paths and the answer are typed above.
-type Answer<T> = Parameters<typeof unwrap<T>>[0]
-type LooseClient = {
-  GET: <T>(path: string, init: object) => Promise<Answer<T>>
-  POST: <T>(path: string, init: object) => Promise<Answer<T>>
-}
-const client = api as unknown as LooseClient
+// The API's types call a file in a form a string
+const fileForm = (f: File) => ({ body: { file: f as unknown as string }, bodySerializer: formData })
 
 // Two steps, since an import can't be undone: the file is checked first and nothing is saved until staff confirm the count
 export function ImportDialog({ title, templatePath, importPath, templateFilename, accountsFilename, successNoun = 'data', onImported, onClose }: Props) {
@@ -40,20 +38,14 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   // The file that was checked. FileInput holds its bytes in memory, so the import sends exactly those even if the file on disk is edited meanwhile
   const [checked, setChecked] = useState<{ file: File; count: number; preview?: string[]; warnings?: string[] } | null>(null)
   const [inputKey, setInputKey] = useState(0)
-  const [accounts, setAccounts] = useState<Blob | null>(null)
+  const [accounts, setAccounts] = useState<{ file: Blob; name: string } | null>(null)
 
   const template = useMutation({
-    mutationFn: async () => unwrap(await client.GET<Blob>(templatePath, { parseAs: 'blob' })),
+    mutationFn: async () => unwrap(await api.GET(templatePath, { parseAs: 'blob' })),
     onSuccess: (blob) => downloadBlob(blob, templateFilename),
     onError: (e) => toast.error(e.message),
   })
 
-  const send = <T,>(f: File, init: object) =>
-    client.POST<T>(importPath, {
-      body: { file: f },
-      bodySerializer: formData,
-      ...init,
-    })
   // A failure throws the picked file away. A fresh input too: Chrome refuses to resend a file edited on disk, and re-picking the same path fires no change
   const failed = (e: Error) => {
     // IMPORT_INVALID is shown in the table below instead.
@@ -65,7 +57,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
 
   const check = useMutation({
     mutationFn: async (f: File) => {
-      const { imported, preview, warnings } = unwrap(await send<ImportSummary>(f, { params: { query: { dryRun: '1' } } }))
+      const { imported, preview, warnings }: ImportSummary = unwrap(await api.POST(importPath, { params: { query: { dryRun: '1' } }, ...fileForm(f) }))
       return { file: f, count: imported, preview, warnings }
     },
     onSuccess: setChecked,
@@ -73,17 +65,19 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
   })
 
   const upload = useMutation({
-    mutationFn: async (f: File) => unwrap(await send<unknown>(f, accountsFilename ? { parseAs: 'blob' } : {})),
-    onSuccess: (data) => {
-      if (accountsFilename) {
-        downloadBlob(data as Blob, accountsFilename)
-        setAccounts(data as Blob)
-        onImported()
-      } else {
-        toast.success(`${(data as { imported: number }).imported} ${successNoun} diimpor`)
-        onImported()
-        onClose()
+    mutationFn: async (f: File) => {
+      if (importPath === ACCOUNTS_IMPORT) return { accounts: { file: unwrap(await api.POST(importPath, { ...fileForm(f), parseAs: 'blob' })), name: accountsFilename } }
+      const { imported }: ImportSummary = unwrap(await api.POST(importPath, fileForm(f)))
+      return { imported }
+    },
+    onSuccess: (r) => {
+      onImported()
+      if (r.accounts) {
+        downloadBlob(r.accounts.file, r.accounts.name)
+        return setAccounts(r.accounts)
       }
+      toast.success(`${r.imported} ${successNoun} diimpor`)
+      onClose()
     },
     onError: failed,
   })
@@ -103,7 +97,7 @@ export function ImportDialog({ title, templatePath, importPath, templateFilename
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => downloadBlob(accounts, accountsFilename!)}>
+            <Button variant="outline" onClick={() => downloadBlob(accounts.file, accounts.name)}>
               Unduh Lagi
             </Button>
             <Button onClick={onClose}>Tutup</Button>
