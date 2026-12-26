@@ -68,7 +68,12 @@ test('staff makes the classes, the dosen fills absensi and nilai, the student se
     // Meetings to come are plain text; the held ones are links, oldest first
     await page.getByRole('link', { name: /^Pertemuan \d+ · / }).last().click()
     await page.getByRole('button', { name: `Hadir ${seed.mahasiswa.name}` }).click()
-    await page.getByRole('textbox', { name: 'Materi (opsional)' }).fill('Pengenalan tata hidang')
+    // Materi Pokok and Metode Pembelajaran are both required: Simpan says so and goes to the first empty one
+    await page.getByRole('button', { name: 'Simpan', exact: true }).click()
+    await expect(page.getByText('Materi Pokok wajib diisi')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Materi Pokok' })).toBeFocused()
+    await page.getByRole('textbox', { name: 'Materi Pokok' }).fill('Pengenalan tata hidang')
+    await page.getByRole('textbox', { name: 'Metode Pembelajaran' }).fill('Demonstrasi dan praktik')
     // A slow save, left before it lands: Kembali goes straight back, and the save still finishes (the question about
     // unsaved changes waits while a save runs; it used to block here and lose the tap when the save landed)
     await page.route('**/api/class-meetings/*/attendance', async (r) => {

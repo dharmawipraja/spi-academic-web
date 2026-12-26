@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { absensiLines, changedStatuses, countStatuses, fillAllHadir, myMeetingState } from './attendance'
+import { absensiLines, attendanceBody, changedStatuses, countStatuses, fillAllHadir, missingNotes, myMeetingState } from './attendance'
 
 const students = [{ studentProfileId: 'a', status: 'hadir' as const }, { studentProfileId: 'b', status: null }, { studentProfileId: 'c', status: 'sakit' as const }]
 
@@ -15,6 +15,29 @@ test('changedStatuses lists only what differs from the saved list, null for one 
   const saved = { a: 'hadir', b: null, c: 'sakit' } as const
   expect(changedStatuses(saved, { a: 'hadir', b: 'izin', c: null })).toEqual([{ studentProfileId: 'b', status: 'izin' }, { studentProfileId: 'c', status: null }])
   expect(changedStatuses(saved, { ...saved })).toEqual([])
+})
+
+// Materi Pokok and Metode Pembelajaran are required (owner, 2026-12-26), as the API refuses (MATERI_METODE_REQUIRED)
+test('a filled meeting misses whichever of Materi Pokok and Metode Pembelajaran is blank, spaces counting as blank', () => {
+  const draft = { a: 'hadir', b: null } as const
+  expect(missingNotes({ materi: '', metode: '' }, draft)).toEqual(['materi', 'metode'])
+  expect(missingNotes({ materi: ' \n', metode: 'Ceramah' }, draft)).toEqual(['materi'])
+  expect(missingNotes({ materi: 'Mise en place', metode: ' ' }, draft)).toEqual(['metode'])
+  expect(missingNotes({ materi: 'Mise en place', metode: 'Ceramah' }, draft)).toEqual([])
+})
+
+test('one of the two without any status is half a record; an emptied meeting misses nothing, so it can be saved empty', () => {
+  expect(missingNotes({ materi: 'Mise en place', metode: '' }, { a: null })).toEqual(['metode'])
+  expect(missingNotes({ materi: '', metode: 'Ceramah' }, {})).toEqual(['materi'])
+  expect(missingNotes({ materi: '', metode: ' ' }, { a: null, b: null })).toEqual([])
+})
+
+test('Simpan sends the statuses and notes changed here, trimmed, and nothing when nothing changed', () => {
+  const saved = { materi: 'Mise en place', metode: null, draft: { a: 'hadir', b: null } } as const
+  // Materi untouched, so it isn't sent: someone else may have just rewritten it
+  expect(attendanceBody(saved, { materi: 'Mise en place ', metode: ' Ceramah ', draft: { a: 'hadir', b: 'izin' } })).toEqual({ metode: 'Ceramah', statuses: [{ studentProfileId: 'b', status: 'izin' }] })
+  expect(attendanceBody(saved, { materi: ' ', metode: '', draft: { a: null, b: null } })).toEqual({ materi: null, statuses: [{ studentProfileId: 'a', status: null }] })
+  expect(attendanceBody(saved, { materi: 'Mise en place', metode: '', draft: { a: 'hadir', b: null } })).toBeNull()
 })
 
 test('a student\'s own meeting reads as its status, belum diisi when the dosen has not filled it, and dibatalkan when cancelled (SAK-7)', () => {

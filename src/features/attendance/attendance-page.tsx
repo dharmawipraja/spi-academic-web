@@ -6,11 +6,12 @@ import { toast } from 'sonner'
 import { BackArrow } from '@/components/back-arrow'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError, unwrap } from '@/lib/api/client'
-import { ATTENDANCE_LABELS, STATUSES, changedStatuses, countStatuses, fillAllHadir } from '@/lib/attendance'
-import type { AttendanceView, Draft } from '@/lib/attendance'
+import { ATTENDANCE_LABELS, NOTE_LABELS, STATUSES, attendanceBody, countStatuses, fillAllHadir, missingNotes } from '@/lib/attendance'
+import type { AttendanceView, Draft, Note } from '@/lib/attendance'
 import { formatHariTanggal } from '@/lib/meetings'
 import { jamRange } from '@/lib/schedule'
 
@@ -22,8 +23,9 @@ type Back = { to: '/dosen/kelas'; label: string } | { to: '/manajemen/jadwal/$id
 const draftOf = (v: AttendanceView): Draft => Object.fromEntries(v.students.map((s) => [s.studentProfileId, s.status]))
 
 /**
- * Absensi of one meeting: four status buttons per student, Semua hadir, a Materi note, Simpan. The same screen for a dosen
- * (their meetings) and Staf Akademik (any); read-only with the reason when it can't be filled now. Fits a phone.
+ * Absensi of one meeting: four status buttons per student, Semua hadir, Materi Pokok and Metode Pembelajaran (both
+ * required, owner 2026-12-26), Simpan. The same screen for a dosen (their meetings) and Staf Akademik (any); read-only
+ * with the reason when it can't be filled now. Fits a phone.
  */
 export function AttendancePage({ meetingId, back }: { meetingId: string; back: Back }) {
   const { data, isLoading, error } = useQuery({
@@ -37,7 +39,7 @@ export function AttendancePage({ meetingId, back }: { meetingId: string; back: B
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat absensi.</p>
   // Keyed by the saved list, so a save (or another person's, on reload) starts the draft afresh
-  return <AttendanceForm key={JSON.stringify([data.meeting.materi, data.students])} view={data} back={back} />
+  return <AttendanceForm key={JSON.stringify([data.meeting.materi, data.meeting.metode, data.students])} view={data} back={back} />
 }
 
 function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
@@ -45,17 +47,17 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
   const m = view.meeting
   const saved = draftOf(view)
   const [draft, setDraft] = useState<Draft>(saved)
-  const [materi, setMateri] = useState(m.materi ?? '')
-  const changes = changedStatuses(saved, draft)
-  const materiChanged = (materi.trim() || null) !== m.materi
-  const dirty = changes.length > 0 || materiChanged
+  const [notes, setNotes] = useState({ materi: m.materi ?? '', metode: m.metode ?? '' })
+  const body = attendanceBody({ materi: m.materi, metode: m.metode, draft: saved }, { ...notes, draft })
+  const dirty = body !== null
+  // Said only once Simpan is pressed, then kept up to date while typing
+  const [tried, setTried] = useState(false)
+  const missing = missingNotes(notes, draft)
   const rows = view.students.map((s) => ({ ...s, status: draft[s.studentProfileId] ?? null }))
   const counts = countStatuses(rows)
 
   const save = useMutation({
-    mutationFn: async () =>
-      // Materi only when changed here, so a save doesn't wipe a note someone else just wrote
-      unwrap(await api.PUT('/api/class-meetings/{id}/attendance', { params: { path: { id: m.id } }, body: { ...(materiChanged ? { materi: materi.trim() || null } : {}), statuses: changes } })),
+    mutationFn: async (sent: NonNullable<typeof body>) => unwrap(await api.PUT('/api/class-meetings/{id}/attendance', { params: { path: { id: m.id } }, body: sent })),
     onSuccess: (next) => {
       qc.setQueryData(['class-offerings', 'attendance', m.id], next)
       // Everything else under class-offerings, not this meeting: the answer is fresh, and a refetch landing later would
@@ -66,6 +68,28 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
     onError: (e) => toast.error(e.message),
   })
   const set = (id: string, status: Draft[string]) => setDraft({ ...draft, [id]: status })
+  const submit = () => {
+    if (!body) return
+    setTried(true)
+    // Simpan sticks to the bottom of a long list and the two fields are above it: the focus brings the empty one into view
+    if (missing[0]) document.getElementById(missing[0])?.focus()
+    else save.mutate(body)
+  }
+  const noteField = (n: Note) => ({
+    id: n,
+    value: notes[n],
+    disabled: !view.editable || save.isPending,
+    'aria-required': true,
+    'aria-invalid': tried && missing.includes(n),
+    onChange: (e: { target: { value: string } }) => setNotes({ ...notes, [n]: e.target.value }),
+  })
+  const noteLabel = (n: Note) => (
+    <FieldLabel htmlFor={n}>
+      {NOTE_LABELS[n]}
+      {view.editable && <span aria-hidden className="text-destructive"> *</span>}
+    </FieldLabel>
+  )
+  const noteError = (n: Note) => tried && missing.includes(n) && <FieldError>{NOTE_LABELS[n]} wajib diisi</FieldError>
 
   return (
     <div className="flex flex-col gap-4">
@@ -107,10 +131,16 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="materi">Materi (opsional)</Label>
-        <Textarea id="materi" value={materi} maxLength={1000} disabled={!view.editable || save.isPending} placeholder="Apa yang diajarkan di pertemuan ini" onChange={(e) => setMateri(e.target.value)} />
-      </div>
+      <Field data-invalid={tried && missing.includes('materi')}>
+        {noteLabel('materi')}
+        <Textarea {...noteField('materi')} maxLength={1000} placeholder="Apa yang diajarkan di pertemuan ini" />
+        {noteError('materi')}
+      </Field>
+      <Field data-invalid={tried && missing.includes('metode')}>
+        {noteLabel('metode')}
+        <Input {...noteField('metode')} maxLength={200} placeholder="Misalnya ceramah, diskusi, demonstrasi, praktik" />
+        {noteError('metode')}
+      </Field>
 
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Tidak ada mahasiswa di pertemuan ini.</p>
@@ -165,7 +195,7 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
       {view.editable && (
         <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background py-3">
           {dirty && <span className="mr-auto self-center text-sm text-amber-700 dark:text-amber-400">Belum disimpan</span>}
-          <Button disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+          <Button disabled={!dirty || save.isPending} onClick={submit}>
             Simpan
           </Button>
         </div>

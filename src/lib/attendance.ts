@@ -24,6 +24,32 @@ export function changedStatuses(saved: Draft, draft: Draft): { studentProfileId:
   return Object.keys(draft).filter((id) => (draft[id] ?? null) !== (saved[id] ?? null)).map((id) => ({ studentProfileId: id, status: draft[id] ?? null }))
 }
 
+// Materi Pokok and Metode Pembelajaran of a meeting; null (or only spaces, while typing) is not filled
+export type Note = 'materi' | 'metode'
+type Notes = Record<Note, string | null>
+export const NOTE_LABELS: Record<Note, string> = { materi: 'Materi Pokok', metode: 'Metode Pembelajaran' }
+const NOTES = Object.keys(NOTE_LABELS) as Note[]
+const noteText = (v: string | null): string | null => v?.trim() || null
+
+/**
+ * Which of the two still has to be filled before Simpan: both are required, as the API refuses otherwise
+ * (MATERI_METODE_REQUIRED). A meeting with no status and neither note misses nothing, so a wrong absensi can be emptied.
+ */
+export function missingNotes(notes: Notes, draft: Draft): Note[] {
+  const missing = NOTES.filter((n) => !noteText(notes[n]))
+  return missing.length === NOTES.length && Object.values(draft).every((s) => !s) ? [] : missing
+}
+
+/**
+ * What Simpan sends: the statuses, and each note only when changed here, so a save doesn't wipe one someone else just
+ * wrote. Null when nothing changed.
+ */
+export function attendanceBody(saved: Notes & { draft: Draft }, now: Notes & { draft: Draft }) {
+  const statuses = changedStatuses(saved.draft, now.draft)
+  const notes: Partial<Notes> = Object.fromEntries(NOTES.filter((n) => noteText(now[n]) !== saved[n]).map((n) => [n, noteText(now[n])]))
+  return statuses.length || Object.keys(notes).length ? { ...notes, statuses } : null
+}
+
 /** A student's own meeting (Absensi saya, SAK-7): its status, or belum diisi, or dibatalkan; never Alpa for a blank one. */
 export function myMeetingState(m: { status: Status | null; cancelled: boolean }): { label: string; tone: 'normal' | 'pending' | 'muted' } {
   if (m.cancelled) return { label: 'Dibatalkan', tone: 'muted' }

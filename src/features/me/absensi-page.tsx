@@ -92,7 +92,7 @@ function ClassAbsensi({ item, twice }: { item: Item; twice: boolean }) {
                       </span>
                       <span className={TONE[state.tone]}>{state.label}</span>
                     </div>
-                    {m.materi && <p className="text-muted-foreground wrap-break-word">Materi: {m.materi}</p>}
+                    {m.materi && <p className="text-muted-foreground wrap-break-word">Materi Pokok: {m.materi}</p>}
                   </li>
                 )
               })}

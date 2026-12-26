@@ -6054,7 +6054,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Absensi pertemuan: daftar mahasiswa dengan statusnya, Materi, dan apakah bisa diisi sekarang */
+                /** @description Absensi pertemuan: daftar mahasiswa dengan statusnya, Materi Pokok, Metode Pembelajaran, dan apakah bisa diisi sekarang */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6114,6 +6114,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         materi?: string | null;
+                        metode?: string | null;
                         statuses: {
                             /** Format: uuid */
                             studentProfileId: string;
@@ -6124,7 +6125,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Absensi disimpan; mahasiswa yang tidak dikirim tetap, null mengosongkan */
+                /** @description Absensi disimpan; yang tidak dikirim (mahasiswa, materi, metode) tetap, null mengosongkan */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6133,7 +6134,7 @@ export interface paths {
                         "application/json": components["schemas"]["AttendanceView"];
                     };
                 };
-                /** @description Ada mahasiswa yang tidak terdaftar di pertemuan ini (NOT_ON_LIST) */
+                /** @description Ada mahasiswa yang tidak terdaftar di pertemuan ini (NOT_ON_LIST), atau hasilnya terisi tanpa Materi Pokok atau Metode Pembelajaran (MATERI_METODE_REQUIRED) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -6319,7 +6320,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Pertemuan sudah ada absensinya (MEETING_HAS_ATTENDANCE) atau materinya (MEETING_HAS_MATERI), semester sudah lewat atau mata kuliah dibatalkan */
+                /** @description Pertemuan sudah ada absensinya (MEETING_HAS_ATTENDANCE) atau Materi Pokok atau Metode Pembelajarannya (MEETING_HAS_MATERI), semester sudah lewat atau mata kuliah dibatalkan */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -14159,6 +14160,7 @@ export interface components {
         AttendanceView: {
             meeting: components["schemas"]["WeekMeeting"] & {
                 materi: string | null;
+                metode: string | null;
             };
             editable: boolean;
             readOnlyReason: string | null;
