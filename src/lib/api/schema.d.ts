@@ -15144,8 +15144,6 @@ export interface components {
                 batalReason: string | null;
                 waitingBecause: components["schemas"]["WaitingBecause"];
                 feePaid: boolean;
-                /** @enum {string} */
-                lulusVia: "unggah" | "luluskan";
             } | null;
         };
         TugasAkhir: {
