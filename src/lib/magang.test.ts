@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { formatTanggal } from './format'
-import { dateError, examNilaiText, afterUndoTugasAkhir, nilaiPassed, kasirText, periodFix, placeFirst, joinClauses, lamaText, luluskanAsks, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
+import { dateError, examNilaiText, afterUndoTugasAkhir, nilaiPassed, kasirText, periodFix, magangFixes, joinClauses, lamaText, luluskanAsks, magangColumn, MAGANG_LISTS, moveMinDate, namesLine, searchForList } from './magang'
 
 test('lamaText: a dash for an unknown Mulai, weeks under a month, then whole months', () => {
   expect(lamaText(null, '2026-11-17')).toBe('–')
@@ -119,13 +119,40 @@ test('periodFix: sends only what changed, and checks the day only when it change
   expect(periodFix({ status: 'in_house', startedOn: '2026-10-01', reason: null }, '2026-10-02', '')).toEqual({ body: { startedOn: '2026-10-02' }, ok: true })
 })
 
-// Two requests, and the API refuses a place that begins after the magang ended: which goes first depends on the way both move
-test('placeFirst: the place goes first when the new end is before the day the place still has', () => {
-  expect(placeFirst('2026-10-10', '2026-09-20')).toBe(true) // both earlier: 10-10..10-20 to 09-10..09-20
-  expect(placeFirst('2026-10-10', '2026-11-20')).toBe(false) // both later: the end makes room first
-  expect(placeFirst('2026-10-10', '2026-10-10')).toBe(false)
-  expect(placeFirst(null, '2026-09-20')).toBe(false) // an imported place with no day blocks nothing
-  expect(placeFirst('2026-10-10', undefined)).toBe(false) // only the dosen changes
+// Perbaiki magang: what one Simpan sends, and in which order
+const was = { partnerId: 'hotel-b', startedOn: '2026-10-10', supervisorId: 'sari', endedOn: '2026-10-20' }
+const shown = { supervisor: true, end: true }
+const sent = (from: typeof was, change: Partial<typeof was>, show = shown) => magangFixes(from, { ...from, ...change }, show).map((s) => [s.name, s.body])
+
+test('magangFixes: only what changed is sent, the magang\'s own fields together', () => {
+  expect(sent(was, {})).toEqual([])
+  expect(sent(was, { partnerId: 'hotel-c' })).toEqual([['Tempat', { partnerId: 'hotel-c' }]])
+  expect(sent(was, { supervisorId: 'budi' })).toEqual([['Dosen pembimbing', { supervisorId: 'budi' }]])
+  expect(sent(was, { supervisorId: 'budi', endedOn: '2026-10-21' })).toEqual([['Tanggal kembali dan dosen pembimbing', { supervisorId: 'budi', endedOn: '2026-10-21' }]])
+  // A field the form doesn't show is never sent, whatever it holds
+  expect(sent(was, { supervisorId: 'budi', endedOn: '2026-10-21' }, { supervisor: false, end: false })).toEqual([])
+  // An emptied day is a change, so the form checks it and refuses
+  expect(sent(was, { startedOn: '', endedOn: '' })).toEqual([['Tanggal kembali', { endedOn: '' }], ['Tempat', { startedOn: '' }]])
+  // An imported place with no day, left blank
+  expect(sent({ ...was, startedOn: '' }, { partnerId: 'hotel-c' })).toEqual([['Tempat', { partnerId: 'hotel-c' }]])
+})
+
+// The API refuses a place that begins after the magang ended: which goes first depends on the way both move
+test('magangFixes: the place goes first when the new end is before the day the place still has', () => {
+  const order = (from: typeof was, startedOn: string, endedOn: string) => sent(from, { startedOn, endedOn }).map(([name]) => name)
+  expect(order(was, '2026-09-10', '2026-09-20')).toEqual(['Tempat', 'Tanggal kembali']) // both earlier
+  expect(order(was, '2026-11-10', '2026-11-20')).toEqual(['Tanggal kembali', 'Tempat']) // both later: the end makes room first
+  expect(order(was, '2026-10-08', '2026-10-10')).toEqual(['Tanggal kembali', 'Tempat'])
+  expect(order({ ...was, startedOn: '' }, '2026-09-10', '2026-09-20')).toEqual(['Tanggal kembali', 'Tempat']) // no day yet blocks nothing
+})
+
+test('magangFixes after a half save: a field put back is sent again, and the order follows the day the place has now', () => {
+  // The end saved, the place was refused
+  const end = { ...was, endedOn: '2026-10-25' }
+  expect(sent(end, { startedOn: '2026-10-08', endedOn: '2026-10-20' })).toEqual([['Tanggal kembali', { endedOn: '2026-10-20' }], ['Tempat', { startedOn: '2026-10-08' }]])
+  // The place saved, the end was refused
+  const place = { ...was, startedOn: '2026-10-15' }
+  expect(sent(place, { startedOn: '2026-10-11', endedOn: '2026-10-12' }).map(([name]) => name)).toEqual(['Tempat', 'Tanggal kembali'])
 })
 
 test('luluskanAsks: every condition of the API\'s Luluskan, in its order; the tugas akhir only for D3', () => {

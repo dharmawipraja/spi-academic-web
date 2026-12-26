@@ -119,9 +119,26 @@ export function searchForList<S extends { supervisor?: unknown; lama6?: unknown;
   return { ...rest, ...(list === 'sedang' ? { supervisor, lama6 } : {}), ...(NILAI_LISTS.includes(list) ? { nilai } : {}) } as S
 }
 
+type MagangFields = { partnerId: string | null; startedOn: string; supervisorId: string | null; endedOn: string }
+type MagangStep = { to: 'magang'; name: string; body: { supervisorId?: string; endedOn?: string } } | { to: 'place'; name: string; body: { partnerId?: string; startedOn?: string } }
+
 /**
- * Perbaiki magang moves a place's day and the end in two requests, and the API keeps the place on or before the end after
- * each one. Moved earlier past the day the place still has, the end is refused until the place has moved; else the end
- * goes first and makes room.
+ * What one Simpan of Perbaiki magang sends: the fields that differ from what is saved (`was`; '' is a day not known), of
+ * those the form shows. The place and the magang are two routes, and the API keeps the place on or before the end after
+ * each one: moved earlier past the day the place still has, the end is refused until the place has moved; else the end
+ * goes first and makes room. `name` says what a request held, for when only the first of the two saved.
  */
-export const placeFirst = (placeFrom: string | null, newEnd: string | undefined): boolean => !!placeFrom && !!newEnd && newEnd < placeFrom
+export function magangFixes(was: MagangFields, now: MagangFields, shows: { supervisor: boolean; end: boolean }): MagangStep[] {
+  const supervisorId = shows.supervisor && now.supervisorId !== was.supervisorId ? now.supervisorId : null
+  const endedOn = shows.end && now.endedOn !== was.endedOn ? now.endedOn : null
+  const partnerId = now.partnerId !== was.partnerId ? now.partnerId : null
+  const startedOn = now.startedOn !== was.startedOn ? now.startedOn : null
+  const steps: MagangStep[] = []
+  // An emptied day is still a change (the form refuses it), so a day is compared with null
+  if (supervisorId || endedOn !== null) {
+    const name = endedOn === null ? 'Dosen pembimbing' : supervisorId ? 'Tanggal kembali dan dosen pembimbing' : 'Tanggal kembali'
+    steps.push({ to: 'magang', name, body: { ...(supervisorId && { supervisorId }), ...(endedOn !== null && { endedOn }) } })
+  }
+  if (partnerId || startedOn !== null) steps.push({ to: 'place', name: 'Tempat', body: { ...(partnerId && { partnerId }), ...(startedOn !== null && { startedOn }) } })
+  return endedOn && was.startedOn && endedOn < was.startedOn ? steps.reverse() : steps
+}
