@@ -3,10 +3,10 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
+import { ListSearch } from '@/components/list-search'
 import { Pager } from '@/components/pager'
 import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useExcelDownload } from '@/hooks/use-excel-download'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ImportDialog } from '@/components/import-dialog'
@@ -182,7 +182,7 @@ export function MagangPage() {
       </Tabs>
       {/* What each list waits for, and what staff do next, said where the list is */}
       {LIST_NOTES[current] && <p className="text-sm text-muted-foreground">{LIST_NOTES[current]}</p>}
-      <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
+      <ListSearch label="Cari nama atau NIM" value={list.text} onChange={list.setText} />
       <div className="flex flex-wrap items-start gap-2">
         <div className="flex-1">
           <FilterBar facets={facets} counts={counts.data?.facets} selected={search} onToggle={list.toggle} onClear={clearFilters} />

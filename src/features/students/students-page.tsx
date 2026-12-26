@@ -4,11 +4,11 @@ import { useState } from 'react'
 import { DataTable } from '@/components/data-table'
 import { FilterBar } from '@/components/filter-button'
 import { ImportDialog } from '@/components/import-dialog'
+import { ListSearch } from '@/components/list-search'
 import { Pager } from '@/components/pager'
 import { SelectionBar } from '@/components/row-selection'
 import { LoginActivationDialog } from './login-activation-dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useActionOutcome } from '@/hooks/use-action-outcome'
 import { useRowSelection } from '@/hooks/use-row-selection'
@@ -85,7 +85,7 @@ export function StudentsPage() {
         </div>}
       </div>
       <div className="flex flex-wrap items-start gap-2">
-        <Input className="w-full sm:w-64" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
+        <ListSearch className="w-full sm:w-64" label="Cari nama atau NIM" value={list.text} onChange={list.setText} />
         <div className="flex flex-col gap-2">
           {/* A single Pembayaran pick shows as the active tab, so it gets no chip; two or more (from Filter lain) match no tab and keep theirs */}
           <FilterBar facets={FACETS} counts={counts.data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(FACETS.map((f) => f.key))} more={MORE_FACETS} chipless={paymentTab(search.payment) ? ['payment'] : []} />

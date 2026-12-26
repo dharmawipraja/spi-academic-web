@@ -3,12 +3,12 @@ import { getRouteApi } from '@tanstack/react-router'
 import { MoreHorizontal } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
 import { DataTable } from '@/components/data-table'
+import { ListSearch } from '@/components/list-search'
 import { Pager } from '@/components/pager'
 import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/hooks/use-list-search'
@@ -45,7 +45,7 @@ export function UsersPage() {
         <Button onClick={() => setDialog({ kind: 'create' })}>Tambah Pengguna</Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" aria-label="Cari nama atau email" placeholder="Cari nama atau email" value={list.text} onChange={(e) => list.setText(e.target.value)} />
+        <ListSearch label="Cari nama atau email" value={list.text} onChange={list.setText} />
         <Select
           value={role ?? 'all'}
           onValueChange={(v) => list.set({ role: v === 'all' ? undefined : (v as Role) })}

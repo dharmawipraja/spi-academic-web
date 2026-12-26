@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import { FileDownload } from '@/components/file-download'
+import { ListSearch } from '@/components/list-search'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -177,13 +178,7 @@ export function PartnersPage() {
         <h1 className="text-xl font-semibold">Mitra</h1>
         {canChange && <Button onClick={() => setOpen({ kind: 'form' })}>Tambah Mitra</Button>}
       </div>
-      <Input
-        className="max-w-xs"
-        aria-label="Cari nama Mitra"
-        placeholder="Cari nama Mitra"
-        value={list.text}
-        onChange={(e) => list.setText(e.target.value)}
-      />
+      <ListSearch label="Cari nama Mitra" value={list.text} onChange={list.setText} />
       <DataTable
         rows={data?.items ?? []}
         rowKey={(p) => p.id}

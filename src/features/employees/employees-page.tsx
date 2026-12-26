@@ -6,11 +6,11 @@ import { type Column, DataTable, OpenButton } from '@/components/data-table'
 import { Empty } from '@/components/detail-sections'
 import { FilterBar } from '@/components/filter-button'
 import { ImportDialog } from '@/components/import-dialog'
+import { ListSearch } from '@/components/list-search'
 import { Pager } from '@/components/pager'
 import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
 import { DiscardDialog } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { downloadBlob } from '@/lib/download'
 import type { Employee } from '@/lib/employee-form'
@@ -99,13 +99,7 @@ export function EmployeesPage() {
           )}
         </div>
       </div>
-      <Input
-        className="max-w-xs"
-        aria-label="Cari nama, NIP, jabatan, email atau mata kuliah"
-        placeholder="Cari nama, NIP, jabatan, email atau mata kuliah"
-        value={list.text}
-        onChange={(e) => list.setText(e.target.value)}
-      />
+      <ListSearch label="Cari nama, NIP, jabatan, email atau mata kuliah" value={list.text} onChange={list.setText} />
       <FilterBar facets={facets} counts={data?.facets} selected={search} onToggle={list.toggle} onClear={() => list.clearFilters(facets.map((f) => f.key))} />
       <div className="relative flex min-h-0 flex-col md:flex-1">
         {isError && !data ? (

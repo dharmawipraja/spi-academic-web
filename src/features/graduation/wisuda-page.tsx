@@ -4,10 +4,10 @@ import { ChevronDownIcon } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { BackArrow } from '@/components/back-arrow'
 import { DataTable } from '@/components/data-table'
+import { ListSearch } from '@/components/list-search'
 import { SelectionBar } from '@/components/row-selection'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
 import { useRowSelection } from '@/hooks/use-row-selection'
 import { api, unwrap } from '@/lib/api/client'
 import { useExcelDownload } from '@/hooks/use-excel-download'
@@ -212,7 +212,7 @@ export function WisudaPage() {
 
       {current && chips(current)}
       {kind === 'closed' && !latestClosed && <p className="text-sm text-muted-foreground">Gelombang berikutnya sudah ditutup, jadi Koreksi kehadiran tidak bisa lagi dipakai di sini.</p>}
-      <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={list.text} onChange={(e) => list.setText(e.target.value)} />
+      <ListSearch label="Cari nama atau NIM" value={list.text} onChange={list.setText} />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="relative flex min-w-0 flex-1 flex-col">

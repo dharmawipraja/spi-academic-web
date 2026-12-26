@@ -2,8 +2,8 @@ import { useRef } from 'react'
 import { type FocusRef, returnTarget } from '@/lib/return-focus'
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-// A bulk bar's button, or a row that left the list, leaves nothing to return to: the list's search box is the next best place
-const SEARCH = 'input[aria-label^="Cari"]'
+// A bulk bar's button, or a row that left the list, leaves nothing to return to: the list's search box (ListSearch) is the next best place
+const LIST_SEARCH = 'input[data-list-search]'
 const INTERACTIVE = 'button, a[href], input, select, textarea, [role="button"], [role="combobox"]'
 
 const refFor = (el: HTMLElement | null): FocusRef<HTMLElement> => {
@@ -50,7 +50,7 @@ export function useReturnFocus(own: { onOpenAutoFocus?: (e: Event) => void; onCl
       if (e.defaultPrevented) return
       const opener = from.current ?? { el: null, neighbour: null }
       const within = (row: HTMLElement) => row.querySelector<HTMLElement>(FOCUSABLE) ?? row
-      const target = returnTarget(opener, (x) => x.isConnected, within, () => document.querySelector<HTMLElement>(SEARCH))
+      const target = returnTarget(opener, (x) => x.isConnected, within, () => document.querySelector<HTMLElement>(LIST_SEARCH))
       if (!target) return
       e.preventDefault()
       target.focus()
@@ -62,7 +62,7 @@ export function useReturnFocus(own: { onOpenAutoFocus?: (e: Event) => void; onCl
           watch.disconnect()
           clearTimeout(stop)
           if (document.activeElement && document.activeElement !== document.body) return
-          const next = returnTarget({ el: null, neighbour: opener.neighbour }, (x) => x.isConnected, within, () => document.querySelector<HTMLElement>(SEARCH))
+          const next = returnTarget({ el: null, neighbour: opener.neighbour }, (x) => x.isConnected, within, () => document.querySelector<HTMLElement>(LIST_SEARCH))
           next?.focus()
         })
         watch.observe(document.body, { childList: true, subtree: true })

@@ -6,10 +6,10 @@ import { BackArrow } from '@/components/back-arrow'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { useRowSort } from '@/hooks/use-row-sort'
+import { ListSearch } from '@/components/list-search'
 import { UnsavedChangesGuard } from '@/components/unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import { type AttendanceRow, attendanceCounts, attendanceNote, closeBody, closeSentence, withoutRefused } from '@/lib/graduation'
 import { kasirText } from '@/lib/magang'
@@ -112,7 +112,7 @@ export function WisudaAttendancePage({ roundId }: { roundId: string }) {
           {refused.size} mahasiswa tidak bisa ditandai hadir dan sudah dihapus centangnya. Periksa lagi, lalu simpan.
         </p>
       )}
-      <Input className="max-w-xs" aria-label="Cari nama atau NIM" placeholder="Cari nama atau NIM" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ListSearch label="Cari nama atau NIM" value={q} onChange={setQ} />
       <DataTable
         rows={shown}
         rowKey={(r) => r.id}

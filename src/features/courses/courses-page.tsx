@@ -5,9 +5,9 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTable } from '@/components/data-table'
 import { ImportDialog } from '@/components/import-dialog'
+import { ListSearch } from '@/components/list-search'
 import { Pager } from '@/components/pager'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/hooks/use-list-search'
 import { type Course, CourseFormDialog } from './course-form-dialog'
@@ -52,7 +52,7 @@ export function CoursesPage() {
           <Button onClick={() => setDialog({ kind: 'form' })}>Tambah Mata Kuliah</Button>
         </div>
       </div>
-      <Input className="max-w-xs" aria-label="Cari kode atau nama mata kuliah" placeholder="Cari kode atau nama mata kuliah" value={list.text} onChange={(e) => list.setText(e.target.value)} />
+      <ListSearch label="Cari kode atau nama mata kuliah" value={list.text} onChange={list.setText} />
       <DataTable
         rows={data?.items ?? []}
         rowKey={(c) => c.id}
