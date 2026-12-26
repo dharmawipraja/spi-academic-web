@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { KelasPlan } from '@/lib/kelas-plan'
-import type { useGenerateClasses } from './use-kelas-data'
 
 /**
  * The lines above the kelas's classes, as kelasPlan reads them: start the term first, the intake starts later, Buat kelas
@@ -11,14 +10,17 @@ import type { useGenerateClasses } from './use-kelas-data'
 export function KelasPlanPanel({
   plan,
   termId,
-  generate,
+  pending,
   onPick,
+  onRun,
   onAsk,
 }: {
   plan: KelasPlan
   termId: string
-  generate: ReturnType<typeof useGenerateClasses>
+  /** Buat kelas kuliah is running */
+  pending: boolean
   onPick: (semester: string) => void
+  onRun: (semester: number) => void
   onAsk: () => void
 }) {
   const { run, noClasses, missing } = plan
@@ -47,7 +49,7 @@ export function KelasPlanPanel({
               </SelectContent>
             </Select>
           )}
-          <Button disabled={!run.canRun || generate.isPending} onClick={() => (run.asks ? onAsk() : generate.mutate(run.proposed))}>
+          <Button disabled={!run.canRun || pending} onClick={() => (run.asks ? onAsk() : onRun(run.proposed))}>
             Buat kelas kuliah dari kurikulum
           </Button>
           {run.sameSemester && (
@@ -72,7 +74,7 @@ export function KelasPlanPanel({
       {missing && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 p-3 text-sm">
           <span>{missing.count} mata kuliah kurikulum belum punya kelas kuliah di kelas ini.</span>
-          <Button size="sm" disabled={generate.isPending} onClick={() => generate.mutate(missing.semester)}>
+          <Button size="sm" disabled={pending} onClick={() => onRun(missing.semester)}>
             Tambahkan yang baru
           </Button>
         </div>

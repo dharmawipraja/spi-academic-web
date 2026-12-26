@@ -4,6 +4,7 @@ import { BackArrow } from '@/components/back-arrow'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useGenerateClasses } from '@/features/offerings/use-generate-classes'
 import { WeekCalendar } from '@/features/offerings/week-calendar'
 import type { components } from '@/lib/api/schema'
 import { kelasPlan } from '@/lib/kelas-plan'
@@ -13,7 +14,7 @@ import { KelasAbsensi } from './kelas-absensi'
 import { KelasOfferingList } from './kelas-offerings'
 import { KelasPlanPanel } from './kelas-plan-panel'
 import { KelasStudentsTab } from './kelas-students'
-import { useGenerateClasses, useKelasData, useRestoreOffering } from './use-kelas-data'
+import { useKelasData, useRestoreOffering } from './use-kelas-data'
 
 type Term = components['schemas']['Term']
 const route = getRouteApi('/_auth/manajemen/kelas/$id')
@@ -37,7 +38,7 @@ export function KelasPage({ id }: { id: string }) {
   const [pick, setPick] = useState<string | null>(null)
   const [askOff, setAskOff] = useState(false)
   const { cohorts, kelas: cohort, terms, termList, term, plan: planQuery, planRow, offerings, packages, students } = useKelasData(id, search.termId)
-  const generate = useGenerateClasses(term?.id, id)
+  const generate = useGenerateClasses(term?.id)
   const restore = useRestoreOffering()
 
   if (cohorts.isLoading || terms.isLoading) return <p className="text-muted-foreground">Memuat...</p>
@@ -79,7 +80,7 @@ export function KelasPage({ id }: { id: string }) {
 
         <TabsContent value="mata-kuliah" className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{AUTO_JOIN}</p>
-          {term && <KelasPlanPanel plan={plan} termId={term.id} generate={generate} onPick={setPick} onAsk={() => setAskOff(true)} />}
+          {term && <KelasPlanPanel plan={plan} termId={term.id} pending={generate.isPending} onPick={setPick} onRun={(semester) => generate.mutate([{ cohortId: id, semester }])} onAsk={() => setAskOff(true)} />}
           <KelasOfferingList offerings={offerings} term={term} termsFailed={terms.isError} programs={cohort.programs} packages={packages.data} restorePending={restore.isPending} onRestore={(o) => restore.mutate(o)} />
         </TabsContent>
 
@@ -108,7 +109,7 @@ export function KelasPage({ id }: { id: string }) {
           description={plan.offProposal ?? ''}
           confirmLabel="Ya, buat kelas kuliahnya"
           pending={generate.isPending}
-          onConfirm={() => generate.mutate(plan.picked, { onSettled: () => { setAskOff(false); setPick(null) } })}
+          onConfirm={() => generate.mutate([{ cohortId: id, semester: plan.picked }], { onSettled: () => { setAskOff(false); setPick(null) } })}
           onClose={() => setAskOff(false)}
         />
       )}

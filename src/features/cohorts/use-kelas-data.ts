@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, unwrap } from '@/lib/api/client'
+import { refreshKelasClasses } from '@/features/offerings/use-generate-classes'
 import { useAllTerms } from '@/features/terms/use-all-terms'
 import { restoredMessage } from '@/lib/restored-message'
-import { generateSummary } from '@/lib/semester-setup'
 
 /**
  * Everything the Kelas page reads for kelas `id`: the kelas, the terms and the one shown (?termId, else the running one,
@@ -51,28 +51,6 @@ export function useKelasData(id: string, termIdParam: string | undefined) {
   })
 
   return { cohorts, kelas, terms, termList, term, plan, planRow: plan.data?.items.find((r) => r.cohort.id === id), offerings, packages, students }
-}
-
-// After Buat kelas kuliah or Pulihkan: the kelas's classes and the kelas list's counts change
-export function refreshKelasClasses(qc: QueryClient) {
-  qc.invalidateQueries({ queryKey: ['class-offerings'] })
-  qc.invalidateQueries({ queryKey: ['cohorts'] })
-}
-
-// Buat kelas kuliah for one kelas: its classes for the term, from the kurikulum of the semester given
-export function useGenerateClasses(termId: string | undefined, cohortId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (semester: number) =>
-      unwrap(await api.POST('/api/class-offerings/generate', { body: { termId: termId as string, cohorts: [{ cohortId, semester }] } })),
-    onSuccess: ({ items }) => {
-      refreshKelasClasses(qc)
-      const { summary, skips } = generateSummary(items)
-      if (summary) toast.success(summary)
-      if (skips.length) toast.error(skips.join('\n'), { className: 'whitespace-pre-line' })
-    },
-    onError: (e) => toast.error(e.message),
-  })
 }
 
 // Pulihkan only: Batalkan opens the class page, which says when a Lulus student's nilai keeps it (SAK-33)

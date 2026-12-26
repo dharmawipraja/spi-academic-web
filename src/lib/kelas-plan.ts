@@ -93,8 +93,8 @@ export function kelasPlan(i: {
   }
 }
 
-// Buat kelas kuliah for a kelas that still needs its classes, at the semester picked
-function runOffer(row: ClassPlanRow, picked: number, reopened: boolean): NonNullable<KelasPlan['run']> {
+/** Buat kelas kuliah for a kelas that still needs its classes, at the semester picked: the Kelas page's offer and Siapkan semester's (kelas-step.ts) */
+export function runOffer(row: ClassPlanRow, picked: number, reopened: boolean): NonNullable<KelasPlan['run']> {
   const proposal = picked === row.proposedSemester
   return {
     proposed: row.proposedSemester,
