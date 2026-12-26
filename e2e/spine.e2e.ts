@@ -74,6 +74,7 @@ test('staff makes the classes, the dosen fills absensi and nilai, the student se
     await expect(page.getByRole('textbox', { name: 'Materi Pokok' })).toBeFocused()
     await page.getByRole('textbox', { name: 'Materi Pokok' }).fill('Pengenalan tata hidang')
     await page.getByRole('textbox', { name: 'Metode Pembelajaran' }).fill('Demonstrasi dan praktik')
+    await page.getByRole('textbox', { name: 'Catatan (opsional)' }).fill('Proyektor rusak')
     // A slow save, left before it lands: Kembali goes straight back, and the save still finishes (the question about
     // unsaved changes waits while a save runs; it used to block here and lose the tap when the save landed)
     await page.route('**/api/class-meetings/*/attendance', async (r) => {

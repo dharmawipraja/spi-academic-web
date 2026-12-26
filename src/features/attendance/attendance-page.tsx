@@ -10,7 +10,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError, unwrap } from '@/lib/api/client'
-import { ATTENDANCE_LABELS, NOTE_LABELS, STATUSES, attendanceBody, countStatuses, fillAllHadir, missingNotes } from '@/lib/attendance'
+import { ATTENDANCE_LABELS, NOTE_LABELS, STATUSES, attendanceBody, countStatuses, fillAllHadir, isRequired, missingNotes } from '@/lib/attendance'
 import type { AttendanceView, Draft, Note } from '@/lib/attendance'
 import { formatHariTanggal } from '@/lib/meetings'
 import { jamRange } from '@/lib/schedule'
@@ -24,8 +24,8 @@ const draftOf = (v: AttendanceView): Draft => Object.fromEntries(v.students.map(
 
 /**
  * Absensi of one meeting: four status buttons per student, Semua hadir, Materi Pokok and Metode Pembelajaran (both
- * required, owner 2026-12-26), Simpan. The same screen for a dosen (their meetings) and Staf Akademik (any); read-only
- * with the reason when it can't be filled now. Fits a phone.
+ * required) and Catatan (optional; owner, 2026-12-26), Simpan. The same screen for a dosen (their meetings) and Staf
+ * Akademik (any); read-only with the reason when it can't be filled now. Fits a phone.
  */
 export function AttendancePage({ meetingId, back }: { meetingId: string; back: Back }) {
   const { data, isLoading, error } = useQuery({
@@ -39,7 +39,7 @@ export function AttendancePage({ meetingId, back }: { meetingId: string; back: B
   if (isLoading) return <p className="text-muted-foreground">Memuat...</p>
   if (!data) return <p className="text-sm text-destructive">Gagal memuat absensi.</p>
   // Keyed by the saved list, so a save (or another person's, on reload) starts the draft afresh
-  return <AttendanceForm key={JSON.stringify([data.meeting.materi, data.meeting.metode, data.students])} view={data} back={back} />
+  return <AttendanceForm key={JSON.stringify([data.meeting.materi, data.meeting.metode, data.meeting.catatan, data.students])} view={data} back={back} />
 }
 
 function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
@@ -47,8 +47,8 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
   const m = view.meeting
   const saved = draftOf(view)
   const [draft, setDraft] = useState<Draft>(saved)
-  const [notes, setNotes] = useState({ materi: m.materi ?? '', metode: m.metode ?? '' })
-  const body = attendanceBody({ materi: m.materi, metode: m.metode, draft: saved }, { ...notes, draft })
+  const [notes, setNotes] = useState({ materi: m.materi ?? '', metode: m.metode ?? '', catatan: m.catatan ?? '' })
+  const body = attendanceBody({ materi: m.materi, metode: m.metode, catatan: m.catatan, draft: saved }, { ...notes, draft })
   const dirty = body !== null
   // Said only once Simpan is pressed, then kept up to date while typing
   const [tried, setTried] = useState(false)
@@ -79,14 +79,14 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
     id: n,
     value: notes[n],
     disabled: !view.editable || save.isPending,
-    'aria-required': true,
+    'aria-required': isRequired(n),
     'aria-invalid': tried && missing.includes(n),
     onChange: (e: { target: { value: string } }) => setNotes({ ...notes, [n]: e.target.value }),
   })
   const noteLabel = (n: Note) => (
     <FieldLabel htmlFor={n}>
       {NOTE_LABELS[n]}
-      {view.editable && <span aria-hidden className="text-destructive"> *</span>}
+      {view.editable && (isRequired(n) ? <span aria-hidden className="text-destructive"> *</span> : ' (opsional)')}
     </FieldLabel>
   )
   const noteError = (n: Note) => tried && missing.includes(n) && <FieldError>{NOTE_LABELS[n]} wajib diisi</FieldError>
@@ -140,6 +140,10 @@ function AttendanceForm({ view, back }: { view: AttendanceView; back: Back }) {
         {noteLabel('metode')}
         <Input {...noteField('metode')} maxLength={200} placeholder="Misalnya ceramah, diskusi, demonstrasi, praktik" />
         {noteError('metode')}
+      </Field>
+      <Field>
+        {noteLabel('catatan')}
+        <Textarea {...noteField('catatan')} maxLength={1000} placeholder="Hal lain tentang pertemuan ini; tidak dilihat mahasiswa" />
       </Field>
 
       {rows.length === 0 ? (

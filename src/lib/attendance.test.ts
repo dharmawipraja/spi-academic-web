@@ -17,27 +17,30 @@ test('changedStatuses lists only what differs from the saved list, null for one 
   expect(changedStatuses(saved, { ...saved })).toEqual([])
 })
 
-// Materi Pokok and Metode Pembelajaran are required (owner, 2026-12-26), as the API refuses (MATERI_METODE_REQUIRED)
-test('a filled meeting misses whichever of Materi Pokok and Metode Pembelajaran is blank, spaces counting as blank', () => {
+// Materi Pokok and Metode Pembelajaran are required, Catatan is optional (owner, 2026-12-26), as the API refuses (MATERI_METODE_REQUIRED)
+const blank = { materi: '', metode: '', catatan: '' }
+test('a filled meeting misses whichever of Materi Pokok and Metode Pembelajaran is blank, spaces counting as blank, never Catatan', () => {
   const draft = { a: 'hadir', b: null } as const
-  expect(missingNotes({ materi: '', metode: '' }, draft)).toEqual(['materi', 'metode'])
-  expect(missingNotes({ materi: ' \n', metode: 'Ceramah' }, draft)).toEqual(['materi'])
-  expect(missingNotes({ materi: 'Mise en place', metode: ' ' }, draft)).toEqual(['metode'])
-  expect(missingNotes({ materi: 'Mise en place', metode: 'Ceramah' }, draft)).toEqual([])
+  expect(missingNotes(blank, draft)).toEqual(['materi', 'metode'])
+  expect(missingNotes({ ...blank, materi: ' \n', metode: 'Ceramah' }, draft)).toEqual(['materi'])
+  expect(missingNotes({ ...blank, materi: 'Mise en place', metode: ' ' }, draft)).toEqual(['metode'])
+  expect(missingNotes({ ...blank, materi: 'Mise en place', metode: 'Ceramah' }, draft)).toEqual([])
 })
 
-test('one of the two without any status is half a record; an emptied meeting misses nothing, so it can be saved empty', () => {
-  expect(missingNotes({ materi: 'Mise en place', metode: '' }, { a: null })).toEqual(['metode'])
-  expect(missingNotes({ materi: '', metode: 'Ceramah' }, {})).toEqual(['materi'])
-  expect(missingNotes({ materi: '', metode: ' ' }, { a: null, b: null })).toEqual([])
+test('one note without any status is half a record, Catatan too; an emptied meeting misses nothing, so it can be saved empty', () => {
+  expect(missingNotes({ ...blank, materi: 'Mise en place' }, { a: null })).toEqual(['metode'])
+  expect(missingNotes({ ...blank, metode: 'Ceramah' }, {})).toEqual(['materi'])
+  expect(missingNotes({ ...blank, catatan: 'Proyektor rusak' }, { a: null })).toEqual(['materi', 'metode'])
+  expect(missingNotes({ ...blank, metode: ' ' }, { a: null, b: null })).toEqual([])
 })
 
 test('Simpan sends the statuses and notes changed here, trimmed, and nothing when nothing changed', () => {
-  const saved = { materi: 'Mise en place', metode: null, draft: { a: 'hadir', b: null } } as const
+  const saved = { materi: 'Mise en place', metode: null, catatan: null, draft: { a: 'hadir', b: null } } as const
   // Materi untouched, so it isn't sent: someone else may have just rewritten it
-  expect(attendanceBody(saved, { materi: 'Mise en place ', metode: ' Ceramah ', draft: { a: 'hadir', b: 'izin' } })).toEqual({ metode: 'Ceramah', statuses: [{ studentProfileId: 'b', status: 'izin' }] })
-  expect(attendanceBody(saved, { materi: ' ', metode: '', draft: { a: null, b: null } })).toEqual({ materi: null, statuses: [{ studentProfileId: 'a', status: null }] })
-  expect(attendanceBody(saved, { materi: 'Mise en place', metode: '', draft: { a: 'hadir', b: null } })).toBeNull()
+  expect(attendanceBody(saved, { ...blank, materi: 'Mise en place ', metode: ' Ceramah ', draft: { a: 'hadir', b: 'izin' } })).toEqual({ metode: 'Ceramah', statuses: [{ studentProfileId: 'b', status: 'izin' }] })
+  expect(attendanceBody(saved, { ...blank, materi: 'Mise en place', catatan: ' Proyektor rusak', draft: { a: 'hadir', b: null } })).toEqual({ catatan: 'Proyektor rusak', statuses: [] })
+  expect(attendanceBody(saved, { ...blank, materi: ' ', draft: { a: null, b: null } })).toEqual({ materi: null, statuses: [{ studentProfileId: 'a', status: null }] })
+  expect(attendanceBody(saved, { ...blank, materi: 'Mise en place', draft: { a: 'hadir', b: null } })).toBeNull()
 })
 
 test('a student\'s own meeting reads as its status, belum diisi when the dosen has not filled it, and dibatalkan when cancelled (SAK-7)', () => {

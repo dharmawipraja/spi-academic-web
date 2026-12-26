@@ -6054,7 +6054,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Absensi pertemuan: daftar mahasiswa dengan statusnya, Materi Pokok, Metode Pembelajaran, dan apakah bisa diisi sekarang */
+                /** @description Absensi pertemuan: daftar mahasiswa dengan statusnya, Materi Pokok, Metode Pembelajaran, Catatan, dan apakah bisa diisi sekarang */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6115,6 +6115,7 @@ export interface paths {
                     "application/json": {
                         materi?: string | null;
                         metode?: string | null;
+                        catatan?: string | null;
                         statuses: {
                             /** Format: uuid */
                             studentProfileId: string;
@@ -6125,7 +6126,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Absensi disimpan; yang tidak dikirim (mahasiswa, materi, metode) tetap, null mengosongkan */
+                /** @description Absensi disimpan; yang tidak dikirim (mahasiswa, materi, metode, catatan) tetap, null mengosongkan */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6320,7 +6321,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Pertemuan sudah ada absensinya (MEETING_HAS_ATTENDANCE) atau Materi Pokok atau Metode Pembelajarannya (MEETING_HAS_MATERI), semester sudah lewat atau mata kuliah dibatalkan */
+                /** @description Pertemuan sudah ada absensinya (MEETING_HAS_ATTENDANCE) atau Materi Pokok, Metode Pembelajaran, atau Catatannya (MEETING_HAS_MATERI), semester sudah lewat atau mata kuliah dibatalkan */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -14161,6 +14162,7 @@ export interface components {
             meeting: components["schemas"]["WeekMeeting"] & {
                 materi: string | null;
                 metode: string | null;
+                catatan: string | null;
             };
             editable: boolean;
             readOnlyReason: string | null;

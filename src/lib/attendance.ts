@@ -24,20 +24,22 @@ export function changedStatuses(saved: Draft, draft: Draft): { studentProfileId:
   return Object.keys(draft).filter((id) => (draft[id] ?? null) !== (saved[id] ?? null)).map((id) => ({ studentProfileId: id, status: draft[id] ?? null }))
 }
 
-// Materi Pokok and Metode Pembelajaran of a meeting; null (or only spaces, while typing) is not filled
-export type Note = 'materi' | 'metode'
+// What is written with a meeting's statuses; null (or only spaces, while typing) is not filled
+export type Note = 'materi' | 'metode' | 'catatan'
 type Notes = Record<Note, string | null>
-export const NOTE_LABELS: Record<Note, string> = { materi: 'Materi Pokok', metode: 'Metode Pembelajaran' }
+export const NOTE_LABELS: Record<Note, string> = { materi: 'Materi Pokok', metode: 'Metode Pembelajaran', catatan: 'Catatan' }
 const NOTES = Object.keys(NOTE_LABELS) as Note[]
+/** Materi Pokok and Metode Pembelajaran are required, Catatan isn't (owner, 2026-12-26) */
+export const isRequired = (n: Note): boolean => n !== 'catatan'
 const noteText = (v: string | null): string | null => v?.trim() || null
 
 /**
- * Which of the two still has to be filled before Simpan: both are required, as the API refuses otherwise
- * (MATERI_METODE_REQUIRED). A meeting with no status and neither note misses nothing, so a wrong absensi can be emptied.
+ * Which required notes still have to be filled before Simpan, as the API refuses otherwise (MATERI_METODE_REQUIRED). A
+ * meeting with no status and no note at all misses nothing, so a wrong absensi can be emptied.
  */
 export function missingNotes(notes: Notes, draft: Draft): Note[] {
-  const missing = NOTES.filter((n) => !noteText(notes[n]))
-  return missing.length === NOTES.length && Object.values(draft).every((s) => !s) ? [] : missing
+  const empty = NOTES.every((n) => !noteText(notes[n])) && Object.values(draft).every((s) => !s)
+  return empty ? [] : NOTES.filter((n) => isRequired(n) && !noteText(notes[n]))
 }
 
 /**
