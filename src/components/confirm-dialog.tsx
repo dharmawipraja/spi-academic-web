@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +17,7 @@ export function ConfirmDialog({
   pending,
   onConfirm,
   onClose,
+  children,
 }: {
   title: string
   description: string
@@ -23,6 +25,8 @@ export function ConfirmDialog({
   pending?: boolean
   onConfirm: () => void
   onClose: () => void
+  /** A choice that goes with the action, between the question and the buttons */
+  children?: ReactNode
 }) {
   return (
     <AlertDialog open onOpenChange={(open) => !open && !pending && onClose()}>
@@ -31,6 +35,7 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
           <AlertDialogAction

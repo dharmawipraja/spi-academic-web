@@ -1,9 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { MoreHorizontal } from 'lucide-react'
-import { useState } from 'react'
-import { toast } from 'sonner'
-import { ConfirmDialog } from '@/components/confirm-dialog'
+import { type ComponentProps, useState } from 'react'
 import { DataTable } from '@/components/data-table'
 import { Pager } from '@/components/pager'
 import { TemporaryPasswordDialog } from '@/components/temporary-password-dialog'
@@ -15,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { api, unwrap } from '@/lib/api/client'
 import { useListSearch } from '@/hooks/use-list-search'
 import { ROLE_LABELS, isStudentOnly, type Role } from '@/lib/roles'
+import { ResetPasswordDialog } from './reset-password-dialog'
 import { RolesDialog } from './roles-dialog'
 import { UserFormDialog, type UserSummary } from './user-form-dialog'
 
@@ -23,14 +22,13 @@ type Dialog = { kind: 'create' } | { kind: 'edit' | 'roles' | 'reset'; user: Use
 const route = getRouteApi('/_auth/manajemen/pengguna')
 
 export function UsersPage() {
-  const qc = useQueryClient()
   // Search, role, sort and page live in the URL, so a refresh or Back keeps them; with no sort the list goes by name
   const navigate = route.useNavigate()
   const search = route.useSearch()
   const list = useListSearch(search, (fn) => navigate({ search: fn, replace: true }), '')
   const role = search.role
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [password, setPassword] = useState<string | null>(null)
+  const [shown, setShown] = useState<Omit<ComponentProps<typeof TemporaryPasswordDialog>, 'onClose'> | null>(null)
 
   const params = { page: list.page, pageSize: PAGE_SIZE, search: search.q || undefined, role, sort: search.sort, dir: search.dir }
   const query = useQuery({
@@ -39,19 +37,6 @@ export function UsersPage() {
     placeholderData: keepPreviousData,
   })
   const { data } = query
-
-  const reset = useMutation({
-    mutationFn: async (id: string) => unwrap(await api.POST('/api/users/{id}/reset-password', { params: { path: { id } } })),
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['users'] })
-      setDialog(null)
-      setPassword(r.temporaryPassword)
-    },
-    onError: (e) => {
-      setDialog(null)
-      toast.error(e.message)
-    },
-  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -138,23 +123,23 @@ export function UsersPage() {
           onClose={() => setDialog(null)}
           onCreated={(p) => {
             setDialog(null)
-            setPassword(p)
+            setShown({ password: p })
           }}
         />
       )}
       {dialog?.kind === 'edit' && <UserFormDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'roles' && <RolesDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'reset' && (
-        <ConfirmDialog
-          title="Reset kata sandi?"
-          description={`Kata sandi ${dialog.user.name} akan diganti dengan kata sandi sementara, dan semua sesi masuknya berakhir.`}
-          confirmLabel="Reset"
-          pending={reset.isPending}
-          onConfirm={() => reset.mutate(dialog.user.id)}
+        <ResetPasswordDialog
+          user={dialog.user}
           onClose={() => setDialog(null)}
+          onReset={(r) => {
+            setDialog(null)
+            setShown({ password: r.temporaryPassword, login: dialog.user.email ?? undefined, emailStatus: r.emailStatus })
+          }}
         />
       )}
-      {password && <TemporaryPasswordDialog password={password} onClose={() => setPassword(null)} />}
+      {shown && <TemporaryPasswordDialog {...shown} onClose={() => setShown(null)} />}
     </div>
   )
 }

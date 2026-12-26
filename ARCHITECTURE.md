@@ -31,7 +31,7 @@ Both files use the same section numbers. A section that belongs to the other rep
                     ┌──────────▼──────────┐
                     │ api (Hono, Node 24) │──► Sentry (errors, personal data stripped)
                     └───┬─────────────┬───┘──► Google Drive (laporan akhir and MoU PDFs)
-                        │             │   ──► Gmail (new employees' temporary passwords)
+                        │             │   ──► Gmail (temporary passwords, notice of a changed email)
                         │             │   ──► Kasir SPI (read-only: NIM, Total bayar, Sudah bayar)
                         │             │
             ┌───────────▼───┐   ┌─────▼──────────────┐

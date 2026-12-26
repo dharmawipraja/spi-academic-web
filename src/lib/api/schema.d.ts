@@ -13420,17 +13420,22 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @default false */
+                        sendEmail?: boolean;
+                    };
+                };
+            };
             responses: {
-                /** @description Kata sandi sementara, hanya tampil sekali */
+                /** @description Kata sandi sementara, hanya tampil sekali. emailStatus: sent, failed (kata sandi tetap direset), not_configured (Gmail belum diatur), atau not_requested */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            temporaryPassword: string;
-                        };
+                        "application/json": components["schemas"]["PasswordReset"];
                     };
                 };
                 /** @description Tidak dapat mereset akun sendiri */
@@ -13469,7 +13474,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Akun mahasiswa: kata sandinya hanya dikirim ke email lewat Aktifkan akun login */
+                /** @description Akun mahasiswa: kata sandinya hanya dikirim ke email lewat Aktifkan akun login (STUDENT_PASSWORD_BY_EMAIL), atau sendEmail untuk akun tanpa email (NO_EMAIL) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -15518,6 +15523,11 @@ export interface components {
              * @example 2026-08-01T01:30:00.000Z
              */
             createdAt: string;
+        };
+        PasswordReset: {
+            temporaryPassword: string;
+            /** @enum {string} */
+            emailStatus: "sent" | "failed" | "not_configured" | "not_requested";
         };
     };
     responses: never;
