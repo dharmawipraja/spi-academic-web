@@ -54,8 +54,8 @@ export function useReturnFocus(own: { onOpenAutoFocus?: (e: Event) => void; onCl
       if (!target) return
       e.preventDefault()
       target.focus()
-      // The list often refetches after the dialog closes and drops the opener's row: then focus moves to the next row, not to body
-      if (target === opener.el && opener.neighbour) {
+      // The list often refetches after the dialog closes and drops the opener's row: then focus moves to the next row (the search box after the last one), not to body
+      if (target === opener.el && opener.el.closest('tr')) {
         const stop = setTimeout(() => watch.disconnect(), 5000)
         const watch = new MutationObserver(() => {
           if (opener.el?.isConnected) return
